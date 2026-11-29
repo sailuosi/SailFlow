@@ -89,9 +89,11 @@ namespace sailflow.run{
 
             if (!IActivityInstanceManager.IsSignForwardContainer(container))
             {
-                // 父是 SignTogether 主等：沿用会签阈
-                var passedType = base.IActivityInstanceManager.CheckMIPassRateInfo(kit.useSQL(), from, container);
-                if (passedType == NodePassedTypeEnum.Passed || passedType == NodePassedTypeEnum.NotPassed)
+                var passedType = base.IActivityInstanceManager.EvaluateLeaveOnActivity(
+                    kit.useSQL(), from, container);
+                if (passedType == NodePassedTypeEnum.NotPassed)
+                    return ApplyLeaveVetoAsReject(kit, activityResource, container);
+                if (passedType == NodePassedTypeEnum.Passed)
                 {
                     container.ActivityState = (short)ActivityStateEnum.Completed;
                     base.IActivityInstanceManager.Update(kit.useSQL(), container);
@@ -175,10 +177,11 @@ namespace sailflow.run{
             var nodePass = base.IActivityInstanceManager.EvaluateLeaveOnActivity(
                 kit.useSQL(), container, parent);
 
-            if (nodePass == NodePassedTypeEnum.Passed
-                || nodePass == NodePassedTypeEnum.NotPassed)
+            if (nodePass == NodePassedTypeEnum.NotPassed)
+                return ApplyLeaveVetoAsReject(kit, activityResource, parent);
+
+            if (nodePass == NodePassedTypeEnum.Passed)
             {
-                // SignTogether 主：完结主并取消未完成子
                 if (parent.ComplexType == (short)ComplexTypeEnum.SignTogether)
                 {
                     parent.ActivityState = (short)ActivityStateEnum.Completed;
@@ -188,7 +191,6 @@ namespace sailflow.run{
                     return true;
                 }
 
-                // 节点：旁关 + 淹没加签子树
                 CompleteActivityInstance(parent.ActivityInstanceId, context, kit);
                 base.LinkContext.FromActivityInstance = parent;
                 base.LinkContext.FromActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;

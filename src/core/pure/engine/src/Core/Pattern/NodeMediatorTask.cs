@@ -99,11 +99,7 @@ namespace sailflow.run{
                 }
 
                 if (passed == NodePassedTypeEnum.NotPassed)
-                {
-                    CompleteActivityInstance(from.ActivityInstanceId, context, kit);
-                    from.ActivityState = (short)ActivityStateEnum.Completed;
-                    return from.CanNotRenewInstance == 0;
-                }
+                    return ApplyLeaveVetoAsReject(kit, activityResource, from);
 
                 // Passed
                 CompleteActivityInstance(from.ActivityInstanceId, context, kit);

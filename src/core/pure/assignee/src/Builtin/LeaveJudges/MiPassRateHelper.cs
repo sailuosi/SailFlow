@@ -33,21 +33,27 @@ public static class MiPassRateHelper
         if (seatList.Count == 0)
             return LeaveJudgeResult.Waiting("NoChildren", "No MI seats yet.");
 
-        var compareType = ResolveCompareType(main, compareOverride);
-        var threshold = completeCountOrRateOverride ?? main.CompleteOrder;
-        if (threshold == null)
-            return LeaveJudgeResult.Waiting("NoThreshold", "CompleteOrder / completeCount|Rate missing.");
-
         var merge = main.MergeType ?? (short)MergeTypeEnum.Parallel;
-        var sequence = merge == (short)MergeTypeEnum.Sequence;
+        if (merge != (short)MergeTypeEnum.Sequence && merge != (short)MergeTypeEnum.Parallel)
+            return LeaveJudgeResult.Waiting("UnknownMerge", $"Unknown MergeType={merge}");
 
         var agreed = EffectiveWeightHelper.SumAgreedEffective(seatList);
         var refused = EffectiveWeightHelper.SumRefusedEffective(seatList);
         var denominator = EffectiveWeightHelper.SumDenominator(seatList);
 
-        if (merge != (short)MergeTypeEnum.Sequence && merge != (short)MergeTypeEnum.Parallel)
-            return LeaveJudgeResult.Waiting("UnknownMerge", $"Unknown MergeType={merge}");
+        if (refused > 0)
+            return LeaveJudgeResult.NotPassed("AnyVeto", "Countersign any refuse rejects the node.");
 
+        var compareType = ResolveCompareType(compareOverride);
+        var threshold = completeCountOrRateOverride;
+        if (threshold == null)
+        {
+            // 无 Params：全员同意（分母权）。不再读 MultiSignDetail/主 AI CompleteOrder 当通过率。
+            compareType = (short)CompareTypeEnum.Count;
+            threshold = (float)(denominator > 0 ? denominator : seatList.Count);
+        }
+
+        var sequence = merge == (short)MergeTypeEnum.Sequence;
         return EvaluateWeighted(agreed, refused, denominator, seatList, threshold.Value, compareType, sequence);
     }
 
@@ -76,17 +82,12 @@ public static class MiPassRateHelper
         return LeaveJudgeResult.Waiting("RacePending", "Waiting for first agree.");
     }
 
-    private static short ResolveCompareType(ActivityInstanceEntity main, string? compareOverride)
+    private static short ResolveCompareType(string? compareOverride)
     {
-        if (!string.IsNullOrEmpty(compareOverride))
-        {
-            if (string.Equals(compareOverride, "Percentage", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(compareOverride, "Rate", StringComparison.OrdinalIgnoreCase))
-                return (short)CompareTypeEnum.Percentage;
-            return (short)CompareTypeEnum.Count;
-        }
-
-        return main.CompareType ?? (short)CompareTypeEnum.Count;
+        if (string.Equals(compareOverride, "Percentage", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(compareOverride, "Rate", StringComparison.OrdinalIgnoreCase))
+            return (short)CompareTypeEnum.Percentage;
+        return (short)CompareTypeEnum.Count;
     }
 
     private static LeaveJudgeResult EvaluateWeighted(

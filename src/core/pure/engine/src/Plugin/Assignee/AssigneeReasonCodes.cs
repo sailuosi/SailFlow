@@ -65,5 +65,11 @@ namespace sailflow.assignee
 
         /// <summary>R10：会签 SignTogether 不支持零 Performer 自动过（须有真人子实例）。</summary>
         public const string AssigneeAutoApproveNotForMultiSign = "AssigneeAutoApproveNotForMultiSign";
+
+        /// <summary>会签 Collaborate/GroupCollaborate 任一否决，节点按驳回收口。</summary>
+        public const string LeaveAnyVeto = "LeaveAnyVeto";
+
+        /// <summary>队长模式：关卡身份全部拒绝。</summary>
+        public const string CaptainGateRefused = "CaptainGateRefused";
     }
 }

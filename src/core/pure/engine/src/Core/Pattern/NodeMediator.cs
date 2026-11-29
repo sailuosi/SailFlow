@@ -14,6 +14,7 @@ using sailflow.events;
 using sailflow.hooks;
 
 using sailflow.factory;
+using sailflow.lanes;
 namespace sailflow.run{
     /// <summary>
     /// B · 节点执行编排袋（L-Cmd）。由 MediatorFactory 按次 Create；字段遵守专题 B.0。
@@ -1153,8 +1154,6 @@ namespace sailflow.run{
             toActivityInstance.ComplexType = (short)ComplexTypeEnum.SignTogether;
 
             toActivityInstance.MergeType = (short)toActivity.MultiSignDetail.MergeType;
-            toActivityInstance.CompareType = (short)toActivity.MultiSignDetail.CompareType;
-            toActivityInstance.CompleteOrder = toActivity.MultiSignDetail.CompleteOrder;
 
             toActivityInstance.SignIds = PerformerBuilder.GenerateActivitySignIds(plist);
             toActivityInstance.SignNames = PerformerBuilder.GenerateActivitySignNames(plist);
@@ -1451,6 +1450,67 @@ namespace sailflow.run{
         #endregion
 
         /// <summary>
+        /// 节点 Leave NotPassed：取消未办子树，同事务走 RejectLane（RejectMode 须 Terminate|Previous|Starter|Specified）。
+        /// </summary>
+        protected bool ApplyLeaveVetoAsReject(
+            SQLBuilder kit,
+            ActivityResource activityResource,
+            ActivityInstanceEntity subject)
+        {
+            var runner = activityResource?.AppRunner;
+            if (runner == null)
+            {
+                WfNodeMediatedResult.Status = WfExecutedStatus.Exception;
+                WfNodeMediatedResult.ReasonCode = RejectReasonCodes.RejectModeInvalid;
+                WfNodeMediatedResult.Message = "Leave veto requires AppRunner.";
+                WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.LeaveVetoRejected;
+                return false;
+            }
+
+            runner.ControlParameterSheet ??= new ControlParameterSheet();
+            var mode = RejectModeCodes.Normalize(runner.ControlParameterSheet.RejectMode);
+            if (string.IsNullOrEmpty(mode))
+            {
+                WfNodeMediatedResult.Status = WfExecutedStatus.Exception;
+                WfNodeMediatedResult.ReasonCode = RejectReasonCodes.RejectModeInvalid;
+                WfNodeMediatedResult.Message = "RejectMode invalid. Use Terminate|Previous|Starter|Specified.";
+                WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.LeaveVetoRejected;
+                return false;
+            }
+            runner.ControlParameterSheet.RejectMode = mode;
+
+            var reason = string.Equals(
+                    subject?.LeaveJudgeType,
+                    "Captain",
+                    StringComparison.OrdinalIgnoreCase)
+                ? AssigneeReasonCodes.CaptainGateRefused
+                : AssigneeReasonCodes.LeaveAnyVeto;
+
+            if (subject != null && !string.IsNullOrEmpty(subject.ActivityInstanceId))
+            {
+                IActivityInstanceManager.CancelUnCompletedMultipleInstance(
+                    kit.useSQL(), subject.ActivityInstanceId, runner);
+            }
+
+            var reject = new RejectLane(Sail, kit, runner);
+            var exec = reject.Execute();
+            WfNodeMediatedResult.Status = exec.Status;
+            WfNodeMediatedResult.ReasonCode = string.IsNullOrWhiteSpace(exec.ReasonCode)
+                ? reason
+                : exec.ReasonCode;
+            WfNodeMediatedResult.Message = exec.Message;
+            WfNodeMediatedResult.ExceptionType = exec.ExceptionType;
+            WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.LeaveVetoRejected;
+            if (exec.Status != WfExecutedStatus.Success)
+            {
+                throw new WfRuntimeException(
+                    exec.Message ?? "Leave veto reject failed. ReasonCode=" + WfNodeMediatedResult.ReasonCode);
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// 按节点执行反馈类型生成提示消息
         /// </summary>
         public string GetNodeMediatedMessage()
@@ -1467,6 +1527,11 @@ namespace sailflow.run{
             else if (WfNodeMediatedResult.Feedback == WfNodeMediatedFeedback.NotEnoughApprovalBranchesCount)
             {
                 message = Sail.Messages.GetEngineMessage("nodemediator.GetNodeMediatedMessage.notenoughapproval.warn");
+            }
+            else if (WfNodeMediatedResult.Feedback == WfNodeMediatedFeedback.LeaveVetoRejected)
+            {
+                message = WfNodeMediatedResult.Message
+                    ?? Sail.Messages.GetEngineMessage("nodemediator.GetNodeMediatedMessage.notenoughapproval.warn");
             }
             return message;
         }

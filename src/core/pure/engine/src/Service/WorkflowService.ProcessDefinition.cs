@@ -256,6 +256,7 @@ namespace sailflow.service
 
             SyncIssuesToMessages(result);
             AppendNextHopMessages(entity, result);
+            AppendLegacyMultiSignCompleteOrderWarnings(entity, result);
             AppendSummaryMessage(result);
             return result;
         }
@@ -383,6 +384,38 @@ namespace sailflow.service
             catch
             {
                 // 演算失败不影响基础校验结果
+            }
+        }
+
+        private void AppendLegacyMultiSignCompleteOrderWarnings(ProcessEntity entity, ProcessValidateResult result)
+        {
+            if (entity == null || string.IsNullOrWhiteSpace(entity.XmlContent) || result?.Messages == null)
+                return;
+            try
+            {
+                var model = Sail.ProcessModelFactory.CreateByProcess(entity);
+                var activities = model?.GetActivityList();
+                if (activities == null)
+                    return;
+                foreach (var activity in activities)
+                {
+                    var ms = activity?.MultiSignDetail;
+                    if (ms?.CompleteOrder == null)
+                        continue;
+                    result.Messages.Add(new ProcessValidateMessage
+                    {
+                        Level = "Warning",
+                        Code = "LegacyCompleteOrderIgnored",
+                        Text = "UserTask '" + (activity.ActivityName ?? activity.ActivityId)
+                            + "' MultiSignDetail compareType/completeOrder is ignored; use sf:leaveJudge completeCount|completeRate.",
+                        ActivityId = activity.ActivityId,
+                        ActivityName = activity.ActivityName
+                    });
+                }
+            }
+            catch
+            {
+                // 警告失败不影响基础校验
             }
         }
 

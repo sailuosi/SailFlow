@@ -1323,7 +1323,8 @@ namespace sailflow.data
         public NodePassedTypeEnum EvaluateLeaveOnActivity(
             SQLBuilder kit,
             ActivityInstanceEntity currentActivityInstance,
-            ActivityInstanceEntity subjectActivityInstance)
+            ActivityInstanceEntity subjectActivityInstance,
+            bool previewCurrentAgreed = false)
         {
             if (subjectActivityInstance == null)
                 return NodePassedTypeEnum.Default;
@@ -1375,6 +1376,36 @@ namespace sailflow.data
                     directTasks,
                     childActivityInstanceList,
                     childTasks);
+
+                if (previewCurrentAgreed && seats != null && currentActivityInstance != null)
+                {
+                    var currentId = currentActivityInstance.ActivityInstanceId;
+                    var currentSign = currentActivityInstance.SignIds;
+                    seats = seats.Select(s =>
+                    {
+                        if (s == null)
+                            return s;
+                        var matchAi = !string.IsNullOrEmpty(currentId)
+                            && string.Equals(s.ActivityInstanceId, currentId, StringComparison.OrdinalIgnoreCase);
+                        var matchSign = !string.IsNullOrEmpty(currentSign)
+                            && string.Equals(s.SignId, currentSign, StringComparison.OrdinalIgnoreCase);
+                        if (!matchAi && !matchSign)
+                            return s;
+                        return new LeaveSeatSnapshot
+                        {
+                            SignId = s.SignId,
+                            SignName = s.SignName,
+                            Weight = s.Weight,
+                            ProxySignId = s.ProxySignId,
+                            Agreed = true,
+                            Refused = false,
+                            ClosedOrCancelled = s.ClosedOrCancelled,
+                            TaskId = s.TaskId,
+                            ActivityInstanceId = s.ActivityInstanceId,
+                            GroupId = s.GroupId
+                        };
+                    }).ToList();
+                }
 
                 if (pipeline.TryCanLeave(
                         new LeaveInvokeRequest
@@ -1429,7 +1460,7 @@ namespace sailflow.data
         {
             var finalPassed = false;
             var passedType = CheckMIPassRateInfo(kit, currentActivityInstance, mainActivityInstance);
-            if (passedType == NodePassedTypeEnum.Passed || passedType == NodePassedTypeEnum.NotPassed)
+            if (passedType == NodePassedTypeEnum.Passed)
             {
                 finalPassed = true;
             }

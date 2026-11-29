@@ -12,6 +12,54 @@ public static class GroupLeaveHelper
     public static string GroupKeyOf(ActivityInstanceEntity child) =>
         string.IsNullOrWhiteSpace(child?.GroupId) ? DefaultGroupKey : child.GroupId.Trim();
 
+    public static string GroupKeyOfSeat(LeaveSeatSnapshot? seat) =>
+        string.IsNullOrWhiteSpace(seat?.GroupId) ? DefaultGroupKey : seat.GroupId.Trim();
+
+    public static IReadOnlyDictionary<string, List<LeaveSeatSnapshot>> GroupSeats(
+        IList<LeaveSeatSnapshot>? seats)
+    {
+        var map = new Dictionary<string, List<LeaveSeatSnapshot>>(StringComparer.OrdinalIgnoreCase);
+        if (seats == null)
+            return map;
+        foreach (var s in seats)
+        {
+            if (s == null)
+                continue;
+            var key = GroupKeyOfSeat(s);
+            if (!map.TryGetValue(key, out var list))
+            {
+                list = new List<LeaveSeatSnapshot>();
+                map[key] = list;
+            }
+            list.Add(s);
+        }
+        return map;
+    }
+
+    public static bool IsGroupCollaborateSeatsDone(IList<LeaveSeatSnapshot> group, ConfigPair? config)
+    {
+        if (group == null || group.Count == 0)
+            return false;
+        if (group.Any(s => s.Refused))
+            return false;
+        var agreed = group.Count(s => s.Agreed);
+        var count = ConfigPairParams.GetFloat(config, "completeCount");
+        var rate = ConfigPairParams.GetFloat(config, "completeRate");
+        if (count != null)
+            return agreed >= count.Value;
+        if (rate != null)
+            return agreed * 1.0 / group.Count >= rate.Value;
+        return agreed >= group.Count;
+    }
+
+    public static bool IsGroupCollaborateSeatsFailed(IList<LeaveSeatSnapshot> group, ConfigPair? config)
+    {
+        _ = config;
+        if (group == null || group.Count == 0)
+            return true;
+        return group.Any(s => s.Refused);
+    }
+
     public static IReadOnlyDictionary<string, List<ActivityInstanceEntity>> GroupBy(
         IList<ActivityInstanceEntity> children)
     {
@@ -60,6 +108,8 @@ public static class GroupLeaveHelper
         var agreed = group.Count(a => a.ApprovalStatus == (short)ApprovalStatusEnum.Agreed);
         var count = ConfigPairParams.GetFloat(config, "completeCount");
         var rate = ConfigPairParams.GetFloat(config, "completeRate");
+        if (group.Any(a => a.ApprovalStatus == (short)ApprovalStatusEnum.Refused))
+            return false;
         if (count != null)
             return agreed >= count.Value;
         if (rate != null)
@@ -69,19 +119,10 @@ public static class GroupLeaveHelper
 
     public static bool IsGroupCollaborateFailed(IList<ActivityInstanceEntity> group, ConfigPair? config)
     {
+        _ = config;
         if (group == null || group.Count == 0)
             return true;
-        var refused = group.Count(a => a.ApprovalStatus == (short)ApprovalStatusEnum.Refused);
-        var count = ConfigPairParams.GetFloat(config, "completeCount");
-        var rate = ConfigPairParams.GetFloat(config, "completeRate");
-        float need;
-        if (count != null)
-            need = count.Value;
-        else if (rate != null)
-            need = (float)Math.Ceiling(rate.Value * group.Count);
-        else
-            need = group.Count;
-        return refused > group.Count - need;
+        return group.Any(a => a.ApprovalStatus == (short)ApprovalStatusEnum.Refused);
     }
 
     /// <summary>队长：关卡身份（默认 Leader）任一人同意 → 组完成（R8：组员可办但不单独使组完成）。</summary>
@@ -117,10 +158,10 @@ public static class GroupLeaveHelper
     }
 
     /// <summary>组间合并（R7）：优先 groupCompleteCount/Rate；否则 groupJoin And/Or（默认 And）。</summary>
-    public static LeaveJudgeResult CombineGroups(
-        IReadOnlyDictionary<string, List<ActivityInstanceEntity>> groups,
-        Func<List<ActivityInstanceEntity>, bool> isDone,
-        Func<List<ActivityInstanceEntity>, bool> isFailed,
+    public static LeaveJudgeResult CombineGroups<T>(
+        IReadOnlyDictionary<string, List<T>> groups,
+        Func<List<T>, bool> isDone,
+        Func<List<T>, bool> isFailed,
         ConfigPair? config)
     {
         if (groups.Count == 0)

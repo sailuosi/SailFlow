@@ -325,6 +325,28 @@ namespace sailflow.xml
         }
 
         /// <summary>
+        /// 导入期：旧 MultiSign completeOrder 一次性写入 leaveJudge completeCount|completeRate。
+        /// 运行时不再读 CompleteOrder 当通过率。须在 ConvertElementDetail 写入 MultiSign 之后调用。
+        /// </summary>
+        public void ApplyLegacyCompleteOrderToLeaveParams()
+        {
+            var ms = mActivityEntity?.MultiSignDetail;
+            if (ms?.CompleteOrder == null)
+                return;
+
+            var existing = mActivityEntity.LeaveJudgeParams ?? "";
+            if (existing.IndexOf("completeCount", StringComparison.OrdinalIgnoreCase) >= 0
+                || existing.IndexOf("completeRate", StringComparison.OrdinalIgnoreCase) >= 0)
+                return;
+
+            var order = ms.CompleteOrder.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (ms.CompareType == CompareTypeEnum.Percentage)
+                mActivityEntity.LeaveJudgeParams = "{\"completeRate\":" + order + "}";
+            else
+                mActivityEntity.LeaveJudgeParams = "{\"completeCount\":" + order + "}";
+        }
+
+        /// <summary>
         /// Convert Services
         /// 转换Services节点
         /// </summary>

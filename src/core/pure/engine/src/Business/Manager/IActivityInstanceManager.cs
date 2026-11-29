@@ -167,7 +167,7 @@ public interface IActivityInstanceManager
 
     NodePassedTypeEnum CheckMIPassRateInfo(SQLBuilder kit, ActivityInstanceEntity currentActivityInstance, ActivityInstanceEntity mainActivityInstance);
 
-    NodePassedTypeEnum EvaluateLeaveOnActivity( SQLBuilder kit, ActivityInstanceEntity currentActivityInstance, ActivityInstanceEntity subjectActivityInstance);
+    NodePassedTypeEnum EvaluateLeaveOnActivity( SQLBuilder kit, ActivityInstanceEntity currentActivityInstance, ActivityInstanceEntity subjectActivityInstance, bool previewCurrentAgreed = false);
 
     Boolean GetMiApprovalThresholdStatus(SQLBuilder kit, ActivityInstanceEntity currentActivityInstance, ActivityInstanceEntity mainActivityInstance);
 }

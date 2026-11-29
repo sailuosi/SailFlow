@@ -124,6 +124,21 @@ namespace sailflow.xml
 
                 if (string.IsNullOrWhiteSpace(a.LeaveJudgeType))
                     issues.Add("UserTask '" + label + "' missing LeaveJudge Type");
+
+                var leave = a.LeaveJudgeType ?? "";
+                var isCountersignLeave =
+                    string.Equals(leave, "Collaborate", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(leave, "GroupCollaborate", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(leave, "Captain", StringComparison.OrdinalIgnoreCase);
+                var merge = a.MultiSignDetail?.MergeType;
+                var together = a.MultiSignDetail?.ComplexType == ComplexTypeEnum.SignTogether;
+                if (isCountersignLeave && merge == MergeTypeEnum.Sequence && !together)
+                {
+                    issues.Add(
+                        "UserTask '" + label
+                        + "' Leave=" + leave
+                        + " mergeType=Sequence requires MultiSignDetail SignTogether");
+                }
             }
 
             return issues;

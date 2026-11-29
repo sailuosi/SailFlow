@@ -182,77 +182,10 @@ namespace sailflow.biz.query
 
                 if (complexType == ComplexTypeEnum.SignTogether)
                 {
-                    var mergeType = EnumHelper.ParseEnum<MergeTypeEnum>(mainActivityInstance.MergeType.Value.ToString());
-                    if (mergeType == MergeTypeEnum.Sequence)
-                    {
-                        var sqList = aim.GetActivityMulitipleInstanceWithState(
-                            mainActivityInstance.ActivityInstanceId,
-                            mainActivityInstance.ProcessInstanceId,
-                            (short)ActivityStateEnum.Suspended).ToList();
-                        // 总人数按主 AI 下子实例数（勿依赖可能滞后的 SignIds 汇总）
-                        short allNum = (short)aim.GetActivityMulitipleInstanceWithState(
-                            mainActivityInstance.ActivityInstanceId,
-                            mainActivityInstance.ProcessInstanceId,
-                            null).Count;
-                        short maxOrder = 0;
-
-                        if (sqList != null && sqList.Count > 0)
-                            maxOrder = (short)sqList.Max(t => t.CompleteOrder.Value);
-                        else if (mainActivityInstance.CompleteOrder <= allNum)
-                            maxOrder = (short)mainActivityInstance.CompleteOrder.Value;
-                        else
-                            maxOrder = allNum;
-
-                        if (mainActivityInstance.CompareType == null
-                            || EnumHelper.ParseEnum<CompareTypeEnum>(mainActivityInstance.CompareType.Value.ToString()) == CompareTypeEnum.Count)
-                        {
-                            if (mainActivityInstance.CompleteOrder != null && mainActivityInstance.CompleteOrder <= maxOrder)
-                                maxOrder = (short)mainActivityInstance.CompleteOrder;
-                            if (activityInstance.CompleteOrder < maxOrder)
-                                isLast = false;
-                            else if (activityInstance.CompleteOrder == maxOrder)
-                                isLast = true;
-                        }
-                        else
-                        {
-                            if (mainActivityInstance.CompleteOrder == null || mainActivityInstance.CompleteOrder > 1)
-                                mainActivityInstance.CompleteOrder = 1;
-
-                            if ((activityInstance.CompleteOrder * 0.01) / (allNum * 0.01) >= mainActivityInstance.CompleteOrder)
-                                isLast = true;
-                            else
-                                isLast = false;
-                        }
-                    }
-                    else if (mergeType == MergeTypeEnum.Parallel)
-                    {
-                        var sqList = aim.GetActivityMulitipleInstanceWithState(
-                            mainActivityInstance.ActivityInstanceId,
-                            mainActivityInstance.ProcessInstanceId,
-                            null).ToList();
-                        var allCount = sqList.Where(x => x.ActivityState != (short)ActivityStateEnum.Withdrawed).ToList().Count();
-                        // 与 Mediator 一致：只认 Completed；当前子 AI 计入「若我现在通过是否达阈」
-                        var completedCount = sqList.Count(w =>
-                            w.ActivityState == (short)ActivityStateEnum.Completed
-                            || w.ActivityInstanceId == activityInstance.ActivityInstanceId);
-                        if (mainActivityInstance.CompareType == null
-                            || EnumHelper.ParseEnum<CompareTypeEnum>(mainActivityInstance.CompareType.Value.ToString()) == CompareTypeEnum.Percentage)
-                        {
-                            if (mainActivityInstance.CompleteOrder == null || mainActivityInstance.CompleteOrder > 1)
-                                mainActivityInstance.CompleteOrder = 1;
-
-                            if ((completedCount * 0.01) / (allCount * 0.01) >= mainActivityInstance.CompleteOrder)
-                                isLast = true;
-                            else
-                                isLast = false;
-                        }
-                        else
-                        {
-                            if (mainActivityInstance.CompleteOrder == null || mainActivityInstance.CompleteOrder > allCount)
-                                mainActivityInstance.CompleteOrder = allCount;
-                            isLast = completedCount >= mainActivityInstance.CompleteOrder;
-                        }
-                    }
+                    var kit = Sail.UseRunSQL();
+                    isLast = aim.EvaluateLeaveOnActivity(
+                        kit, activityInstance, mainActivityInstance, previewCurrentAgreed: true)
+                        == NodePassedTypeEnum.Passed;
                 }
             }
             else

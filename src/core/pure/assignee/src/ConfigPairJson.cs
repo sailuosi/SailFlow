@@ -35,6 +35,13 @@ public static class ConfigPairJson
         return ConfigPair.Create(type.Trim(), ParseParams(paramsJson));
     }
 
+    public static string ToParamsJson(IDictionary<string, object?>? parameters)
+    {
+        if (parameters == null || parameters.Count == 0)
+            return "{}";
+        return JsonSerializer.Serialize(parameters);
+    }
+
     private static object? ToClr(JsonElement el) =>
         el.ValueKind switch
         {

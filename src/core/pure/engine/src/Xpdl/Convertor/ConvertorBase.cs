@@ -65,6 +65,7 @@ namespace sailflow.xml
                 .ConvertNotifications();
 
             ConvertElementDetail(activity);
+            convertorBuilder.ApplyLegacyCompleteOrderToLeaveParams();
             return activity;
         }
     }

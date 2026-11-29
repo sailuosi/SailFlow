@@ -21,7 +21,13 @@ namespace sailflow.run{
             WfExecutedResult result = base.WfExecutedResult;
 
             var tm = Sail.ManagerFactory.Tasks;
-            tm.Complete(kit.useSQL(), this.TaskView.TaskId, base.CmdContext);
+            var existing = this.TaskView != null
+                ? tm.GetTask(kit.useSQL(), this.TaskView.TaskId)
+                : null;
+            if (existing == null
+                || (existing.TaskState != (short)TaskStateEnum.Completed
+                    && existing.TaskState != (short)TaskStateEnum.Closed))
+                tm.Complete(kit.useSQL(), this.TaskView.TaskId, base.CmdContext);
 
             //取消当前其它处于办理状态的节点
             //Cancel other nodes currently in processing status

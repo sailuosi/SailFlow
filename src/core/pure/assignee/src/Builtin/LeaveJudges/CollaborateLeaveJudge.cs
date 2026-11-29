@@ -4,7 +4,7 @@ using sailflow.data;
 namespace sailflow.assignee.Builtin;
 
 /// <summary>
-/// 协办：按主活动 MergeType/CompareType/CompleteOrder，或 Params completeCount|completeRate。
+/// 协办：Params completeCount|completeRate（缺省全员同意）；任一拒绝即 AnyVeto。
 /// 禁止 sealed。
 /// </summary>
 public class CollaborateLeaveJudge : IActivityLeaveJudge

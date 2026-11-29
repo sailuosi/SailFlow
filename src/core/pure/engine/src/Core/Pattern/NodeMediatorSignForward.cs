@@ -45,7 +45,9 @@ namespace sailflow.run{
                         container.ProcessInstanceId,
                         null);
                     // 席位数 = 直属发起人 Task(1) + 加签子 AI
-                    container.CompleteOrder = children.Count + 1;
+                    var seatCount = children.Count + 1;
+                    container.CompleteOrder = seatCount;
+                    container.LeaveJudgeParams = "{\"completeCount\":" + seatCount.ToString() + "}";
                     base.IActivityInstanceManager.Update(Kit.useSQL(), container);
                 }
             }
@@ -153,15 +155,11 @@ namespace sailflow.run{
                 || signForwardType == SignForwardTypeEnum.SignForwardBehind)
             {
                 container.MergeType = (short)MergeTypeEnum.Sequence;
-                container.CompareType = (short)CompareTypeEnum.Count;
-                container.CompleteOrder = null;
             }
             else
             {
-                // 并加签：强制 Parallel + Percentage 全员（忽略宿主 COUNT/1，防一人即出）
                 container.MergeType = (short)MergeTypeEnum.Parallel;
-                container.CompareType = (short)CompareTypeEnum.Percentage;
-                container.CompleteOrder = 1f;
+                container.LeaveJudgeParams = "{\"completeRate\":1}";
             }
         }
 

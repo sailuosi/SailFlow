@@ -59,6 +59,9 @@ namespace sailflow.result
         /// </summary>
         NotEnoughApprovalBranchesCount = 3,
 
+        /// <summary>会签 Leave NotPassed，已按节点驳回收口。</summary>
+        LeaveVetoRejected = 4,
+
         /// <summary>
         /// Parallel convergence requires other branches
         /// 并行汇合需要其它分支
