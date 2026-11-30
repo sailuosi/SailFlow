@@ -325,6 +325,18 @@ namespace sailflow.xml
         }
 
         /// <summary>
+        /// Convert <c>sf:opinionPolicy</c>（节点批示策略；供落轨带 GroupKey）。
+        /// </summary>
+        public ConvertorBuilder ConvertOpinionPolicy()
+        {
+            var policyNode = XMLNode.SelectSingleNode(
+                XPDLDefinition.Sf_StrXmlPath_OpinionPolicy, XMLNamespaceManager);
+            if (policyNode != null)
+                mActivityEntity.OpinionPolicy = OpinionWallXml.ParsePolicyNode(policyNode);
+            return this;
+        }
+
+        /// <summary>
         /// 导入期：旧 MultiSign completeOrder 一次性写入 leaveJudge completeCount|completeRate。
         /// 运行时不再读 CompleteOrder 当通过率。须在 ConvertElementDetail 写入 MultiSign 之后调用。
         /// </summary>

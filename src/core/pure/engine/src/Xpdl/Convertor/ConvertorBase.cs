@@ -55,6 +55,7 @@ namespace sailflow.xml
             convertorBuilder.ConvertGeneral()
                 .ConvertPartakers()
                 .ConvertAssigneeConfig()
+                .ConvertOpinionPolicy()
                 .ConvertActions()
                 .ConvertSections()
                 .ConvertServices()

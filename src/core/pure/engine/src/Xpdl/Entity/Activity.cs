@@ -177,5 +177,10 @@ namespace sailflow.xml
         /// Notification List
         /// </summary>
         public List<Partaker> NotificationList { get; set; }
+
+        /// <summary>
+        /// BPMN <c>sf:opinionPolicy</c>（批示策略；落轨时可带 GroupKey）。
+        /// </summary>
+        public OpinionPolicyDefinition OpinionPolicy { get; set; }
     }
 }

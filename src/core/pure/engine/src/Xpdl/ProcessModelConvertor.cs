@@ -71,7 +71,7 @@ namespace sailflow.xml
 
             if (node.Name == XPDLDefinition.BPMN_ElementName_ExtensionElements)
             {
-                // 流程级扩展：仅解析引擎关心的 sf:forms；其余（如 sf:opinionWall）由 Host/设计器读，此处忽略不抛。
+                // 流程级扩展：sf:forms + sf:opinionWall（落轨带 GroupKey）；未知扩展忽略不抛。
                 var nsmgr = XPDLHelper.GetSailflowXmlNamespaceManager(node.OwnerDocument);
                 var formsXmlElement = node.SelectSingleNode(XPDLDefinition.Sf_ElementName_Forms, nsmgr);
                 if (formsXmlElement != null)
@@ -85,6 +85,10 @@ namespace sailflow.xml
                         process.FormList.Add(form);
                     }
                 }
+                var wallNode = node.SelectSingleNode(XPDLDefinition.Sf_ElementName_OpinionWall, nsmgr)
+                               ?? node.SelectSingleNode(".//*[local-name()='opinionWall']", nsmgr);
+                if (wallNode != null)
+                    process.OpinionWall = OpinionWallXml.ParseWallNode(wallNode);
             }
             else if (node.Name == XPDLDefinition.BPMN_ElementName_SubProcess)
             {

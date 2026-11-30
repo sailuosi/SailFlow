@@ -2,7 +2,8 @@ namespace sailflow.utils
 {
     /// <summary>
     /// 写入 <see cref="sailflow.data.TrackEntity"/> 时，从 <see cref="FlowCommandContext"/> 读取的约定键。
-    /// Host 在 Run/Reject 前把批示参数塞进 Conditions / DynamicVariables。
+    /// <c>sail.groupKey</c> 优先由引擎按流程定义 <c>sf:opinionPolicy</c> 解析；Conditions 仅作回落。
+    /// 态度等仍可由前端/Host 写入 Conditions。
     /// </summary>
     public static class TrackContextKeys
     {

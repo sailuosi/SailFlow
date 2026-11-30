@@ -3,7 +3,8 @@ using System.Collections.Generic;
 namespace sailflow.xml
 {
     /// <summary>
-    /// 流程级批示墙配置（对应 <c>sf:opinionWall</c>）。引擎不自动挂入 Process 模型；Host/设计器按需解析。
+    /// 流程级批示墙配置（对应 <c>sf:opinionWall</c>）。
+    /// 流程模型转换时挂入 <see cref="Process.OpinionWall"/>；落轨据此带 GroupKey。
     /// </summary>
     public class OpinionWallDefinition
     {

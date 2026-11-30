@@ -73,6 +73,7 @@ namespace sailflow.data
                 TaskId = context?.TaskId
             };
             ApplyTraceFromContext(entity, context);
+            ApplyOpinionFromProcessModel(entity, processInstance, fromActivityInstance);
             return entity;
         }
 
@@ -102,6 +103,7 @@ namespace sailflow.data
             if (string.IsNullOrWhiteSpace(entity.UnitName))
                 entity.UnitName = FirstNonEmpty(context.StartUnitName, Pick(context, TrackContextKeys.UnitName));
 
+            // GroupKey / 组标题优先由流程定义解析（ApplyOpinionFromProcessModel）；此处仅作 Conditions 回落
             if (string.IsNullOrWhiteSpace(entity.GroupKey))
                 entity.GroupKey = Pick(context, TrackContextKeys.GroupKey);
             if (string.IsNullOrWhiteSpace(entity.GroupTitleSnapshot))
@@ -136,6 +138,51 @@ namespace sailflow.data
             if (!string.IsNullOrWhiteSpace(entity.Source)
                 && !string.Equals(entity.Source, TrackSources.User, StringComparison.OrdinalIgnoreCase))
                 entity.CreatedUserName = TrackSources.SystemDisplayName;
+        }
+
+        /// <summary>
+        /// 从已发布流程模型读批示区：墙有效开启且源节点配了 groupKey → 写入本条轨。
+        /// 定义优先于 Conditions，避免客户端伪造分组。
+        /// </summary>
+        void ApplyOpinionFromProcessModel(
+            TrackEntity entity,
+            ProcessInstanceEntity processInstance,
+            ActivityInstanceEntity fromActivityInstance)
+        {
+            if (entity == null || processInstance == null || fromActivityInstance == null)
+                return;
+            if (string.IsNullOrWhiteSpace(processInstance.ProcessId)
+                || string.IsNullOrWhiteSpace(fromActivityInstance.ActivityId))
+                return;
+
+            try
+            {
+                var version = string.IsNullOrWhiteSpace(processInstance.Version)
+                    ? "1"
+                    : processInstance.Version;
+                var model = Sail.ProcessModelFactory?.CreateByProcess(processInstance.ProcessId, version);
+                var wall = model?.Process?.OpinionWall;
+                if (wall == null || !wall.IsEffectivelyEnabled)
+                    return;
+
+                var fromAct = model.GetActivity(fromActivityInstance.ActivityId);
+                var policy = fromAct?.OpinionPolicy;
+                if (policy == null || string.IsNullOrWhiteSpace(policy.GroupKey))
+                    return;
+
+                entity.GroupKey = policy.GroupKey.Trim();
+                var title = wall.Groups?
+                    .FirstOrDefault(g =>
+                        string.Equals(g.Key, entity.GroupKey, StringComparison.OrdinalIgnoreCase))
+                    ?.Title;
+                if (!string.IsNullOrWhiteSpace(title))
+                    entity.GroupTitleSnapshot = title;
+            }
+            catch (Exception ex)
+            {
+                SailFailLog.Interrupt(Sail, SailLogCategories.Engine, "OpinionGroupKey",
+                    "resolve opinion GroupKey failed: {0}", ex.Message);
+            }
         }
 
         static string PickComment(FlowCommandContext context)
