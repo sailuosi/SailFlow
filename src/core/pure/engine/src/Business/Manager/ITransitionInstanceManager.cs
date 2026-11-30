@@ -45,6 +45,11 @@ public interface ITransitionInstanceManager
 
     IEnumerable<TrackEntity> GetTransitionInstanceListByProcessInstance( SQLBuilder kit, string bizPK, string processId, string processInstanceId);
 
+    /// <summary>批示墙：带 GroupKey 的痕迹（含发送带组与 Opinion）。</summary>
+    IEnumerable<TrackEntity> GetOpinionWallTracks(string bizPK, string processId, string processInstanceId);
+
+    IEnumerable<TrackEntity> GetOpinionWallTracks(SQLBuilder kit, string bizPK, string processId, string processInstanceId);
+
     IList<ActivityInstanceEntity> GetTargetActivityInstanceList(string fromActivityInstanceId);
 
     IList<ActivityInstanceEntity> GetTargetActivityInstanceList(SQLBuilder kit, string fromActivityInstanceId);

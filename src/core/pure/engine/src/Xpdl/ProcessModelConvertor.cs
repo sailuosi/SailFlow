@@ -71,7 +71,9 @@ namespace sailflow.xml
 
             if (node.Name == XPDLDefinition.BPMN_ElementName_ExtensionElements)
             {
-                var formsXmlElement = node.SelectSingleNode(XPDLDefinition.Sf_ElementName_Forms, XPDLHelper.GetSailflowXmlNamespaceManager(node.OwnerDocument));
+                // 流程级扩展：仅解析引擎关心的 sf:forms；其余（如 sf:opinionWall）由 Host/设计器读，此处忽略不抛。
+                var nsmgr = XPDLHelper.GetSailflowXmlNamespaceManager(node.OwnerDocument);
+                var formsXmlElement = node.SelectSingleNode(XPDLDefinition.Sf_ElementName_Forms, nsmgr);
                 if (formsXmlElement != null)
                 {
                     var childNodes = formsXmlElement.ChildNodes;
@@ -79,14 +81,9 @@ namespace sailflow.xml
                     {
                         if (child.NodeType != XmlNodeType.Element)
                             continue;
-                        var form = ConvertHelper.ComnvertXmlFormNodeToFormEntity(child,
-                            XPDLHelper.GetSailflowXmlNamespaceManager(node.OwnerDocument), process.ProcessId);
+                        var form = ConvertHelper.ComnvertXmlFormNodeToFormEntity(child, nsmgr, process.ProcessId);
                         process.FormList.Add(form);
                     }
-                }
-                else
-                {
-                    throw new NotImplementedException("NOT supported extension xml element");
                 }
             }
             else if (node.Name == XPDLDefinition.BPMN_ElementName_SubProcess)

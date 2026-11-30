@@ -7,10 +7,10 @@ using mooSQL.data;
 namespace sailflow.data
 {
     /// <summary>
-    /// 转移轨迹实体（表 <c>sf_track</c>）。
-    /// 记录一次从源活动实例到目标活动实例的流转轨迹（含前进、退回、跳转等）。
+    /// 办理痕迹实体（表 <c>sf_track</c>）。
+    /// 既记录 from→to 连线，也承载意见正文、办理人扩展与批示分组投影。
     /// </summary>
-    [SooTable(Name = "sf_track", Caption = "转移轨迹", Type = DBTableType.Table)]
+    [SooTable(Name = "sf_track", Caption = "办理痕迹", Type = DBTableType.Table)]
     public class TrackEntity
     {
         /// <summary>
@@ -122,25 +122,119 @@ namespace sailflow.data
         /// <summary>
         /// 创建人 Id（列 <c>ti_crt_user_id</c>），通常为触发流转的办理人。
         /// </summary>
-        [SooColumn(Name = "ti_crt_user_id", Length = 64)]
+        [SooColumn(Name = "ti_crt_user_id", Length = 64, Caption = "创建人Id")]
         public string CreatedUserId { get; set; }
 
         /// <summary>
         /// 创建人姓名（列 <c>ti_crt_user_name</c>）。
         /// </summary>
-        [SooColumn(Name = "ti_crt_user_name", Length = 128)]
+        [SooColumn(Name = "ti_crt_user_name", Length = 128, Caption = "创建人姓名")]
         public string CreatedUserName { get; set; }
 
         /// <summary>
         /// 创建时间（列 <c>ti_crt_time</c>）。
         /// </summary>
-        [SooColumn(Name = "ti_crt_time")]
+        [SooColumn(Name = "ti_crt_time", Caption = "创建时间")]
         public DateTime? CreatedDateTime { get; set; }
 
         /// <summary>
-        /// 记录作废标记（列 <c>ti_rec_invalid</c>）：0=有效；1=软删。
+        /// 记录作废标记（列 <c>ti_rec_invalid</c>）：0=有效；1=软删/已撤回。
         /// </summary>
-        [SooColumn(Name = "ti_rec_invalid")]
+        [SooColumn(Name = "ti_rec_invalid", Caption = "作废标记")]
         public byte? RecordStatusInvalid { get; set; }
+
+        // ── 痕迹共用（平时办理也写；对齐 Task 列长）──
+
+        /// <summary>
+        /// 办理意见 / 批示正文共用（列 <c>ti_msg</c>；对齐 <c>tk_msg</c>=500）。
+        /// </summary>
+        [SooColumn(Name = "ti_msg", Length = 500, Caption = "意见正文")]
+        public string Msg { get; set; }
+
+        /// <summary>
+        /// 办理人单位 Id（列 <c>ti_unit_id</c>）。
+        /// </summary>
+        [SooColumn(Name = "ti_unit_id", Length = 64, Caption = "单位Id")]
+        public string UnitId { get; set; }
+
+        /// <summary>
+        /// 办理人单位编码（列 <c>ti_unit_code</c>）。
+        /// </summary>
+        [SooColumn(Name = "ti_unit_code", Length = 64, Caption = "单位编码")]
+        public string UnitCode { get; set; }
+
+        /// <summary>
+        /// 办理人单位名称（列 <c>ti_unit_name</c>）。
+        /// </summary>
+        [SooColumn(Name = "ti_unit_name", Length = 255, Caption = "单位名称")]
+        public string UnitName { get; set; }
+
+        /// <summary>
+        /// 签名图 URL（列 <c>ti_sign_pic_url</c>）。
+        /// </summary>
+        [SooColumn(Name = "ti_sign_pic_url", Length = 500, Caption = "签名图")]
+        public string SignPicUrl { get; set; }
+
+        /// <summary>
+        /// 关联办结待办 Id（列 <c>ti_task_id</c>）。
+        /// </summary>
+        [SooColumn(Name = "ti_task_id", Length = 64, Tag = "sail.id", Caption = "任务Id")]
+        public string TaskId { get; set; }
+
+        /// <summary>
+        /// 办理动词 Id（列 <c>ti_verb_id</c>），如 Approve/Reject。
+        /// </summary>
+        [SooColumn(Name = "ti_verb_id", Length = 64, Caption = "动词Id")]
+        public string VerbId { get; set; }
+
+        // ── 批示/增强（普通轨可空；短码字符串）──
+
+        /// <summary>
+        /// 痕迹种类（列 <c>ti_kind</c>），见 <see cref="TrackKinds"/>；缺省 Transition。
+        /// </summary>
+        [SooColumn(Name = "ti_kind", Length = 64, Caption = "痕迹种类")]
+        public string TrackKind { get; set; }
+
+        /// <summary>
+        /// 批示分组 key（列 <c>ti_group_key</c>）；有值则进批示墙。
+        /// </summary>
+        [SooColumn(Name = "ti_group_key", Length = 64, Caption = "批示分组")]
+        public string GroupKey { get; set; }
+
+        /// <summary>
+        /// 分组标题快照（列 <c>ti_group_title</c>）；可选。
+        /// </summary>
+        [SooColumn(Name = "ti_group_title", Length = 255, Caption = "分组标题快照")]
+        public string GroupTitleSnapshot { get; set; }
+
+        /// <summary>
+        /// 态度短码（列 <c>ti_attitude</c>），如 Agree/Disagree。
+        /// </summary>
+        [SooColumn(Name = "ti_attitude", Length = 64, Caption = "态度")]
+        public string Attitude { get; set; }
+
+        /// <summary>
+        /// 来源短码（列 <c>ti_source</c>），见 <see cref="TrackSources"/>。
+        /// </summary>
+        [SooColumn(Name = "ti_source", Length = 64, Caption = "来源")]
+        public string Source { get; set; }
+
+        /// <summary>
+        /// 回复目标轨迹 Id（列 <c>ti_reply_to</c>；P2）。
+        /// </summary>
+        [SooColumn(Name = "ti_reply_to", Length = 64, Tag = "sail.id", Caption = "回复目标")]
+        public string ReplyToTrackId { get; set; }
+
+        /// <summary>
+        /// ShowLatest 被盖链（列 <c>ti_superseded_by</c>）。
+        /// </summary>
+        [SooColumn(Name = "ti_superseded_by", Length = 64, Tag = "sail.id", Caption = "被盖替Id")]
+        public string SupersededById { get; set; }
+
+        /// <summary>
+        /// Host 鉴权通过标记（列 <c>ti_auth_ok</c>）。
+        /// </summary>
+        [SooColumn(Name = "ti_auth_ok", Caption = "鉴权通过")]
+        public byte? AuthVerified { get; set; }
     }
 }

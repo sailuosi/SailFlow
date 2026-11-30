@@ -1,0 +1,43 @@
+namespace sailflow.utils
+{
+    /// <summary>
+    /// 写入 <see cref="sailflow.data.TrackEntity"/> 时，从 <see cref="FlowCommandContext"/> 读取的约定键。
+    /// Host 在 Run/Reject 前把批示参数塞进 Conditions / DynamicVariables。
+    /// </summary>
+    public static class TrackContextKeys
+    {
+        /// <summary>办理意见（Conditions）；与 Task 一致。</summary>
+        public const string Comment = "comment";
+
+        /// <summary>自动审批意见（DynamicVariables）。</summary>
+        public const string SailComment = "sail.comment";
+
+        /// <summary>批示分组 key → GroupKey。</summary>
+        public const string GroupKey = "sail.groupKey";
+
+        /// <summary>分组标题快照（可选）。</summary>
+        public const string GroupTitle = "sail.groupTitle";
+
+        /// <summary>态度短码；亦接受默认条件键 <c>opinionAttitude</c>。</summary>
+        public const string Attitude = "sail.attitude";
+
+        /// <summary>态度条件上下文默认键（与批示区 varKey 缺省一致）。</summary>
+        public const string OpinionAttitude = "opinionAttitude";
+
+        /// <summary>来源短码 → Source。</summary>
+        public const string TrackSource = "sail.trackSource";
+
+        /// <summary>办理动词 Id → VerbId。</summary>
+        public const string VerbId = "sail.verbId";
+
+        /// <summary>签名图 URL。</summary>
+        public const string SignPicUrl = "signPicUrl";
+
+        /// <summary>签名图 URL（DynamicVariables 前缀风格）。</summary>
+        public const string SailSignPicUrl = "sail.signPicUrl";
+
+        public const string UnitId = "unitId";
+        public const string UnitCode = "unitCode";
+        public const string UnitName = "unitName";
+    }
+}

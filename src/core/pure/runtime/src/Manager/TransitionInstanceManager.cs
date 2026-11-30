@@ -66,11 +66,112 @@ namespace sailflow.data
                 ToActType = toActivityInstance.ActivityType,
                 ToActName = toActivityInstance.ActivityName,
                 ConditionParsedResult = conditionParseResult,
-                CreatedUserId = context.UserId,
-                CreatedUserName = context.UserName,
-                CreatedDateTime = DateTime.UtcNow
+                CreatedUserId = context?.UserId,
+                CreatedUserName = context?.UserName,
+                CreatedDateTime = DateTime.UtcNow,
+                TrackKind = TrackKinds.Transition,
+                TaskId = context?.TaskId
             };
+            ApplyTraceFromContext(entity, context);
             return entity;
+        }
+
+        /// <summary>
+        /// 从命令上下文填充意见/单位/批示等痕迹字段（发送始终落轨；有批示则同条带 GroupKey）。
+        /// </summary>
+        public static void ApplyTraceFromContext(TrackEntity entity, FlowCommandContext context)
+        {
+            if (entity == null || context == null)
+                return;
+
+            if (string.IsNullOrWhiteSpace(entity.Msg))
+                entity.Msg = PickComment(context);
+
+            if (string.IsNullOrWhiteSpace(entity.TaskId) && !string.IsNullOrWhiteSpace(context.TaskId))
+                entity.TaskId = context.TaskId;
+
+            if (string.IsNullOrWhiteSpace(entity.UnitId))
+            {
+                entity.UnitId = FirstNonEmpty(
+                    context.StartUnitId,
+                    context.CompanyId,
+                    Pick(context, TrackContextKeys.UnitId));
+            }
+            if (string.IsNullOrWhiteSpace(entity.UnitCode))
+                entity.UnitCode = FirstNonEmpty(context.StartUnitCode, Pick(context, TrackContextKeys.UnitCode));
+            if (string.IsNullOrWhiteSpace(entity.UnitName))
+                entity.UnitName = FirstNonEmpty(context.StartUnitName, Pick(context, TrackContextKeys.UnitName));
+
+            if (string.IsNullOrWhiteSpace(entity.GroupKey))
+                entity.GroupKey = Pick(context, TrackContextKeys.GroupKey);
+            if (string.IsNullOrWhiteSpace(entity.GroupTitleSnapshot))
+                entity.GroupTitleSnapshot = Pick(context, TrackContextKeys.GroupTitle);
+
+            if (string.IsNullOrWhiteSpace(entity.Attitude))
+            {
+                entity.Attitude = FirstNonEmpty(
+                    Pick(context, TrackContextKeys.Attitude),
+                    Pick(context, TrackContextKeys.OpinionAttitude));
+            }
+
+            if (string.IsNullOrWhiteSpace(entity.Source))
+                entity.Source = Pick(context, TrackContextKeys.TrackSource);
+            if (string.IsNullOrWhiteSpace(entity.Source))
+                entity.Source = TrackSources.User;
+
+            if (string.IsNullOrWhiteSpace(entity.VerbId))
+                entity.VerbId = Pick(context, TrackContextKeys.VerbId);
+
+            if (string.IsNullOrWhiteSpace(entity.SignPicUrl))
+            {
+                entity.SignPicUrl = FirstNonEmpty(
+                    Pick(context, TrackContextKeys.SailSignPicUrl),
+                    Pick(context, TrackContextKeys.SignPicUrl));
+            }
+
+            if (string.IsNullOrWhiteSpace(entity.TrackKind))
+                entity.TrackKind = TrackKinds.Transition;
+
+            // 系统代办：落款固定「系统」（Source 角标另存）
+            if (!string.IsNullOrWhiteSpace(entity.Source)
+                && !string.Equals(entity.Source, TrackSources.User, StringComparison.OrdinalIgnoreCase))
+                entity.CreatedUserName = TrackSources.SystemDisplayName;
+        }
+
+        static string PickComment(FlowCommandContext context)
+        {
+            if (context.DynamicVariables != null
+                && context.DynamicVariables.TryGetValue(TrackContextKeys.SailComment, out var dyn)
+                && !string.IsNullOrWhiteSpace(dyn))
+                return dyn;
+            return Pick(context, TrackContextKeys.Comment);
+        }
+
+        static string Pick(FlowCommandContext context, string key)
+        {
+            if (string.IsNullOrWhiteSpace(key))
+                return null;
+            if (context.DynamicVariables != null
+                && context.DynamicVariables.TryGetValue(key, out var dyn)
+                && !string.IsNullOrWhiteSpace(dyn))
+                return dyn;
+            if (context.Conditions != null
+                && context.Conditions.TryGetValue(key, out var cond)
+                && !string.IsNullOrWhiteSpace(cond))
+                return cond;
+            return null;
+        }
+
+        static string FirstNonEmpty(params string[] values)
+        {
+            if (values == null)
+                return null;
+            foreach (var v in values)
+            {
+                if (!string.IsNullOrWhiteSpace(v))
+                    return v;
+            }
+            return null;
         }
         #endregion
 
@@ -160,6 +261,22 @@ namespace sailflow.data
                 table => Storage.ListByProcessInstance(
                              kit, table, bizPK, processId, processInstanceId)?.ToList()
                          ?? new List<TrackEntity>());
+        }
+
+        public IEnumerable<TrackEntity> GetOpinionWallTracks(
+            string bizPK, string processId, string processInstanceId)
+        {
+            var kit = Sail.UseRunSQL();
+            return GetOpinionWallTracks(kit, bizPK, processId, processInstanceId);
+        }
+
+        public IEnumerable<TrackEntity> GetOpinionWallTracks(
+            SQLBuilder kit, string bizPK, string processId, string processInstanceId)
+        {
+            return GetTransitionInstanceListByProcessInstance(kit, bizPK, processId, processInstanceId)
+                .Where(t => t != null && !string.IsNullOrWhiteSpace(t.GroupKey))
+                .OrderBy(t => t.CreatedDateTime)
+                .ToList();
         }
 
         public IList<ActivityInstanceEntity> GetTargetActivityInstanceList(string fromActivityInstanceId)
