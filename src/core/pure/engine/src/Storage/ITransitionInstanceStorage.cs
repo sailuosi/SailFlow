@@ -40,6 +40,25 @@ namespace sailflow.storage
             string physicalTable,
             string fromActivityInstanceId);
 
+        /// <summary>
+        /// 撤回：将该源活动实例上带 GroupKey 的有效批示轨标作废（<c>ti_rec_invalid=1</c>）。
+        /// </summary>
+        int InvalidateOpinionTracksByFromActivityInstance(
+            SQLBuilder kit,
+            string physicalTable,
+            string fromActivityInstanceId);
+
+        /// <summary>
+        /// ShowLatest：同实例同人同组的旧有效批示轨写入 <c>ti_superseded_by</c>=新轨 Id。
+        /// </summary>
+        int MarkSupersededByUserGroup(
+            SQLBuilder kit,
+            string physicalTable,
+            string processInstanceId,
+            string groupKey,
+            string createdUserId,
+            string newTrackId);
+
         /// <summary>从拆分节点出发的轨迹条数（默认表；非热分表路径）。</summary>
         int CountFromSplit(
             SQLBuilder kit,

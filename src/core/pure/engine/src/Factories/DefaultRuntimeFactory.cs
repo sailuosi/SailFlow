@@ -29,7 +29,10 @@ public class DefaultRuntimeFactory : IRuntimeFactory
         FlowCommandContext context,
         IDictionary<string, PerformerList> nextActivityPerformers,
         IDictionary<string, string> conditionValuePair = null)
-        => new ActivityResource(context, nextActivityPerformers, conditionValuePair);
+    {
+        EnsureOpinionAttitudeInConditions(context, conditionValuePair);
+        return new ActivityResource(context, nextActivityPerformers, conditionValuePair);
+    }
 
     public virtual ActivityResource CreateActivityResource(
         IProcessModel processModel,
@@ -37,8 +40,43 @@ public class DefaultRuntimeFactory : IRuntimeFactory
         FlowCommandContext context,
         IDictionary<string, string> conditionValuePair)
     {
+        EnsureOpinionAttitudeInConditions(context, conditionValuePair);
         var nextActivityPerformers = GetActivityPerformerList(processModel, root, context, conditionValuePair);
         return new ActivityResource(context, nextActivityPerformers, conditionValuePair);
+    }
+
+    /// <summary>
+    /// 条件袋补齐默认态度键：有 <c>sail.attitude</c> 而无 <c>opinionAttitude</c> 时回填，供网关表达式首期可读。
+    /// </summary>
+    static void EnsureOpinionAttitudeInConditions(
+        FlowCommandContext context,
+        IDictionary<string, string> conditionValuePair)
+    {
+        void Fill(IDictionary<string, string> bag)
+        {
+            if (bag == null)
+                return;
+            if (bag.TryGetValue(TrackContextKeys.OpinionAttitude, out var existing)
+                && !string.IsNullOrWhiteSpace(existing))
+                return;
+            if (bag.TryGetValue(TrackContextKeys.Attitude, out var att)
+                && !string.IsNullOrWhiteSpace(att))
+            {
+                bag[TrackContextKeys.OpinionAttitude] = att;
+                return;
+            }
+            if (context?.DynamicVariables != null
+                && context.DynamicVariables.TryGetValue(TrackContextKeys.Attitude, out var dyn)
+                && !string.IsNullOrWhiteSpace(dyn))
+                bag[TrackContextKeys.OpinionAttitude] = dyn;
+        }
+
+        if (conditionValuePair != null)
+            Fill(conditionValuePair);
+        if (context?.Conditions != null)
+            Fill(context.Conditions);
+        else if (conditionValuePair != null && context != null)
+            context.Conditions = conditionValuePair;
     }
 
     private static IDictionary<string, PerformerList> GetActivityPerformerList(

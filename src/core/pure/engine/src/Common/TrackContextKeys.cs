@@ -40,5 +40,14 @@ namespace sailflow.utils
         public const string UnitId = "unitId";
         public const string UnitCode = "unitCode";
         public const string UnitName = "unitName";
+
+        /// <summary>回复目标轨迹 Id → ReplyToTrackId。</summary>
+        public const string ReplyToTrackId = "sail.replyToTrackId";
+
+        /// <summary>Host 鉴权通过：1/true → AuthVerified=1。</summary>
+        public const string AuthVerified = "sail.authVerified";
+
+        /// <summary>@提及快照 JSON → MentionsJson。</summary>
+        public const string Mentions = "sail.mentions";
     }
 }

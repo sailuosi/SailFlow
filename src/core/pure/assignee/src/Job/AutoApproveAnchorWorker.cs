@@ -186,13 +186,15 @@ public sealed class AutoApproveAnchorWorker
             if (string.IsNullOrWhiteSpace(userId))
                 userId = "system.autoApprove";
 
+            var trackSource = MapTrackSource(anchor.StrategyCode);
             dyn = new Dictionary<string, string>
             {
                 ["sail.autoApprove"] = "1",
                 ["sail.autoApprove.strategy"] = anchor.StrategyCode ?? "",
                 ["sail.comment"] = string.IsNullOrWhiteSpace(anchor.Reason)
                     ? "策略自动通过（Assignee AutoApprove Job）"
-                    : anchor.Reason!
+                    : anchor.Reason!,
+                [TrackContextKeys.TrackSource] = trackSource
             };
             if (userId.StartsWith("__sail_policy_", StringComparison.OrdinalIgnoreCase))
                 dyn["sail.policySkip"] = "1";
@@ -219,7 +221,13 @@ public sealed class AutoApproveAnchorWorker
             TaskId = task.TaskId,
             BizChannel = task.BizChannel,
             BizPK = task.BizPK,
-            DynamicVariables = dyn
+            DynamicVariables = dyn,
+            Conditions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                [TrackContextKeys.TrackSource] = dyn.TryGetValue(TrackContextKeys.TrackSource, out var src)
+                    ? src
+                    : TrackSources.SystemAuto
+            }
         };
         var exec = wf.RunProcess(context);
 
@@ -438,5 +446,17 @@ public sealed class AutoApproveAnchorWorker
         {
             return "1";
         }
+    }
+
+    /// <summary>策略码 → Track.Source，供批示墙落款「系统」+ Source 角标。</summary>
+    static string MapTrackSource(string? strategyCode)
+    {
+        if (string.Equals(strategyCode, "SameAsStarterSkip", StringComparison.OrdinalIgnoreCase))
+            return TrackSources.SameUserSkip;
+        if (string.Equals(strategyCode, "EmptySkip", StringComparison.OrdinalIgnoreCase))
+            return TrackSources.EmptyAssign;
+        if (string.Equals(strategyCode, "Timeout", StringComparison.OrdinalIgnoreCase))
+            return TrackSources.Timeout;
+        return TrackSources.SystemAuto;
     }
 }

@@ -115,6 +115,15 @@ namespace sailflow.run{
                 throw new WorkflowException(Sail.Messages.GetEngineMessage("nodesendback.CreateBackwardActivityTaskTransitionInstance.error"));
             }
 
+            // 撤回：旧发送批示轨标作废，墙仍显示并标「已撤回」
+            if (backwardType == BackwardTypeEnum.Withdrawed)
+            {
+                this.ITransitionInstanceManager.InvalidateOpinionTracksByFromActivityInstance(
+                    kit.useSQL(),
+                    previousActivityInstance.ProcessId,
+                    previousActivityInstance.ActivityInstanceId);
+            }
+
             var toActivityInstance = this.IActivityInstanceManager.CreateBackwardActivityInstanceObject(
                processInstance.BizChannel,
                processInstance.BizPK,

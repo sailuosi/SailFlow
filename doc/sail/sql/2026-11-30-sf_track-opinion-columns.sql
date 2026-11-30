@@ -41,6 +41,8 @@ IF COL_LENGTH(N'dbo.sf_track', N'ti_superseded_by') IS NULL
     ALTER TABLE dbo.sf_track ADD ti_superseded_by varchar(64) NULL;
 IF COL_LENGTH(N'dbo.sf_track', N'ti_auth_ok') IS NULL
     ALTER TABLE dbo.sf_track ADD ti_auth_ok tinyint NULL;
+IF COL_LENGTH(N'dbo.sf_track', N'ti_mentions') IS NULL
+    ALTER TABLE dbo.sf_track ADD ti_mentions nvarchar(2000) NULL;
 
 UPDATE dbo.sf_track SET ti_kind = N'Transition' WHERE ti_kind IS NULL OR LTRIM(RTRIM(ti_kind)) = N'';
 
@@ -113,6 +115,7 @@ EXEC dbo.__sf_set_col_desc N'sf_track', N'ti_source', N'来源 User|SystemAuto|�
 EXEC dbo.__sf_set_col_desc N'sf_track', N'ti_reply_to', N'回复目标轨迹Id';
 EXEC dbo.__sf_set_col_desc N'sf_track', N'ti_superseded_by', N'ShowLatest被盖替Id';
 EXEC dbo.__sf_set_col_desc N'sf_track', N'ti_auth_ok', N'Host鉴权通过标记';
+EXEC dbo.__sf_set_col_desc N'sf_track', N'ti_mentions', N'@提及用户快照JSON';
 
 DROP PROCEDURE IF EXISTS dbo.__sf_set_col_desc;
 GO

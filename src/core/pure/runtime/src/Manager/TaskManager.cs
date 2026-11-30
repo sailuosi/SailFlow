@@ -558,7 +558,8 @@ namespace sailflow.data
             string endType = null)
         {
             var task = GetTask(kit, taskId);
-            ApplyTaskEnd(task, taskState, context, endType);
+            var dualWrite = Sail?.Config?.DualWriteTaskMsg != false;
+            ApplyTaskEnd(task, taskState, context, endType, dualWrite);
             Storage.EndState(
                 kit,
                 taskId,
@@ -574,34 +575,10 @@ namespace sailflow.data
             TaskEntity task,
             TaskStateEnum taskState,
             FlowCommandContext context,
-            string endType = null)
+            string endType = null,
+            bool dualWriteTaskMsg = true)
         {
-            if (task == null)
-                return;
-            task.TaskState = (byte)taskState;
-            task.CompletedAt = DateTime.UtcNow;
-            if (context != null)
-            {
-                task.EndedUserId = context.UserId;
-                task.EndedUserName = context.UserName;
-                // 办理意见：优先 sail.comment（自动审批），否则 Conditions.comment（办理台）
-                if (string.IsNullOrWhiteSpace(task.Msg))
-                {
-                    string comment = null;
-                    if (context.DynamicVariables != null
-                        && context.DynamicVariables.TryGetValue("sail.comment", out var dynComment)
-                        && !string.IsNullOrWhiteSpace(dynComment))
-                        comment = dynComment;
-                    else if (context.Conditions != null
-                             && context.Conditions.TryGetValue("comment", out var condComment)
-                             && !string.IsNullOrWhiteSpace(condComment))
-                        comment = condComment;
-                    if (!string.IsNullOrWhiteSpace(comment))
-                        task.Msg = comment;
-                }
-            }
-            if (!string.IsNullOrWhiteSpace(endType))
-                task.EndType = endType;
+            ITaskManager.ApplyTaskEnd(task, taskState, context, endType, dualWriteTaskMsg);
         }
 
         public void Complete(SQLBuilder kit, string taskId, FlowCommandContext context)

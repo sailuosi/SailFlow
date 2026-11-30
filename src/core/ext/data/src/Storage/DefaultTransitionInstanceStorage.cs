@@ -118,6 +118,96 @@ public class DefaultTransitionInstanceStorage : ITransitionInstanceStorage
         return clip.select(t).queryList()?.ToList() ?? new List<TrackEntity>();
     }
 
+    public virtual int InvalidateOpinionTracksByFromActivityInstance(
+        SQLBuilder kit,
+        string physicalTable,
+        string fromActivityInstanceId)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        if (string.IsNullOrWhiteSpace(fromActivityInstanceId))
+            return 0;
+        try
+        {
+            var rows = ListByFromActivityInstance(kit, physicalTable, fromActivityInstanceId.Trim());
+            var hits = rows
+                .Where(t => t != null
+                    && !string.IsNullOrWhiteSpace(t.GroupKey)
+                    && (t.RecordStatusInvalid == null || t.RecordStatusInvalid == 0)
+                    && !string.IsNullOrWhiteSpace(t.TrackId))
+                .ToList();
+            if (hits.Count == 0)
+                return 0;
+
+            var n = 0;
+            foreach (var row in hits)
+            {
+                var clip = kit.useClip();
+                clip.setTable<TrackEntity>(out var t)
+                    .useSQL(b => b.setTable(physicalTable))
+                    .where(() => t.TrackId, row.TrackId)
+                    .set(() => t.RecordStatusInvalid, (byte)1);
+                n += clip.doUpdate();
+            }
+            return n;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
+    public virtual int MarkSupersededByUserGroup(
+        SQLBuilder kit,
+        string physicalTable,
+        string processInstanceId,
+        string groupKey,
+        string createdUserId,
+        string newTrackId)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        if (string.IsNullOrWhiteSpace(processInstanceId)
+            || string.IsNullOrWhiteSpace(groupKey)
+            || string.IsNullOrWhiteSpace(createdUserId)
+            || string.IsNullOrWhiteSpace(newTrackId))
+            return 0;
+        try
+        {
+            var clip = kit.useClip();
+            clip.from<TrackEntity>(physicalTable, out var t)
+                .where(() => t.ProcessInstanceId, processInstanceId.Trim())
+                .where(() => t.GroupKey, groupKey.Trim())
+                .where(() => t.CreatedUserId, createdUserId.Trim())
+                .where(() => t.TrackId, newTrackId.Trim(), "<>")
+                .whereIsNull(() => t.SupersededById);
+            var rows = clip.select(t).queryList()?.ToList() ?? new List<TrackEntity>();
+            var hits = rows
+                .Where(r => r != null
+                    && (r.RecordStatusInvalid == null || r.RecordStatusInvalid == 0)
+                    && !string.IsNullOrWhiteSpace(r.TrackId))
+                .ToList();
+            if (hits.Count == 0)
+                return 0;
+
+            var n = 0;
+            foreach (var row in hits)
+            {
+                var upd = kit.useClip();
+                upd.setTable<TrackEntity>(out var x)
+                    .useSQL(b => b.setTable(physicalTable))
+                    .where(() => x.TrackId, row.TrackId)
+                    .set(() => x.SupersededById, newTrackId.Trim());
+                n += upd.doUpdate();
+            }
+            return n;
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
     static readonly short?[] ValidAfterGatewayStates =
     {
         (short)ActivityStateEnum.Ready,

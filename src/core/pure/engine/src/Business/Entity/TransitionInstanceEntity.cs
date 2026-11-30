@@ -236,5 +236,11 @@ namespace sailflow.data
         /// </summary>
         [SooColumn(Name = "ti_auth_ok", Caption = "鉴权通过")]
         public byte? AuthVerified { get; set; }
+
+        /// <summary>
+        /// @提及快照 JSON（列 <c>ti_mentions</c>），形如 [{"userId":"…","userName":"…"}]。
+        /// </summary>
+        [SooColumn(Name = "ti_mentions", Length = 2000, Caption = "@提及")]
+        public string MentionsJson { get; set; }
     }
 }

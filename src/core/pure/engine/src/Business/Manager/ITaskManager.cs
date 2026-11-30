@@ -86,11 +86,13 @@ public interface ITaskManager
     void EndTaskState(SQLBuilder kit, string taskId, TaskStateEnum taskState, FlowCommandContext context, string endType = null);
 
     /// <summary>静态：写入任务结束态字段（不落库）。</summary>
+    /// <param name="dualWriteTaskMsg">是否双写 Task.Msg；默认 true。批示权威以 Track 为准。</param>
     static void ApplyTaskEnd(
         TaskEntity task,
         TaskStateEnum taskState,
         FlowCommandContext context,
-        string endType = null)
+        string endType = null,
+        bool dualWriteTaskMsg = true)
     {
         if (task == null)
             return;
@@ -100,7 +102,7 @@ public interface ITaskManager
         {
             task.EndedUserId = context.UserId;
             task.EndedUserName = context.UserName;
-            if (string.IsNullOrWhiteSpace(task.Msg))
+            if (dualWriteTaskMsg && string.IsNullOrWhiteSpace(task.Msg))
             {
                 string comment = null;
                 if (context.DynamicVariables != null

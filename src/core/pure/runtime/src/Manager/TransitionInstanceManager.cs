@@ -73,7 +73,27 @@ namespace sailflow.data
                 TaskId = context?.TaskId
             };
             ApplyTraceFromContext(entity, context);
-            ApplyOpinionFromProcessModel(entity, processInstance, fromActivityInstance);
+            // 仅前行/循环发送带批示 GroupKey；撤回/退回/返签轨不上墙
+            if (transitionType == TransitionTypeEnum.Forward || transitionType == TransitionTypeEnum.Loop)
+            {
+                ApplyOpinionFromProcessModel(entity, processInstance, fromActivityInstance);
+                // 路径 B：该节点已有有效纯批示 → 发送轨不再带 GroupKey，禁止双显
+                if (!string.IsNullOrWhiteSpace(entity.GroupKey)
+                    && HasActiveOpinionTrack(
+                        Sail.UseRunSQL(),
+                        processInstance.ProcessId,
+                        fromActivityInstance.ActivityInstanceId,
+                        entity.GroupKey))
+                {
+                    entity.GroupKey = null;
+                    entity.GroupTitleSnapshot = null;
+                }
+            }
+            else
+            {
+                entity.GroupKey = null;
+                entity.GroupTitleSnapshot = null;
+            }
             return entity;
         }
 
@@ -129,6 +149,26 @@ namespace sailflow.data
                 entity.SignPicUrl = FirstNonEmpty(
                     Pick(context, TrackContextKeys.SailSignPicUrl),
                     Pick(context, TrackContextKeys.SignPicUrl));
+            }
+
+            if (string.IsNullOrWhiteSpace(entity.ReplyToTrackId))
+                entity.ReplyToTrackId = Pick(context, TrackContextKeys.ReplyToTrackId);
+
+            if (entity.AuthVerified == null)
+            {
+                var auth = Pick(context, TrackContextKeys.AuthVerified);
+                if (!string.IsNullOrWhiteSpace(auth)
+                    && (auth == "1"
+                        || string.Equals(auth, "true", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(auth, "yes", StringComparison.OrdinalIgnoreCase)))
+                    entity.AuthVerified = 1;
+            }
+
+            if (string.IsNullOrWhiteSpace(entity.MentionsJson))
+            {
+                var mentions = Pick(context, TrackContextKeys.Mentions);
+                if (!string.IsNullOrWhiteSpace(mentions))
+                    entity.MentionsJson = mentions.Trim();
             }
 
             if (string.IsNullOrWhiteSpace(entity.TrackKind))
@@ -227,7 +267,60 @@ namespace sailflow.data
         public string Insert(SQLBuilder kit, TrackEntity entity)
         {
             var table = Router.ResolveTransitionTable(entity?.ProcessId);
-            return Storage.Insert(kit, entity, table);
+            var id = Storage.Insert(kit, entity, table);
+            TrySupersedeForShowLatest(kit, entity, table);
+            return id;
+        }
+
+        /// <summary>
+        /// 节点 sameUserMode=ShowLatest 时，同实例同人同组旧批示轨写入 SupersededById。
+        /// </summary>
+        void TrySupersedeForShowLatest(SQLBuilder kit, TrackEntity entity, string physicalTable)
+        {
+            if (kit == null || entity == null)
+                return;
+            if (string.IsNullOrWhiteSpace(entity.GroupKey)
+                || string.IsNullOrWhiteSpace(entity.TrackId)
+                || string.IsNullOrWhiteSpace(entity.CreatedUserId)
+                || string.IsNullOrWhiteSpace(entity.ProcessInstanceId)
+                || string.IsNullOrWhiteSpace(entity.ProcessId)
+                || string.IsNullOrWhiteSpace(entity.FromActId))
+                return;
+
+            try
+            {
+                var version = "1";
+                try
+                {
+                    var pi = Sail.Storages.GetRequired<IProcessInstanceStorage>()
+                        .GetById(kit, entity.ProcessInstanceId);
+                    if (!string.IsNullOrWhiteSpace(pi?.Version))
+                        version = pi.Version;
+                }
+                catch
+                {
+                    /* 版本回落 1 */
+                }
+
+                var model = Sail.ProcessModelFactory?.CreateByProcess(entity.ProcessId, version);
+                var policy = model?.GetActivity(entity.FromActId)?.OpinionPolicy;
+                if (policy == null
+                    || !string.Equals(policy.SameUserMode, "ShowLatest", StringComparison.OrdinalIgnoreCase))
+                    return;
+
+                Storage.MarkSupersededByUserGroup(
+                    kit,
+                    physicalTable,
+                    entity.ProcessInstanceId,
+                    entity.GroupKey,
+                    entity.CreatedUserId,
+                    entity.TrackId);
+            }
+            catch (Exception ex)
+            {
+                SailFailLog.Interrupt(Sail, SailLogCategories.Engine, "OpinionShowLatest",
+                    "supersede failed: {0}", ex.Message);
+            }
         }
 
         #endregion
@@ -317,13 +410,132 @@ namespace sailflow.data
             return GetOpinionWallTracks(kit, bizPK, processId, processInstanceId);
         }
 
+        /// <summary>
+        /// 批示墙轨：有 GroupKey；ShowLatest 已盖替（SupersededById 非空）不上墙（时间线仍见全量）。
+        /// </summary>
         public IEnumerable<TrackEntity> GetOpinionWallTracks(
             SQLBuilder kit, string bizPK, string processId, string processInstanceId)
         {
             return GetTransitionInstanceListByProcessInstance(kit, bizPK, processId, processInstanceId)
-                .Where(t => t != null && !string.IsNullOrWhiteSpace(t.GroupKey))
+                .Where(t => t != null
+                    && !string.IsNullOrWhiteSpace(t.GroupKey)
+                    && string.IsNullOrWhiteSpace(t.SupersededById))
                 .OrderBy(t => t.CreatedDateTime)
                 .ToList();
+        }
+
+        public int InvalidateOpinionTracksByFromActivityInstance(
+            SQLBuilder kit, string processId, string fromActivityInstanceId)
+        {
+            if (kit == null || string.IsNullOrWhiteSpace(fromActivityInstanceId))
+                return 0;
+
+            var n = 0;
+            var primary = Router.ResolveTransitionTable(processId);
+            try
+            {
+                n += Storage.InvalidateOpinionTracksByFromActivityInstance(
+                    kit, primary, fromActivityInstanceId);
+            }
+            catch
+            {
+                /* 分表未建时忽略 */
+            }
+
+            if (Router.IsSharded(processId))
+            {
+                var def = Router.DefaultTransitionTable;
+                if (!string.Equals(primary, def, StringComparison.OrdinalIgnoreCase))
+                {
+                    try
+                    {
+                        n += Storage.InvalidateOpinionTracksByFromActivityInstance(
+                            kit, def, fromActivityInstanceId);
+                    }
+                    catch
+                    {
+                        /* ignore */
+                    }
+                }
+            }
+            return n;
+        }
+
+        public bool HasActiveOpinionTrack(
+            SQLBuilder kit, string processId, string fromActivityInstanceId, string groupKey = null)
+        {
+            if (kit == null || string.IsNullOrWhiteSpace(fromActivityInstanceId))
+                return false;
+            try
+            {
+                return QueryWithFallback(kit, processId,
+                        table => Storage.ListByFromActivityInstance(kit, table, fromActivityInstanceId)?.ToList()
+                                 ?? new List<TrackEntity>())
+                    .Any(t => t != null
+                        && string.Equals(t.TrackKind, TrackKinds.Opinion, StringComparison.OrdinalIgnoreCase)
+                        && !string.IsNullOrWhiteSpace(t.GroupKey)
+                        && (t.RecordStatusInvalid == null || t.RecordStatusInvalid == 0)
+                        && (string.IsNullOrWhiteSpace(groupKey)
+                            || string.Equals(t.GroupKey, groupKey, StringComparison.OrdinalIgnoreCase)));
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public string InsertOpinionTrack(
+            SQLBuilder kit,
+            ProcessInstanceEntity processInstance,
+            ActivityInstanceEntity activityInstance,
+            FlowCommandContext context,
+            string groupKey,
+            string groupTitle = null)
+        {
+            if (kit == null)
+                throw new ArgumentNullException(nameof(kit));
+            if (processInstance == null)
+                throw new ArgumentNullException(nameof(processInstance));
+            if (activityInstance == null)
+                throw new ArgumentNullException(nameof(activityInstance));
+            if (string.IsNullOrWhiteSpace(groupKey))
+                throw new ArgumentException("GroupKey required for Opinion track.", nameof(groupKey));
+
+            var entity = new TrackEntity
+            {
+                BizChannel = processInstance.BizChannel,
+                BizPK = processInstance.BizPK,
+                ProcessId = processInstance.ProcessId,
+                ProcessInstanceId = processInstance.ProcessInstanceId,
+                TransitionId = null,
+                TransitionType = null,
+                FlyingType = (byte)TransitionFlyingTypeEnum.NotFlying,
+                FromActId = activityInstance.ActivityId,
+                FromActInstanceId = activityInstance.ActivityInstanceId,
+                FromActType = activityInstance.ActivityType,
+                FromActName = activityInstance.ActivityName,
+                // 无真实连线：to 侧挂同一活动实例，避免空 FK 干扰查询
+                ToActId = activityInstance.ActivityId,
+                ToActInstanceId = activityInstance.ActivityInstanceId,
+                ToActType = activityInstance.ActivityType,
+                ToActName = activityInstance.ActivityName,
+                ConditionParsedResult = null,
+                CreatedUserId = context?.UserId,
+                CreatedUserName = context?.UserName,
+                CreatedDateTime = DateTime.UtcNow,
+                TrackKind = TrackKinds.Opinion,
+                TaskId = context?.TaskId,
+                GroupKey = groupKey.Trim(),
+                GroupTitleSnapshot = string.IsNullOrWhiteSpace(groupTitle) ? null : groupTitle.Trim(),
+                RecordStatusInvalid = 0
+            };
+            ApplyTraceFromContext(entity, context);
+            // 定义/调用方已给定 GroupKey，禁止 Conditions 覆盖为空
+            entity.GroupKey = groupKey.Trim();
+            if (!string.IsNullOrWhiteSpace(groupTitle))
+                entity.GroupTitleSnapshot = groupTitle.Trim();
+            entity.TrackKind = TrackKinds.Opinion;
+            return Insert(kit, entity);
         }
 
         public IList<ActivityInstanceEntity> GetTargetActivityInstanceList(string fromActivityInstanceId)

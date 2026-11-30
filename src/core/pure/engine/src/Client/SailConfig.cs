@@ -39,6 +39,12 @@ public class SailConfig
     /// <summary>本地流程文件根目录（与 <see cref="WorkflowFileStorageType"/>=<c>localfile</c> 配合）。</summary>
     public string WorkflowFileServer { get; set; }
 
+    /// <summary>
+    /// 办结时是否双写 Task.<c>Msg</c>（与 Track.<c>Msg</c> 并存）。
+    /// 批示权威以 Track 为准；默认 true 兼容现网任务列表/摘要读 Task.Msg。关断后仅写 Track。
+    /// </summary>
+    public bool DualWriteTaskMsg { get; set; } = true;
+
     /// <summary>用委托覆盖本实例字段（注册用）。</summary>
     public SailConfig Configure(Action<SailConfig> configure)
     {
@@ -61,6 +67,7 @@ public class SailConfig
             WorkflowFileStorageType = source.WorkflowFileStorageType;
         if (source.WorkflowFileServer != null)
             WorkflowFileServer = source.WorkflowFileServer;
+        DualWriteTaskMsg = source.DualWriteTaskMsg;
         return this;
     }
 }
