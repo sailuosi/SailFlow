@@ -838,8 +838,9 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// 转办：结束本人待办（Closed，不计入会签完成），在本活动实例为接收人建待办，并刷新 SignIds/Names。
+        /// 转办：结束指定待办（Closed，不计入会签完成），在本活动实例为接收人建待办，并刷新 SignIds/Names。
         /// 不推进下一节点。与 <see cref="Entrust"/> 相近，但面向产品 Transfer 命令且强制换写活动办理人集合。
+        /// 普通办理须为本人待办；<see cref="FlowCommandContext.AdminOps"/> 时允许运维代转他人待办。
         /// </summary>
         public WfDataManagedResult Transfer(
             SQLBuilder kit,
@@ -856,7 +857,9 @@ namespace sailflow.data
                 return WfDataManagedResult.Exception(
                     Sail.Messages.GetEngineMessage("taskmanager.transfer.taskNotFound.warn"));
 
-            if (!string.Equals(task.SignId, context.UserId, StringComparison.OrdinalIgnoreCase))
+            var adminOps = context?.AdminOps == true;
+            if (!adminOps
+                && !string.Equals(task.SignId, context?.UserId, StringComparison.OrdinalIgnoreCase))
                 return WfDataManagedResult.Exception(
                     Sail.Messages.GetEngineMessage("taskmanager.transfer.notMine.warn"));
 
@@ -879,12 +882,14 @@ namespace sailflow.data
                 kit,
                 activityInstance.ProcessInstanceId,
                 activityInstance.ActivityInstanceId);
+            var fromUserId = task.SignId;
             var accepted = new PerformerList();
             foreach (var target in targets)
             {
                 if (string.IsNullOrWhiteSpace(target?.UserId))
                     continue;
-                if (string.Equals(target.UserId, context.UserId, StringComparison.OrdinalIgnoreCase))
+                // 禁止转回原办理人（运维代转时按待办 SignId，而非操作者 UserId）
+                if (string.Equals(target.UserId, fromUserId, StringComparison.OrdinalIgnoreCase))
                     return WfDataManagedResult.Exception(
                         Sail.Messages.GetEngineMessage("taskmanager.transfer.toSelf.warn"));
 

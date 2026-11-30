@@ -19,6 +19,7 @@
 | [专题-审批业务门面.md](./专题-审批业务门面.md) | 一业务一类 · `UseApprovalBusiness` · Finish/Aborted · 采购/请假用法 |
 | [专题-业务状态回写.md](./专题-业务状态回写.md) | Sync+Kit 强一致 Status · 验收 · ≠ 待办推送 |
 | [专题-沟通.md](./专题-沟通.md) | Consult/阅办/收回 · 参与者硬锁 · ≠ 加签/抄送 |
+| [专题-批示意见区.md](./专题-批示意见区.md) | 分组批示墙 · 态度/落款 · Track.GroupKey · ≠ 时间线/Opinion 主表 |
 
 关联：
 

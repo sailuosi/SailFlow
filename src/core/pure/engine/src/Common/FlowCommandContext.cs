@@ -191,5 +191,10 @@ namespace sailflow.utils
         /// 行扩展 querystring（含提醒方式 <c>remindWay</c> 等）→ 写入新待办 <c>Task.RowPara</c>。
         /// </summary>
         public string RowPara { get; set; }
+
+        /// <summary>
+        /// 运维代操作：跳过「仅本人待办」等个人门禁（由宿主 Admin* API 置位；普通办理勿设）。
+        /// </summary>
+        public bool AdminOps { get; set; }
     }
 }
