@@ -183,8 +183,9 @@ namespace sailflow.biz.query
                 if (complexType == ComplexTypeEnum.SignTogether)
                 {
                     var kit = Sail.UseRunSQL();
+                    // 「若我同意」是否末席可离开；票签 No/弃权请另传 previewCurrentSeat
                     isLast = aim.EvaluateLeaveOnActivity(
-                        kit, activityInstance, mainActivityInstance, previewCurrentAgreed: true)
+                        kit, activityInstance, mainActivityInstance, previewCurrentSeat: ApprovalStatusEnum.Agreed)
                         == NodePassedTypeEnum.Passed;
                 }
             }

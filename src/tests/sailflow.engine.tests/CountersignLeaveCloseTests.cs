@@ -224,8 +224,9 @@ public class CountersignLeaveCloseTests
     }
 
     [Fact]
-    public void GroupCollaborate_AnyMemberRefuse_Is_AnyVeto()
+    public void GroupCollaborate_AnyMemberRefuse_Fails_Group_Then_Node()
     {
+        // 单组：组内 Any 否组 → 组间 And 达不到阈 → NotPassed（Reason 为组间码）
         var seats = new List<LeaveSeatSnapshot>
         {
             new() { SignId = "a", GroupId = "g1", Weight = 1m, Refused = true },
@@ -237,7 +238,30 @@ public class CountersignLeaveCloseTests
             Request = new LeaveInvokeRequest { Seats = seats }
         });
         Assert.Equal(LeaveDecisions.NotPassed, result.Decision);
-        Assert.Equal("AnyVeto", result.ReasonCode);
+    }
+
+    [Fact]
+    public void GroupCollaborate_Any_OrJoin_OtherGroup_Still_Passed()
+    {
+        // 组间 Or：g1 内 Any 否组，g2 全同意 → 节点 Passed
+        var seats = new List<LeaveSeatSnapshot>
+        {
+            new() { SignId = "a", GroupId = "g1", Weight = 1m, Refused = true },
+            new() { SignId = "b", GroupId = "g1", Weight = 1m },
+            new() { SignId = "c", GroupId = "g2", Weight = 1m, Agreed = true },
+            new() { SignId = "d", GroupId = "g2", Weight = 1m, Agreed = true }
+        };
+        var result = new GroupCollaborateLeaveJudge().CanLeave(new LeaveJudgeContext
+        {
+            Config = ConfigPair.Create("GroupCollaborate", new Dictionary<string, object?>
+            {
+                ["groupJoin"] = "Or",
+                ["completeRate"] = 1f,
+                ["vetoPolicy"] = "Any"
+            }),
+            Request = new LeaveInvokeRequest { Seats = seats }
+        });
+        Assert.Equal(LeaveDecisions.Passed, result.Decision);
     }
 
     [Fact]

@@ -1352,7 +1352,7 @@ namespace sailflow.data
             SQLBuilder kit,
             ActivityInstanceEntity currentActivityInstance,
             ActivityInstanceEntity subjectActivityInstance,
-            bool previewCurrentAgreed = false)
+            ApprovalStatusEnum? previewCurrentSeat = null)
         {
             if (subjectActivityInstance == null)
                 return NodePassedTypeEnum.Default;
@@ -1405,8 +1405,12 @@ namespace sailflow.data
                     childActivityInstanceList,
                     childTasks);
 
-                if (previewCurrentAgreed && seats != null && currentActivityInstance != null)
+                if (previewCurrentSeat != null && seats != null && currentActivityInstance != null)
                 {
+                    var status = previewCurrentSeat.Value;
+                    var agreed = status == ApprovalStatusEnum.Agreed;
+                    var refused = status == ApprovalStatusEnum.Refused;
+                    var abstain = status == ApprovalStatusEnum.Abstain;
                     var currentId = currentActivityInstance.ActivityInstanceId;
                     var currentSign = currentActivityInstance.SignIds;
                     seats = seats.Select(s =>
@@ -1425,9 +1429,9 @@ namespace sailflow.data
                             SignName = s.SignName,
                             Weight = s.Weight,
                             ProxySignId = s.ProxySignId,
-                            Agreed = true,
-                            Refused = false,
-                            Abstain = false,
+                            Agreed = agreed,
+                            Refused = refused,
+                            Abstain = abstain,
                             ClosedOrCancelled = s.ClosedOrCancelled,
                             TaskId = s.TaskId,
                             ActivityInstanceId = s.ActivityInstanceId,

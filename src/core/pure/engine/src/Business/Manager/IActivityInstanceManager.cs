@@ -174,7 +174,14 @@ public interface IActivityInstanceManager
 
     NodePassedTypeEnum CheckMIPassRateInfo(SQLBuilder kit, ActivityInstanceEntity currentActivityInstance, ActivityInstanceEntity mainActivityInstance);
 
-    NodePassedTypeEnum EvaluateLeaveOnActivity( SQLBuilder kit, ActivityInstanceEntity currentActivityInstance, ActivityInstanceEntity subjectActivityInstance, bool previewCurrentAgreed = false);
+    /// <param name="previewCurrentSeat">
+    /// 非空时把当前席预览为该席位（Agreed/Refused/Abstain），用于「若我如此表态是否末席/可离开」。
+    /// </param>
+    NodePassedTypeEnum EvaluateLeaveOnActivity(
+        SQLBuilder kit,
+        ActivityInstanceEntity currentActivityInstance,
+        ActivityInstanceEntity subjectActivityInstance,
+        ApprovalStatusEnum? previewCurrentSeat = null);
 
     Boolean GetMiApprovalThresholdStatus(SQLBuilder kit, ActivityInstanceEntity currentActivityInstance, ActivityInstanceEntity mainActivityInstance);
 }
