@@ -78,7 +78,7 @@ namespace sailflow.data
         /// <summary>
         /// 业务名称（列 <c>pi_biz_name</c>），展示用，可与通道/编码不同。
         /// </summary>
-        [SooColumn(Name = "pi_biz_name", Length = 128)]
+        [SooColumn(Name = "pi_biz_name", Length = 500)]
         public string BizName { get; set; }
 
         /// <summary>
