@@ -59,6 +59,12 @@ public static class AssigneeResolveTypeCodes
     /// <summary>岗位相对：Params.jobCode；可继承 LookupByJob 接 HR。</summary>
     public const string JobRelative = "JobRelative";
 
+    /// <summary>
+    /// 组织相对（biz）：锚点 × 单位/部门/岗位规则；须宿主 <c>IOrgDutyGraph</c>。
+    /// 默认不进 RegisterBuiltins；由 <c>UseBizAssignees</c> / 宿主覆盖注册。
+    /// </summary>
+    public const string OrgRelative = "OrgRelative";
+
     /// <summary>业务回调：Params.callback → <see cref="AssigneeBusinessCallbackRegistry"/>。</summary>
     public const string BusinessCallback = "BusinessCallback";
 

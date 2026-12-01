@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Linq;
+using System.Text.Json;
 using sailflow.utils;
 using sailflow.xml;
 using System.Xml;
@@ -139,10 +140,123 @@ namespace sailflow.xml
                         + "' Leave=" + leave
                         + " mergeType=Sequence requires MultiSignDetail SignTogether");
                 }
+
+                if (string.Equals(a.AssigneeResolveType, "OrgRelative", StringComparison.OrdinalIgnoreCase))
+                    ValidateOrgRelativeParams(label, a.AssigneeResolveParams, issues);
             }
 
             return issues;
         }
+
+        /// <summary>
+        /// OrgRelative 发布校验（字符串级，不引用 biz）：合法 rule、禁笼统码、Form 须 sourceField、*Job 须 jobId。
+        /// </summary>
+        static void ValidateOrgRelativeParams(string label, string? paramsJson, IList<string> issues)
+        {
+            string? rule = null;
+            string? source = null;
+            string? sourceField = null;
+            string? jobId = null;
+            string? jobCode = null;
+
+            if (!string.IsNullOrWhiteSpace(paramsJson))
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(paramsJson);
+                    if (doc.RootElement.ValueKind == JsonValueKind.Object)
+                    {
+                        rule = GetJsonString(doc.RootElement, "rule");
+                        source = GetJsonString(doc.RootElement, "source");
+                        sourceField = GetJsonString(doc.RootElement, "sourceField");
+                        jobId = GetJsonString(doc.RootElement, "jobId");
+                        jobCode = GetJsonString(doc.RootElement, "jobCode");
+                    }
+                }
+                catch (JsonException)
+                {
+                    issues.Add("UserTask '" + label + "' OrgRelative params JSON invalid");
+                    return;
+                }
+            }
+
+            if (string.IsNullOrWhiteSpace(rule))
+            {
+                issues.Add("UserTask '" + label + "' OrgRelative missing params.rule");
+                return;
+            }
+
+            var ruleTrim = rule.Trim();
+            if (IsOrgRelativeDeprecated(ruleTrim))
+            {
+                issues.Add(
+                    "UserTask '" + label
+                    + "' OrgRelative deprecated rule '" + ruleTrim
+                    + "' (use UnitLeader/DeptLeader; OrgLeader/PrimaryOrg rejected)");
+                return;
+            }
+
+            if (!IsOrgRelativeKnownRule(ruleTrim))
+            {
+                issues.Add(
+                    "UserTask '" + label + "' OrgRelative unknown rule '" + ruleTrim + "'");
+                return;
+            }
+
+            if (string.Equals(source, "Form", StringComparison.OrdinalIgnoreCase)
+                && string.IsNullOrWhiteSpace(sourceField))
+            {
+                issues.Add(
+                    "UserTask '" + label
+                    + "' OrgRelative source=Form requires sourceField");
+            }
+
+            if (IsOrgRelativeJobRule(ruleTrim)
+                && string.IsNullOrWhiteSpace(jobId)
+                && string.IsNullOrWhiteSpace(jobCode))
+            {
+                issues.Add(
+                    "UserTask '" + label
+                    + "' OrgRelative rule=" + ruleTrim + " requires jobId/jobCode");
+            }
+        }
+
+        static string? GetJsonString(JsonElement obj, string name)
+        {
+            foreach (var p in obj.EnumerateObject())
+            {
+                if (!string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                return p.Value.ValueKind == JsonValueKind.String
+                    ? p.Value.GetString()
+                    : p.Value.ToString();
+            }
+            return null;
+        }
+
+        static readonly HashSet<string> OrgRelativeKnownRules = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Self",
+            "UnitLeader", "UnitChargeLeader", "ParentUnitLeader", "ParentUnitChargeLeader",
+            "ChildUnitLeaders", "UnitJob", "ParentUnitJob",
+            "DeptLeader", "DeptChargeLeader", "ParentDeptLeader", "ParentDeptChargeLeader",
+            "ChildDeptLeaders", "DeptJob", "ParentDeptJob",
+            "PositionPeers", "SuperiorPosition"
+        };
+
+        static readonly HashSet<string> OrgRelativeDeprecatedRules = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "OrgLeader", "PrimaryOrg"
+        };
+
+        static readonly HashSet<string> OrgRelativeJobRules = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "UnitJob", "ParentUnitJob", "DeptJob", "ParentDeptJob"
+        };
+
+        static bool IsOrgRelativeKnownRule(string rule) => OrgRelativeKnownRules.Contains(rule);
+        static bool IsOrgRelativeDeprecated(string rule) => OrgRelativeDeprecatedRules.Contains(rule);
+        static bool IsOrgRelativeJobRule(string rule) => OrgRelativeJobRules.Contains(rule);
 
         /// <summary>与 assignee.AssigneeSelectModelCodes 对齐（engine 不引用 assignee 包）。</summary>
         static string? NormalizeSelectModel(string? raw)

@@ -41,11 +41,14 @@ public static class BizAssigneeSailExtensions
     }
 
     /// <summary>
-    /// S4 样例：Business.ClassStudents Type；ClassStudents 回调名；TenantCollaborate 同码覆盖 Collaborate。
+    /// S4 样例：OrgRelative（须宿主覆盖注入 IOrgDutyGraph）；Business.ClassStudents；
+    /// ClassStudents 回调名；TenantCollaborate 同码覆盖 Collaborate。
     /// </summary>
     public static SailClient RegisterBizSamples(SailClient client)
     {
         ArgumentNullException.ThrowIfNull(client);
+        // 无 Graph：运行时 OrgRelativeGraphMissing；宿主 useAssigneeResolver(new OrgRelativeAssigneeResolver(graph)) 覆盖
+        client.useAssigneeResolver(new OrgRelativeAssigneeResolver());
         client.useAssigneeResolver(new ClassStudentsAssigneeResolver());
         client.useLeaveJudge(new TenantCollaborateLeaveJudge());
         client.useAssigneeBusinessCallback("ClassStudents", ctx =>

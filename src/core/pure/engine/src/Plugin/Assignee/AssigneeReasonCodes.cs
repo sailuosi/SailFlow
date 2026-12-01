@@ -77,5 +77,17 @@ namespace sailflow.assignee
 
         /// <summary>队长模式：关卡身份全部拒绝。</summary>
         public const string CaptainGateRefused = "CaptainGateRefused";
+
+        /// <summary>OrgRelative：source=Form 但 sourceField 缺值（禁止回落 Starter）。</summary>
+        public const string OrgRelativeAnchorMissing = "OrgRelativeAnchorMissing";
+
+        /// <summary>OrgRelative：未注入 IOrgDutyGraph。</summary>
+        public const string OrgRelativeGraphMissing = "OrgRelativeGraphMissing";
+
+        /// <summary>OrgRelative：Params.rule 非法或废弃笼统码。</summary>
+        public const string OrgRelativeRuleInvalid = "OrgRelativeRuleInvalid";
+
+        /// <summary>OrgRelative：*Job 规则缺 jobId/jobCode。</summary>
+        public const string OrgRelativeJobIdMissing = "OrgRelativeJobIdMissing";
     }
 }

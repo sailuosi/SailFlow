@@ -43,6 +43,8 @@ namespace sailflow.xml
         public static readonly string Sf_StrXmlPath_Notifications = "bpmn:extensionElements/sf:notifications";
         public static readonly string Sf_StrXmlPath_OpinionWall = "bpmn:extensionElements/sf:opinionWall";
         public static readonly string Sf_StrXmlPath_OpinionPolicy = "bpmn:extensionElements/sf:opinionPolicy";
+        public static readonly string Sf_StrXmlPath_TitleRule = "bpmn:extensionElements/sf:titleRule";
+        public static readonly string Sf_StrXmlPath_ProcessAlert = "bpmn:extensionElements/sf:processAlert";
         public static readonly string Sf_StrXmlPath_SequenceFlow = "bpmn:sequenceFlow";
         public static readonly string Sf_ElementName_Forms= "sf:forms";
         public static readonly string Sf_ElementName_Services = "sf:services";
