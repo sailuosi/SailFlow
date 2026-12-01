@@ -5,29 +5,36 @@ using sailflow.xml;
 
 namespace sailflow.assignee.Builtin;
 
-/// <summary>会签/协办通过率：优先 <see cref="LeaveSeatSnapshot"/> EffectiveWeight；无 Seats 时回落子 AI 人头。</summary>
+/// <summary>
+/// 会签/协办通过率：优先 <see cref="LeaveSeatSnapshot"/> EffectiveWeight；无 Seats 时回落子 AI 人头。
+/// 拒绝策略读 <c>vetoPolicy</c>（缺省 Any）；Soft 结清未过 → AllSettledShort。
+/// </summary>
 public static class MiPassRateHelper
 {
     public static LeaveJudgeResult Evaluate(
         ActivityInstanceEntity main,
         IList<ActivityInstanceEntity> children,
         float? completeCountOrRateOverride = null,
-        string? compareOverride = null)
-        => Evaluate(main, children, seats: null, completeCountOrRateOverride, compareOverride);
+        string? compareOverride = null,
+        string? vetoPolicy = null)
+        => Evaluate(main, children, seats: null, completeCountOrRateOverride, compareOverride, vetoPolicy);
 
     public static LeaveJudgeResult Evaluate(
         ActivityInstanceEntity main,
         IList<ActivityInstanceEntity> children,
         IList<LeaveSeatSnapshot>? seats,
         float? completeCountOrRateOverride = null,
-        string? compareOverride = null)
+        string? compareOverride = null,
+        string? vetoPolicy = null)
     {
         if (main == null)
             return LeaveJudgeResult.Waiting("NoMain", "MainActivityInstance required.");
 
+        var policy = VetoPolicyCodes.ResolveOrThrow(vetoPolicy);
+
         var seatList = seats != null && seats.Count > 0
             ? seats.ToList()
-            : sailflow.assignee.LeaveSeatProjector.FromChildActivities(
+            : LeaveSeatProjector.FromChildActivities(
                 children ?? Array.Empty<ActivityInstanceEntity>());
 
         if (seatList.Count == 0)
@@ -41,7 +48,7 @@ public static class MiPassRateHelper
         var refused = EffectiveWeightHelper.SumRefusedEffective(seatList);
         var denominator = EffectiveWeightHelper.SumDenominator(seatList);
 
-        if (refused > 0)
+        if (policy == VetoPolicyCodes.Any && refused > 0)
             return LeaveJudgeResult.NotPassed("AnyVeto", "Countersign any refuse rejects the node.");
 
         var compareType = ResolveCompareType(compareOverride);
@@ -54,12 +61,53 @@ public static class MiPassRateHelper
         }
 
         var sequence = merge == (short)MergeTypeEnum.Sequence;
-        return EvaluateWeighted(agreed, refused, denominator, seatList, threshold.Value, compareType, sequence);
+        return EvaluateWeighted(agreed, refused, denominator, seatList, threshold.Value, compareType, sequence, policy);
+    }
+
+    /// <summary>组内协办：按席位 + completeCount/Rate + vetoPolicy 判定 Done/Failed/Pending。</summary>
+    public static LeaveJudgeResult EvaluateGroupSeats(
+        IList<LeaveSeatSnapshot> seats,
+        ConfigPair? config)
+    {
+        if (seats == null || seats.Count == 0)
+            return LeaveJudgeResult.Waiting("NoSeats", "Empty group seats.");
+
+        var vetoRaw = ConfigPairParams.GetString(config, "vetoPolicy");
+        var policy = VetoPolicyCodes.ResolveOrThrow(vetoRaw);
+        IReadOnlyList<LeaveSeatSnapshot> seatList = seats as IReadOnlyList<LeaveSeatSnapshot> ?? seats.ToList();
+        var agreed = EffectiveWeightHelper.SumAgreedEffective(seatList);
+        var refused = EffectiveWeightHelper.SumRefusedEffective(seatList);
+        var denominator = EffectiveWeightHelper.SumDenominator(seatList);
+
+        if (policy == VetoPolicyCodes.Any && refused > 0)
+            return LeaveJudgeResult.NotPassed("AnyVeto", "Group countersign any refuse rejects the node.");
+
+        float threshold;
+        short compareType;
+        var count = ConfigPairParams.GetFloat(config, "completeCount");
+        var rate = ConfigPairParams.GetFloat(config, "completeRate");
+        if (count != null)
+        {
+            threshold = count.Value;
+            compareType = (short)CompareTypeEnum.Count;
+        }
+        else if (rate != null)
+        {
+            threshold = rate.Value;
+            compareType = (short)CompareTypeEnum.Percentage;
+        }
+        else
+        {
+            compareType = (short)CompareTypeEnum.Count;
+            threshold = (float)(denominator > 0 ? denominator : seatList.Count);
+        }
+
+        return EvaluateWeighted(agreed, refused, denominator, seatList, threshold, compareType, sequence: false, policy);
     }
 
     /// <summary>抢办：任一有效同意即 Passed。</summary>
     public static LeaveJudgeResult EvaluateRace(IList<ActivityInstanceEntity> children)
-        => EvaluateRace(sailflow.assignee.LeaveSeatProjector.FromChildActivities(
+        => EvaluateRace(LeaveSeatProjector.FromChildActivities(
             children ?? Array.Empty<ActivityInstanceEntity>()));
 
     public static LeaveJudgeResult EvaluateRace(IList<LeaveSeatSnapshot>? seats)
@@ -75,7 +123,8 @@ public static class MiPassRateHelper
             s != null
             && !s.ClosedOrCancelled
             && !s.Agreed
-            && !s.Refused);
+            && !s.Refused
+            && !s.Abstain);
         if (!openOrPending)
             return LeaveJudgeResult.NotPassed("RaceAllRefused", "All settled without agree.");
 
@@ -90,14 +139,23 @@ public static class MiPassRateHelper
         return (short)CompareTypeEnum.Count;
     }
 
+    private static bool HasOpenSeat(IReadOnlyList<LeaveSeatSnapshot> seats) =>
+        seats.Any(s =>
+            s != null
+            && !s.ClosedOrCancelled
+            && !s.Agreed
+            && !s.Refused
+            && !s.Abstain);
+
     private static LeaveJudgeResult EvaluateWeighted(
         decimal agreed,
         decimal refused,
         decimal denominator,
-        IList<LeaveSeatSnapshot> seats,
+        IReadOnlyList<LeaveSeatSnapshot> seats,
         float threshold,
         short compareType,
-        bool sequence)
+        bool sequence,
+        string policy)
     {
         if (compareType == (short)CompareTypeEnum.Count)
         {
@@ -108,10 +166,20 @@ public static class MiPassRateHelper
                 allCount = seats.Count;
             var negativeCount = allCount - threshold;
 
-            if ((float)refused > negativeCount)
-                return LeaveJudgeResult.NotPassed("CountRefused", "Refused exceeded allowance.");
             if ((float)agreed >= threshold)
                 return LeaveJudgeResult.Passed("CountReached", "Agreed weight reached threshold.");
+
+            // Soft / Threshold / Any（已无拒绝短路）：无打开席且未达阈 → 收口，禁止死等
+            if (!HasOpenSeat(seats))
+                return LeaveJudgeResult.NotPassed("AllSettledShort",
+                    "All seats settled; agreed weight short of threshold.");
+
+            if (policy == VetoPolicyCodes.Soft)
+                return LeaveJudgeResult.Waiting("CountPending", "Need more approvals (soft veto).");
+
+            // Threshold（Any 拒绝已在上游短路）
+            if ((float)refused > negativeCount)
+                return LeaveJudgeResult.NotPassed("CountRefused", "Refused exceeded allowance.");
             return LeaveJudgeResult.Waiting("CountPending", "Need more approvals.");
         }
 
@@ -120,11 +188,20 @@ public static class MiPassRateHelper
             var all = denominator > 0 ? denominator : seats.Count;
             if (all <= 0)
                 return LeaveJudgeResult.Waiting("NoChildren", "Empty seats.");
+
+            if ((double)agreed / (double)all >= threshold)
+                return LeaveJudgeResult.Passed("RateReached", "Agree rate reached threshold.");
+
+            if (!HasOpenSeat(seats))
+                return LeaveJudgeResult.NotPassed("AllSettledShort",
+                    "All seats settled; agree rate short of threshold.");
+
+            if (policy == VetoPolicyCodes.Soft)
+                return LeaveJudgeResult.Waiting("RatePending", "Need more approvals (soft veto).");
+
             var negativePercentage = 1 - threshold;
             if ((double)refused / (double)all > negativePercentage)
                 return LeaveJudgeResult.NotPassed("RateRefused", "Refuse rate exceeded.");
-            if ((double)agreed / (double)all >= threshold)
-                return LeaveJudgeResult.Passed("RateReached", "Agree rate reached threshold.");
             return LeaveJudgeResult.Waiting("RatePending", "Need more approvals.");
         }
 

@@ -129,6 +129,13 @@ public interface IActivityInstanceManager
 
     void SetApprovalStatus(SQLBuilder kit, string activityInstanceId);
 
+    /// <summary>空态时写入显式席位（Agreed/Refused/Abstain）；已有非 Null 不覆盖。</summary>
+    void SetApprovalStatus(SQLBuilder kit, string activityInstanceId, ApprovalStatusEnum status);
+
+    void Abstain(string taskId);
+
+    void Abstain(SQLBuilder kit, string taskId);
+
     void UpdateActivityInstanceBlockedBetweenSplitJoin(SQLBuilder kit, Activity gatewayActivity, ActivityInstanceEntity gatewayInstance, IProcessModel processModel);
 
     string Insert(ActivityInstanceEntity entity);

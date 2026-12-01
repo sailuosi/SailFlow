@@ -4,7 +4,7 @@ using sailflow.data;
 namespace sailflow.assignee.Builtin;
 
 /// <summary>
-/// 协办：Params completeCount|completeRate（缺省全员同意）；任一拒绝即 AnyVeto。
+/// 协办：Params completeCount|completeRate（缺省全员同意）；vetoPolicy 缺省 Any。
 /// 禁止 sealed。
 /// </summary>
 public class CollaborateLeaveJudge : IActivityLeaveJudge
@@ -33,11 +33,14 @@ public class CollaborateLeaveJudge : IActivityLeaveJudge
             compareOverride = "Percentage";
         }
 
+        var vetoRaw = ConfigPairParams.GetString(ctx.Config, "vetoPolicy");
+
         return MiPassRateHelper.Evaluate(
             main,
             children ?? Array.Empty<ActivityInstanceEntity>(),
             ctx.Request?.Seats,
             overrideThreshold,
-            compareOverride);
+            compareOverride,
+            vetoRaw);
     }
 }

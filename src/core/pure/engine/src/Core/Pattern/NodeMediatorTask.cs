@@ -87,7 +87,7 @@ namespace sailflow.run{
 
             if (needsLeave)
             {
-                base.IActivityInstanceManager.SetApprovalStatus(kit.useSQL(), from.ActivityInstanceId);
+                ApplySeatApprovalBeforeLeave(kit, from, activityResource);
                 var passed = base.IActivityInstanceManager.EvaluateLeaveOnActivity(
                     kit.useSQL(), from, from);
 

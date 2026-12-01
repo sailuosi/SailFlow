@@ -17,6 +17,9 @@ namespace sailflow.assignee
         public bool Agreed { get; init; }
         public bool Refused { get; init; }
 
+        /// <summary>弃权：不增 A/R，仍入分母；席位已结清。</summary>
+        public bool Abstain { get; init; }
+
         /// <summary>已关闭/取消等，不计打开席。</summary>
         public bool ClosedOrCancelled { get; init; }
 

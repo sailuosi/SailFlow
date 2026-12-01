@@ -977,11 +977,15 @@ namespace sailflow.data
         /// 更新审批状态为同意
         /// </summary>
         public void SetApprovalStatus(SQLBuilder kit, string activityInstanceId)
+            => SetApprovalStatus(kit, activityInstanceId, ApprovalStatusEnum.Agreed);
+
+        /// <summary>空态写入显式席位；已有非 Null 不覆盖。</summary>
+        public void SetApprovalStatus(SQLBuilder kit, string activityInstanceId, ApprovalStatusEnum status)
         {
             var activityInstance = GetById(kit, activityInstanceId);
             if (activityInstance.ApprovalStatus == (short)ApprovalStatusEnum.Null)
             {
-                activityInstance.ApprovalStatus = (short)ApprovalStatusEnum.Agreed;
+                activityInstance.ApprovalStatus = (short)status;
                 Update(kit, activityInstance);
             }
         }
@@ -1283,6 +1287,30 @@ namespace sailflow.data
             Update(kit, activityInstance);
         }
 
+        public void Abstain(string taskId)
+        {
+            using (var kit = Sail.UseRunSQL())
+            {
+                kit.beginTransaction();
+                try
+                {
+                    Abstain(kit, taskId);
+                    kit.commit();
+                }
+                catch
+                {
+                    throw;
+                }
+            }
+        }
+
+        public void Abstain(SQLBuilder kit, string taskId)
+        {
+            var activityInstance = GetByTask(kit, taskId);
+            activityInstance.ApprovalStatus = (short)ApprovalStatusEnum.Abstain;
+            Update(kit, activityInstance);
+        }
+
         /// <summary>
         /// Check the pass type of the current node
         ///  检查当前节点的通过类型
@@ -1399,6 +1427,7 @@ namespace sailflow.data
                             ProxySignId = s.ProxySignId,
                             Agreed = true,
                             Refused = false,
+                            Abstain = false,
                             ClosedOrCancelled = s.ClosedOrCancelled,
                             TaskId = s.TaskId,
                             ActivityInstanceId = s.ActivityInstanceId,

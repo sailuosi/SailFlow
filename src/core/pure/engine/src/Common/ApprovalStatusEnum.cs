@@ -28,5 +28,11 @@ namespace sailflow.utils
         /// 同意
         /// </summary>
         Agreed = 1,
+
+        /// <summary>
+        /// Abstain
+        /// 弃权（不计 A/R，仍入分母）
+        /// </summary>
+        Abstain = 2,
     }
 }

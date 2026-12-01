@@ -63,6 +63,7 @@ namespace sailflow.run{
 
             base.IActivityInstanceManager.Complete(kit.useSQL(), base.LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.Context);
             base.LinkContext.FromActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
+            ApplySeatApprovalBeforeLeave(kit, base.LinkContext.FromActivityInstance, activityResource);
 
             var complexType = base.LinkContext.FromActivity?.MultiSignDetail?.ComplexType;
             if (complexType != ComplexTypeEnum.SignTogether

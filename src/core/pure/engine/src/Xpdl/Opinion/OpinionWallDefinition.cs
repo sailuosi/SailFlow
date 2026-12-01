@@ -47,6 +47,8 @@ namespace sailflow.xml
         /// 引擎落轨不消费；前端过滤用。空=全部显示。
         /// </summary>
         public string WallVerbs { get; set; }
+        /// <summary>Custom（缺省）或 Vote（固定 Yes/No/None，禁 bindVerb）。</summary>
+        public string AttitudeModel { get; set; }
         public IList<OpinionAttitudeDefinition> Attitudes { get; set; } = new List<OpinionAttitudeDefinition>();
     }
 
@@ -59,5 +61,7 @@ namespace sailflow.xml
         public string VarKey { get; set; } = "opinionAttitude";
         /// <summary>点选该态度时自动填入的默认意见正文；空=不联动。</summary>
         public string DefaultComment { get; set; }
+        /// <summary>办结写席：Agreed / Refused / Abstain；空则按 code 约定或默认 Agreed。</summary>
+        public string SeatEffect { get; set; }
     }
 }

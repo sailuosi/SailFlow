@@ -54,6 +54,12 @@ namespace sailflow.assignee
         /// <summary>会签/多实例子节点流出时无 LeaveJudge 配置且管道未处理。</summary>
         public const string LeaveConfigMissing = "LeaveConfigMissing";
 
+        /// <summary>Leave Params 非法（如 vetoPolicy）；禁止当业务 NotPassed 走 RejectLane。</summary>
+        public const string LeaveConfigInvalid = "LeaveConfigInvalid";
+
+        /// <summary>attitudeModel=Vote 办结须态度 Yes|No|None。</summary>
+        public const string VoteAttitudeRequired = "VoteAttitudeRequired";
+
         /// <summary>LeaveJudge Type 未注册。</summary>
         public const string LeaveTypeUnregistered = "LeaveTypeUnregistered";
 

@@ -36,10 +36,13 @@ namespace sailflow.assignee
 
                 var agreed = false;
                 var refused = false;
+                var abstain = false;
                 if (completed)
                 {
                     if (ai != null && ai.ApprovalStatus == (short)ApprovalStatusEnum.Refused)
                         refused = true;
+                    else if (ai != null && ai.ApprovalStatus == (short)ApprovalStatusEnum.Abstain)
+                        abstain = true;
                     else
                         agreed = true;
                 }
@@ -52,6 +55,7 @@ namespace sailflow.assignee
                     ProxySignId = t.ProxySignId,
                     Agreed = agreed,
                     Refused = refused,
+                    Abstain = abstain,
                     ClosedOrCancelled = closed,
                     TaskId = t.TaskId,
                     ActivityInstanceId = t.ActivityInstanceId,
@@ -89,6 +93,7 @@ namespace sailflow.assignee
                     ProxySignId = a.ProxySignId,
                     Agreed = a.ApprovalStatus == (short)ApprovalStatusEnum.Agreed,
                     Refused = a.ApprovalStatus == (short)ApprovalStatusEnum.Refused,
+                    Abstain = a.ApprovalStatus == (short)ApprovalStatusEnum.Abstain,
                     ClosedOrCancelled = cancelled,
                     ActivityInstanceId = a.ActivityInstanceId,
                     GroupId = a.GroupId
@@ -150,6 +155,7 @@ namespace sailflow.assignee
 
                 var agreed = false;
                 var refused = false;
+                var abstain = false;
                 var closed = cancelled;
 
                 if (!cancelled
@@ -161,12 +167,15 @@ namespace sailflow.assignee
                     {
                         [child.ActivityInstanceId] = child
                     });
-                    // 折合一席：任一同根同意即同意；全拒且无打开则拒
+                    // 折合一席：任一同根同意即同意；全拒且无打开则拒；否则全弃权则弃权
                     if (fromChildTasks.Any(s => s.Agreed))
                         agreed = true;
-                    else if (fromChildTasks.All(s => s.Refused || s.ClosedOrCancelled)
+                    else if (fromChildTasks.All(s => s.Refused || s.ClosedOrCancelled || s.Abstain)
                              && fromChildTasks.Any(s => s.Refused))
                         refused = true;
+                    else if (fromChildTasks.All(s => s.Abstain || s.ClosedOrCancelled)
+                             && fromChildTasks.Any(s => s.Abstain))
+                        abstain = true;
                     else if (fromChildTasks.All(s => s.ClosedOrCancelled))
                         closed = true;
                 }
@@ -176,6 +185,8 @@ namespace sailflow.assignee
                              && child.ApprovalStatus == (short)ApprovalStatusEnum.Agreed;
                     refused = child.ActivityState == (short)ActivityStateEnum.Completed
                               && child.ApprovalStatus == (short)ApprovalStatusEnum.Refused;
+                    abstain = child.ActivityState == (short)ActivityStateEnum.Completed
+                              && child.ApprovalStatus == (short)ApprovalStatusEnum.Abstain;
                 }
 
                 // SignForward 容器：未完结前对外只占未同意一席（内部进度不外泄）
@@ -186,6 +197,7 @@ namespace sailflow.assignee
                 {
                     agreed = false;
                     refused = false;
+                    abstain = false;
                     closed = cancelled;
                 }
                 else if (isSignForwardContainer
@@ -194,6 +206,7 @@ namespace sailflow.assignee
                     agreed = child.ApprovalStatus == (short)ApprovalStatusEnum.Agreed
                              || child.ApprovalStatus == (short)ApprovalStatusEnum.Null;
                     refused = child.ApprovalStatus == (short)ApprovalStatusEnum.Refused;
+                    abstain = child.ApprovalStatus == (short)ApprovalStatusEnum.Abstain;
                 }
 
                 seats.Add(new LeaveSeatSnapshot
@@ -204,6 +217,7 @@ namespace sailflow.assignee
                     ProxySignId = child.ProxySignId,
                     Agreed = agreed,
                     Refused = refused,
+                    Abstain = abstain,
                     ClosedOrCancelled = closed,
                     ActivityInstanceId = child.ActivityInstanceId,
                     GroupId = child.GroupId

@@ -78,7 +78,7 @@ namespace sailflow.run{
             // 叶子子 AI：完结叶子，再问父容器
             base.IActivityInstanceManager.Complete(kit.useSQL(), from.ActivityInstanceId, activityResource.Context);
             from.ActivityState = (short)ActivityStateEnum.Completed;
-            base.IActivityInstanceManager.SetApprovalStatus(kit.useSQL(), from.ActivityInstanceId);
+            ApplySeatApprovalBeforeLeave(kit, from, activityResource);
 
             if (string.IsNullOrEmpty(from.MainActInstanceId))
                 return true;

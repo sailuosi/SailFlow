@@ -1450,6 +1450,26 @@ namespace sailflow.run{
         #endregion
 
         /// <summary>
+        /// 办结前按态度/seatEffect 写席位（Agreed|Refused|Abstain）；再 Leave。
+        /// 仅当 AI 仍为 Null 时写入；已 Agree/Refuse 的不覆盖。
+        /// </summary>
+        protected void ApplySeatApprovalBeforeLeave(
+            SQLBuilder kit,
+            ActivityInstanceEntity from,
+            ActivityResource activityResource)
+        {
+            if (from == null || string.IsNullOrEmpty(from.ActivityInstanceId))
+                return;
+
+            var activity = LinkContext?.FromActivity
+                ?? ActivityForwardContext?.CurrentActivity;
+            var status = SeatApprovalResolver.Resolve(activityResource, activity);
+            IActivityInstanceManager.SetApprovalStatus(kit.useSQL(), from.ActivityInstanceId, status);
+            if (from.ApprovalStatus == (short)ApprovalStatusEnum.Null)
+                from.ApprovalStatus = (short)status;
+        }
+
+        /// <summary>
         /// 节点 Leave NotPassed：取消未办子树，同事务走 RejectLane（RejectMode 须 Terminate|Previous|Starter|Specified）。
         /// </summary>
         protected bool ApplyLeaveVetoAsReject(

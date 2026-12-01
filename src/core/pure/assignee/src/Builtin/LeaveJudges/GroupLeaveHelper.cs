@@ -40,24 +40,16 @@ public static class GroupLeaveHelper
     {
         if (group == null || group.Count == 0)
             return false;
-        if (group.Any(s => s.Refused))
-            return false;
-        var agreed = group.Count(s => s.Agreed);
-        var count = ConfigPairParams.GetFloat(config, "completeCount");
-        var rate = ConfigPairParams.GetFloat(config, "completeRate");
-        if (count != null)
-            return agreed >= count.Value;
-        if (rate != null)
-            return agreed * 1.0 / group.Count >= rate.Value;
-        return agreed >= group.Count;
+        var leave = MiPassRateHelper.EvaluateGroupSeats(group, config);
+        return string.Equals(leave.Decision, LeaveDecisions.Passed, StringComparison.OrdinalIgnoreCase);
     }
 
     public static bool IsGroupCollaborateSeatsFailed(IList<LeaveSeatSnapshot> group, ConfigPair? config)
     {
-        _ = config;
         if (group == null || group.Count == 0)
             return true;
-        return group.Any(s => s.Refused);
+        var leave = MiPassRateHelper.EvaluateGroupSeats(group, config);
+        return string.Equals(leave.Decision, LeaveDecisions.NotPassed, StringComparison.OrdinalIgnoreCase);
     }
 
     public static IReadOnlyDictionary<string, List<ActivityInstanceEntity>> GroupBy(
@@ -100,29 +92,21 @@ public static class GroupLeaveHelper
         return group.All(a => a.ApprovalStatus == (short)ApprovalStatusEnum.Refused);
     }
 
-    /// <summary>组内协办：组内按人数或比例（缺省全员同意）。</summary>
+    /// <summary>组内协办：组内按人数或比例（缺省全员同意）+ vetoPolicy。</summary>
     public static bool IsGroupCollaborateDone(IList<ActivityInstanceEntity> group, ConfigPair? config)
     {
         if (group == null || group.Count == 0)
             return false;
-        var agreed = group.Count(a => a.ApprovalStatus == (short)ApprovalStatusEnum.Agreed);
-        var count = ConfigPairParams.GetFloat(config, "completeCount");
-        var rate = ConfigPairParams.GetFloat(config, "completeRate");
-        if (group.Any(a => a.ApprovalStatus == (short)ApprovalStatusEnum.Refused))
-            return false;
-        if (count != null)
-            return agreed >= count.Value;
-        if (rate != null)
-            return agreed * 1.0 / group.Count >= rate.Value;
-        return agreed >= group.Count;
+        var seats = LeaveSeatProjector.FromChildActivities(group);
+        return IsGroupCollaborateSeatsDone(seats, config);
     }
 
     public static bool IsGroupCollaborateFailed(IList<ActivityInstanceEntity> group, ConfigPair? config)
     {
-        _ = config;
         if (group == null || group.Count == 0)
             return true;
-        return group.Any(a => a.ApprovalStatus == (short)ApprovalStatusEnum.Refused);
+        var seats = LeaveSeatProjector.FromChildActivities(group);
+        return IsGroupCollaborateSeatsFailed(seats, config);
     }
 
     /// <summary>队长：关卡身份（默认 Leader）任一人同意 → 组完成（R8：组员可办但不单独使组完成）。</summary>
