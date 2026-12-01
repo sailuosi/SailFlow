@@ -51,7 +51,8 @@ namespace sailflow.xml
                 {
                     Key = key.Trim(),
                     Title = NullIfEmpty(XMLHelper.GetXmlAttribute(child, "title")) ?? key.Trim(),
-                    Sort = sort
+                    Sort = sort,
+                    Height = NullIfEmpty(XMLHelper.GetXmlAttribute(child, "height"))
                 });
             }
 

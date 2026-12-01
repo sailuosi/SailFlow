@@ -25,6 +25,9 @@ namespace sailflow.xml
         public string Key { get; set; }
         public string Title { get; set; }
         public int Sort { get; set; }
+
+        /// <summary>前端分组区高度 CSS（如 <c>170px</c>）；空=自适应。</summary>
+        public string Height { get; set; }
     }
 
     /// <summary>节点级批示策略（对应 <c>sf:opinionPolicy</c>）。</summary>
