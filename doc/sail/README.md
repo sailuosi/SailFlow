@@ -31,6 +31,7 @@
 | [专题-会签.md](./OA/专题-会签.md) | 比例会签 · vetoPolicy · 票签 Yes/No/None · 反对席 ≠ 硬驳回 |
 | [专题-流转分支条件.md](./OA/专题-流转分支条件.md) | 连线条件 · 网关 · 条件袋 · UseNextStepRoute |
 | [专题-超前选人.md](./OA/专题-超前选人.md) | 发起预选后续人 · Preselect · ≠ FutureAssignee 动词 |
+| [专题-复杂选人编排.md](./OA/专题-复杂选人编排.md) | biz 相对选人 · 单位/部门分列 · × 人员来源 |
 | [专题-审批业务门面.md](./OA/专题-审批业务门面.md) | 一业务一类 · UseApprovalBusiness · Finish/Aborted |
 | [专题-业务状态回写.md](./OA/专题-业务状态回写.md) | Sync+Kit 强一致 Status · ≠ 待办推送 |
 | [专题-沟通.md](./OA/专题-沟通.md) | Consult/阅办/收回 · 参与者硬锁 · ≠ 加签/抄送 |
