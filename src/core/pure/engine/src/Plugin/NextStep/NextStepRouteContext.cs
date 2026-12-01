@@ -9,7 +9,7 @@ public sealed class NextStepRouteContext
     public SailClient Sail { get; set; }
 
     /// <summary>可空：纯 processId 预览。</summary>
-    public FlowCommandContext Runner { get; set; }
+    public FlowCommandContext Context { get; set; }
 
     public string ProcessId { get; set; }
     public string ProcessCode { get; set; }

@@ -12,10 +12,10 @@ public static class LegacyAssigneeConfigInfer
 {
     public static ConfigPair? InferResolve(AssigneeInvokeRequest request)
     {
-        if (request?.Runner == null)
+        if (request?.Context == null)
             return null;
 
-        var context = request.Runner;
+        var context = request.Context;
         var activityId = request.ActivityId;
 
         // R2：仅适配「前端已带 Specific 名单」或测试 Single；禁止 Definition→RoleGroup 运行时静默回落

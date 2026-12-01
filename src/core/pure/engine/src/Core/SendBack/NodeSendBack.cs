@@ -134,7 +134,7 @@ namespace sailflow.run{
                backwardType,
                fromActivityInstance.ActivityInstanceId,
                previousActivityInstance.ActivityInstanceId,
-               activityResource.AppRunner);
+               activityResource.Context);
 
             toActivityInstance.ActivityState = (short)ActivityStateEnum.Ready;
             //人员来自步骤列表的用户数据
@@ -144,14 +144,14 @@ namespace sailflow.run{
 
             this.IActivityInstanceManager.Insert(kit.useSQL(), toActivityInstance);
 
-            this.ITaskManager.Insert(kit.useSQL(), toActivityInstance, SendBackOperation.BackwardToTaskPerformer, activityResource.AppRunner);
+            this.ITaskManager.Insert(kit.useSQL(), toActivityInstance, SendBackOperation.BackwardToTaskPerformer, activityResource.Context);
 
             InsertTransitionInstance(processInstance,
                 fromActivityInstance,
                 toActivityInstance,
                 TransitionTypeEnum.Backward,
                 TransitionFlyingTypeEnum.NotFlying,
-                this.SendBackOperation.ActivityResource.AppRunner,
+                this.SendBackOperation.ActivityResource.Context,
                 kit);
         }
     }

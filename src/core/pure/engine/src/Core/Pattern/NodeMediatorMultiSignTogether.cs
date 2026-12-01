@@ -48,20 +48,20 @@ namespace sailflow.run{
         {
             FlowCommandContext context = new FlowCommandContext
             {
-                UserId = activityResource.AppRunner.UserId,
-                UserName = activityResource.AppRunner.UserName
+                UserId = activityResource.Context.UserId,
+                UserName = activityResource.Context.UserName
             };
 
             if (taskId != null)
             {
                 if (base.ITaskManager.TryCompleteAsDelegationReturn(
-                        kit.useSQL(), taskId, activityResource.AppRunner))
+                        kit.useSQL(), taskId, activityResource.Context))
                     return false;
 
-                base.ITaskManager.Complete(kit.useSQL(), taskId, activityResource.AppRunner);
+                base.ITaskManager.Complete(kit.useSQL(), taskId, activityResource.Context);
             }
 
-            base.IActivityInstanceManager.Complete(kit.useSQL(), base.LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.AppRunner);
+            base.IActivityInstanceManager.Complete(kit.useSQL(), base.LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.Context);
             base.LinkContext.FromActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
 
             var complexType = base.LinkContext.FromActivity?.MultiSignDetail?.ComplexType;
@@ -122,7 +122,7 @@ namespace sailflow.run{
                     base.FireActivityReady(kit, next, context);
 
                     mainActivityInstance.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(
-                        activityResource.AppRunner.NextActivityPerformers,
+                        activityResource.Context.NextActivityPerformers,
                         Sail.JsonSerializer);
                     base.IActivityInstanceManager.Update(kit.useSQL(), mainActivityInstance);
                     base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.ForwardToNextSequenceTask;
@@ -131,7 +131,7 @@ namespace sailflow.run{
             }
 
             mainActivityInstance.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(
-                activityResource.AppRunner.NextActivityPerformers,
+                activityResource.Context.NextActivityPerformers,
                 Sail.JsonSerializer);
             base.IActivityInstanceManager.Update(kit.useSQL(), mainActivityInstance);
             base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.WaitingForCompletedMore;

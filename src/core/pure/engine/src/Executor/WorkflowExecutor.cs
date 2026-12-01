@@ -38,7 +38,7 @@ namespace sailflow.run{
             var ctx = executionContext ?? new AutoExecutionContext();
             ctx.Sail = Sail;
             ctx.ProcessModel = processModel;
-            ctx.Runner = context;
+            ctx.Context = context;
             ctx.Variables ??= new System.Collections.Generic.Dictionary<string, string>();
 
             try

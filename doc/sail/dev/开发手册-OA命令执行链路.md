@@ -576,8 +576,8 @@ if (canContinue)
 
 ```csharp
 // NodeMediatorTask.CompleteWorkItem —— 本步写库（办结）
-base.TaskManager.Complete(SailSqlAccess.Sibling(kit), taskId.Value, activityResource.AppRunner);
-base.ActivityInstanceManager.Complete(SailSqlAccess.Sibling(kit), FromActivityInstance.Id.Value, activityResource.AppRunner);
+base.TaskManager.Complete(SailSqlAccess.Sibling(kit), taskId.Value, activityResource.Context);
+base.ActivityInstanceManager.Complete(SailSqlAccess.Sibling(kit), FromActivityInstance.Id.Value, activityResource.Context);
 // TaskState=Completed / ActivityState=Completed → useRepo.Update
 ```
 

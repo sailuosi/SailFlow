@@ -39,16 +39,16 @@ namespace sailflow.signal
         {
             var topic = throwActivity.TriggerDetail.Expression;
 
-            var appRunner = new FlowCommandContext();
-            appRunner.MessageTopic = topic;
-            appRunner.BizChannel = throwActivityInstance.BizChannel;
-            appRunner.BizPK = throwActivityInstance.BizPK;
-            appRunner.BizCode = throwActivityInstance.BizCode;
-            appRunner.UserId = throwActivityInstance.CreatedUserId;
-            appRunner.UserName = throwActivityInstance.CreatedUserName;
+            var context = new FlowCommandContext();
+            context.MessageTopic = topic;
+            context.BizChannel = throwActivityInstance.BizChannel;
+            context.BizPK = throwActivityInstance.BizPK;
+            context.BizCode = throwActivityInstance.BizCode;
+            context.UserId = throwActivityInstance.CreatedUserId;
+            context.UserName = throwActivityInstance.CreatedUserName;
 
             var signalRunnerView = new SignalRunnerView();
-            signalRunnerView.CommandContext = appRunner;
+            signalRunnerView.CommandContext = context;
 
             var jsonRunner = Sail.JsonSerializer.Serialize(signalRunnerView);
 
@@ -68,8 +68,8 @@ namespace sailflow.signal
             var resultList = new List<SignalConsumedResult>();
             //get signal context info
             var signalRunnerView = Sail.JsonSerializer.Deserialize<SignalRunnerView>(entity.Line);
-            var appRunner = signalRunnerView.CommandContext;
-            var topic = appRunner.MessageTopic;
+            var context = signalRunnerView.CommandContext;
+            var topic = context.MessageTopic;
 
             var jim = Sail.ManagerFactory.JobInfos;
             var jobInfoList = jim.GetJobSubscribedByTopic(topic);
@@ -88,8 +88,8 @@ namespace sailflow.signal
                         var direction = EnumHelper.ParseEnum<MessageDirectionEnum>(jobInfo.MessageDirection);
                         if (direction == MessageDirectionEnum.Catch)
                         {
-                            var startRunner = GetStartRunnerFromSignalExchange(signalRunnerView, jobInfo);
-                            wfResult = wfService.StartProcess(startRunner);
+                            var startContext = GetStartContextFromSignalExchange(signalRunnerView, jobInfo);
+                            wfResult = wfService.StartProcess(startContext);
                             if (wfResult.Status == WfExecutedStatus.Success)
                             {
                                 signalResult.Status = SignalConsumedStatus.Success;
@@ -131,7 +131,7 @@ namespace sailflow.signal
         /// <param name="msgRunnerView"></param>
         /// <param name="jobInfo"></param>
         /// <returns></returns>
-        private FlowCommandContext GetStartRunnerFromSignalExchange(SignalRunnerView msgRunnerView, JobInfoEntity jobInfo)
+        private FlowCommandContext GetStartContextFromSignalExchange(SignalRunnerView msgRunnerView, JobInfoEntity jobInfo)
         {
             var context = new FlowCommandContext();
             context.ProcessId = jobInfo.ProcessId;
@@ -160,7 +160,7 @@ namespace sailflow.signal
             foreach (var activityInstance in runningActivityInstanceList)
             {
                 var signalResult = SignalConsumedResult.Default();
-                var context = GetRunnerFromActivityInstance(signalRunner, jobInfo, activityInstance);
+                var context = GetContextFromActivityInstance(signalRunner, jobInfo, activityInstance);
                 var wfService = new WorkflowService(Sail);
                 var wfResult = wfService.RunProcessAuto(context);
                 if (wfResult.Status == WfExecutedStatus.Success)
@@ -190,7 +190,7 @@ namespace sailflow.signal
         /// <param name="signalRunner"></param>
         /// <param name="jobInfo"></param>
         /// <returns></returns>
-        private FlowCommandContext GetRunnerFromActivityInstance(SignalRunnerView signalRunner, 
+        private FlowCommandContext GetContextFromActivityInstance(SignalRunnerView signalRunner, 
             JobInfoEntity jobInfo, 
             ActivityInstanceEntity activityInstance)
         {

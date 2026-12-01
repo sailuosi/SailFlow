@@ -20,7 +20,7 @@ namespace sailflow.assignee
         public IList<ActivityInstanceEntity> ChildActivityInstances { get; set; }
         /// <summary>计权主输入：席位窄投影（Task / 子 AI）；LeaveJudge 只读。</summary>
         public IList<LeaveSeatSnapshot> Seats { get; set; }
-        public FlowCommandContext Runner { get; set; }
+        public FlowCommandContext Context { get; set; }
         /// <summary>流转事务 kit；读 BPMN / 未提交实例时须复用，禁止另开连接。</summary>
         public SQLBuilder Kit { get; set; }
     }

@@ -60,11 +60,11 @@ namespace sailflow.run{
         {
             FlowCommandContext context = new FlowCommandContext
             {
-                UserId = activityResource.AppRunner.UserId,        
-                UserName = activityResource.AppRunner.UserName
+                UserId = activityResource.Context.UserId,        
+                UserName = activityResource.Context.UserName
             };
 
-            IActivityInstanceManager.Complete(kit.useSQL(), LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.AppRunner);
+            IActivityInstanceManager.Complete(kit.useSQL(), LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.Context);
 
             LinkContext.FromActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
             ActivityForwardContext.FromActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;

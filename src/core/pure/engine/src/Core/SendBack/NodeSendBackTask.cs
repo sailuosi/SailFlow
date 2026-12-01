@@ -32,7 +32,7 @@ namespace sailflow.run{
                 //Cancel other parallel nodes on adjacent parallel branches
                 CancelBrothersNode(base.SendBackOperation.BackwardToTaskActivity, 
                     base.SendBackOperation.BackwardFromActivityInstance,
-                    base.SendBackOperation.ActivityResource.AppRunner,
+                    base.SendBackOperation.ActivityResource.Context,
                     base.Kit);
             }
 

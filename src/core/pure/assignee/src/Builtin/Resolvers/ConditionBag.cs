@@ -11,7 +11,7 @@ public static class ConditionBag
         if (string.IsNullOrWhiteSpace(field))
             return null;
         var key = field.Trim();
-        var conditions = ctx.Runner?.Conditions;
+        var conditions = ctx.Context?.Conditions;
         if (conditions != null)
         {
             if (conditions.TryGetValue(key, out var v) && !string.IsNullOrEmpty(v))

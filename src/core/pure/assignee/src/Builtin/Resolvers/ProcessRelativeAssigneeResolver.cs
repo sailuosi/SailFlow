@@ -47,7 +47,7 @@ public class ProcessRelativeAssigneeResolver : IAssigneeResolver, IAssigneeResol
         if (string.Equals(relative, RelativePrevSender, StringComparison.OrdinalIgnoreCase)
             || string.Equals(relative, RelativePrevAssignee, StringComparison.OrdinalIgnoreCase))
         {
-            var context = ctx.Runner;
+            var context = ctx.Context;
             if (context != null && !string.IsNullOrEmpty(context.UserId))
             {
                 list.Add(new Performer(context.UserId, context.UserName ?? context.UserId)

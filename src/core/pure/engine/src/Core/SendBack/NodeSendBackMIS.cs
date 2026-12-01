@@ -56,7 +56,7 @@ namespace sailflow.run{
 
             //同时为此活动实例，创建新的任务
             //At the same time, create a new task for this activity instance
-            base.ITaskManager.Renew(Kit.useSQL(), runningNode, newSuspendNode, base.SendBackOperation.ActivityResource.AppRunner);
+            base.ITaskManager.Renew(Kit.useSQL(), runningNode, newSuspendNode, base.SendBackOperation.ActivityResource.Context);
         }
 
         /// <summary>
@@ -74,7 +74,7 @@ namespace sailflow.run{
                 backwardType,
                 backSrcActivityInstanceId,
                 originalBackwardToActivityInstance.ActivityInstanceId,
-                activityResource.AppRunner);
+                activityResource.Context);
 
             rollbackPreviousActivityInstance.ActivityState = (short)ActivityStateEnum.Ready;
             rollbackPreviousActivityInstance.MainActInstanceId = originalBackwardToActivityInstance.MainActInstanceId;
@@ -88,7 +88,7 @@ namespace sailflow.run{
 
             base.IActivityInstanceManager.Insert(kit.useSQL(), rollbackPreviousActivityInstance);
 
-            base.ITaskManager.Insert(Kit.useSQL(), rollbackPreviousActivityInstance, base.SendBackOperation.BackwardToTaskPerformer, activityResource.AppRunner);
+            base.ITaskManager.Insert(Kit.useSQL(), rollbackPreviousActivityInstance, base.SendBackOperation.BackwardToTaskPerformer, activityResource.Context);
         }
     }
 }

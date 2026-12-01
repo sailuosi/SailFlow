@@ -45,8 +45,8 @@ public class RoleGroupAssigneeResolver : IAssigneeResolver, IAssigneeResolverWir
     protected virtual string[] LoadActivityRoleIds(AssigneeResolveContext ctx)
     {
         var sail = Sail;
-        var processId = ctx.Request.ProcessId ?? ctx.Runner?.ProcessId;
-        var version = ctx.Request.Version ?? ctx.Runner?.Version;
+        var processId = ctx.Request.ProcessId ?? ctx.Context?.ProcessId;
+        var version = ctx.Request.Version ?? ctx.Context?.Version;
         var activityId = ctx.ActivityId;
         if (sail == null || string.IsNullOrEmpty(processId) || string.IsNullOrEmpty(version)
             || string.IsNullOrEmpty(activityId))

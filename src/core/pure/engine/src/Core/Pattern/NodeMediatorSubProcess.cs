@@ -42,7 +42,7 @@ namespace sailflow.run{
                 if (base.LinkContext.FromActivity.ActivityType == ActivityTypeEnum.SubProcessNode)
                 {
                     //检查子流程是否结束（同步续推优先用刚 Complete 的子 PI Id）
-                    var context = ActivityForwardContext.ActivityResource?.AppRunner;
+                    var context = ActivityForwardContext.ActivityResource?.Context;
                     bool isCompleted = SubProcessMainContinueHelper.IsInvokedSubProcessCompleted(
                         Sail,
                         this.Kit,
@@ -87,12 +87,12 @@ namespace sailflow.run{
             {
                 //完成本任务，返回任务已经转移到下一个会签任务，不继续执行其它节点
                 //完成本任务后转入下一会签任务，不再继续执行其它节点
-                base.ITaskManager.Complete(kit.useSQL(), taskId, activityResource.AppRunner);
+                base.ITaskManager.Complete(kit.useSQL(), taskId, activityResource.Context);
             }
 
             //设置活动节点的状态为完成状态
             //将活动节点状态设为完成
-            base.IActivityInstanceManager.Complete(kit.useSQL(), base.LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.AppRunner);
+            base.IActivityInstanceManager.Complete(kit.useSQL(), base.LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.Context);
             base.LinkContext.FromActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
 
             //先判断是否是多实例类型的任务
@@ -129,7 +129,7 @@ namespace sailflow.run{
                         //将下一任务对应子流程设为运行
                         base.IProcessInstanceManager.RecallSubProcess(Kit.useSQL(),
                             nextActivityInstance.ActivityInstanceId,
-                            activityResource.AppRunner);
+                            activityResource.Context);
 
                         canContinueForwardCurrentNode = false;
                         base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.ForwardToNextSequenceTask;
@@ -235,7 +235,7 @@ namespace sailflow.run{
         {
             WfExecutedResult startedResult = WfExecutedResult.Default();
 
-            var toActivityInstance = CreateActivityInstanceObject(toActivity, processInstance, activityResource.AppRunner);
+            var toActivityInstance = CreateActivityInstanceObject(toActivity, processInstance, activityResource.Context);
             toActivityInstance.ActivityState = (short)ActivityStateEnum.Ready;
             if (performer != null)
             {
@@ -244,7 +244,7 @@ namespace sailflow.run{
                 toActivityInstance.SignIds = performer.UserId;
                 toActivityInstance.SignNames = performer.UserName;
                 base.IActivityInstanceManager.Insert(kit.useSQL(), toActivityInstance);
-                this.ITaskManager.Insert(kit.useSQL(), toActivityInstance, performer, activityResource.AppRunner);
+                this.ITaskManager.Insert(kit.useSQL(), toActivityInstance, performer, activityResource.Context);
             }
             else
             {
@@ -259,7 +259,7 @@ namespace sailflow.run{
                 toActivityInstance,
                 transitionType,
                 flyingType,
-                activityResource.AppRunner,
+                activityResource.Context,
                 kit);
 
             //启动子流程
@@ -267,24 +267,24 @@ namespace sailflow.run{
             subProcessNode.ActivityInstance = toActivityInstance;
 
             //复制子流程启动用户信息
-            FlowCommandContext subRunner = null;
+            FlowCommandContext subContext = null;
             var performerList = new PerformerList();
             if (performer != null)
             {
-                subRunner = CreateSubProcessRunner(activityResource.AppRunner,
+                subContext = CreateSubProcessContext(activityResource.Context,
                     new Performer(performer.UserId, performer.UserName),
                     kit);
                 performerList.Add(performer);
             }
             else
             {
-                subRunner = CreateSubProcessRunner(activityResource.AppRunner,
-                   new Performer(activityResource.AppRunner.UserId, activityResource.AppRunner.UserName),
+                subContext = CreateSubProcessContext(activityResource.Context,
+                   new Performer(activityResource.Context.UserId, activityResource.Context.UserName),
                    kit);
                 performerList = activityResource.NextActivityPerformers[toActivity.ActivityId];
             }
 
-            var runtimeInstance = Sail.RuntimeFactory.CreateRuntimeInstanceStartupSub(subRunner,
+            var runtimeInstance = Sail.RuntimeFactory.CreateRuntimeInstanceStartupSub(subContext,
                 processInstance,
                 subProcessNode,
                 performerList,
@@ -314,7 +314,7 @@ namespace sailflow.run{
         {
             // 实例化主节点 Activity
             var toActivityInstance = CreateActivityInstanceObject(toActivity,
-                processInstance, activityResource.AppRunner);
+                processInstance, activityResource.Context);
             toActivityInstance.ActivityState = (short)ActivityStateEnum.Suspended;
             toActivityInstance.ComplexType = (short)ComplexTypeEnum.SignTogether;
             if (toActivity.MultiSignDetail.MergeType == MergeTypeEnum.Parallel)
@@ -349,7 +349,7 @@ namespace sailflow.run{
                 toActivityInstance,
                 transitionType,
                 flyingType,
-                activityResource.AppRunner,
+                activityResource.Context,
                 kit);
 
             //插入会签子节点实例数据
@@ -377,18 +377,18 @@ namespace sailflow.run{
 
                 entity.ActivityInstanceId = base.IActivityInstanceManager.Insert(kit.useSQL(), entity);
 
-                base.ITaskManager.Insert(kit.useSQL(), entity, plist[i], activityResource.AppRunner);
+                base.ITaskManager.Insert(kit.useSQL(), entity, plist[i], activityResource.Context);
 
                 //启动子流程：必须复用父事务 kit，禁止另开连接
                 var subKit = kit.useSQL();
                 var subProcessNode = (SubProcessNode)toActivity.Node;
                 subProcessNode.ActivityInstance = entity;   
-                FlowCommandContext subRunner = CreateSubProcessRunner(activityResource.AppRunner, 
+                FlowCommandContext subContext = CreateSubProcessContext(activityResource.Context, 
                     plist[i],
                     kit);
 
                 WfExecutedResult startedResult = WfExecutedResult.Default();
-                var runtimeInstance = Sail.RuntimeFactory.CreateRuntimeInstanceStartupSub(subRunner,
+                var runtimeInstance = Sail.RuntimeFactory.CreateRuntimeInstanceStartupSub(subContext,
                     processInstance,
                     subProcessNode,
                     plist,
@@ -406,7 +406,7 @@ namespace sailflow.run{
                 if ((i > 0) && (toActivity.MultiSignDetail.MergeType == MergeTypeEnum.Sequence))
                 {
                     base.IProcessInstanceManager.Suspend(subKit,
-                        startedResult.ProcessInstanceIdStarted, subRunner);
+                        startedResult.ProcessInstanceIdStarted, subContext);
                 }
             }
         }
@@ -415,22 +415,22 @@ namespace sailflow.run{
         /// 创建子流程时，重新生成runner信息
         /// </summary>
         /// <returns></returns>
-        private FlowCommandContext CreateSubProcessRunner(FlowCommandContext context, 
+        private FlowCommandContext CreateSubProcessContext(FlowCommandContext context, 
             Performer performer,
             SQLBuilder kit)
         {
-            FlowCommandContext subRunner = new FlowCommandContext();
-            subRunner.ProcessId = context.ProcessId;
-            subRunner.BizCode = context.BizCode;
-            subRunner.BizPK = context.BizPK;
-            subRunner.BizChannel = context.BizChannel;
-            subRunner.Version = context.Version;
-            subRunner.UserId = performer.UserId;
-            subRunner.UserName = performer.UserName;
+            FlowCommandContext subContext = new FlowCommandContext();
+            subContext.ProcessId = context.ProcessId;
+            subContext.BizCode = context.BizCode;
+            subContext.BizPK = context.BizPK;
+            subContext.BizChannel = context.BizChannel;
+            subContext.Version = context.Version;
+            subContext.UserId = performer.UserId;
+            subContext.UserName = performer.UserName;
 
             // 动态子流程（按变量解析定义）另案；勿再使用 int.TryParse 旧主键路径。
 
-            return subRunner;
+            return subContext;
         }
     }
 }

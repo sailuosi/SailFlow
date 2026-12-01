@@ -51,7 +51,7 @@ namespace sailflow.run{
                 base.ActivityResource,
                 kit);
 
-            aim.SendBack(kit.useSQL(), base.BackwardContext.BackwardFromActivityInstance.ActivityInstanceId, base.ActivityResource.AppRunner);
+            aim.SendBack(kit.useSQL(), base.BackwardContext.BackwardFromActivityInstance.ActivityInstanceId, base.ActivityResource.Context);
 
             result.BackwardTaskReceiver = base.BackwardContext.BackwardTaskReceiver;
             result.Status = WfExecutedStatus.Success;

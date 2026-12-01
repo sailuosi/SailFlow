@@ -17,8 +17,8 @@ public static class BpmnAssigneeConfigReader
         var activity = TryLoadActivity(
             sail,
             request?.Kit,
-            request?.ProcessId ?? request?.Runner?.ProcessId,
-            request?.Version ?? request?.Runner?.Version,
+            request?.ProcessId ?? request?.Context?.ProcessId,
+            request?.Version ?? request?.Context?.Version,
             request?.ActivityId,
             processInstanceId: request?.ProcessInstanceId);
         if (activity == null)
@@ -50,7 +50,7 @@ public static class BpmnAssigneeConfigReader
             sail,
             request.Kit,
             request.ProcessId ?? main.ProcessId,
-            request.Version ?? request.Runner?.Version,
+            request.Version ?? request.Context?.Version,
             main.ActivityId,
             processInstanceId: !string.IsNullOrWhiteSpace(request.ProcessInstanceId)
                 ? request.ProcessInstanceId

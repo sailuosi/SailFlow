@@ -50,7 +50,7 @@ namespace sailflow.run{
                         var backSrcActivityInstance = aim.GetById(backSrcActivityInstanceId);
 
                         //获取下一步办理人信息
-                        var nextStep = base.ActivityForwardContext.ActivityResource.AppRunner.NextActivityPerformers;
+                        var nextStep = base.ActivityForwardContext.ActivityResource.Context.NextActivityPerformers;
                         var performerList = nextStep[backSrcActivityInstance.ActivityId];
 
                         //判定不同修订模式
@@ -118,24 +118,24 @@ namespace sailflow.run{
 
             FlowCommandContext context = new FlowCommandContext
             {
-                UserId = activityResource.AppRunner.UserId,        
-                UserName = activityResource.AppRunner.UserName
+                UserId = activityResource.Context.UserId,        
+                UserName = activityResource.Context.UserName
             };
 
             if (taskId != null)
             {
                 if (base.ITaskManager.TryCompleteAsDelegationReturn(
-                        kit.useSQL(), taskId, activityResource.AppRunner))
+                        kit.useSQL(), taskId, activityResource.Context))
                     return false;
 
                 //完成本任务，返回任务已经转移到下一个会签任务，不继续执行其它节点
                 //完成本任务后转入下一会签任务，不再继续执行其它节点
-                base.ITaskManager.Complete(kit.useSQL(), taskId, activityResource.AppRunner);
+                base.ITaskManager.Complete(kit.useSQL(), taskId, activityResource.Context);
 
                 //设置活动节点的状态为完成状态
                 //将活动节点状态设为完成
                 var activityInstanceId = base.IActivityInstanceManager.GetByTask(taskId).ActivityInstanceId;
-                base.IActivityInstanceManager.Complete(kit.useSQL(), activityInstanceId, activityResource.AppRunner);
+                base.IActivityInstanceManager.Complete(kit.useSQL(), activityInstanceId, activityResource.Context);
             }
             return canContinueForwardCurrentNode;
         }
@@ -189,7 +189,7 @@ namespace sailflow.run{
 
                 entity.ActivityInstanceId = IActivityInstanceManager.Insert(kit.useSQL(), entity);
 
-                base.ITaskManager.Insert(kit.useSQL(), entity, plist[i], base.ActivityForwardContext.ActivityResource.AppRunner);
+                base.ITaskManager.Insert(kit.useSQL(), entity, plist[i], base.ActivityForwardContext.ActivityResource.Context);
             }
         }
 
@@ -244,10 +244,10 @@ namespace sailflow.run{
                     newChildInstance,
                     TransitionTypeEnum.Forward,
                     TransitionFlyingTypeEnum.NotFlying,
-                    base.ActivityForwardContext.ActivityResource.AppRunner,
+                    base.ActivityForwardContext.ActivityResource.Context,
                     kit);
 
-                base.ITaskManager.Insert(kit.useSQL(), newChildInstance, plist[i], base.ActivityForwardContext.ActivityResource.AppRunner);
+                base.ITaskManager.Insert(kit.useSQL(), newChildInstance, plist[i], base.ActivityForwardContext.ActivityResource.Context);
             }
         }
     }

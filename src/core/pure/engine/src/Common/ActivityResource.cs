@@ -18,7 +18,7 @@ namespace sailflow.utils
         /// Current process execution user
         /// 当前流程执行用户
         /// </summary>
-        public FlowCommandContext AppRunner
+        public FlowCommandContext Context
         {
             get;
             set;
@@ -67,7 +67,7 @@ namespace sailflow.utils
             IDictionary<string, PerformerList> nextActivityPerformers,
             IDictionary<string, string> conditionKeyValuePair = null)
         {
-            AppRunner = context;
+            Context = context;
             NextActivityPerformers = nextActivityPerformers;
             ConditionKeyValuePair = conditionKeyValuePair;
         }

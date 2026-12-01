@@ -25,11 +25,11 @@ namespace sailflow.run{
         {
             try
             {
-                var controlParamSheet = base.ActivityForwardContext.ActivityResource.AppRunner.ControlParameterSheet
+                var controlParamSheet = base.ActivityForwardContext.ActivityResource.Context.ControlParameterSheet
                     ?? throw new InvalidOperationException("SignForward requires ControlParameterSheet.");
                 var signForwardType = EnumHelper.ParseEnum<SignForwardTypeEnum>(controlParamSheet.SignForwardType);
                 var resource = ActivityForwardContext.ActivityResource;
-                var context = resource.AppRunner;
+                var context = resource.Context;
                 var current = base.ActivityForwardContext.FromActivityInstance
                     ?? throw new InvalidOperationException("SignForward requires FromActivityInstance.");
 
@@ -260,7 +260,7 @@ namespace sailflow.run{
                 }
 
                 base.IActivityInstanceManager.Insert(Kit.useSQL(), child);
-                base.ITaskManager.Insert(Kit.useSQL(), child, plist[i], resource.AppRunner);
+                base.ITaskManager.Insert(Kit.useSQL(), child, plist[i], resource.Context);
             }
         }
     }

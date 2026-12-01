@@ -60,13 +60,13 @@ namespace sailflow.run{
         {
             FlowCommandContext context = new FlowCommandContext
             {
-                UserId = activityResource.AppRunner.UserId,        
-                UserName = activityResource.AppRunner.UserName
+                UserId = activityResource.Context.UserId,        
+                UserName = activityResource.Context.UserName
             };
 
             //设置活动节点的状态为完成状态
             //将活动节点状态设为完成
-            IActivityInstanceManager.Complete(kit.useSQL(), LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.AppRunner);
+            IActivityInstanceManager.Complete(kit.useSQL(), LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.Context);
 
             LinkContext.FromActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
             ActivityForwardContext.FromActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;

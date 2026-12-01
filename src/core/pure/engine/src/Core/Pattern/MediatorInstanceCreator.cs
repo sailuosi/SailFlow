@@ -203,7 +203,7 @@ namespace sailflow.run{
             else if (forwardContext.CurrentActivity.ActivityType == ActivityTypeEnum.TaskNode)        
             {
                 // SignForward 命令优先（含子 AI 上递归加签，勿被 MainActInstanceId→MultiSignForward 抢先）
-                var controlParamSheet = forwardContext.ActivityResource?.AppRunner?.ControlParameterSheet;
+                var controlParamSheet = forwardContext.ActivityResource?.Context?.ControlParameterSheet;
                 if (controlParamSheet != null
                     && !string.IsNullOrEmpty(controlParamSheet.SignForwardType)
                     && controlParamSheet.SignForwardType.ToUpper() != "NONE")
@@ -262,7 +262,7 @@ namespace sailflow.run{
                         var miChildList = aim.GetActivityMulitipleInstanceWithState(forwardContext.FromActivityInstance.ActivityInstanceId, forwardContext.FromActivityInstance.ProcessInstanceId);
 
                         //传入加签动态变量
-                        var controlParamSheet = forwardContext.ActivityResource.AppRunner.ControlParameterSheet;
+                        var controlParamSheet = forwardContext.ActivityResource.Context.ControlParameterSheet;
                         if (controlParamSheet != null)
                         {
                             if (!string.IsNullOrEmpty(controlParamSheet.SignForwardType)

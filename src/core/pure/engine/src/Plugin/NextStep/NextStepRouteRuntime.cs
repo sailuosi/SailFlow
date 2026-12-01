@@ -228,7 +228,7 @@ public static class NextStepRouteRuntime
         var ctx = new NextStepRouteContext
         {
             Sail = sail,
-            Runner = context,
+            Context = context,
             ProcessId = processEntity?.ProcessId,
             ProcessCode = processEntity?.ProcessCode,
             Version = processEntity?.Version,

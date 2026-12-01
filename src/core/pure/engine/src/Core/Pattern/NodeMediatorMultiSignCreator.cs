@@ -46,7 +46,7 @@ namespace sailflow.run{
                 if (toActivity.MultiSignDetail.ComplexType == ComplexTypeEnum.SignForward)          
                 {
                     //生成加签节点（同普通任务节点）
-                    var toActivityInstance = base.CreateActivityInstanceObject(toActivity, processInstance, activityResource.AppRunner);
+                    var toActivityInstance = base.CreateActivityInstanceObject(toActivity, processInstance, activityResource.Context);
                     toActivityInstance.ActivityState = (short)ActivityStateEnum.Ready;
                     toActivityInstance = GenerateActivitySignInfo(toActivityInstance, activityResource);
 
@@ -60,7 +60,7 @@ namespace sailflow.run{
                         toActivityInstance,
                         transitionType,
                         flyingType,
-                        activityResource.AppRunner,
+                        activityResource.Context,
                         kit);
                 }
                 else if (toActivity.MultiSignDetail.ComplexType == ComplexTypeEnum.SignTogether)            

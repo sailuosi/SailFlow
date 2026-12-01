@@ -14,7 +14,7 @@ namespace sailflow.run{
         public SailClient Sail { get; set; }
         public IProcessModel ProcessModel { get; set; }
         public IDictionary<string, string> Variables { get; set; }
-        public FlowCommandContext Runner { get; set; }
+        public FlowCommandContext Context { get; set; }
 
         /// <summary>
         /// Track executed activity IDs to avoid executing the same node multiple times

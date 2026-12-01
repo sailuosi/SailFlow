@@ -662,7 +662,7 @@ namespace sailflow.xml
                 activityInstanceId,
                 conditionKeyValuePair,
                 kit,
-                context: activityResource?.AppRunner);
+                context: activityResource?.Context);
 
             //下一步节点列表为空
             //The next step is to leave the node list empty
@@ -678,7 +678,7 @@ namespace sailflow.xml
             var filtered = NextStepRouteRuntime.ApplyFilter(
                 Sail, result, currentActivity, ProcessEntity,
                 NextStepRoutePhase.Send, conditionKeyValuePair,
-                context: activityResource?.AppRunner, activityInstanceId);
+                context: activityResource?.Context, activityInstanceId);
             NextStepRouteRuntime.PruneDisabledFromTree(result.Root, filtered);
 
             //下一步节点列表封装
@@ -721,7 +721,7 @@ namespace sailflow.xml
                     {
                         //前端用户明确指定下一步的执行用户列表
                         //Front end users clearly specify the list of executing users for the next step
-                        var context = activityResource.AppRunner;
+                        var context = activityResource.Context;
                         if (context != null) 
                         {
                             if (context.NextPerformerType == NextPerformerIntTypeEnum.Specific

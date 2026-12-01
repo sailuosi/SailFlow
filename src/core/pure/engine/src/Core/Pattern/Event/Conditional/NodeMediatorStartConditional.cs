@@ -34,7 +34,7 @@ namespace sailflow.run{
             {
                 //判断条件表达式是否满足（须已配置 NextStep Evaluator；无静默回落）
                 var expression = ActivityForwardContext.CurrentActivity.TriggerDetail.Expression;
-                var dvKeyValuePair = ActivityForwardContext.ActivityResource.AppRunner.Conditions;
+                var dvKeyValuePair = ActivityForwardContext.ActivityResource.Context.Conditions;
 
                 var pipeline = sailflow.nextStep.NextStepConditionRequire.GetPipelineRequired(Sail);
                 var pe = ActivityForwardContext.ProcessModel?.ProcessEntity;
@@ -92,11 +92,11 @@ namespace sailflow.run{
             ActivityResource activityResource,
             SQLBuilder kit)
         {
-            var fromActivityInstance = CreateActivityInstanceObject(LinkContext.FromActivity, processInstance, activityResource.AppRunner);
+            var fromActivityInstance = CreateActivityInstanceObject(LinkContext.FromActivity, processInstance, activityResource.Context);
 
             IActivityInstanceManager.Insert(kit.useSQL(), fromActivityInstance);
 
-            IActivityInstanceManager.Complete(kit.useSQL(), fromActivityInstance.ActivityInstanceId, activityResource.AppRunner);
+            IActivityInstanceManager.Complete(kit.useSQL(), fromActivityInstance.ActivityInstanceId, activityResource.Context);
 
             fromActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
             LinkContext.FromActivityInstance = fromActivityInstance;

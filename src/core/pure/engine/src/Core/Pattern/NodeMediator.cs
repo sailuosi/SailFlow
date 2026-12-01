@@ -226,7 +226,7 @@ namespace sailflow.run{
         /// <summary>活动生命周期走 Gate/Hook 三轨（不再走 EventSubscriptionList）。</summary>
         protected void FireActivityHook(EventFireTypeEnum eventType, ActivityInstanceEntity activityInstance = null)
         {
-            var context = ActivityForwardContext?.ActivityResource?.AppRunner;
+            var context = ActivityForwardContext?.ActivityResource?.Context;
             var processInstance = ActivityForwardContext?.ProcessInstance;
             if (context == null || processInstance?.ProcessInstanceId == null)
                 return;
@@ -472,7 +472,7 @@ namespace sailflow.run{
                     comp.Transition.TransitionId,
                     fromActivity,
                     fromActivityInstance,
-                    activityResource.AppRunner,
+                    activityResource.Context,
                     Kit);
 
                 if (nodeExecutedResult.Status == NodeAutoExecutedStatus.Successed)
@@ -545,7 +545,7 @@ namespace sailflow.run{
             ICreatedAutomaticlly autoCreatedEvent = (ICreatedAutomaticlly)eventNodeMediator;
             var toActivityInstance = autoCreatedEvent.CreatedAutomaticlly(comp.Activity,
                 ActivityForwardContext.ProcessInstance,
-                activityResource.AppRunner,
+                activityResource.Context,
                 Kit);
 
             eventNodeMediator.ExecuteWorkItem(toActivityInstance);
@@ -557,7 +557,7 @@ namespace sailflow.run{
                 fromActivityInstance,
                 comp.Activity,
                 toActivityInstance,
-                activityResource.AppRunner,
+                activityResource.Context,
                 Kit);
 
             if (nodeExecutedResult.Status == NodeAutoExecutedStatus.Successed)
@@ -654,7 +654,7 @@ namespace sailflow.run{
             ICreatedAutomaticlly autoCreatedEvent = (ICreatedAutomaticlly)aiServiceNodeMediator;
             var currentActivityInstance = autoCreatedEvent.CreatedAutomaticlly(comp.Activity,
                 ActivityForwardContext.ProcessInstance,
-                activityResource.AppRunner,
+                activityResource.Context,
                 Kit);
 
             aiServiceNodeMediator.ExecuteWorkItem(currentActivityInstance);
@@ -666,7 +666,7 @@ namespace sailflow.run{
                 fromActivityInstance,
                 comp.Activity,
                 currentActivityInstance,
-                activityResource.AppRunner,
+                activityResource.Context,
                 Kit);
 
             if (aiServiceExecutedResult.Status == NodeAutoExecutedStatus.Successed)
@@ -684,7 +684,7 @@ namespace sailflow.run{
                 var aiServiceNextMatchedResult = processModelBPMNCore.GetNextActivityTreeListCore(
                     Sail, ActivityForwardContext.ProcessModel, comp.Activity.ActivityId,
                     currentActivityInstance.ActivityInstanceId, newConditionKeyValuePair, Kit,
-                    context: activityResource?.AppRunner);
+                    context: activityResource?.Context);
 
                 if (aiServiceNextMatchedResult.MatchedType != NextActivityMatchedType.Successed
                     || aiServiceNextMatchedResult.Root == null
@@ -696,7 +696,7 @@ namespace sailflow.run{
 
                 var newActivityResource = Sail.RuntimeFactory.CreateActivityResource(ActivityForwardContext.ProcessModel,
                     aiServiceNextMatchedResult.Root,
-                    activityResource.AppRunner,
+                    activityResource.Context,
                     newConditionKeyValuePair);
 
                 ContinueForwardCurrentNodeRecurisivly(aiServiceNodeMediator.LinkContext.CurrentActivity,
@@ -735,7 +735,7 @@ namespace sailflow.run{
             ICreatedAutomaticlly autoCreatedEvent = (ICreatedAutomaticlly)serviceNodeMediator;
             var currentActivityInstance = autoCreatedEvent.CreatedAutomaticlly(comp.Activity,
                 ActivityForwardContext.ProcessInstance,
-                activityResource.AppRunner,
+                activityResource.Context,
                 Kit);
 
             serviceNodeMediator.ExecuteWorkItem(currentActivityInstance);
@@ -747,7 +747,7 @@ namespace sailflow.run{
                 fromActivityInstance,
                 comp.Activity,
                 currentActivityInstance,
-                activityResource.AppRunner,
+                activityResource.Context,
                 Kit);
 
             if (serviceExecutedResult.Status == NodeAutoExecutedStatus.Successed)
@@ -764,7 +764,7 @@ namespace sailflow.run{
                 var serviceNextMatchedResult = processModelBPMNCore.GetNextActivityTreeListCore(
                     Sail, ActivityForwardContext.ProcessModel, comp.Activity.ActivityId,
                     currentActivityInstance.ActivityInstanceId, newConditionKeyValuePair, Kit,
-                    context: activityResource?.AppRunner);
+                    context: activityResource?.Context);
 
                 if (serviceNextMatchedResult.MatchedType != NextActivityMatchedType.Successed
                     || serviceNextMatchedResult.Root == null
@@ -776,7 +776,7 @@ namespace sailflow.run{
 
                 var newActivityResource = Sail.RuntimeFactory.CreateActivityResource(ActivityForwardContext.ProcessModel,
                     serviceNextMatchedResult.Root,
-                    activityResource.AppRunner,
+                    activityResource.Context,
                     newConditionKeyValuePair);
 
                 // 继续遍历后续子节点
@@ -817,7 +817,7 @@ namespace sailflow.run{
             ICreatedAutomaticlly autoCreatedEvent = (ICreatedAutomaticlly)scriptNodeMediator;
             var toActivityInstance = autoCreatedEvent.CreatedAutomaticlly(comp.Activity,
                 ActivityForwardContext.ProcessInstance,
-                activityResource.AppRunner,
+                activityResource.Context,
                 Kit);
 
             scriptNodeMediator.ExecuteWorkItem(toActivityInstance);
@@ -829,7 +829,7 @@ namespace sailflow.run{
                 fromActivityInstance,
                 comp.Activity,
                 toActivityInstance,
-                activityResource.AppRunner,
+                activityResource.Context,
                 Kit);
             if (scriptExecutedResult.Status == NodeAutoExecutedStatus.Successed)
             {
@@ -1056,7 +1056,7 @@ namespace sailflow.run{
                 throw new WorkflowException(Sail.Messages.GetEngineMessage("nodemediator.createnewtask.warn"));
             }
 
-            ITaskManager.Insert(kit.useSQL(), toActivityInstance, performers, activityResource.AppRunner);
+            ITaskManager.Insert(kit.useSQL(), toActivityInstance, performers, activityResource.Context);
         }
 
         /// <summary>
@@ -1122,7 +1122,7 @@ namespace sailflow.run{
             SQLBuilder kit)
         {
             var toActivityInstance = CreateActivityInstanceObject(toActivity,
-                processInstance, activityResource.AppRunner);
+                processInstance, activityResource.Context);
 
             // 经 Assignee 管道定范围（补齐原先未走 Generate 的缺口）
             toActivityInstance = GenerateActivitySignInfo(toActivityInstance, activityResource);
@@ -1165,9 +1165,9 @@ namespace sailflow.run{
                 toActivityInstance,
                 transitionType,
                 flyingType,
-                activityResource.AppRunner,
+                activityResource.Context,
                 kit);
-            FireActivityLifecycle(kit, processInstance, toActivityInstance, activityResource.AppRunner,
+            FireActivityLifecycle(kit, processInstance, toActivityInstance, activityResource.Context,
                 EventFireTypeEnum.OnActivityCreated);
 
             // 会签子节点：仅「根席」（无 ProxySignId）建子 AI；
@@ -1216,15 +1216,15 @@ namespace sailflow.run{
                     entity.ActivityState = (short)ActivityStateEnum.Suspended;
 
                 entity.ActivityInstanceId = IActivityInstanceManager.Insert(kit.useSQL(), entity);
-                ITaskManager.Insert(kit.useSQL(), entity, root, activityResource.AppRunner);
-                FireActivityLifecycle(kit, processInstance, entity, activityResource.AppRunner,
+                ITaskManager.Insert(kit.useSQL(), entity, root, activityResource.Context);
+                FireActivityLifecycle(kit, processInstance, entity, activityResource.Context,
                     EventFireTypeEnum.OnActivityCreated);
 
                 foreach (var proxy in proxies)
                 {
                     if (!string.Equals(proxy.ProxySignId, root.UserId, StringComparison.OrdinalIgnoreCase))
                         continue;
-                    ITaskManager.Insert(kit.useSQL(), entity, proxy, activityResource.AppRunner);
+                    ITaskManager.Insert(kit.useSQL(), entity, proxy, activityResource.Context);
                 }
             }
         }
@@ -1334,12 +1334,12 @@ namespace sailflow.run{
                 var invoke = new AssigneeInvokeRequest
                 {
                     ProcessId = toActivityInstance.ProcessId
-                        ?? activityResource.AppRunner?.ProcessId,
-                    Version = activityResource.AppRunner?.Version,
+                        ?? activityResource.Context?.ProcessId,
+                    Version = activityResource.Context?.Version,
                     ProcessInstanceId = toActivityInstance.ProcessInstanceId,
                     ActivityId = toActivityInstance.ActivityId,
                     ActivityCode = toActivityInstance.ActivityCode,
-                    Runner = activityResource.AppRunner,
+                    Context = activityResource.Context,
                     NextActivityPerformers = activityResource.NextActivityPerformers,
                     Kit = Kit,
                     AllowSameAsStarterPolicy = activityResource.AllowSameAsStarterPolicy
@@ -1396,7 +1396,7 @@ namespace sailflow.run{
             //     toActivityInstance.SignNames = PerformerBuilder.GenerateActivitySignNames(
             //         activityResource.NextActivityPerformers[toActivityInstance.ActivityId]);
             // }
-            // else if (activityResource.AppRunner.NextPerformerType == NextPerformerIntTypeEnum.Definition)
+            // else if (activityResource.Context.NextPerformerType == NextPerformerIntTypeEnum.Definition)
             // {
             //     var performers = ActivityForwardContext.ProcessModel.GetActivityPerformers(toActivityInstance.ActivityId);
             //     activityResource.NextActivityPerformers = performers;
@@ -1405,14 +1405,14 @@ namespace sailflow.run{
             //     toActivityInstance.SignNames = PerformerBuilder.GenerateActivitySignNames(
             //         performers[toActivityInstance.ActivityId]);
             // }
-            // else if (activityResource.AppRunner.NextPerformerType == NextPerformerIntTypeEnum.Single)
+            // else if (activityResource.Context.NextPerformerType == NextPerformerIntTypeEnum.Single)
             // {
             //     activityResource.NextActivityPerformers = ActivityResource.CreateNextActivityPerformers(
             //         toActivityInstance.ActivityId,
-            //         activityResource.AppRunner.UserId,
-            //         activityResource.AppRunner.UserName);
-            //     toActivityInstance.SignIds = activityResource.AppRunner.UserId;
-            //     toActivityInstance.SignNames = activityResource.AppRunner.UserName;
+            //         activityResource.Context.UserId,
+            //         activityResource.Context.UserName);
+            //     toActivityInstance.SignIds = activityResource.Context.UserId;
+            //     toActivityInstance.SignNames = activityResource.Context.UserName;
             // }
             // else
             // {
@@ -1457,18 +1457,18 @@ namespace sailflow.run{
             ActivityResource activityResource,
             ActivityInstanceEntity subject)
         {
-            var runner = activityResource?.AppRunner;
-            if (runner == null)
+            var context = activityResource?.Context;
+            if (context == null)
             {
                 WfNodeMediatedResult.Status = WfExecutedStatus.Exception;
                 WfNodeMediatedResult.ReasonCode = RejectReasonCodes.RejectModeInvalid;
-                WfNodeMediatedResult.Message = "Leave veto requires AppRunner.";
+                WfNodeMediatedResult.Message = "Leave veto requires Context.";
                 WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.LeaveVetoRejected;
                 return false;
             }
 
-            runner.ControlParameterSheet ??= new ControlParameterSheet();
-            var mode = RejectModeCodes.Normalize(runner.ControlParameterSheet.RejectMode);
+            context.ControlParameterSheet ??= new ControlParameterSheet();
+            var mode = RejectModeCodes.Normalize(context.ControlParameterSheet.RejectMode);
             if (string.IsNullOrEmpty(mode))
             {
                 WfNodeMediatedResult.Status = WfExecutedStatus.Exception;
@@ -1477,7 +1477,7 @@ namespace sailflow.run{
                 WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.LeaveVetoRejected;
                 return false;
             }
-            runner.ControlParameterSheet.RejectMode = mode;
+            context.ControlParameterSheet.RejectMode = mode;
 
             var reason = string.Equals(
                     subject?.LeaveJudgeType,
@@ -1489,10 +1489,10 @@ namespace sailflow.run{
             if (subject != null && !string.IsNullOrEmpty(subject.ActivityInstanceId))
             {
                 IActivityInstanceManager.CancelUnCompletedMultipleInstance(
-                    kit.useSQL(), subject.ActivityInstanceId, runner);
+                    kit.useSQL(), subject.ActivityInstanceId, context);
             }
 
-            var reject = new RejectLane(Sail, kit, runner);
+            var reject = new RejectLane(Sail, kit, context);
             var exec = reject.Execute();
             WfNodeMediatedResult.Status = exec.Status;
             WfNodeMediatedResult.ReasonCode = string.IsNullOrWhiteSpace(exec.ReasonCode)

@@ -56,17 +56,17 @@ namespace sailflow.run{
         {
             FlowCommandContext context = new FlowCommandContext
             {
-                UserId = activityResource.AppRunner.UserId,
-                UserName = activityResource.AppRunner.UserName
+                UserId = activityResource.Context.UserId,
+                UserName = activityResource.Context.UserName
             };
 
             if (taskId != null)
             {
                 if (base.ITaskManager.TryCompleteAsDelegationReturn(
-                        kit.useSQL(), taskId, activityResource.AppRunner))
+                        kit.useSQL(), taskId, activityResource.Context))
                     return false;
 
-                base.ITaskManager.Complete(kit.useSQL(), taskId, activityResource.AppRunner);
+                base.ITaskManager.Complete(kit.useSQL(), taskId, activityResource.Context);
             }
 
             var from = base.LinkContext.FromActivityInstance;
@@ -136,7 +136,7 @@ namespace sailflow.run{
 
                 for (var i = 0; i < plist.Count; i++)
                 {
-                    entity = base.CreateActivityInstanceObject(toActivity, processInstance, activityResource.AppRunner);
+                    entity = base.CreateActivityInstanceObject(toActivity, processInstance, activityResource.Context);
                     entity.SignIds = plist[i].UserId;
                     entity.SignNames = plist[i].UserName;
                     entity.GroupId = plist[i].GroupId;
@@ -149,7 +149,7 @@ namespace sailflow.run{
 
                     entity.ActivityInstanceId = base.IActivityInstanceManager.Insert(kit.useSQL(), entity);
 
-                    base.ITaskManager.Insert(kit.useSQL(), entity, plist[i], activityResource.AppRunner);
+                    base.ITaskManager.Insert(kit.useSQL(), entity, plist[i], activityResource.Context);
 
                     InsertTransitionInstance(processInstance,
                         transitionId,
@@ -157,13 +157,13 @@ namespace sailflow.run{
                         entity,
                         transitionType,
                         flyingType,
-                        activityResource.AppRunner,
+                        activityResource.Context,
                         kit);
                 }
             }
             else
             {
-                var toActivityInstance = base.CreateActivityInstanceObject(toActivity, processInstance, activityResource.AppRunner);
+                var toActivityInstance = base.CreateActivityInstanceObject(toActivity, processInstance, activityResource.Context);
 
                 WriteBackSrcOrgInformation(toActivityInstance, fromActivityInstance, kit);
 
@@ -179,16 +179,16 @@ namespace sailflow.run{
                     toActivityInstance,
                     transitionType,
                     flyingType,
-                    activityResource.AppRunner,
+                    activityResource.Context,
                     kit);
 
-                var createdRunner = activityResource?.AppRunner;
-                if (createdRunner != null && processInstance?.ProcessInstanceId != null)
+                var createdContext = activityResource?.Context;
+                if (createdContext != null && processInstance?.ProcessInstanceId != null)
                 {
                     var hookCtx = FlowCapabilityPipeline.BuildHookContext(
                         Sail,
                         kit,
-                        createdRunner,
+                        createdContext,
                         processInstance.ProcessInstanceId,
                         toActivityInstance,
                         null,

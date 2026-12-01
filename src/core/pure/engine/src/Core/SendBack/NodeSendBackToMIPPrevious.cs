@@ -22,7 +22,7 @@ namespace sailflow.run{
         /// </summary>
         public override void Execute()
         {
-            var context = base.SendBackOperation.ActivityResource.AppRunner;
+            var context = base.SendBackOperation.ActivityResource.Context;
             var runningNode = base.SendBackOperation.BackwardFromActivityInstance;
             var previousActivityInstance = base.IActivityInstanceManager.GetPreviousActivityInstanceSimple(Kit.useSQL(), runningNode, base.SendBackOperation.BackwardToTaskActivity.ActivityId);
 
@@ -39,7 +39,7 @@ namespace sailflow.run{
 
             //更新主节点状态从完成状态->挂起状态
             //Update the status of the main node from completed state to suspended state
-            base.IActivityInstanceManager.Resuspend(Kit.useSQL(), previousActivityInstance.MainActInstanceId, base.SendBackOperation.ActivityResource.AppRunner);
+            base.IActivityInstanceManager.Resuspend(Kit.useSQL(), previousActivityInstance.MainActInstanceId, base.SendBackOperation.ActivityResource.Context);
         }
 
         /// <summary>
@@ -66,7 +66,7 @@ namespace sailflow.run{
                 backwardType,
                 fromActivityInstance.ActivityInstanceId,
                 originalBackwardToActivityInstance.ActivityInstanceId,
-                activityResource.AppRunner);
+                activityResource.Context);
 
             rollbackPreviousActivityInstance.ActivityState = (short)ActivityStateEnum.Ready;
             rollbackPreviousActivityInstance.MainActInstanceId = originalBackwardToActivityInstance.MainActInstanceId;
@@ -80,14 +80,14 @@ namespace sailflow.run{
 
             base.IActivityInstanceManager.Insert(kit.useSQL(), rollbackPreviousActivityInstance);
 
-            base.ITaskManager.Insert(kit.useSQL(), rollbackPreviousActivityInstance, base.SendBackOperation.BackwardToTaskPerformer, activityResource.AppRunner);
+            base.ITaskManager.Insert(kit.useSQL(), rollbackPreviousActivityInstance, base.SendBackOperation.BackwardToTaskPerformer, activityResource.Context);
 
             base.InsertTransitionInstance(processInstance,
                 fromActivityInstance,
                 rollbackPreviousActivityInstance,
                 TransitionTypeEnum.Backward,
                 TransitionFlyingTypeEnum.NotFlying,
-                this.SendBackOperation.ActivityResource.AppRunner,
+                this.SendBackOperation.ActivityResource.Context,
                 kit);
         }
     }

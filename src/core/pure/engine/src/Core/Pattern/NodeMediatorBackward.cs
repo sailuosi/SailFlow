@@ -38,7 +38,7 @@ namespace sailflow.run{
                 backwardType,
                 fromActivityInstance.ActivityInstanceId,
                 base.BackwardContext.BackwardToTaskActivityInstance.ActivityInstanceId,
-                activityResource.AppRunner);
+                activityResource.Context);
 
             toActivityInstance.ActivityState = (short)ActivityStateEnum.Ready;
             toActivityInstance = GenerateActivitySignInfo(toActivityInstance, activityResource);
@@ -56,7 +56,7 @@ namespace sailflow.run{
                 toActivityInstance,
                 transitionType,
                 flyingType,
-                activityResource.AppRunner,
+                activityResource.Context,
                 kit);
         }
     }

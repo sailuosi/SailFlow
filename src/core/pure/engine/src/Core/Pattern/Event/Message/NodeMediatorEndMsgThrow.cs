@@ -39,7 +39,7 @@ namespace sailflow.run{
             var pim = Sail.ProcessInstances;
             var kit = this.Kit;
             var processInstance = pim.Complete(kit, ActivityForwardContext.ProcessInstance.ProcessInstanceId,
-                ActivityForwardContext.ActivityResource.AppRunner);
+                ActivityForwardContext.ActivityResource.Context);
 
             //在执行节点发布消息
             var msgDelegateService = new MessageDelegateService(Sail);
@@ -107,11 +107,11 @@ namespace sailflow.run{
             SQLBuilder kit)
         {
             var toActivityInstance = CreateActivityInstanceObject(toActivity,
-                processInstance, activityResource.AppRunner);
+                processInstance, activityResource.Context);
 
             IActivityInstanceManager.Insert(kit.useSQL(), toActivityInstance);
 
-            IActivityInstanceManager.Complete(kit.useSQL(), toActivityInstance.ActivityInstanceId, activityResource.AppRunner);
+            IActivityInstanceManager.Complete(kit.useSQL(), toActivityInstance.ActivityInstanceId, activityResource.Context);
 
             base.InsertTransitionInstance(processInstance,
                 transitionId,
@@ -119,7 +119,7 @@ namespace sailflow.run{
                 toActivityInstance,
                 transitionType,
                 flyingType,
-                activityResource.AppRunner,
+                activityResource.Context,
                 kit);
         }
     }

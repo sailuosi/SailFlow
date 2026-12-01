@@ -29,7 +29,7 @@ public class ExpressionAssigneeResolver : IAssigneeResolver
         if (string.IsNullOrWhiteSpace(expression))
             return new PerformerList();
 
-        var dict = ctx.Runner?.Conditions
+        var dict = ctx.Context?.Conditions
                    ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         string replaced;
         try

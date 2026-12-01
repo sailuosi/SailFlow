@@ -119,7 +119,7 @@ namespace sailflow.run{
         /// </summary>
         public NextActivityMatchedResult GetNextActivityTree(Activity currentActivity, AutoExecutionContext context)
         {
-            var activityResource = new ActivityResource(context.Runner, null);
+            var activityResource = new ActivityResource(context.Context, null);
             return _processModel.GetNextActivityTreeListRuntime(
                 currentActivity.ActivityId,
                 null,

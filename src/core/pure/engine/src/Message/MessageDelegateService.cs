@@ -40,18 +40,18 @@ namespace sailflow.signal
             ProcessEntity catchProcess = null;
             var catchActivity = XPDLHelper.GetMessageCatchActivity(Sail, processInstance, throwActivity, throwActivityInstance, out catchProcess);
 
-            var appRunner = new FlowCommandContext();
-            appRunner.MessageTopic = topic;
-            appRunner.BizChannel = throwActivityInstance.BizChannel;
-            appRunner.BizPK = throwActivityInstance.BizPK;
-            appRunner.BizCode = throwActivityInstance.BizCode;
-            appRunner.UserId = throwActivityInstance.CreatedUserId;
-            appRunner.UserName = throwActivityInstance.CreatedUserName;
+            var context = new FlowCommandContext();
+            context.MessageTopic = topic;
+            context.BizChannel = throwActivityInstance.BizChannel;
+            context.BizPK = throwActivityInstance.BizPK;
+            context.BizCode = throwActivityInstance.BizCode;
+            context.UserId = throwActivityInstance.CreatedUserId;
+            context.UserName = throwActivityInstance.CreatedUserName;
 
             var msgRunnerView = new MessageRunnerView();
             msgRunnerView.ProcessEntity = catchProcess;
             msgRunnerView.ActivityEntity = catchActivity;
-            msgRunnerView.CommandContext = appRunner;
+            msgRunnerView.CommandContext = context;
 
             var jsonRunner = Sail.JsonSerializer.Serialize(msgRunnerView);
 
@@ -84,8 +84,8 @@ namespace sailflow.signal
                         if (catchActivity.TriggerDetail.TriggerType == TriggerTypeEnum.Message
                             && catchActivity.TriggerDetail.MessageDirection == MessageDirectionEnum.Catch)
                         {
-                            var startRunner = GetRunnerFromMessagExchange(msgRunnerView);
-                            wfResult = wfService.StartProcess(startRunner);
+                            var startContext = GetContextFromMessageExchange(msgRunnerView);
+                            wfResult = wfService.StartProcess(startContext);
                             if (wfResult.Status == WfExecutedStatus.Success)
                             {
                                 msgResult.Status = MessageConsumedStatus.Success;
@@ -109,7 +109,7 @@ namespace sailflow.signal
                         if (catchActivity.TriggerDetail.TriggerType == TriggerTypeEnum.Message
                             && catchActivity.TriggerDetail.MessageDirection == MessageDirectionEnum.Catch)
                         {
-                            var context = GetRunnerFromMessagExchange(msgRunnerView);
+                            var context = GetContextFromMessageExchange(msgRunnerView);
                             wfResult = wfService.RunProcessAuto(context);
                             if (wfResult.Status == WfExecutedStatus.Success)
                             {
@@ -152,7 +152,7 @@ namespace sailflow.signal
         /// </summary>
         /// <param name="msgRunnerView"></param>
         /// <returns></returns>
-        private FlowCommandContext GetRunnerFromMessagExchange(MessageRunnerView msgRunnerView)
+        private FlowCommandContext GetContextFromMessageExchange(MessageRunnerView msgRunnerView)
         {
             var context = new FlowCommandContext();
             context.ProcessId = msgRunnerView.ProcessEntity.ProcessId;

@@ -25,7 +25,7 @@ namespace sailflow.run{
         /// </summary>
         public override void Execute()
         {
-            var context = base.SendBackOperation.ActivityResource.AppRunner;
+            var context = base.SendBackOperation.ActivityResource.Context;
             var runningNode = base.SendBackOperation.BackwardFromActivityInstance;
             var runningMainNode = base.IActivityInstanceManager.GetById(runningNode.MainActInstanceId);
             var previousActivityInstance = base.IActivityInstanceManager.GetPreviousActivityInstanceSimple(Kit.useSQL(), runningNode, base.SendBackOperation.BackwardToTaskActivity.ActivityId);
@@ -66,7 +66,7 @@ namespace sailflow.run{
                 backwardType,
                 fromActivityInstance.ActivityInstanceId,
                 originalBackwardToActivityInstance.ActivityInstanceId,
-                activityResource.AppRunner);
+                activityResource.Context);
 
             rollbackPreviousActivityInstance.ActivityState = (short)ActivityStateEnum.Ready;
             rollbackPreviousActivityInstance.MainActInstanceId = originalBackwardToActivityInstance.MainActInstanceId;
@@ -80,14 +80,14 @@ namespace sailflow.run{
 
             base.IActivityInstanceManager.Insert(kit.useSQL(), rollbackPreviousActivityInstance);
 
-            base.ITaskManager.Insert(kit.useSQL(), rollbackPreviousActivityInstance, base.SendBackOperation.BackwardToTaskPerformer, activityResource.AppRunner);
+            base.ITaskManager.Insert(kit.useSQL(), rollbackPreviousActivityInstance, base.SendBackOperation.BackwardToTaskPerformer, activityResource.Context);
 
             base.InsertTransitionInstance(processInstance,
                 fromActivityInstance,
                 rollbackPreviousActivityInstance,
                 transitionType,
                 flyingType,
-                activityResource.AppRunner,
+                activityResource.Context,
                 kit);
         }
     }

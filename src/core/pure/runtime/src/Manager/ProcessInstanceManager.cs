@@ -245,7 +245,7 @@ namespace sailflow.data
 
             var ctx = new ProcessInstanceCreateContext
             {
-                Runner = context,
+                Context = context,
                 Process = processEntity,
                 Instance = entity,
                 Kit = kit

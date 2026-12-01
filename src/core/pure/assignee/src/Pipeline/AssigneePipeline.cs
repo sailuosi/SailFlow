@@ -620,8 +620,8 @@ public class AssigneePipeline : IAssigneePipeline
                 + AssigneeReasonCodes.AutoApproveAnchorStoreMissing);
         }
 
-        var processId = ctx.Request.ProcessId ?? ctx.Request.Runner?.ProcessId;
-        var version = ctx.Request.Version ?? ctx.Request.Runner?.Version ?? "1";
+        var processId = ctx.Request.ProcessId ?? ctx.Request.Context?.ProcessId;
+        var version = ctx.Request.Version ?? ctx.Request.Context?.Version ?? "1";
         var fromActivityId = ctx.Request.ActivityId;
 
         // 选人/多出口是否可过交由后续 RunProcess 主路径校验，此处不再预判 nextPerformersIncomplete。

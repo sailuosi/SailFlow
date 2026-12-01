@@ -49,17 +49,17 @@ namespace sailflow.run{
         {
             FlowCommandContext context = new FlowCommandContext
             {
-                UserId = activityResource.AppRunner.UserId,
-                UserName = activityResource.AppRunner.UserName
+                UserId = activityResource.Context.UserId,
+                UserName = activityResource.Context.UserName
             };
 
             if (taskId != null)
             {
                 if (base.ITaskManager.TryCompleteAsDelegationReturn(
-                        kit.useSQL(), taskId, activityResource.AppRunner))
+                        kit.useSQL(), taskId, activityResource.Context))
                     return false;
 
-                base.ITaskManager.Complete(kit.useSQL(), taskId, activityResource.AppRunner);
+                base.ITaskManager.Complete(kit.useSQL(), taskId, activityResource.Context);
             }
 
             if (base.ActivityForwardContext.IsNotParsedByTransition == true)
@@ -76,7 +76,7 @@ namespace sailflow.run{
             }
 
             // 叶子子 AI：完结叶子，再问父容器
-            base.IActivityInstanceManager.Complete(kit.useSQL(), from.ActivityInstanceId, activityResource.AppRunner);
+            base.IActivityInstanceManager.Complete(kit.useSQL(), from.ActivityInstanceId, activityResource.Context);
             from.ActivityState = (short)ActivityStateEnum.Completed;
             base.IActivityInstanceManager.SetApprovalStatus(kit.useSQL(), from.ActivityInstanceId);
 
@@ -227,7 +227,7 @@ namespace sailflow.run{
                     base.FireActivityReady(kit, next, context);
 
                     container.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(
-                        activityResource.AppRunner.NextActivityPerformers,
+                        activityResource.Context.NextActivityPerformers,
                         Sail.JsonSerializer);
                     base.IActivityInstanceManager.Update(kit.useSQL(), container);
                     base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.ForwardToNextSequenceTask;
@@ -242,7 +242,7 @@ namespace sailflow.run{
             else
             {
                 container.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(
-                    activityResource.AppRunner.NextActivityPerformers,
+                    activityResource.Context.NextActivityPerformers,
                     Sail.JsonSerializer);
                 base.IActivityInstanceManager.Update(kit.useSQL(), container);
                 base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.WaitingForCompletedMore;
@@ -274,7 +274,7 @@ namespace sailflow.run{
                 return;
 
             var performer = new Performer(signId, container.SignNames);
-            base.ITaskManager.Insert(kit.useSQL(), container, performer, activityResource.AppRunner);
+            base.ITaskManager.Insert(kit.useSQL(), container, performer, activityResource.Context);
             base.FireActivityReady(kit, container, context);
         }
     }

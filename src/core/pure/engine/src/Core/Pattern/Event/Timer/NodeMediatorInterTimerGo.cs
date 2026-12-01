@@ -77,18 +77,18 @@ namespace sailflow.run{
         {
             FlowCommandContext context = new FlowCommandContext
             {
-                UserId = activityResource.AppRunner.UserId,        
-                UserName = activityResource.AppRunner.UserName
+                UserId = activityResource.Context.UserId,        
+                UserName = activityResource.Context.UserName
             };
 
             if (taskId != null)
             {
                 //完成本任务，返回任务已经转移到下一个会签任务，不继续执行其它节点
                 //完成本任务后转入下一会签任务，不再继续执行其它节点
-                ITaskManager.Complete(kit.useSQL(), taskId, activityResource.AppRunner);
+                ITaskManager.Complete(kit.useSQL(), taskId, activityResource.Context);
             }
 
-            IActivityInstanceManager.Complete(kit.useSQL(), LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.AppRunner);
+            IActivityInstanceManager.Complete(kit.useSQL(), LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.Context);
 
             LinkContext.FromActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
             bool canContinueForwardCurrentNode = LinkContext.FromActivityInstance.CanNotRenewInstance == 0;
@@ -128,7 +128,7 @@ namespace sailflow.run{
                 //创建并行多实例分支
                 for (var i = 0; i < plist.Count; i++)
                 {
-                    entity = CreateActivityInstanceObject(toActivity, processInstance, activityResource.AppRunner);
+                    entity = CreateActivityInstanceObject(toActivity, processInstance, activityResource.Context);
                     entity.SignIds = plist[i].UserId;
                     entity.SignNames = plist[i].UserName;
                     entity.GroupId = plist[i].GroupId;
@@ -141,7 +141,7 @@ namespace sailflow.run{
 
                     entity.ActivityInstanceId = IActivityInstanceManager.Insert(kit.useSQL(), entity);
 
-                    ITaskManager.Insert(kit.useSQL(), entity, plist[i], activityResource.AppRunner);
+                    ITaskManager.Insert(kit.useSQL(), entity, plist[i], activityResource.Context);
 
                     InsertTransitionInstance(processInstance,
                         transitionId,
@@ -149,14 +149,14 @@ namespace sailflow.run{
                         entity,
                         transitionType,
                         flyingType,
-                        activityResource.AppRunner,
+                        activityResource.Context,
                         kit);
                 }
             }
             else
             {
                 //普通任务节点
-                var toActivityInstance = CreateActivityInstanceObject(toActivity, processInstance, activityResource.AppRunner);
+                var toActivityInstance = CreateActivityInstanceObject(toActivity, processInstance, activityResource.Context);
 
                 toActivityInstance.ActivityState = (short)ActivityStateEnum.Ready;
                 toActivityInstance = GenerateActivitySignInfo(toActivityInstance, activityResource);
@@ -170,7 +170,7 @@ namespace sailflow.run{
                     toActivityInstance,
                     transitionType,
                     flyingType,
-                    activityResource.AppRunner,
+                    activityResource.Context,
                     kit);
             }
         }

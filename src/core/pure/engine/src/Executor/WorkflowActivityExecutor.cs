@@ -335,8 +335,8 @@ namespace sailflow.run{
         /// </summary>
         public void ExecuteAiServiceViaContract(Activity currentActivity, AiServiceDetail service, AutoExecutionContext context)
         {
-            string processId = context.Runner?.ProcessId;
-            string version = context.Runner?.Version;
+            string processId = context.Context?.ProcessId;
+            string version = context.Context?.Version;
             if (string.IsNullOrEmpty(processId) || string.IsNullOrEmpty(version))
                 throw new WorkflowException("ProcessId and Version are required for AI service execution.");
 

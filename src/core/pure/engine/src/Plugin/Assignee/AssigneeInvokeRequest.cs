@@ -13,7 +13,7 @@ namespace sailflow.assignee
         public string ProcessInstanceId { get; set; }
         public string ActivityId { get; set; }
         public string ActivityCode { get; set; }
-        public FlowCommandContext Runner { get; set; }
+        public FlowCommandContext Context { get; set; }
         public IDictionary<string, PerformerList> NextActivityPerformers { get; set; }
 
         /// <summary>

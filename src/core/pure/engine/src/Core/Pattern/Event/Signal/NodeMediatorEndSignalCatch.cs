@@ -26,7 +26,7 @@ namespace sailflow.run{
             var pim = Sail.ProcessInstances;
             var kit = Kit.useSQL();
             var processInstance = pim.Complete(kit, ActivityForwardContext.ProcessInstance.ProcessInstanceId,
-                ActivityForwardContext.ActivityResource.AppRunner);
+                ActivityForwardContext.ActivityResource.Context);
 
             OnAfterExecuteWorkItem();
         }
