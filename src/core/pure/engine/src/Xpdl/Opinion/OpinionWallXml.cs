@@ -84,7 +84,8 @@ namespace sailflow.xml
                 SortMode = NullIfEmpty(XMLHelper.GetXmlAttribute(policyNode, "sortMode")),
                 DefaultComment = NullIfEmpty(XMLHelper.GetXmlAttribute(policyNode, "defaultComment")),
                 ShowAttitude = !IsFalse(XMLHelper.GetXmlAttribute(policyNode, "showAttitude")),
-                SignFields = NullIfEmpty(XMLHelper.GetXmlAttribute(policyNode, "signFields")) ?? "name,date,time"
+                SignFields = NullIfEmpty(XMLHelper.GetXmlAttribute(policyNode, "signFields")) ?? "name,date,time",
+                WallVerbs = NullIfEmpty(XMLHelper.GetXmlAttribute(policyNode, "wallVerbs"))
             };
 
             foreach (XmlNode child in policyNode.ChildNodes)
@@ -101,7 +102,8 @@ namespace sailflow.xml
                     Code = code.Trim(),
                     Label = NullIfEmpty(XMLHelper.GetXmlAttribute(child, "label")) ?? code.Trim(),
                     BindVerb = NullIfEmpty(XMLHelper.GetXmlAttribute(child, "bindVerb")),
-                    VarKey = NullIfEmpty(XMLHelper.GetXmlAttribute(child, "varKey")) ?? DefaultAttitudeVarKey
+                    VarKey = NullIfEmpty(XMLHelper.GetXmlAttribute(child, "varKey")) ?? DefaultAttitudeVarKey,
+                    DefaultComment = NullIfEmpty(XMLHelper.GetXmlAttribute(child, "defaultComment"))
                 });
             }
 

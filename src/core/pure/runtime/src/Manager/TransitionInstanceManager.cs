@@ -73,27 +73,8 @@ namespace sailflow.data
                 TaskId = context?.TaskId
             };
             ApplyTraceFromContext(entity, context);
-            // 仅前行/循环发送带批示 GroupKey；撤回/退回/返签轨不上墙
-            if (transitionType == TransitionTypeEnum.Forward || transitionType == TransitionTypeEnum.Loop)
-            {
-                ApplyOpinionFromProcessModel(entity, processInstance, fromActivityInstance);
-                // 路径 B：该节点已有有效纯批示 → 发送轨不再带 GroupKey，禁止双显
-                if (!string.IsNullOrWhiteSpace(entity.GroupKey)
-                    && HasActiveOpinionTrack(
-                        Sail.UseRunSQL(),
-                        processInstance.ProcessId,
-                        fromActivityInstance.ActivityInstanceId,
-                        entity.GroupKey))
-                {
-                    entity.GroupKey = null;
-                    entity.GroupTitleSnapshot = null;
-                }
-            }
-            else
-            {
-                entity.GroupKey = null;
-                entity.GroupTitleSnapshot = null;
-            }
+            // 节点配了 groupKey（且墙有效开启）时，一切办理动词落轨均带分组；墙上显隐由前端 wallVerbs 判定
+            ApplyOpinionFromProcessModel(entity, processInstance, fromActivityInstance);
             return entity;
         }
 
@@ -181,8 +162,8 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// 从已发布流程模型读批示区：墙有效开启且源节点配了 groupKey → 写入本条轨。
-        /// 定义优先于 Conditions，避免客户端伪造分组。
+        /// 从已发布流程模型读批示区：墙有效开启且源节点配了 groupKey → 写入本条轨（全 TransitionType）。
+        /// 定义优先于 Conditions，避免客户端伪造分组。墙上动词显隐由前端 wallVerbs 判定。
         /// </summary>
         void ApplyOpinionFromProcessModel(
             TrackEntity entity,
@@ -459,29 +440,6 @@ namespace sailflow.data
                 }
             }
             return n;
-        }
-
-        public bool HasActiveOpinionTrack(
-            SQLBuilder kit, string processId, string fromActivityInstanceId, string groupKey = null)
-        {
-            if (kit == null || string.IsNullOrWhiteSpace(fromActivityInstanceId))
-                return false;
-            try
-            {
-                return QueryWithFallback(kit, processId,
-                        table => Storage.ListByFromActivityInstance(kit, table, fromActivityInstanceId)?.ToList()
-                                 ?? new List<TrackEntity>())
-                    .Any(t => t != null
-                        && string.Equals(t.TrackKind, TrackKinds.Opinion, StringComparison.OrdinalIgnoreCase)
-                        && !string.IsNullOrWhiteSpace(t.GroupKey)
-                        && (t.RecordStatusInvalid == null || t.RecordStatusInvalid == 0)
-                        && (string.IsNullOrWhiteSpace(groupKey)
-                            || string.Equals(t.GroupKey, groupKey, StringComparison.OrdinalIgnoreCase)));
-            }
-            catch
-            {
-                return false;
-            }
         }
 
         public string InsertOpinionTrack(

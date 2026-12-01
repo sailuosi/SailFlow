@@ -54,12 +54,6 @@ public interface ITransitionInstanceManager
     int InvalidateOpinionTracksByFromActivityInstance(SQLBuilder kit, string processId, string fromActivityInstanceId);
 
     /// <summary>
-    /// 该活动实例是否已有有效纯批示（<c>TrackKind=Opinion</c> 且带 GroupKey）。
-    /// 用于路径 B：预写后再发送时发送轨不再带 GroupKey。
-    /// </summary>
-    bool HasActiveOpinionTrack(SQLBuilder kit, string processId, string fromActivityInstanceId, string groupKey = null);
-
-    /// <summary>
     /// 直写纯批示（不推进流程）：Insert <c>TrackKind=Opinion</c>，GroupKey 必填，挂源活动实例。
     /// </summary>
     string InsertOpinionTrack(

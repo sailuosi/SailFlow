@@ -42,6 +42,11 @@ namespace sailflow.xml
         public string DefaultComment { get; set; }
         public bool ShowAttitude { get; set; } = true;
         public string SignFields { get; set; } = "name,date,time";
+        /// <summary>
+        /// 批示墙上显示哪些动词轨迹（逗号分隔 VerbId；含 <c>Opinion</c> 表示纯批示）。
+        /// 引擎落轨不消费；前端过滤用。空=全部显示。
+        /// </summary>
+        public string WallVerbs { get; set; }
         public IList<OpinionAttitudeDefinition> Attitudes { get; set; } = new List<OpinionAttitudeDefinition>();
     }
 
@@ -52,5 +57,7 @@ namespace sailflow.xml
         public string BindVerb { get; set; }
         /// <summary>条件上下文键；缺省 <c>opinionAttitude</c>。</summary>
         public string VarKey { get; set; } = "opinionAttitude";
+        /// <summary>点选该态度时自动填入的默认意见正文；空=不联动。</summary>
+        public string DefaultComment { get; set; }
     }
 }
