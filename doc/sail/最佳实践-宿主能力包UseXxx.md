@@ -4,6 +4,7 @@
 > 适用：在 **宿主** 或 **biz** 中挂 Gate / Hook / Notifier / Assignee / Outbox Drain 等可插拔能力  
 > 关联：[业务管道特性设计.md](./业务管道特性设计.md) · [特性设计-回调与事件.md](./特性设计-回调与事件.md) · [架构设计-项目依赖与分层.md](./架构设计-项目依赖与分层.md) · [目录-扩展插件.md](./目录-扩展插件.md)  
 > 宿主落点示例：`sleveen-admin/doc/sailflow-host-capability-pack.md`  
+> 接线层目录（common/dialect）：[规划-common与dialect目录隔离.md](./规划-common与dialect目录隔离.md)  
 > **用法案例与骨干实现见 §9**
 
 ---

@@ -74,6 +74,7 @@
 | [业务管道特性设计.md](./业务管道特性设计.md) | SailClient / Builder / UseXxx |
 | [特性设计-回调与事件.md](./特性设计-回调与事件.md) | Gate / Hook / Notifier / Outbox 设计 |
 | [最佳实践-宿主能力包UseXxx.md](./最佳实践-宿主能力包UseXxx.md) | 宿主能力包挂载约定 |
+| [规划-common与dialect目录隔离.md](./规划-common与dialect目录隔离.md) | 接线层目录约定（common/dialect；非引擎内核） |
 | [dev/开发手册-OA命令执行链路.md](./dev/开发手册-OA命令执行链路.md) | Host → WorkflowService → Factory → Runtime → Mediator/Manager → DB |
 
 ## 活动清单
