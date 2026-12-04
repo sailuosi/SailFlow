@@ -50,6 +50,7 @@
 | [专题-主键与设计键发号契约.md](./theme/专题-主键与设计键发号契约.md) | **P0+P1 已落地**：`ISailIdSource` / `SailId` AutoKey + BPMN codec |
 | [专题-办理人权重与委托体系.md](./theme/专题-办理人权重与委托体系.md) | Weight / EffectiveWeight / 委托代批；与转办·委派划界 |
 | [专题-节点实例与任务.md](./theme/专题-节点实例与任务.md) | ActInstance ↔ Task 职责、基数、主/子与 OA 原语落库 |
+| [专题-并行汇聚.md](./theme/专题-并行汇聚.md) | **核对定稿**：并行汇聚现状；Activate/Depart 插件化目标；与 Leave 正交 |
 | [专题-Task办理主体.md](./theme/专题-Task办理主体.md) | Task 多维办理主体：SignKind+SignId；精确人 vs 模糊部门/角色/池 |
 | [专题-节点实例临时子规则.md](./theme/专题-节点实例临时子规则.md) | **已落地**：AI Leave 快照；加签改写子 Leave；TryCanLeave 统一判定 |
 | [专题测试.md](./theme/专题测试.md) | OA 办理真人点验（一文档）：通过/加签/沟通/驳回/退回/返送已过 |
