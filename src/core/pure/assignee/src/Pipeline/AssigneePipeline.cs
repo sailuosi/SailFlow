@@ -692,8 +692,9 @@ public class AssigneePipeline : IAssigneePipeline
         if (string.IsNullOrEmpty(pi) || string.IsNullOrEmpty(activityId))
             return false;
 
+        var role = request.TargetRole ?? (int)AssigneeRoleEnum.Host;
         var store = PickedStore ?? NoopPickedAssigneeStore.Instance;
-        store.StorePicked(pi, activityId, list);
+        store.StorePicked(pi, activityId, list, role);
         return true;
     }
 
@@ -704,8 +705,9 @@ public class AssigneePipeline : IAssigneePipeline
         if (string.IsNullOrEmpty(pi) || string.IsNullOrEmpty(activityId))
             return new PerformerList();
 
+        var role = request.TargetRole ?? (int)AssigneeRoleEnum.Host;
         var store = PickedStore ?? NoopPickedAssigneeStore.Instance;
-        return store.LoadPicked(pi, activityId) ?? new PerformerList();
+        return store.LoadPicked(pi, activityId, role) ?? new PerformerList();
     }
 
     /// <summary>

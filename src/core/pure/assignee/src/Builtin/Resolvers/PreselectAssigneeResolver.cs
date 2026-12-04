@@ -4,7 +4,7 @@ namespace sailflow.assignee.Builtin;
 
 /// <summary>
 /// 实例预选定范围：Type=<see cref="AssigneeResolveTypeCodes.Preselect"/>。
-/// 从 <see cref="IPreselectAssigneeStore"/> 按 PI + ActivityId 取人；空集交 EmptyAction/R4。
+/// 从 <see cref="IPreselectAssigneeStore"/> 按 PI + ActivityId + TargetRole 取人；空集交 EmptyAction/R4。
 /// 禁止 sealed；宿主可继承覆写。
 /// </summary>
 public class PreselectAssigneeResolver : IAssigneeResolver
@@ -35,7 +35,8 @@ public class PreselectAssigneeResolver : IAssigneeResolver
         if (string.IsNullOrEmpty(pi) || string.IsNullOrEmpty(activityId))
             return list;
 
-        var loaded = store.Load(pi, activityId);
+        var role = ctx.Request.TargetRole ?? (int)AssigneeRoleEnum.Host;
+        var loaded = store.Load(pi, activityId, role);
         if (loaded == null || loaded.Count == 0)
             return list;
 

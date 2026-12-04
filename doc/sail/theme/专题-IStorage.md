@@ -151,7 +151,7 @@ S5  ✅ Definition/XPDL 评估：维持 `IXPDLStorage` 独立（文件/XML，非
 | Mode Store | `SleveenPreselectAssigneeStore` / `SleveenPickedAssigneeStore` → `Storages.GetRequired` |
 | 挂载 | **`UseSailData` / `UseDefaultStorages`**；宿主 `UseSleveenPreselectAssignees` + `UseSleveenPickedAssignees` |
 
-**办理人项集表（与对象解析器对齐，已定）：** Preselect 仓与 Picked 仓**不同表**；覆盖写入为**物理删后插**（项集语义，非软删）。数据量大时 Storage 实现须**考虑分片**（如按 `ProcessInstanceId` 哈希）；首版单表 + `(process_instance_id, activity_id)` 索引。
+**办理人项集表（与对象解析器对齐，已定）：** Preselect 仓与 Picked 仓**不同表**；覆盖写入为**物理删后插**（项集语义，非软删）。数据量大时 Storage 实现须**考虑分片**（如按 `ProcessInstanceId` 哈希）；键为 `(process_instance_id, activity_id, assignee_role)`（列 `assignee_role`：0 主办 / 1 协办 / 2 知会），索引 `IX_sf_*_pi_act_role`，避免三角色串仓。
 
 ---
 
