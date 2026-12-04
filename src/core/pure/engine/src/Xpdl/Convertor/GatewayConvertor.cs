@@ -138,8 +138,29 @@ namespace sailflow.xml
                 throw new WfXpdlException("GatewayCovnert:Unsupport incoming and outgoing count case");
             }
             entity.GatewayDetail = gatewayDetail;
+            ConvertJoinPolicyConfig(entity, gatewayNode);
 
             return entity;
+        }
+
+        /// <summary>读 sf:joinActivate / sf:joinLeave（type + params）；缺省留空由运行时按方向推断。</summary>
+        private void ConvertJoinPolicyConfig(Activity entity, XmlNode gatewayNode)
+        {
+            var activateNode = gatewayNode.SelectSingleNode(
+                XPDLDefinition.Sf_StrXmlPath_JoinActivate, base.XMLNamespaceManager);
+            if (activateNode != null)
+            {
+                entity.JoinActivateType = XMLHelper.GetXmlAttribute(activateNode, "type");
+                entity.JoinActivateParams = XMLHelper.GetXmlAttribute(activateNode, "params");
+            }
+
+            var leaveNode = gatewayNode.SelectSingleNode(
+                XPDLDefinition.Sf_StrXmlPath_JoinLeave, base.XMLNamespaceManager);
+            if (leaveNode != null)
+            {
+                entity.JoinLeaveType = XMLHelper.GetXmlAttribute(leaveNode, "type");
+                entity.JoinLeaveParams = XMLHelper.GetXmlAttribute(leaveNode, "params");
+            }
         }
     }
 }

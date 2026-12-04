@@ -306,6 +306,12 @@ public partial class SailClient
     public IAssigneePipeline AssigneePipeline { get; private set; }
 
     /// <summary>
+    /// 汇聚 Activate/Depart 管道插槽。实现由 <c>UseJoinPolicies</c> / <c>UseBizAssignees</c> 挂载；
+    /// Join mediator 经 <see cref="GetJoinPolicyPipelineRequired"/> 取用，未挂则抛异常（不回落硬编码）。
+    /// </summary>
+    public sailflow.join.IJoinPolicyPipeline JoinPolicyPipeline { get; private set; }
+
+    /// <summary>
     /// 下一跳节点计算管道（Prepare / Evaluator / Filter）。
     /// 由 <c>UseNextStepRoute</c> / <c>UseSailRuntimeDefaults</c> 挂载；未挂或无 Evaluator 时条件求值抛异常。
     /// </summary>
@@ -332,6 +338,13 @@ public partial class SailClient
         return this;
     }
 
+    /// <summary>注册汇聚判定管道（覆盖已有）。</summary>
+    public SailClient useJoinPolicyPipeline(sailflow.join.IJoinPolicyPipeline pipeline)
+    {
+        JoinPolicyPipeline = pipeline ?? throw new ArgumentNullException(nameof(pipeline));
+        return this;
+    }
+
     /// <summary>注册下一跳节点计算管道（覆盖已有）。</summary>
     public SailClient useNextStepRoute(INextStepRoutePipeline pipeline)
     {
@@ -355,6 +368,15 @@ public partial class SailClient
             return AssigneePipeline;
         throw new InvalidOperationException(
             "No IAssigneePipeline registered on SailClient. Call UseBizAssignees() / UseAssignees() / useAssigneePipeline(...).");
+    }
+
+    /// <summary>取得已挂载的汇聚判定管道；未注册时抛明确异常（不回落硬编码 token）。</summary>
+    public sailflow.join.IJoinPolicyPipeline GetJoinPolicyPipelineRequired()
+    {
+        if (JoinPolicyPipeline != null)
+            return JoinPolicyPipeline;
+        throw new InvalidOperationException(
+            "No IJoinPolicyPipeline registered on SailClient. Call UseBizAssignees() / UseJoinPolicies() / useJoinPolicyPipeline(...).");
     }
 
     /// <summary>追加 Gate（同名后注册覆盖）。</summary>

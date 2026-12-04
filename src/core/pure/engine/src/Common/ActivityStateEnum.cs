@@ -24,6 +24,12 @@ namespace sailflow.utils
         Running = 2,
 
         /// <summary>
+        /// Activated
+        /// 汇聚已激活、尚未允许离开（JoinPolicy Activate 过、Depart 未过）
+        /// </summary>
+        Activated = 3,
+
+        /// <summary>
         /// Completed
         /// 完成状态
         /// </summary>

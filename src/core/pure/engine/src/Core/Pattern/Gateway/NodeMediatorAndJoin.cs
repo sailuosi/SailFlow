@@ -20,7 +20,6 @@ namespace sailflow.run{
         /// <summary>
         /// 计算汇合Token数目
         /// </summary>
-        /// <returns></returns>
         internal int GetTokensRequired()
         {
             int tokensRequired = this.ProcessModel.GetBackwardTransitionListCount(GatewayActivity.ActivityId);
@@ -37,31 +36,29 @@ namespace sailflow.run{
             FlowCommandContext context,
             SQLBuilder kit)
         {
-            //检查是否已有运行中的合并节点实例
-            ActivityInstanceEntity joinNode = base.IActivityInstanceManager.GetActivityRunning(kit.useSQL(), processInstance.ProcessInstanceId, base.GatewayActivity.ActivityId);
+            ActivityInstanceEntity joinNode = base.IActivityInstanceManager.GetActivityJoinPending(
+                kit.useSQL(), processInstance.ProcessInstanceId, base.GatewayActivity.ActivityId);
 
             int tokensRequired = 0;
             int tokensHad = 0;
 
             if (joinNode == null)
             {
-                var joinActivityInstance = base.CreateActivityInstanceObject(base.GatewayActivity, 
+                var joinActivityInstance = base.CreateActivityInstanceObject(base.GatewayActivity,
                     processInstance, context);
 
-                //计算所需令牌总数
                 joinActivityInstance.TokensRequired = GetTokensRequired();
                 joinActivityInstance.TokensHad = 1;
                 tokensRequired = joinActivityInstance.TokensRequired.Value;
+                tokensHad = 1;
 
                 joinActivityInstance.ActivityState = (short)ActivityStateEnum.Running;
                 joinActivityInstance.GateWayTypeId = (short)GatewayDirectionEnum.AndJoin;
 
-                //写入首步预选默认用户列表
                 joinActivityInstance.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(context.NextActivityPerformers, Sail.JsonSerializer);
 
-                base.InsertActivityInstance(joinActivityInstance,
-                    kit);
-				base.InsertTransitionInstance(processInstance,
+                base.InsertActivityInstance(joinActivityInstance, kit);
+                base.InsertTransitionInstance(processInstance,
                     transitionId,
                     fromActivityInstance,
                     joinActivityInstance,
@@ -76,8 +73,11 @@ namespace sailflow.run{
                 tokensRequired = base.GatewayActivityInstance.TokensRequired.Value;
                 tokensHad = base.GatewayActivityInstance.TokensHad.Value;
 
-                //累加已到达令牌数
                 base.IActivityInstanceManager.IncreaseTokensHad(kit.useSQL(), base.GatewayActivityInstance.ActivityInstanceId, context);
+                tokensHad = tokensHad + 1;
+                if (base.GatewayActivityInstance.TokensHad != null)
+                    base.GatewayActivityInstance.TokensHad = tokensHad;
+
                 base.InsertTransitionInstance(processInstance,
                     transitionId,
                     fromActivityInstance,
@@ -87,18 +87,18 @@ namespace sailflow.run{
                     context,
                     kit);
             }
-            if ((tokensHad + 1) == tokensRequired)
-            {
-                //达到完成所需令牌数时，将节点状态设为完成
-                base.CompleteActivityInstance(base.GatewayActivityInstance.ActivityInstanceId,
-                    context,
-                    kit);
-                base.GatewayActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
-            }
 
-            NodeAutoExecutedResult result = NodeAutoExecutedResult.CreateGatewayExecutedResult(
-                NodeAutoExecutedStatus.Successed);
-            return result;
+            var decided = JoinTokenGatewayHelper.DecideAfterToken(
+                Sail,
+                base.GatewayActivity,
+                base.GatewayActivityInstance,
+                GatewayDirectionEnum.AndJoin,
+                tokensHad,
+                tokensRequired,
+                processInstance.ProcessInstanceId);
+
+            return JoinTokenGatewayHelper.ApplyDecision(
+                this, decided, context, kit, NodeAutoExecutedStatus.Successed);
         }
     }
 }

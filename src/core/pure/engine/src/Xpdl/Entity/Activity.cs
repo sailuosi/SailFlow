@@ -99,6 +99,18 @@ namespace sailflow.xml
         /// </summary>
         public string LeaveJudgeParams { get; set; }
 
+        /// <summary>BPMN sf:joinActivate@type（汇聚激活判定 Type）。</summary>
+        public string JoinActivateType { get; set; }
+
+        /// <summary>BPMN sf:joinActivate@params（JSON；含 threshold 等）。</summary>
+        public string JoinActivateParams { get; set; }
+
+        /// <summary>BPMN sf:joinLeave@type（汇聚离开判定 Type）。</summary>
+        public string JoinLeaveType { get; set; }
+
+        /// <summary>BPMN sf:joinLeave@params（JSON；含 threshold 等）。</summary>
+        public string JoinLeaveParams { get; set; }
+
         /// <summary>节点业务状态码（BPMN sf:bizState；引擎不解释）。</summary>
         public int BizState { get; set; }
 

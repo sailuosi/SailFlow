@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net6.0;net8.0;net10.0;net11.0</TargetFrameworks>
+    <LangVersion>14.0</LangVersion>
+    <PackageId>sailflow.join</PackageId>
+    <RootNamespace>sailflow.join</RootNamespace>
+    <AssemblyName>sailflow.join</AssemblyName>
+    <Description>Sailflow join policy runtime: gateway Activate/Depart judgment. Engine only holds IJoinPolicyPipeline slot.</Description>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\engine\sailflow.engine.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -343,6 +343,20 @@ namespace sailflow.data
             return GetActivityByState(kit, processInstanceId, activityId, ActivityStateEnum.Running);
         }
 
+        /// <inheritdoc />
+        public ActivityInstanceEntity GetActivityJoinPending(SQLBuilder kit, string processInstanceId,
+            string activityId)
+        {
+            return GetActivityByState(kit, processInstanceId, activityId, ActivityStateEnum.Running)
+                   ?? GetActivityByState(kit, processInstanceId, activityId, ActivityStateEnum.Activated);
+        }
+
+        /// <inheritdoc />
+        public void SetActivated(SQLBuilder kit, string activityInstanceId, FlowCommandContext context)
+        {
+            SetActivityState(kit, activityInstanceId, ActivityStateEnum.Activated, context);
+        }
+
         /// <summary>
         /// Obtain activity instances based on states
         /// 根据状态获取活动实例

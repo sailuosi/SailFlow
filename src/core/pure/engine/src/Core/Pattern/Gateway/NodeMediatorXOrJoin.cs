@@ -17,9 +17,6 @@ namespace sailflow.run{
 
         }
 
-        /// <summary>
-        /// 自动完成
-        /// </summary>
         public NodeAutoExecutedResult CompleteAutomaticlly(ProcessInstanceEntity processInstance,
             string transitionId,
             Activity fromActivity,
@@ -27,24 +24,17 @@ namespace sailflow.run{
             FlowCommandContext context,
             SQLBuilder kit)
         {
-            NodeAutoExecutedResult result = NodeAutoExecutedResult.CreateGatewayExecutedResult(NodeAutoExecutedStatus.Unknown);
-
-            //XOrJoin 合并直接置为完成：始终仅一分支执行，其余被排斥
-            var gatewayActivityInstance = base.CreateActivityInstanceObject(base.GatewayActivity, 
+            var gatewayActivityInstance = base.CreateActivityInstanceObject(base.GatewayActivity,
                 processInstance, context);
 
             gatewayActivityInstance.GateWayTypeId = (short)GatewayDirectionEnum.XOrJoin;
+            gatewayActivityInstance.TokensHad = 1;
+            gatewayActivityInstance.TokensRequired = 1;
+            gatewayActivityInstance.ActivityState = (short)ActivityStateEnum.Running;
 
-            base.InsertActivityInstance(gatewayActivityInstance,
-                kit);
-
-            base.CompleteActivityInstance(gatewayActivityInstance.ActivityInstanceId,
-                context,
-                kit);
-
-            gatewayActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
+            base.InsertActivityInstance(gatewayActivityInstance, kit);
             base.GatewayActivityInstance = gatewayActivityInstance;
-                
+
             base.InsertTransitionInstance(processInstance,
                 transitionId,
                 fromActivityInstance,
@@ -54,9 +44,17 @@ namespace sailflow.run{
                 context,
                 kit);
 
-            result = NodeAutoExecutedResult.CreateGatewayExecutedResult(NodeAutoExecutedStatus.Successed);
+            var decided = JoinTokenGatewayHelper.DecideAfterToken(
+                Sail,
+                base.GatewayActivity,
+                gatewayActivityInstance,
+                GatewayDirectionEnum.XOrJoin,
+                arrivedCount: 1,
+                denominator: 1,
+                processInstance.ProcessInstanceId);
 
-            return result;
+            return JoinTokenGatewayHelper.ApplyDecision(
+                this, decided, context, kit, NodeAutoExecutedStatus.Successed);
         }
     }
 }

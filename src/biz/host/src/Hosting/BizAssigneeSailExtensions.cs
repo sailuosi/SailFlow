@@ -2,18 +2,20 @@ using sailflow.assignee;
 using sailflow.assignee.Hosting;
 using sailflow.biz.Assignee;
 using sailflow.hosting;
+using sailflow.join.Hosting;
 using sailflow.utils;
 
 namespace sailflow.biz.Hosting;
 
-/// <summary>Biz 组合：默认启用办理人管道 + S4 业务样例注册。</summary>
+/// <summary>Biz 组合：默认启用办理人管道 + 汇聚 JoinPolicy + S4 业务样例注册。</summary>
 public static class BizAssigneeSailExtensions
 {
-    /// <summary>挂载内置 Resolve/Leave，并注册业务样例（可再后写覆盖）。</summary>
+    /// <summary>挂载内置 Resolve/Leave、JoinPolicies，并注册业务样例（可再后写覆盖）。</summary>
     public static ISailCollection UseBizAssignees(this ISailCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
         services.UseAssignees();
+        services.UseJoinPolicies();
         services.AddFeature(new SailFeatureDescriptor
         {
             Name = SailFeatureNames.BizAssigneeSamples,
@@ -37,6 +39,7 @@ public static class BizAssigneeSailExtensions
     {
         ArgumentNullException.ThrowIfNull(client);
         client.UseAssignees();
+        client.UseJoinPolicies();
         return RegisterBizSamples(client);
     }
 

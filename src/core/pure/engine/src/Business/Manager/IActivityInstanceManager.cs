@@ -63,6 +63,12 @@ public interface IActivityInstanceManager
 
     ActivityInstanceEntity GetActivityRunning(SQLBuilder kit, string processInstanceId, string activityId);
 
+    /// <summary>汇聚进行中实例：Running 或 Activated（Activate 过、Depart 未过）。</summary>
+    ActivityInstanceEntity GetActivityJoinPending(SQLBuilder kit, string processInstanceId, string activityId);
+
+    /// <summary>将汇聚 AI 标为 Activated（未 Completed，仍挡下游）。</summary>
+    void SetActivated(SQLBuilder kit, string activityInstanceId, FlowCommandContext context);
+
     ActivityInstanceEntity GetActivityByState(SQLBuilder kit, string processInstanceId, string activityId, ActivityStateEnum activityState);
 
     List<ActivityInstanceEntity> GetActivityInstanceListCompleted(string bizPK, string processId);

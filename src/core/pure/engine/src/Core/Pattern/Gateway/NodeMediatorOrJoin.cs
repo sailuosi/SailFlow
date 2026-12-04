@@ -1,8 +1,4 @@
 using sailflow.hosting;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using sailflow.utils;
 using sailflow.data;
 using mooSQL.data;
@@ -21,10 +17,7 @@ namespace sailflow.run{
 
         }
 
-        /// <summary>
-        /// 计算需要的汇合Token数目
-        /// </summary>
-		internal int GetTokensRequired(string processInstanceId,
+        internal int GetTokensRequired(string processInstanceId,
             Activity gatewayActivity,
             SQLBuilder kit)
         {
@@ -36,10 +29,6 @@ namespace sailflow.run{
             return base.IActivityInstanceManager.GetGatewayInstanceCountByTransition(kit.useSQL(), splitActivity.ActivityId, splitActivityInstance.ActivityInstanceId, processInstanceId);
         }
 
-        /// <summary>
-        /// OrJoin合并时的节点完成方法
-        /// 1. 如果有满足条件的OrJoin前驱转移，则会重新生成新的OrJoin节点实例
-        /// </summary>
         public NodeAutoExecutedResult CompleteAutomaticlly(ProcessInstanceEntity processInstance,
             string transitionId,
             Activity fromActivity,
@@ -47,29 +36,29 @@ namespace sailflow.run{
             FlowCommandContext context,
             SQLBuilder kit)
         {
-            NodeAutoExecutedResult result = NodeAutoExecutedResult.CreateGatewayExecutedResult(NodeAutoExecutedStatus.Unknown);
+            ActivityInstanceEntity joinNode = base.IActivityInstanceManager.GetActivityJoinPending(
+                kit.useSQL(), processInstance.ProcessInstanceId, base.GatewayActivity.ActivityId);
 
-            //检查是否已有运行中的合并节点实例
-            ActivityInstanceEntity joinNode = base.IActivityInstanceManager.GetActivityRunning(kit.useSQL(), processInstance.ProcessInstanceId, base.GatewayActivity.ActivityId);
+            int tokensHad;
+            int tokensRequired;
 
             if (joinNode == null)
             {
                 joinNode = base.CreateActivityInstanceObject(base.GatewayActivity,
                     processInstance, context);
 
-                //计算所需令牌总数
                 joinNode.TokensRequired = GetTokensRequired(processInstance.ProcessInstanceId, base.GatewayActivity, kit);
                 joinNode.TokensHad = 1;
+                tokensHad = 1;
+                tokensRequired = joinNode.TokensRequired.Value;
 
                 joinNode.ActivityState = (short)ActivityStateEnum.Running;
                 joinNode.GateWayTypeId = (short)GatewayDirectionEnum.OrJoin;
 
-                //写入首步预选默认用户列表
                 joinNode.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(context.NextActivityPerformers, Sail.JsonSerializer);
 
-                base.InsertActivityInstance(joinNode,
-                    kit);
-				base.InsertTransitionInstance(processInstance,
+                base.InsertActivityInstance(joinNode, kit);
+                base.InsertTransitionInstance(processInstance,
                     transitionId,
                     fromActivityInstance,
                     joinNode,
@@ -80,10 +69,11 @@ namespace sailflow.run{
             }
             else
             {
-                joinNode.TokensHad += 1;
+                tokensHad = (joinNode.TokensHad ?? 0) + 1;
+                tokensRequired = joinNode.TokensRequired ?? 0;
+                joinNode.TokensHad = tokensHad;
                 base.GatewayActivityInstance = joinNode;
 
-                //增加令牌计数
                 base.IActivityInstanceManager.IncreaseTokensHad(kit.useSQL(), base.GatewayActivityInstance.ActivityInstanceId, context);
                 base.InsertTransitionInstance(processInstance,
                     transitionId,
@@ -95,23 +85,17 @@ namespace sailflow.run{
                     kit);
             }
 
-            //判断合并节点所需令牌数是否已达到
-            if (joinNode.TokensHad == joinNode.TokensRequired)
-            {
-                //达到完成所需令牌数时，将节点状态设为完成
-                base.CompleteActivityInstance(base.GatewayActivityInstance.ActivityInstanceId,
-                    context,
-                    kit);
-                base.GatewayActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
+            var decided = JoinTokenGatewayHelper.DecideAfterToken(
+                Sail,
+                base.GatewayActivity,
+                base.GatewayActivityInstance,
+                GatewayDirectionEnum.OrJoin,
+                tokensHad,
+                tokensRequired,
+                processInstance.ProcessInstanceId);
 
-                result = NodeAutoExecutedResult.CreateGatewayExecutedResult(NodeAutoExecutedStatus.Successed);
-            }
-            else if (joinNode.TokensHad < joinNode.TokensRequired)
-            {
-                result = NodeAutoExecutedResult.CreateGatewayExecutedResult(NodeAutoExecutedStatus.WaitingForOthersJoin);
-            }
-            
-            return result;
+            return JoinTokenGatewayHelper.ApplyDecision(
+                this, decided, context, kit, NodeAutoExecutedStatus.WaitingForOthersJoin);
         }
     }
 }
