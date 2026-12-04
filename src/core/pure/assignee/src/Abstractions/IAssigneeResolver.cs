@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using sailflow.utils;
 
 namespace sailflow.assignee;
@@ -7,6 +8,12 @@ public interface IAssigneeResolver
 {
     /// <summary>与 ConfigPair.Type 对应的字符串码。</summary>
     string Type { get; }
+
+    /// <summary>
+    /// 适用办理角色（0 主办 / 1 协办 / 2 知会）。
+    /// null 或空集合 = 适用全部角色（默认）。
+    /// </summary>
+    IReadOnlyList<int>? ApplicableRoles => null;
 
     PerformerList Resolve(AssigneeResolveContext ctx);
 }

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using sailflow.utils;
 
 namespace sailflow.assignee;
 
@@ -23,7 +24,18 @@ public class AssigneeCapabilityRegistry
     private readonly Dictionary<string, string> _judgeImplNames =
         new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>注册时旁路覆盖的 ApplicableRoles；缺省则读 Resolver 属性。</summary>
+    private readonly Dictionary<string, int[]?> _resolverRoleLimits =
+        new(StringComparer.OrdinalIgnoreCase);
+
     public void Register(IAssigneeResolver resolver)
+        => Register(resolver, applicableRoles: null, useExplicitRoles: false);
+
+    /// <summary>注册并显式指定适用办理角色；null/空 = 全角色。</summary>
+    public void Register(IAssigneeResolver resolver, params int[]? applicableRoles)
+        => Register(resolver, applicableRoles, useExplicitRoles: true);
+
+    void Register(IAssigneeResolver resolver, int[]? applicableRoles, bool useExplicitRoles)
     {
         ArgumentNullException.ThrowIfNull(resolver);
         if (string.IsNullOrWhiteSpace(resolver.Type))
@@ -43,6 +55,10 @@ public class AssigneeCapabilityRegistry
 
         _resolvers[type] = resolver;
         _resolverImplNames[type] = impl;
+        if (useExplicitRoles)
+            _resolverRoleLimits[type] = NormalizeRoleLimit(applicableRoles);
+        else
+            _resolverRoleLimits.Remove(type);
     }
 
     public void Register(IActivityLeaveJudge judge)
@@ -80,14 +96,55 @@ public class AssigneeCapabilityRegistry
         _judgeImplNames.TryGetValue(type ?? "", out var n) ? n : null;
 
     public bool TryGetResolver(string type, out IAssigneeResolver? resolver)
+        => TryGetResolver(type, targetRole: null, out resolver);
+
+    /// <summary>
+    /// 按 Type + 目标办理角色取 Resolver；不适用该席则视为未注册。
+    /// <paramref name="targetRole"/> null 按主办(0)。
+    /// </summary>
+    public bool TryGetResolver(string type, int? targetRole, out IAssigneeResolver? resolver)
     {
+        resolver = null;
         if (string.IsNullOrWhiteSpace(type))
+            return false;
+
+        if (!_resolvers.TryGetValue(type, out resolver) || resolver == null)
+            return false;
+
+        if (!AppliesToRole(type, resolver, targetRole))
         {
             resolver = null;
             return false;
         }
 
-        return _resolvers.TryGetValue(type, out resolver);
+        return true;
+    }
+
+    public bool AppliesToRole(string type, IAssigneeResolver resolver, int? targetRole)
+    {
+        var role = targetRole ?? (int)AssigneeRoleEnum.Host;
+        IReadOnlyList<int>? limit = null;
+        if (!string.IsNullOrWhiteSpace(type)
+            && _resolverRoleLimits.TryGetValue(type.Trim(), out var stored))
+            limit = stored;
+        limit ??= resolver?.ApplicableRoles;
+        if (limit == null || limit.Count == 0)
+            return true;
+        for (var i = 0; i < limit.Count; i++)
+        {
+            if (limit[i] == role)
+                return true;
+        }
+        return false;
+    }
+
+    static int[]? NormalizeRoleLimit(int[]? roles)
+    {
+        if (roles == null || roles.Length == 0)
+            return Array.Empty<int>(); // 显式空 = 全角色（与属性 null 同语义：Register(r, roles: null) 传 useExplicit 时）
+        // 显式 params 空数组：Register(r) with useExplicitRoles true and null → Empty means all
+        // Actually plan: null/empty = all roles. So empty array = all.
+        return roles.Distinct().ToArray();
     }
 
     public bool TryGetLeaveJudge(string type, out IActivityLeaveJudge? judge)

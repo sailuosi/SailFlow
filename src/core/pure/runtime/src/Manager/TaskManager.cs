@@ -376,6 +376,7 @@ namespace sailflow.data
                 ProxySignId = !string.IsNullOrWhiteSpace(performer?.ProxySignId)
                     ? performer.ProxySignId
                     : activityInstance.ProxySignId,
+                AssigneeRole = performer?.AssigneeRole,
                 TaskState = 1,
                 // 业务邮件标记：未发送（sailflow.biz.query.TaskEMailSentStatusEnum.UnSent）
                 IsEMailSent = 0,
@@ -614,7 +615,7 @@ namespace sailflow.data
                 if (t.TaskState != (short)TaskStateEnum.Waiting
                     && t.TaskState != (short)TaskStateEnum.Reading)
                     continue;
-                if (AssigneeRoleHelper.IsParticipant(t.AssigneeRole))
+                if (!AssigneeRoleHelper.EntersLeaveSeats(t.AssigneeRole))
                     continue;
 
                 var tRoot = string.IsNullOrWhiteSpace(t.ProxySignId) ? t.SignId : t.ProxySignId;
@@ -1225,7 +1226,7 @@ namespace sailflow.data
                 return new List<TaskEntity>();
 
             var task = GetTask(kit, taskId);
-            if (task == null || AssigneeRoleHelper.IsParticipant(task.AssigneeRole))
+            if (task == null || !AssigneeRoleHelper.CanAdvance(task.AssigneeRole))
                 return new List<TaskEntity>();
             if (task.TaskState != (short)TaskStateEnum.Waiting
                 && task.TaskState != (short)TaskStateEnum.Reading)
@@ -1268,8 +1269,8 @@ namespace sailflow.data
             var task = GetTask(kit, taskId);
             if (task == null)
                 return WfDataManagedResult.Exception("TakeOn task not found.");
-            if (AssigneeRoleHelper.IsParticipant(task.AssigneeRole))
-                return WfDataManagedResult.Exception("TakeOn cannot start from a participant task.");
+            if (!AssigneeRoleHelper.CanAdvance(task.AssigneeRole))
+                return WfDataManagedResult.Exception("TakeOn requires a Host assignee task.");
             if (!string.IsNullOrWhiteSpace(context?.UserId)
                 && !string.Equals(task.SignId, context.UserId, StringComparison.OrdinalIgnoreCase))
                 return WfDataManagedResult.Exception("TakeOn requires the current user's to-do.");
@@ -1572,8 +1573,14 @@ namespace sailflow.data
             var task = GetTask(kit, taskId);
             if (task == null)
                 return WfDataManagedResult.Exception("Acknowledge task not found.");
-            if (!AssigneeRoleHelper.IsParticipant(task.AssigneeRole))
-                return WfDataManagedResult.Exception("Acknowledge requires a participant task.");
+            if (!AssigneeRoleHelper.IsAssist(task.AssigneeRole)
+                && !AssigneeRoleHelper.IsInform(task.AssigneeRole))
+                return WfDataManagedResult.Exception("Acknowledge requires an Assist or Inform task.");
+            if (AssigneeRoleHelper.IsInform(task.AssigneeRole)
+                && context?.Conditions != null
+                && ((context.Conditions.TryGetValue("comment", out var cmt) && !string.IsNullOrWhiteSpace(cmt))
+                    || (context.Conditions.TryGetValue("Comment", out var cmt2) && !string.IsNullOrWhiteSpace(cmt2))))
+                return WfDataManagedResult.Exception("Inform role cannot submit comments.");
             if (!string.Equals(task.SignId, context?.UserId, StringComparison.OrdinalIgnoreCase))
                 return WfDataManagedResult.Exception("Acknowledge requires the current user's to-do.");
             if (task.TaskState != (short)TaskStateEnum.Waiting
@@ -1617,7 +1624,7 @@ namespace sailflow.data
             return WfDataManagedResult.Success();
         }
 
-        /// <summary>节点离开时：取消同活动上未关闭的沟通参与者待办（避免孤儿阅办）。</summary>
+        /// <summary>节点离开时：取消同活动上未关闭的协办/知会待办（含沟通参与者，避免孤儿阅办）。</summary>
         public void CancelOpenParticipantsOnActivity(
             SQLBuilder kit,
             ActivityInstanceEntity activityInstance,
@@ -1632,7 +1639,7 @@ namespace sailflow.data
                     activityInstance.ActivityInstanceId)
                 .Where(t => (t.TaskState == (short)TaskStateEnum.Waiting
                         || t.TaskState == (short)TaskStateEnum.Reading)
-                    && AssigneeRoleHelper.IsParticipant(t.AssigneeRole))
+                    && !AssigneeRoleHelper.EntersLeaveSeats(t.AssigneeRole))
                 .ToList();
 
             foreach (var t in open)
@@ -1721,7 +1728,7 @@ namespace sailflow.data
                 if (t.TaskState != (short)TaskStateEnum.Waiting
                     && t.TaskState != (short)TaskStateEnum.Reading)
                     continue;
-                if (AssigneeRoleHelper.IsParticipant(t.AssigneeRole))
+                if (!AssigneeRoleHelper.EntersLeaveSeats(t.AssigneeRole))
                     continue;
 
                 ApplyTaskEnd(t, TaskStateEnum.Closed, context, end);

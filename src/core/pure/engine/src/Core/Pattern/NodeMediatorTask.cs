@@ -79,7 +79,7 @@ namespace sailflow.run{
             var directTasks = base.ITaskManager.GetTaskListByActivity(
                 kit.useSQL(), from.ProcessInstanceId, from.ActivityInstanceId);
             var approverTasks = directTasks
-                .Where(t => t != null && !AssigneeRoleHelper.IsParticipant(t.AssigneeRole))
+                .Where(t => t != null && AssigneeRoleHelper.EntersLeaveSeats(t.AssigneeRole))
                 .ToList();
             var needsLeave = !string.IsNullOrEmpty(from.LeaveJudgeType)
                 || children.Count > 0

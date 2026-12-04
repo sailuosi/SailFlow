@@ -1050,13 +1050,49 @@ namespace sailflow.run{
                 throw new WorkflowException(Sail.Messages.GetEngineMessage("nodemediator.createnewtask.warn"));
             }
 
-            var performers = activityResource.NextActivityPerformers[toActivityInstance.ActivityId];
+            PerformerList performers = null;
+            if (activityResource.NextActivityAllRolePerformers != null
+                && activityResource.NextActivityAllRolePerformers.TryGetValue(
+                    toActivityInstance.ActivityId, out var all)
+                && all != null
+                && all.Count > 0)
+                performers = all;
+            else if (activityResource.NextActivityPerformers.TryGetValue(
+                         toActivityInstance.ActivityId, out var host)
+                     && host != null)
+                performers = host;
+
             if (performers == null || performers.Count == 0)
             {
                 throw new WorkflowException(Sail.Messages.GetEngineMessage("nodemediator.createnewtask.warn"));
             }
 
             ITaskManager.Insert(kit.useSQL(), toActivityInstance, performers, activityResource.Context);
+        }
+
+        /// <summary>组装主办+可选协办/知会 Spec；无 Specs 时回落旧三字段为主办一条。</summary>
+        static IList<AssigneeResolveSpec> BuildAssigneeResolveSpecs(Activity activityDef)
+        {
+            if (activityDef?.AssigneeResolveSpecs != null && activityDef.AssigneeResolveSpecs.Count > 0)
+                return activityDef.AssigneeResolveSpecs;
+
+            var list = new List<AssigneeResolveSpec>();
+            if (activityDef == null)
+                return list;
+
+            if (!string.IsNullOrWhiteSpace(activityDef.AssigneeSelectModel)
+                || !string.IsNullOrWhiteSpace(activityDef.AssigneeResolveType))
+            {
+                list.Add(new AssigneeResolveSpec
+                {
+                    Role = (int)AssigneeRoleEnum.Host,
+                    Type = activityDef.AssigneeResolveType,
+                    SelectModel = activityDef.AssigneeSelectModel,
+                    Params = activityDef.AssigneeResolveParams
+                });
+            }
+
+            return list;
         }
 
         /// <summary>
@@ -1318,7 +1354,8 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// 解析并写入目标活动的办理人信息（经 Assignee 管道）
+        /// 解析并写入目标活动的办理人信息（经 Assignee 管道）。
+        /// 按 Activity.AssigneeResolveSpecs 平行解析：父=主办；可选 assist/inform 子节点。
         /// </summary>
         protected ActivityInstanceEntity GenerateActivitySignInfo(ActivityInstanceEntity toActivityInstance,
             ActivityResource activityResource)
@@ -1327,42 +1364,158 @@ namespace sailflow.run{
             var pipeline = Sail.AssigneePipeline;
             var activityDef = ActivityForwardContext?.CurrentActivity;
             var hasExplicitResolve = !string.IsNullOrWhiteSpace(activityDef?.AssigneeSelectModel)
-                || !string.IsNullOrWhiteSpace(activityDef?.AssigneeResolveType);
+                || !string.IsNullOrWhiteSpace(activityDef?.AssigneeResolveType)
+                || (activityDef?.AssigneeResolveSpecs != null && activityDef.AssigneeResolveSpecs.Count > 0);
 
             if (pipeline != null)
             {
-                var invoke = new AssigneeInvokeRequest
+                var specs = BuildAssigneeResolveSpecs(activityDef);
+                // 无显式 Spec：回落单次 Host 管道（含 Legacy 推断）
+                if (specs.Count == 0)
                 {
-                    ProcessId = toActivityInstance.ProcessId
-                        ?? activityResource.Context?.ProcessId,
-                    Version = activityResource.Context?.Version,
-                    ProcessInstanceId = toActivityInstance.ProcessInstanceId,
-                    ActivityId = toActivityInstance.ActivityId,
-                    ActivityCode = toActivityInstance.ActivityCode,
-                    Context = activityResource.Context,
-                    NextActivityPerformers = activityResource.NextActivityPerformers,
-                    Kit = Kit,
-                    AllowSameAsStarterPolicy = activityResource.AllowSameAsStarterPolicy
-                };
-
-                var handled = pipeline.TryResolveForTaskCreate(invoke, out var resolved);
-
-                if (handled && resolved != null && resolved.Count > 0)
-                {
+                    var invoke = new AssigneeInvokeRequest
+                    {
+                        ProcessId = toActivityInstance.ProcessId
+                            ?? activityResource.Context?.ProcessId,
+                        Version = activityResource.Context?.Version,
+                        ProcessInstanceId = toActivityInstance.ProcessInstanceId,
+                        ActivityId = toActivityInstance.ActivityId,
+                        ActivityCode = toActivityInstance.ActivityCode,
+                        Context = activityResource.Context,
+                        NextActivityPerformers = activityResource.NextActivityPerformers,
+                        NextActivityRolePerformers = activityResource.NextActivityRolePerformers,
+                        TargetRole = (int)AssigneeRoleEnum.Host,
+                        Kit = Kit,
+                        AllowSameAsStarterPolicy = activityResource.AllowSameAsStarterPolicy
+                    };
+                    var handled = pipeline.TryResolveForTaskCreate(invoke, out var resolved);
                     activityResource.NextActivityPerformers ??= new Dictionary<string, PerformerList>();
-                    activityResource.NextActivityPerformers[toActivityInstance.ActivityId] = resolved;
-                    toActivityInstance.SignIds = PerformerBuilder.GenerateActivitySignIds(resolved);
-                    toActivityInstance.SignNames = PerformerBuilder.GenerateActivitySignNames(resolved);
+                    activityResource.NextActivityAllRolePerformers ??= new Dictionary<string, PerformerList>();
+                    if (handled && resolved != null && resolved.Count > 0)
+                    {
+                        foreach (var p in resolved)
+                            if (p != null)
+                                p.AssigneeRole = (int)AssigneeRoleEnum.Host;
+                        activityResource.NextActivityPerformers[toActivityInstance.ActivityId] = resolved;
+                        activityResource.NextActivityAllRolePerformers[toActivityInstance.ActivityId] = resolved;
+                        toActivityInstance.SignIds = PerformerBuilder.GenerateActivitySignIds(resolved);
+                        toActivityInstance.SignNames = PerformerBuilder.GenerateActivitySignNames(resolved);
+                        activityResource.AutoApprovePending = false;
+                        return toActivityInstance;
+                    }
+                    if (handled && invoke.ResultAutoApprovePending)
+                    {
+                        activityResource.NextActivityPerformers[toActivityInstance.ActivityId] =
+                            resolved ?? new PerformerList();
+                        activityResource.NextActivityAllRolePerformers[toActivityInstance.ActivityId] =
+                            resolved ?? new PerformerList();
+                        toActivityInstance.SignIds = null;
+                        toActivityInstance.SignNames = null;
+                        activityResource.AutoApprovePending = true;
+                        return toActivityInstance;
+                    }
+                    var reason0 = hasExplicitResolve
+                        ? AssigneeReasonCodes.AssigneeEmpty
+                        : AssigneeReasonCodes.AssigneeConfigMissing;
+                    throw new WfAssigneeException(
+                        reason0,
+                        "Assignee resolve failed for activity '"
+                        + toActivityInstance.ActivityId
+                        + "'. ReasonCode=" + reason0);
+                }
+
+                var hostList = new PerformerList();
+                var allList = new PerformerList();
+                var autoApprove = false;
+                var hostHandled = false;
+
+                foreach (var spec in specs)
+                {
+                    if (spec == null)
+                        continue;
+
+                    var isHost = AssigneeRoleHelper.IsHost(spec.Role);
+
+                    var invoke = new AssigneeInvokeRequest
+                    {
+                        ProcessId = toActivityInstance.ProcessId
+                            ?? activityResource.Context?.ProcessId,
+                        Version = activityResource.Context?.Version,
+                        ProcessInstanceId = toActivityInstance.ProcessInstanceId,
+                        ActivityId = toActivityInstance.ActivityId,
+                        ActivityCode = toActivityInstance.ActivityCode,
+                        Context = activityResource.Context,
+                        NextActivityPerformers = activityResource.NextActivityPerformers,
+                        NextActivityRolePerformers = activityResource.NextActivityRolePerformers,
+                        TargetRole = spec.Role,
+                        Kit = Kit,
+                        AllowSameAsStarterPolicy = activityResource.AllowSameAsStarterPolicy
+                    };
+
+                    PerformerList resolved;
+                    bool handled;
+                    try
+                    {
+                        handled = pipeline.TryResolveBySpec(
+                            spec.Type,
+                            spec.SelectModel,
+                            spec.Params,
+                            invoke,
+                            out resolved);
+                    }
+                    catch (WfAssigneeException) when (!isHost)
+                    {
+                        // 非主办：解析失败/未注册 → 跳过，不拖垮发送
+                        continue;
+                    }
+
+                    if (isHost)
+                        hostHandled = handled;
+
+                    if (handled && invoke.ResultAutoApprovePending && isHost)
+                    {
+                        autoApprove = true;
+                        continue;
+                    }
+
+                    if (!handled || resolved == null || resolved.Count == 0)
+                    {
+                        if (isHost)
+                            continue;
+                        continue; // 非主办空 → 跳过
+                    }
+
+                    foreach (var p in resolved)
+                    {
+                        if (p == null)
+                            continue;
+                        p.AssigneeRole = spec.Role;
+                        allList.Add(p);
+                        if (isHost)
+                            hostList.Add(p);
+                    }
+                }
+
+                activityResource.NextActivityPerformers ??= new Dictionary<string, PerformerList>();
+                activityResource.NextActivityAllRolePerformers ??= new Dictionary<string, PerformerList>();
+
+                if (hostList.Count > 0)
+                {
+                    activityResource.NextActivityPerformers[toActivityInstance.ActivityId] = hostList;
+                    activityResource.NextActivityAllRolePerformers[toActivityInstance.ActivityId] = allList;
+                    toActivityInstance.SignIds = PerformerBuilder.GenerateActivitySignIds(hostList);
+                    toActivityInstance.SignNames = PerformerBuilder.GenerateActivitySignNames(hostList);
                     activityResource.AutoApprovePending = false;
                     return toActivityInstance;
                 }
 
                 // R10：仅锚点、零 Performer — 建活动不建待办，Job 走 RunProcessAuto
-                if (handled && invoke.ResultAutoApprovePending)
+                if (hostHandled && autoApprove)
                 {
-                    activityResource.NextActivityPerformers ??= new Dictionary<string, PerformerList>();
                     activityResource.NextActivityPerformers[toActivityInstance.ActivityId] =
-                        resolved ?? new PerformerList();
+                        new PerformerList();
+                    activityResource.NextActivityAllRolePerformers[toActivityInstance.ActivityId] =
+                        allList;
                     toActivityInstance.SignIds = null;
                     toActivityInstance.SignNames = null;
                     activityResource.AutoApprovePending = true;
@@ -1373,7 +1526,7 @@ namespace sailflow.run{
                     ? AssigneeReasonCodes.AssigneeEmpty
                     : AssigneeReasonCodes.AssigneeConfigMissing;
                 var typeHint = hasExplicitResolve
-                    ? activityDef.AssigneeResolveType
+                    ? (activityDef?.AssigneeResolveType ?? "(host)")
                     : "(missing)";
                 throw new WfAssigneeException(
                     reason,

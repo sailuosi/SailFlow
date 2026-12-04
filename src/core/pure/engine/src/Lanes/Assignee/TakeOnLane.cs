@@ -49,7 +49,7 @@ namespace sailflow.lanes
                 return false;
             }
 
-            if (AssigneeRoleHelper.IsParticipant(taskView.AssigneeRole))
+            if (!AssigneeRoleHelper.CanAdvance(taskView.AssigneeRole))
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.TakeOn_ErrorArguments;

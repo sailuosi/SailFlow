@@ -68,19 +68,26 @@ namespace sailflow.xml
         public MultiSignDetail MultiSignDetail { get; set; }
 
         /// <summary>
-        /// BPMN sf:assigneeResolve@type（人员范围 Scope 注册键；空或 AnyMan = 任意选人）。
+        /// BPMN sf:assigneeResolve@type（主办 Scope；空或 AnyMan = 任意选人）。
+        /// 与 <see cref="AssigneeResolveSpecs"/> 中 Role=0 同步。
         /// </summary>
         public string AssigneeResolveType { get; set; }
 
         /// <summary>
-        /// BPMN sf:assigneeResolve@selectModel（操作模式 Fixed|Pick|Preselect；配置名 selectModel）。
+        /// BPMN sf:assigneeResolve@selectModel（主办 Fixed|Pick|Preselect）。
         /// </summary>
         public string AssigneeSelectModel { get; set; }
 
         /// <summary>
-        /// BPMN sf:assigneeResolve@params（JSON 对象字符串）。
+        /// BPMN sf:assigneeResolve@params（主办 Params JSON）。
         /// </summary>
         public string AssigneeResolveParams { get; set; }
+
+        /// <summary>
+        /// 办理人解析规格列表：父 Resolve=主办；可选子 <c>assist</c>/<c>inform</c>。
+        /// 无子节点时通常仅含 Host 一条。
+        /// </summary>
+        public IList<AssigneeResolveSpec> AssigneeResolveSpecs { get; set; }
 
         /// <summary>
         /// BPMN sf:leaveJudge@type（流出判定 Type 字符串）。

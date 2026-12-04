@@ -45,11 +45,12 @@ namespace sailflow.lanes
                 return false;
             }
 
-            if (!AssigneeRoleHelper.IsParticipant(taskView.AssigneeRole))
+            if (!AssigneeRoleHelper.IsAssist(taskView.AssigneeRole)
+                && !AssigneeRoleHelper.IsInform(taskView.AssigneeRole))
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.Acknowledge_NotParticipant;
-                result.Message = "Acknowledge requires a participant task.";
+                result.Message = "Acknowledge requires an Assist or Inform task.";
                 return false;
             }
 

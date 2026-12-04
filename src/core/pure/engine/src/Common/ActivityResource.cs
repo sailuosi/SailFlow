@@ -26,13 +26,23 @@ namespace sailflow.utils
 
         /// <summary>
         /// Next activity list with execution personnel information
-        /// 带有执行人员信息的下一步节点列表
+        /// 带有执行人员信息的下一步节点列表（主办项集；供 SignIds / Leave）
         /// </summary>
         public IDictionary<string, PerformerList> NextActivityPerformers
         {
             get;
             set;
         }
+
+        /// <summary>
+        /// 下一跳全角色办理人（含协办/知会戳）；建待办优先用此袋，缺省回落 <see cref="NextActivityPerformers"/>。
+        /// </summary>
+        public IDictionary<string, PerformerList> NextActivityAllRolePerformers { get; set; }
+
+        /// <summary>
+        /// Pick 入参：activityId → role → PerformerList。
+        /// </summary>
+        public IDictionary<string, IDictionary<int, PerformerList>> NextActivityRolePerformers { get; set; }
 
         /// <summary>
         /// Key value pair

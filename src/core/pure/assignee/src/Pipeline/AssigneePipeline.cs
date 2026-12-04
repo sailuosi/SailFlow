@@ -86,6 +86,21 @@ public class AssigneePipeline : IAssigneePipeline
         return TryResolveByConfig(config, request, out performers);
     }
 
+    /// <inheritdoc />
+    public virtual bool TryResolveBySpec(
+        string type,
+        string selectModel,
+        string paramsJson,
+        AssigneeInvokeRequest request,
+        out PerformerList performers)
+    {
+        var config = ConfigPair.Create(
+            type ?? "",
+            selectModel,
+            ConfigPairJson.ParseParams(paramsJson));
+        return TryResolveByConfig(config, request, out performers);
+    }
+
     /// <summary>
     /// 按显式 ConfigPair（含 selectModel）取人；发送与转办/加签等动词共用。
     /// </summary>
@@ -136,7 +151,7 @@ public class AssigneePipeline : IAssigneePipeline
         }
         else if (string.Equals(selectModel, AssigneeSelectModelCodes.Preselect, StringComparison.OrdinalIgnoreCase))
         {
-            if (!Registry.TryGetResolver(AssigneeResolveTypeCodes.Preselect, out var preResolver)
+            if (!Registry.TryGetResolver(AssigneeResolveTypeCodes.Preselect, request.TargetRole, out var preResolver)
                 || preResolver == null)
             {
                 throw new WfAssigneeException(
@@ -198,13 +213,15 @@ public class AssigneePipeline : IAssigneePipeline
             }
             else
             {
-                if (!Registry.TryGetResolver(scopeType, out var resolver) || resolver == null)
+                if (!Registry.TryGetResolver(scopeType, request.TargetRole, out var resolver) || resolver == null)
                 {
                     throw new WfAssigneeException(
                         AssigneeReasonCodes.AssigneeTypeUnregistered,
                         "Assignee Resolve Type '"
                         + scopeType
-                        + "' is not registered. ReasonCode="
+                        + "' is not registered for role "
+                        + (request.TargetRole ?? 0)
+                        + ". ReasonCode="
                         + AssigneeReasonCodes.AssigneeTypeUnregistered);
                 }
 
@@ -286,14 +303,14 @@ public class AssigneePipeline : IAssigneePipeline
             return true;
         }
 
-        if (!Registry.TryGetResolver(type, out var resolver) || resolver == null)
+        var invoke = request ?? new AssigneeInvokeRequest();
+        if (!Registry.TryGetResolver(type, invoke.TargetRole, out var resolver) || resolver == null)
         {
             meta.UnregisteredType = true;
             meta.ReasonCode = AssigneeReasonCodes.AssigneeTypeUnregistered;
             return false;
         }
 
-        var invoke = request ?? new AssigneeInvokeRequest();
         if (string.IsNullOrEmpty(invoke.ActivityId))
             invoke.ActivityId = "_scope_preview_";
 

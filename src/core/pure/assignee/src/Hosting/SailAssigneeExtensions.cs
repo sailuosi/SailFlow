@@ -41,6 +41,19 @@ public static class SailAssigneeExtensions
         return client;
     }
 
+    /// <summary>注册 Resolver 并限定适用办理角色（空/省略 = 全角色）。</summary>
+    public static SailClient useAssigneeResolver(
+        this SailClient client,
+        IAssigneeResolver resolver,
+        params int[] applicableRoles)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        ArgumentNullException.ThrowIfNull(resolver);
+        var pipeline = EnsurePipeline(client);
+        pipeline.Registry.Register(resolver, applicableRoles);
+        return client;
+    }
+
     /// <summary>R10：优先泛型注册 Resolver。</summary>
     public static SailClient useAssigneeResolver<TResolver>(this SailClient client)
         where TResolver : class, IAssigneeResolver, new() =>
@@ -53,6 +66,16 @@ public static class SailAssigneeExtensions
     {
         ArgumentNullException.ThrowIfNull(resolve);
         return client.useAssigneeResolver(new DelegateAssigneeResolver(type, resolve));
+    }
+
+    public static SailClient useAssigneeResolver(
+        this SailClient client,
+        string type,
+        Func<AssigneeResolveContext, PerformerList> resolve,
+        params int[] applicableRoles)
+    {
+        ArgumentNullException.ThrowIfNull(resolve);
+        return client.useAssigneeResolver(new DelegateAssigneeResolver(type, resolve), applicableRoles);
     }
 
     public static SailClient useAssigneeFilter(this SailClient client, IAssigneeResolveFilter filter, int? order = null)

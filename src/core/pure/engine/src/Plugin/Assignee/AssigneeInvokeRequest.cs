@@ -17,6 +17,15 @@ namespace sailflow.assignee
         public IDictionary<string, PerformerList> NextActivityPerformers { get; set; }
 
         /// <summary>
+        /// 按办理角色分袋的下一跳办理人（Pick）。键：activityId → (role → PerformerList)。
+        /// 缺省回落 <see cref="NextActivityPerformers"/> 视为主办。
+        /// </summary>
+        public IDictionary<string, IDictionary<int, PerformerList>> NextActivityRolePerformers { get; set; }
+
+        /// <summary>本次解析目标办理角色：0 主办 · 1 协办 · 2 知会；null≡主办。</summary>
+        public int? TargetRole { get; set; }
+
+        /// <summary>
         /// 当前发送/发起主路径事务 kit（有则与流转同事务）。
         /// </summary>
         /// <remarks>

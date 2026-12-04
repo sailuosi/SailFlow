@@ -108,19 +108,55 @@ namespace sailflow.xml
                     ? a.ActivityId
                     : a.ActivityName + "(" + a.ActivityId + ")";
 
-                var mode = NormalizeSelectModel(a.AssigneeSelectModel);
-                if (mode == null)
+                var specs = a.AssigneeResolveSpecs;
+                if (specs == null || specs.Count == 0)
                 {
-                    issues.Add(
-                        "UserTask '" + label
-                        + "' missing or invalid assigneeResolve selectModel (Fixed|Pick|Preselect)");
+                    // 兼容未填 Specs：回落旧三字段视为 Host
+                    ValidateOneAssigneeSpec(
+                        label,
+                        "assigneeResolve",
+                        a.AssigneeSelectModel,
+                        a.AssigneeResolveType,
+                        a.AssigneeResolveParams,
+                        issues);
                 }
-                else if (string.Equals(mode, "Fixed", StringComparison.OrdinalIgnoreCase)
-                         && string.IsNullOrWhiteSpace(a.AssigneeResolveType))
+                else
                 {
-                    issues.Add(
-                        "UserTask '" + label
-                        + "' selectModel=Fixed requires assigneeResolve type (Scope)");
+                    var hostCount = 0;
+                    var assistCount = 0;
+                    var informCount = 0;
+                    foreach (var spec in specs)
+                    {
+                        if (spec == null)
+                            continue;
+                        var role = spec.Role;
+                        string tag;
+                        if (role == (int)AssigneeRoleEnum.Assist)
+                        {
+                            assistCount++;
+                            tag = "assist";
+                        }
+                        else if (role == (int)AssigneeRoleEnum.Inform)
+                        {
+                            informCount++;
+                            tag = "inform";
+                        }
+                        else
+                        {
+                            hostCount++;
+                            tag = "assigneeResolve";
+                        }
+
+                        ValidateOneAssigneeSpec(
+                            label, tag, spec.SelectModel, spec.Type, spec.Params, issues);
+                    }
+
+                    if (hostCount == 0)
+                        issues.Add("UserTask '" + label + "' missing host assigneeResolve");
+                    if (assistCount > 1)
+                        issues.Add("UserTask '" + label + "' duplicate sf:assist under assigneeResolve");
+                    if (informCount > 1)
+                        issues.Add("UserTask '" + label + "' duplicate sf:inform under assigneeResolve");
                 }
 
                 if (string.IsNullOrWhiteSpace(a.LeaveJudgeType))
@@ -140,12 +176,36 @@ namespace sailflow.xml
                         + "' Leave=" + leave
                         + " mergeType=Sequence requires MultiSignDetail SignTogether");
                 }
-
-                if (string.Equals(a.AssigneeResolveType, "OrgRelative", StringComparison.OrdinalIgnoreCase))
-                    ValidateOrgRelativeParams(label, a.AssigneeResolveParams, issues);
             }
 
             return issues;
+        }
+
+        static void ValidateOneAssigneeSpec(
+            string label,
+            string tag,
+            string selectModel,
+            string resolveType,
+            string paramsJson,
+            IList<string> issues)
+        {
+            var mode = NormalizeSelectModel(selectModel);
+            if (mode == null)
+            {
+                issues.Add(
+                    "UserTask '" + label
+                    + "' missing or invalid " + tag + " selectModel (Fixed|Pick|Preselect)");
+            }
+            else if (string.Equals(mode, "Fixed", StringComparison.OrdinalIgnoreCase)
+                     && string.IsNullOrWhiteSpace(resolveType))
+            {
+                issues.Add(
+                    "UserTask '" + label
+                    + "' " + tag + " selectModel=Fixed requires type (Scope)");
+            }
+
+            if (string.Equals(resolveType, "OrgRelative", StringComparison.OrdinalIgnoreCase))
+                ValidateOrgRelativeParams(label + "/" + tag, paramsJson, issues);
         }
 
         /// <summary>

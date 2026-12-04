@@ -87,6 +87,12 @@ namespace sailflow.lanes
             var action = GetType().Name;
             if (!SkipGate)
             {
+                if (!AssigneeRoleGuard.TryAllow(Sail, Kit, ctx.TaskId, Operation, result, Context))
+                {
+                    SailFailLog.ResultNotSuccess(Sail, SailLogCategories.Transition, action, result);
+                    return result;
+                }
+
                 if (!ConsultPendingGuard.TryAllow(Sail, Kit, ctx.TaskId, Operation, result))
                 {
                     SailFailLog.ResultNotSuccess(Sail, SailLogCategories.Transition, action, result);

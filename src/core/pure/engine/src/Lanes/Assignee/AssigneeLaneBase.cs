@@ -44,6 +44,12 @@ namespace sailflow.lanes
                     return result;
                 }
 
+                if (!AssigneeRoleGuard.TryAllow(Sail, Kit, ctx.TaskId, Operation, result, Context))
+                {
+                    SailFailLog.ResultNotSuccess(Sail, SailLogCategories.AssigneeAction, action, result);
+                    return result;
+                }
+
                 if (!ConsultPendingGuard.TryAllow(Sail, Kit, ctx.TaskId, Operation, result))
                 {
                     SailFailLog.ResultNotSuccess(Sail, SailLogCategories.AssigneeAction, action, result);

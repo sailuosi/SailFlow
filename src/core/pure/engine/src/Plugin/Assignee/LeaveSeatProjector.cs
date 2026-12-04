@@ -21,7 +21,7 @@ namespace sailflow.assignee
             {
                 if (t == null)
                     continue;
-                if (AssigneeRoleHelper.IsParticipant(t.AssigneeRole))
+                if (!AssigneeRoleHelper.EntersLeaveSeats(t.AssigneeRole))
                     continue;
 
                 ActivityInstanceEntity ai = null;

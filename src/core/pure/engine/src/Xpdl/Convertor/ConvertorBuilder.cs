@@ -301,17 +301,62 @@ namespace sailflow.xml
 
         /// <summary>
         /// Convert AssigneeResolve / LeaveJudge ConfigPair（sf:assigneeResolve / sf:leaveJudge）。
+        /// 主办为父节点；可选子元素 assist / inform（无子=无该席）。
         /// </summary>
         public ConvertorBuilder ConvertAssigneeConfig()
         {
             var resolveNode = XMLNode.SelectSingleNode(
                 XPDLDefinition.Sf_StrXmlPath_AssigneeResolve, XMLNamespaceManager);
+            var specs = new List<AssigneeResolveSpec>();
             if (resolveNode != null)
             {
                 mActivityEntity.AssigneeResolveType = XMLHelper.GetXmlAttribute(resolveNode, "type");
                 mActivityEntity.AssigneeSelectModel = XMLHelper.GetXmlAttribute(resolveNode, "selectModel");
                 mActivityEntity.AssigneeResolveParams = XMLHelper.GetXmlAttribute(resolveNode, "params");
+                specs.Add(new AssigneeResolveSpec
+                {
+                    Role = (int)AssigneeRoleEnum.Host,
+                    Type = mActivityEntity.AssigneeResolveType,
+                    SelectModel = mActivityEntity.AssigneeSelectModel,
+                    Params = mActivityEntity.AssigneeResolveParams
+                });
+
+                bool hasAssist = false, hasInform = false;
+                foreach (XmlNode child in resolveNode.ChildNodes)
+                {
+                    if (child == null || child.NodeType != XmlNodeType.Element)
+                        continue;
+                    var local = child.LocalName ?? "";
+                    if (string.Equals(local, "assist", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (hasAssist)
+                            continue;
+                        hasAssist = true;
+                        specs.Add(new AssigneeResolveSpec
+                        {
+                            Role = (int)AssigneeRoleEnum.Assist,
+                            Type = XMLHelper.GetXmlAttribute(child, "type"),
+                            SelectModel = XMLHelper.GetXmlAttribute(child, "selectModel"),
+                            Params = XMLHelper.GetXmlAttribute(child, "params")
+                        });
+                    }
+                    else if (string.Equals(local, "inform", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (hasInform)
+                            continue;
+                        hasInform = true;
+                        specs.Add(new AssigneeResolveSpec
+                        {
+                            Role = (int)AssigneeRoleEnum.Inform,
+                            Type = XMLHelper.GetXmlAttribute(child, "type"),
+                            SelectModel = XMLHelper.GetXmlAttribute(child, "selectModel"),
+                            Params = XMLHelper.GetXmlAttribute(child, "params")
+                        });
+                    }
+                }
             }
+
+            mActivityEntity.AssigneeResolveSpecs = specs;
 
             var leaveNode = XMLNode.SelectSingleNode(
                 XPDLDefinition.Sf_StrXmlPath_LeaveJudge, XMLNamespaceManager);

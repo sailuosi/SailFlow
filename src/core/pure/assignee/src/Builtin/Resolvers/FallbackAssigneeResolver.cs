@@ -40,7 +40,7 @@ public class FallbackAssigneeResolver : IAssigneeResolver, IAssigneeResolverWire
     {
         if (nested == null || string.IsNullOrWhiteSpace(nested.Type) || Registry == null)
             return new PerformerList();
-        if (!Registry.TryGetResolver(nested.Type, out var resolver) || resolver == null)
+        if (!Registry.TryGetResolver(nested.Type, ctx.Request?.TargetRole, out var resolver) || resolver == null)
             return new PerformerList();
         // 避免 Fallback 自递归
         if (string.Equals(resolver.Type, Type, StringComparison.OrdinalIgnoreCase))

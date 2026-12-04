@@ -18,6 +18,17 @@ namespace sailflow.assignee
         bool TryResolveForTaskCreate(AssigneeInvokeRequest request, out PerformerList performers);
 
         /// <summary>
+        /// 按显式 Mode×Scope（及 params JSON）解析办理人；供多席平行调用。
+        /// 行为同实现侧 TryResolveByConfig；Type 未注册等抛 <c>WfAssigneeException</c>。
+        /// </summary>
+        bool TryResolveBySpec(
+            string type,
+            string selectModel,
+            string paramsJson,
+            AssigneeInvokeRequest request,
+            out PerformerList performers);
+
+        /// <summary>
         /// 判断当前节点是否可流出。
         /// 返回 false：无 ConfigPair 等「未处理」；Leave Type 未注册抛 <c>WfAssigneeException</c>。
         /// 宿主已挂管道时 AIM 按 R2 拒绝回落旧会签通过率。
