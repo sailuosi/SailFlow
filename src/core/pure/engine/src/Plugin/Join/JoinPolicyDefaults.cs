@@ -12,6 +12,7 @@ public static class JoinPolicyDefaults
             GatewayDirectionEnum.AndJoinMI => JoinPolicyTypeCodes.And,
             GatewayDirectionEnum.OrJoin => JoinPolicyTypeCodes.Or,
             GatewayDirectionEnum.XOrJoin => JoinPolicyTypeCodes.XOr,
+            GatewayDirectionEnum.EOrJoin => JoinPolicyTypeCodes.EOr,
             _ => JoinPolicyTypeCodes.And
         };
 }

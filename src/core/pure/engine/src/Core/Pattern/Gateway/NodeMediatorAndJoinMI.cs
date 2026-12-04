@@ -95,7 +95,9 @@ namespace sailflow.run{
                 GatewayDirectionEnum.AndJoinMI,
                 tokensHad,
                 tokensRequired,
-                processInstance.ProcessInstanceId);
+                processInstance,
+                transitionId,
+                kit);
 
             return JoinTokenGatewayHelper.ApplyDecision(
                 this, decided, context, kit, NodeAutoExecutedStatus.Successed);

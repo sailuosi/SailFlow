@@ -51,7 +51,9 @@ namespace sailflow.run{
                 GatewayDirectionEnum.XOrJoin,
                 arrivedCount: 1,
                 denominator: 1,
-                processInstance.ProcessInstanceId);
+                processInstance,
+                transitionId,
+                kit);
 
             return JoinTokenGatewayHelper.ApplyDecision(
                 this, decided, context, kit, NodeAutoExecutedStatus.Successed);

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using mooSQL.data;
 using sailflow.data;
 using sailflow.hosting;
@@ -25,10 +27,16 @@ internal static class JoinTokenGatewayHelper
         GatewayDirectionEnum direction,
         int arrivedCount,
         int denominator,
-        string processInstanceId)
+        ProcessInstanceEntity processInstance,
+        string transitionId,
+        SQLBuilder kit)
     {
         var pipeline = (sail ?? throw new ArgumentNullException(nameof(sail)))
             .GetJoinPolicyPipelineRequired();
+        if (processInstance == null)
+            throw new ArgumentNullException(nameof(processInstance));
+        if (joinAi == null)
+            throw new ArgumentNullException(nameof(joinAi));
 
         var activateType = joinActivity?.JoinActivateType;
         var activateParams = joinActivity?.JoinActivateParams;
@@ -36,10 +44,12 @@ internal static class JoinTokenGatewayHelper
         var leaveParams = joinActivity?.JoinLeaveParams;
 
         var defaultType = JoinPolicyDefaults.InferType(direction);
+        var arrivedTransitionIds = ResolveArrivedTransitionIds(
+            sail, processInstance, joinAi.ActivityInstanceId, transitionId, kit);
 
         var activateReq = new JoinInvokeRequest
         {
-            ProcessInstanceId = processInstanceId,
+            ProcessInstanceId = processInstance.ProcessInstanceId,
             JoinActivity = joinActivity,
             JoinActivityInstance = joinAi,
             ArrivedCount = arrivedCount,
@@ -47,7 +57,9 @@ internal static class JoinTokenGatewayHelper
             GatewayDirection = direction,
             Phase = JoinPhase.Activate,
             PolicyType = string.IsNullOrWhiteSpace(activateType) ? defaultType : activateType,
-            PolicyParamsJson = activateParams
+            PolicyParamsJson = activateParams,
+            CurrentTransitionId = transitionId,
+            ArrivedTransitionIds = arrivedTransitionIds
         };
 
         if (!pipeline.TryEvaluate(activateReq, out var activateResult) || activateResult == null)
@@ -62,7 +74,7 @@ internal static class JoinTokenGatewayHelper
 
         var departReq = new JoinInvokeRequest
         {
-            ProcessInstanceId = processInstanceId,
+            ProcessInstanceId = processInstance.ProcessInstanceId,
             JoinActivity = joinActivity,
             JoinActivityInstance = joinAi,
             ArrivedCount = arrivedCount,
@@ -70,7 +82,9 @@ internal static class JoinTokenGatewayHelper
             GatewayDirection = direction,
             Phase = JoinPhase.Depart,
             PolicyType = string.IsNullOrWhiteSpace(leaveType) ? defaultType : leaveType,
-            PolicyParamsJson = leaveParams
+            PolicyParamsJson = leaveParams,
+            CurrentTransitionId = transitionId,
+            ArrivedTransitionIds = arrivedTransitionIds
         };
 
         if (!pipeline.TryEvaluate(departReq, out var departResult) || departResult == null)
@@ -111,6 +125,7 @@ internal static class JoinTokenGatewayHelper
             mediator.CompleteActivityInstance(
                 mediator.GatewayActivityInstance.ActivityInstanceId, context, kit);
             mediator.GatewayActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
+            MaybeCancelRemaining(mediator, decision, kit);
             return NodeAutoExecutedResult.CreateGatewayExecutedResult(NodeAutoExecutedStatus.Successed);
         }
 
@@ -121,10 +136,59 @@ internal static class JoinTokenGatewayHelper
                 mediator.GatewayActivityInstance.ActivityInstanceId,
                 context);
             mediator.GatewayActivityInstance.ActivityState = (short)ActivityStateEnum.Activated;
+            MaybeCancelRemaining(mediator, decision, kit);
             return NodeAutoExecutedResult.CreateGatewayExecutedResult(waitingStatus);
         }
 
-        // Waiting：AndJoin 历史恒 Successed；OrJoin 用 WaitingForOthersJoin
+        // Waiting：AndJoin 历史恒 Successed；OrJoin/EOr 用 WaitingForOthersJoin
         return NodeAutoExecutedResult.CreateGatewayExecutedResult(waitingStatus);
+    }
+
+    /// <summary>
+    /// 从 Track 汇总指向本汇聚 AI 的转移 Id；保证含本次 transitionId（插入后查询仍漏时兜底）。
+    /// </summary>
+    static IReadOnlyList<string> ResolveArrivedTransitionIds(
+        SailClient sail,
+        ProcessInstanceEntity processInstance,
+        string joinActivityInstanceId,
+        string currentTransitionId,
+        SQLBuilder kit)
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var tracks = sail.ManagerFactory.Transitions.GetTransitionInstanceListByProcessInstance(
+            kit,
+            processInstance.BizPK,
+            processInstance.ProcessId,
+            processInstance.ProcessInstanceId);
+        if (tracks != null)
+        {
+            foreach (var t in tracks)
+            {
+                if (t == null || string.IsNullOrWhiteSpace(t.TransitionId))
+                    continue;
+                if (!string.Equals(t.ToActInstanceId, joinActivityInstanceId, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                set.Add(t.TransitionId.Trim());
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(currentTransitionId))
+            set.Add(currentTransitionId.Trim());
+
+        return set.ToList();
+    }
+
+    static void MaybeCancelRemaining(
+        NodeMediatorGateway mediator,
+        JoinJudgeResult decision,
+        SQLBuilder kit)
+    {
+        if (!decision.CancelRemainingBranches)
+            return;
+        mediator.IActivityInstanceManager.UpdateActivityInstanceBlockedBetweenSplitJoin(
+            kit.useSQL(),
+            mediator.GatewayActivity,
+            mediator.GatewayActivityInstance,
+            mediator.ProcessModel);
     }
 }

@@ -31,4 +31,13 @@ public class JoinInvokeRequest
 
     /// <summary>本相位 params JSON（可空）。</summary>
     public string PolicyParamsJson { get; set; }
+
+    /// <summary>本次到达的转移定义 Id（BPMN sequenceFlow id）。</summary>
+    public string CurrentTransitionId { get; set; }
+
+    /// <summary>
+    /// 已到达本汇聚 AI 的转移 Id 集合（含本次；由引擎从 Track 按 ToActInstanceId 汇总）。
+    /// 供 Params <c>branches</c> / <c>branchMode</c> 判定。
+    /// </summary>
+    public System.Collections.Generic.IReadOnlyList<string> ArrivedTransitionIds { get; set; }
 }

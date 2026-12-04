@@ -6,4 +6,6 @@ public static class JoinPolicyTypeCodes
     public const string And = "And";
     public const string Or = "Or";
     public const string XOr = "XOr";
+    /// <summary>增强或合并（原 EOrJoin Count/Forced；缺省阻断余支）。</summary>
+    public const string EOr = "EOr";
 }

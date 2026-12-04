@@ -7,6 +7,10 @@ public class XOrJoinPolicy : IJoinPolicy
 
     public virtual JoinJudgeResult Evaluate(JoinPolicyContext ctx)
     {
+        var byBranches = BranchMatchJoinHelper.TryEvaluate(ctx);
+        if (byBranches != null)
+            return byBranches;
+
         var phase = ctx.Request?.Phase ?? JoinPhase.Depart;
         if (string.Equals(phase, JoinPhase.Activate, StringComparison.OrdinalIgnoreCase))
             return JoinJudgeResult.Activate("XOrImmediate", "XOr join activates on each arrival.");

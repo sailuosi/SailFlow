@@ -997,7 +997,7 @@ namespace sailflow.run{
         #endregion
 
         /// <summary>
-        /// 判断是否处于合并网关等待场景（OrJoin / XOrJoin / AndJoin / AndJoinMI）
+        /// 判断是否处于合并网关等待场景（OrJoin / XOrJoin / AndJoin / AndJoinMI / EOrJoin）
         /// </summary>
         private Boolean IsWaitingOneOfJoin(GatewayDetail gatewayDetail)
         {
@@ -1008,7 +1008,8 @@ namespace sailflow.run{
                 if (directionEnum == GatewayDirectionEnum.OrJoin
                     || directionEnum == GatewayDirectionEnum.XOrJoin
                     || directionEnum == GatewayDirectionEnum.AndJoin
-                    || directionEnum == GatewayDirectionEnum.AndJoinMI)
+                    || directionEnum == GatewayDirectionEnum.AndJoinMI
+                    || directionEnum == GatewayDirectionEnum.EOrJoin)
                 {
                     isWaiting = true;
                 }

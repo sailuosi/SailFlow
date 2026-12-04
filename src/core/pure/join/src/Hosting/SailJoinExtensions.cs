@@ -48,6 +48,7 @@ public static class SailJoinExtensions
         registry.Register(new AndJoinPolicy());
         registry.Register(new OrJoinPolicy());
         registry.Register(new XOrJoinPolicy());
+        registry.Register(new EOrJoinPolicy());
     }
 
     public static SailClient useJoinPolicy(this SailClient client, IJoinPolicy policy)

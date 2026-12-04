@@ -122,6 +122,128 @@ public class JoinPolicyPipelineTests
         Assert.Contains("UseJoinPolicies", ex.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void And_cancelRemaining_false_by_default()
+    {
+        var pipe = NewPipeline();
+        var r = Eval(pipe, JoinPolicyTypeCodes.And, null, JoinPhase.Depart, 2, 2);
+        Assert.True(r.IsDepart);
+        Assert.False(r.CancelRemainingBranches);
+    }
+
+    [Fact]
+    public void And_cancelRemaining_true_when_configured()
+    {
+        var pipe = NewPipeline();
+        var r = Eval(pipe, JoinPolicyTypeCodes.And, "{\"cancelRemaining\":true}", JoinPhase.Depart, 2, 2);
+        Assert.True(r.IsDepart);
+        Assert.True(r.CancelRemainingBranches);
+    }
+
+    [Fact]
+    public void EOr_defaults_cancelRemaining_true()
+    {
+        var pipe = NewPipeline();
+        var r = Eval(pipe, JoinPolicyTypeCodes.EOr, null, JoinPhase.Depart, 1, 1);
+        Assert.True(r.IsDepart);
+        Assert.True(r.CancelRemainingBranches);
+    }
+
+    [Fact]
+    public void EOr_can_disable_cancelRemaining()
+    {
+        var pipe = NewPipeline();
+        var r = Eval(pipe, JoinPolicyTypeCodes.EOr, "{\"cancelRemaining\":false}", JoinPhase.Depart, 1, 1);
+        Assert.True(r.IsDepart);
+        Assert.False(r.CancelRemainingBranches);
+    }
+
+    [Fact]
+    public void InferType_EOrJoin_is_EOr()
+    {
+        Assert.Equal(JoinPolicyTypeCodes.EOr, JoinPolicyDefaults.InferType(GatewayDirectionEnum.EOrJoin));
+    }
+
+    [Fact]
+    public void Branches_All_waits_until_all_designated()
+    {
+        var pipe = NewPipeline();
+        var json = "{\"branches\":\"t1,t2\",\"branchMode\":\"All\"}";
+        var wait = EvalBranches(pipe, JoinPolicyTypeCodes.And, json, JoinPhase.Depart, new[] { "t1" });
+        Assert.True(wait.IsWaiting);
+        Assert.Equal("BranchesPending", wait.ReasonCode);
+
+        var ok = EvalBranches(pipe, JoinPolicyTypeCodes.And, json, JoinPhase.Depart, new[] { "t1", "t2" });
+        Assert.True(ok.IsDepart);
+        Assert.Equal("BranchesMet", ok.ReasonCode);
+    }
+
+    [Fact]
+    public void Branches_Any_departs_on_first_designated()
+    {
+        var pipe = NewPipeline();
+        var json = "{\"branches\":[\"t1\",\"t2\"],\"branchMode\":\"Any\"}";
+        var wait = EvalBranches(pipe, JoinPolicyTypeCodes.And, json, JoinPhase.Depart, new[] { "t9" });
+        Assert.True(wait.IsWaiting);
+
+        var ok = EvalBranches(pipe, JoinPolicyTypeCodes.And, json, JoinPhase.Depart, new[] { "t9", "t2" });
+        Assert.True(ok.IsDepart);
+    }
+
+    [Fact]
+    public void Branches_takes_precedence_over_threshold()
+    {
+        var pipe = NewPipeline();
+        // threshold 1 would pass on arrivedCount=1, but branches All needs t1+t2
+        var json = "{\"threshold\":\"1\",\"branches\":\"t1,t2\",\"branchMode\":\"All\"}";
+        var req = new JoinInvokeRequest
+        {
+            Phase = JoinPhase.Depart,
+            PolicyType = JoinPolicyTypeCodes.And,
+            PolicyParamsJson = json,
+            ArrivedCount = 1,
+            Denominator = 3,
+            CurrentTransitionId = "t1",
+            ArrivedTransitionIds = new[] { "t1" },
+            GatewayDirection = GatewayDirectionEnum.AndJoin
+        };
+        Assert.True(pipe.TryEvaluate(req, out var r));
+        Assert.True(r.IsWaiting);
+        Assert.Equal("BranchesPending", r.ReasonCode);
+    }
+
+    [Fact]
+    public void Branches_Any_uses_CurrentTransitionId_when_list_empty()
+    {
+        var pipe = NewPipeline();
+        var json = "{\"branches\":\"tA\",\"branchMode\":\"Any\"}";
+        var req = new JoinInvokeRequest
+        {
+            Phase = JoinPhase.Depart,
+            PolicyType = JoinPolicyTypeCodes.And,
+            PolicyParamsJson = json,
+            ArrivedCount = 1,
+            Denominator = 2,
+            CurrentTransitionId = "tA",
+            ArrivedTransitionIds = null,
+            GatewayDirection = GatewayDirectionEnum.AndJoin
+        };
+        Assert.True(pipe.TryEvaluate(req, out var r));
+        Assert.True(r.IsDepart);
+    }
+
+    [Fact]
+    public void XOr_with_branches_Any_filters_non_designated()
+    {
+        var pipe = NewPipeline();
+        var json = "{\"branches\":\"only\",\"branchMode\":\"Any\"}";
+        var miss = EvalBranches(pipe, JoinPolicyTypeCodes.XOr, json, JoinPhase.Depart, new[] { "other" });
+        Assert.True(miss.IsWaiting);
+
+        var hit = EvalBranches(pipe, JoinPolicyTypeCodes.XOr, json, JoinPhase.Depart, new[] { "only" });
+        Assert.True(hit.IsDepart);
+    }
+
     static IJoinPolicyPipeline NewPipeline()
     {
         var reg = new JoinCapabilityRegistry();
@@ -144,6 +266,28 @@ public class JoinPolicyPipelineTests
             PolicyParamsJson = paramsJson,
             ArrivedCount = arrived,
             Denominator = denom,
+            GatewayDirection = GatewayDirectionEnum.AndJoin
+        };
+        Assert.True(pipe.TryEvaluate(req, out var result));
+        return result;
+    }
+
+    static JoinJudgeResult EvalBranches(
+        IJoinPolicyPipeline pipe,
+        string type,
+        string? paramsJson,
+        string phase,
+        string[] arrivedIds)
+    {
+        var req = new JoinInvokeRequest
+        {
+            Phase = phase,
+            PolicyType = type,
+            PolicyParamsJson = paramsJson,
+            ArrivedCount = arrivedIds.Length,
+            Denominator = Math.Max(arrivedIds.Length, 1),
+            CurrentTransitionId = arrivedIds.Length > 0 ? arrivedIds[^1] : null,
+            ArrivedTransitionIds = arrivedIds,
             GatewayDirection = GatewayDirectionEnum.AndJoin
         };
         Assert.True(pipe.TryEvaluate(req, out var result));

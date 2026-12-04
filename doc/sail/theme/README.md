@@ -10,7 +10,7 @@
 | [专题-主键与设计键发号契约.md](./专题-主键与设计键发号契约.md) | `ISailIdSource` / `SailId` AutoKey + BPMN codec |
 | [专题-办理人权重与委托体系.md](./专题-办理人权重与委托体系.md) | Weight / EffectiveWeight / 委托代批 |
 | [专题-节点实例与任务.md](./专题-节点实例与任务.md) | ActInstance ↔ Task 职责、基数、主/子与 OA 原语落库 |
-| [专题-并行汇聚.md](./专题-并行汇聚.md) | **P0 已接线**：JoinPolicy 管道；And/Or/XOr + threshold；与 Leave 正交 |
+| [专题-并行汇聚.md](./专题-并行汇聚.md) | **P2 已接线**：指定支 branches；设计器双相位 UI；JoinPolicy / cancelRemaining / EOr |
 | [专题-Task办理主体.md](./专题-Task办理主体.md) | Task 多维办理主体：SignKind+SignId；精确人 vs 模糊部门/角色/池 |
 | [专题-办理角色.md](./专题-办理角色.md) | **设计契约**：主办/协办/知会三角色；平行解析；与沟通/抄送划界 |
 | [专题-节点实例临时子规则.md](./专题-节点实例临时子规则.md) | **已落地**：AI Leave 快照；加签改写子 Leave；TryCanLeave 统一判定 |
