@@ -18,7 +18,7 @@
     聚合包须显式 PackageReference，否则 PrivateAssets=all 不会把 mooSQL 写进 nuspec。
   -->
   <ItemGroup>
-    <PackageReference Include="mooSQL.Ext" Version="8.2.1.14" />
+    <PackageReference Include="mooSQL.Ext" Version="8.2.1.15" />
   </ItemGroup>
 
   <!-- Layer assemblies → packed into this nupkg; not separate NuGet deps -->

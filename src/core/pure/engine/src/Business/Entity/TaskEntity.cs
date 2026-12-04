@@ -110,14 +110,16 @@ namespace sailflow.data
 
         /// <summary>
         /// 办理人角色（列 <c>tk_assignee_role</c>），见 <see cref="AssigneeRoleEnum"/>。
-        /// null/0=Approver 常规审批办理人；1=Participant 沟通参与者（仅阅办，无审批推进权）。
+        /// null/0=Host 主办（流程推动人，全流转能力）；1=Assist 协办（参与+意见，无推进权；沟通参与者亦用此码）；
+        /// 2=Inform 知会（仅查看，无权发表意见）。详见 theme/专题-办理角色。
         /// </summary>
         [SooColumn(Name = "tk_assignee_role")]
         public int? AssigneeRole { get; set; }
 
         /// <summary>
         /// 沟通参与者待办指向的源审批 TaskId（列 <c>tk_consult_src_task_id</c>）。
-        /// 锁与收回（ConsultPending）按此聚合；仅 Participant 待办填写。
+        /// 锁与收回（ConsultPending）按此聚合；仅沟通产生的 Assist（role=1）待办填写；
+        /// 节点预配协办/知会为空。
         /// </summary>
         [SooColumn(Name = "tk_consult_src_task_id", Length = 64, Tag = "sail.id", IsFK = true)]
         public string ConsultSrcTaskId { get; set; }

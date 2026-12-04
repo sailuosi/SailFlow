@@ -9,7 +9,8 @@
 > - 计权 / 代批：[专题-办理人权重与委托体系.md](./专题-办理人权重与委托体系.md)  
 > - 算人管道：[特性说明-待办人管道.md](../特性说明-待办人管道.md)（R1 Group≠Unit · R3 身份键）  
 > - 多人模式：[OA/专题-多人办理模式.md](../OA/专题-多人办理模式.md)  
-> - 实体：`TaskEntity` · `Performer` · `SignKindEnum` · `AssigneeRoleEnum`
+> - 实体：`TaskEntity` · `Performer` · `SignKindEnum` · `AssigneeRoleEnum`  
+> - 办理角色三角色：[专题-办理角色.md](./专题-办理角色.md)（主办/协办/知会；平行解析）
 
 ---
 
@@ -22,7 +23,7 @@
 SignKind + SignId     ← 主体身份（是谁 / 哪类对象）
 Group* / Unit*        ← 正交维度（分组办结 · 单位展示筛）
 Weight / ProxySignId  ← 计权与代批挂载
-AssigneeRole          ← 审批席 vs 沟通参与者
+AssigneeRole          ← 主办 / 协办 / 知会（见办理角色专题）
 Biz* / 时钟 / 状态    ← 挂接与生命周期（不是主体身份）
 ```
 
@@ -121,7 +122,7 @@ SignKind=Custom, SignId=pool:urgent → 宿主自定义池码
 
 | 属性 | 列 | 含义 |
 |------|-----|------|
-| `AssigneeRole` | `tk_assignee_role` | 0=审批办理人；1=沟通参与者（无推进权） |
+| `AssigneeRole` | `tk_assignee_role` | 0=主办；1=协办（含沟通参与者）；2=知会（仅阅知） |
 | `Weight` | `tk_weight` | 票权；默认 1 |
 | `ProxySignId` | `tk_proxy_sign_id` | 委托代批所代理的根席；空=自己是根 |
 | `ConsultSrcTaskId` | `tk_consult_src_task_id` | 沟通参与者挂靠的源审批 Task |
@@ -216,7 +217,7 @@ SignKind=Custom, SignId=pool:urgent → 宿主自定义池码
 
 ### 5.6 沟通参与者 / 委托代批
 
-- `AssigneeRole=Participant`：主体仍是人，但无推进权。  
+- `AssigneeRole=Assist/Inform`：主体仍可为人（或模糊对象），但无推进权；知会 additionally 无意见权。详见 [办理角色专题](./专题-办理角色.md)。  
 - 代批：`ProxySignId` 挂根席；EffectiveWeight 同根去重（权重专题）。  
 - **模糊主体一般不走沟通/代批主路径**；先认领成精确人或直接以真人办结。
 

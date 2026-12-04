@@ -70,6 +70,12 @@ namespace sailflow.utils
         /// 所代理根办理人 SignId；空=自己是根席。委托代批 Filter 写入。
         /// </summary>
         public string ProxySignId { get; set; }
+
+        /// <summary>
+        /// 办理角色戳（见 <see cref="AssigneeRoleEnum"/>）：0 主办 · 1 协办 · 2 知会；缺省按主办。
+        /// 平行解析出口写入；建 Task 时透传 <c>tk_assignee_role</c>。
+        /// </summary>
+        public int? AssigneeRole { get; set; }
     }
 
     /// <summary>
