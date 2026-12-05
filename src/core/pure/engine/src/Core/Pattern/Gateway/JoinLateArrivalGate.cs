@@ -64,19 +64,27 @@ internal static class JoinLateArrivalGate
         var hasCompleted = HasCompletedJoin(
             activityInstanceManager, kit, processInstanceId, joinActivity.ActivityId);
         var action = ResolveAction(joinActivity.JoinLeaveParams, hasCompleted);
+        return ApplyAction(action, () =>
+            MarkBranchCannotRenew(activityInstanceManager, kit, fromActivityInstance));
+    }
+
+    /// <summary>
+    /// 执行迟到策略副作用判定：Allow→null；Ignore→FallBehind；Reject→抛异常。
+    /// </summary>
+    internal static NodeAutoExecutedResult ApplyAction(LateArrivalAction action, System.Action onIgnore)
+    {
         if (action == LateArrivalAction.AllowCreate)
             return null;
 
         if (action == LateArrivalAction.Ignore)
         {
-            MarkBranchCannotRenew(activityInstanceManager, kit, fromActivityInstance);
+            onIgnore?.Invoke();
             return NodeAutoExecutedResult.CreateGatewayExecutedResult(
                 NodeAutoExecutedStatus.FallBehindOfXOrJoin);
         }
 
-        // Reject
         throw new WfRuntimeException(
-            "Join already left; late arrival rejected. ReasonCode=" + ReasonJoinAlreadyLeft);
+            "汇聚节点已离开，不能再提交本分支。 ReasonCode=" + ReasonJoinAlreadyLeft);
     }
 
     /// <summary>解析 lateArrival；空/省略 = Reenter；非法值抛配置错误。</summary>

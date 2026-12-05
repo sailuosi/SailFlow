@@ -81,6 +81,7 @@
   "nodemediator.getnodemediatedmessage.next.warn": "串行会(加)签,设置下一个执行节点的任务进入运行状态!",
   "nodemediator.GetNodeMediatedMessage.waiting.warn": "并行会(加)签,等待节点到达足够多的完成比例!",
   "nodemediator.GetNodeMediatedMessage.notenoughapproval.warn": "会(加)签同意的数量达不到通过率的要求,无法继续流转到下一步!",
+  "nodemediator.GetNodeMediatedMessage.joinLateArrivalRejected.warn": "汇聚节点已离开，不能再提交本分支。",
   "nodemediatorsubprocess.ExecuteWorkItem.notcompleted.warn": "当前子流程并没有到达结束状态，主流程无法向下执行,节点信息:",
   "nodemediatorsubprocess.CreateSubProcessRunner.nonevariableparamsvalue.warn": "子流程动态查询条件没有指定必要的查询参数!",
   "nodemediatorend.ContinueMainProcessRunning.warn": "子流程执行异常,详细错误",

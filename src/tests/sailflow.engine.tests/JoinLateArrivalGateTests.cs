@@ -52,4 +52,47 @@ public class JoinLateArrivalGateTests
     {
         Assert.Equal(expected, (int)JoinLateArrivalGate.ResolveAction(json, hasCompletedJoin: true));
     }
+
+    [Fact]
+    public void ApplyAction_Allow_returns_null()
+    {
+        var marked = false;
+        var r = JoinLateArrivalGate.ApplyAction(
+            JoinLateArrivalGate.LateArrivalAction.AllowCreate,
+            () => marked = true);
+        Assert.Null(r);
+        Assert.False(marked);
+    }
+
+    [Fact]
+    public void ApplyAction_Ignore_returns_FallBehind_and_marks()
+    {
+        var marked = false;
+        var r = JoinLateArrivalGate.ApplyAction(
+            JoinLateArrivalGate.LateArrivalAction.Ignore,
+            () => marked = true);
+        Assert.NotNull(r);
+        Assert.Equal(NodeAutoExecutedStatus.FallBehindOfXOrJoin, r!.Status);
+        Assert.True(marked);
+    }
+
+    [Fact]
+    public void ApplyAction_Reject_throws_with_JoinAlreadyLeft()
+    {
+        var ex = Assert.Throws<WfRuntimeException>(() =>
+            JoinLateArrivalGate.ApplyAction(
+                JoinLateArrivalGate.LateArrivalAction.Reject,
+                () => { }));
+        Assert.Contains(JoinLateArrivalGate.ReasonJoinAlreadyLeft, ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void XOr_and_Reenter_wave_matrix()
+    {
+        // 首波 / Reenter 二波均 Allow；Ignore/Reject 仅在已 Completed 后生效
+        Assert.Equal(0, (int)JoinLateArrivalGate.ResolveAction(null, false));
+        Assert.Equal(0, (int)JoinLateArrivalGate.ResolveAction("{\"lateArrival\":\"Reenter\"}", true));
+        Assert.Equal(1, (int)JoinLateArrivalGate.ResolveAction("{\"lateArrival\":\"Ignore\"}", true));
+        Assert.Equal(2, (int)JoinLateArrivalGate.ResolveAction("{\"lateArrival\":\"Reject\"}", true));
+    }
 }

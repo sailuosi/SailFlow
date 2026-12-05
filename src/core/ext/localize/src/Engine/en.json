@@ -81,6 +81,7 @@
   "nodemediator.getnodemediatedmessage.next.warn": "Set next task into running by sequence multiple instance pattern!",
   "nodemediator.GetNodeMediatedMessage.waiting.warn": "Waiting enough completed percentage by parallel multiple instance pattern!",
   "nodemediator.GetNodeMediatedMessage.notenoughapproval.warn": "There isn't engouh approval branches count to go to next step!",
+  "nodemediator.GetNodeMediatedMessage.joinLateArrivalRejected.warn": "The join gateway has already left; this late branch cannot be submitted.",
   "nodemediator.ContinueMainProcessRunning.warn": "An error occurred when executing sub process! detail",
   "nodemediator.FillNextActivityPerformersByRoleList.warn": "There is no role user information in the current node!node name",
   "nodemediatorsubprocess.ExecuteWorkItem.notcompleted.warn": "The current subprocess is not completed, the main process is waitting for it, subprocessnode info:",

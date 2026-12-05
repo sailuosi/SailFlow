@@ -486,9 +486,11 @@ namespace sailflow.run{
                         activityResource,
                         ref mediatorResult);
                 }
-                else if (nodeExecutedResult.Status == NodeAutoExecutedStatus.FallBehindOfXOrJoin)
+                else if (nodeExecutedResult.Status == NodeAutoExecutedStatus.FallBehindOfXOrJoin
+                         || nodeExecutedResult.Status == NodeAutoExecutedStatus.WaitingForOthersJoin
+                         || nodeExecutedResult.Status == NodeAutoExecutedStatus.NotForcedBrancheWhenEOrJoin)
                 {
-                    // lateArrival=Ignore（及 XOr 后进不参与）：干净停下，不写 Exception Feedback
+                    // Ignore / 等待其它支 / EOr 非强制支：干净停下，不写 Exception Feedback
                     return;
                 }
                 else if (nodeExecutedResult.Status == NodeAutoExecutedStatus.Failed
@@ -497,16 +499,17 @@ namespace sailflow.run{
                              JoinLateArrivalGate.ReasonJoinAlreadyLeft,
                              StringComparison.OrdinalIgnoreCase) >= 0)
                 {
+                    var msg = Sail.Messages.GetEngineMessage(
+                        "nodemediator.GetNodeMediatedMessage.joinLateArrivalRejected.warn");
+                    if (string.IsNullOrWhiteSpace(msg))
+                        msg = nodeExecutedResult.Message;
                     var rejected = WfNodeMediatedResult.CreateNodeMediatedResultWithException(
                         WfNodeMediatedFeedback.JoinLateArrivalRejected);
                     rejected.ReasonCode = WfExceptionType.JoinAlreadyLeft;
                     rejected.ExceptionType = WfExceptionType.JoinAlreadyLeft;
-                    rejected.Message = nodeExecutedResult.Message;
+                    rejected.Message = msg;
                     mediatorResult.Add(rejected);
-                    throw new WfRuntimeException(
-                        nodeExecutedResult.Message
-                        ?? "Join already left; late arrival rejected. ReasonCode="
-                           + WfExceptionType.JoinAlreadyLeft);
+                    throw new WfRuntimeException(msg + " ReasonCode=" + WfExceptionType.JoinAlreadyLeft);
                 }
                 else
                 {
@@ -1728,6 +1731,12 @@ namespace sailflow.run{
             {
                 message = WfNodeMediatedResult.Message
                     ?? Sail.Messages.GetEngineMessage("nodemediator.GetNodeMediatedMessage.notenoughapproval.warn");
+            }
+            else if (WfNodeMediatedResult.Feedback == WfNodeMediatedFeedback.JoinLateArrivalRejected)
+            {
+                message = WfNodeMediatedResult.Message
+                    ?? Sail.Messages.GetEngineMessage(
+                        "nodemediator.GetNodeMediatedMessage.joinLateArrivalRejected.warn");
             }
             return message;
         }
