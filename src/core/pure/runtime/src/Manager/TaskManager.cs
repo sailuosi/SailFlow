@@ -1112,24 +1112,146 @@ namespace sailflow.data
         }
 
         /// <summary>
+        /// 协办：向当前扁节点追加协办席待办（role=1，无 ConsultSrc）；同角色打开待办去重；不刷新 Sign；不推进。
+        /// </summary>
+        public WfDataManagedResult AddAssists(
+            SQLBuilder kit,
+            string taskId,
+            FlowCommandContext context,
+            PerformerList addTargets) =>
+            AddRoleAssignees(kit, taskId, context, addTargets, AssigneeRoleEnum.Assist, "AddAssist");
+
+        /// <summary>
+        /// 知会：向当前扁节点追加知会席待办（role=2）；同角色打开待办去重；不刷新 Sign；不推进。
+        /// </summary>
+        public WfDataManagedResult AddInforms(
+            SQLBuilder kit,
+            string taskId,
+            FlowCommandContext context,
+            PerformerList addTargets) =>
+            AddRoleAssignees(kit, taskId, context, addTargets, AssigneeRoleEnum.Inform, "AddInform");
+
+        /// <summary>
+        /// 扁节点按角色增量加席：打 <paramref name="role"/> 戳、同角色打开待办去重、不写 ConsultSrc、不刷新 SignIds。
+        /// </summary>
+        WfDataManagedResult AddRoleAssignees(
+            SQLBuilder kit,
+            string taskId,
+            FlowCommandContext context,
+            PerformerList addTargets,
+            AssigneeRoleEnum role,
+            string verbLabel)
+        {
+            if (addTargets == null || addTargets.Count == 0)
+                return WfDataManagedResult.Exception(verbLabel + " requires at least one target performer.");
+
+            var task = GetTask(kit, taskId);
+            if (task == null)
+                return WfDataManagedResult.Exception(verbLabel + " task not found.");
+
+            var am = Sail.ManagerFactory.Activities;
+            var activityInstance = am.GetById(kit, task.ActivityInstanceId);
+            if (activityInstance.ActivityState != (short)ActivityStateEnum.Ready
+                && activityInstance.ActivityState != (short)ActivityStateEnum.Running)
+            {
+                return WfDataManagedResult.Exception(verbLabel + " activity is not ready/running.");
+            }
+
+            var flatGuard = TryEnsureFlatAssigneeNode(kit, activityInstance, verbLabel);
+            if (flatGuard != null)
+                return flatGuard;
+
+            var desired = new Dictionary<string, Performer>(StringComparer.OrdinalIgnoreCase);
+            foreach (var p in addTargets)
+            {
+                if (p == null || string.IsNullOrWhiteSpace(p.UserId))
+                    continue;
+                desired[p.UserId] = p;
+            }
+            if (desired.Count == 0)
+                return WfDataManagedResult.Exception(verbLabel + " requires at least one target performer.");
+
+            var roleCode = (int)role;
+            var openIds = new HashSet<string>(
+                GetOpenTasksByRole(
+                        kit,
+                        activityInstance.ProcessInstanceId,
+                        activityInstance.ActivityInstanceId,
+                        roleCode)
+                    .Select(t => t.SignId),
+                StringComparer.OrdinalIgnoreCase);
+
+            var inserted = 0;
+            foreach (var kv in desired)
+            {
+                if (openIds.Contains(kv.Key))
+                    continue;
+
+                var source = kv.Value;
+                var stamped = new Performer(source.UserId, source.UserName)
+                {
+                    GroupId = source.GroupId,
+                    GroupName = source.GroupName,
+                    GroupRole = source.GroupRole,
+                    UnitId = source.UnitId,
+                    UnitCode = source.UnitCode,
+                    UnitName = source.UnitName,
+                    Weight = source.Weight,
+                    ProxySignId = source.ProxySignId,
+                    AssigneeRole = roleCode
+                };
+                Insert(kit, activityInstance, stamped, context);
+                openIds.Add(kv.Key);
+                inserted++;
+            }
+
+            if (inserted == 0)
+                return WfDataManagedResult.Exception(verbLabel + ": all targets already open assignees.");
+
+            // 非 Host 席不刷新 SignIds/Names（与 Consult 一致）
+            return WfDataManagedResult.Success();
+        }
+
+        /// <summary>同活动打开中、指定办理角色的待办。</summary>
+        List<TaskEntity> GetOpenTasksByRole(
+            SQLBuilder kit,
+            string processInstanceId,
+            string activityInstanceId,
+            int roleCode) =>
+            GetTaskListByActivity(kit, processInstanceId, activityInstanceId)
+                .Where(t => (t.TaskState == (short)TaskStateEnum.Waiting
+                        || t.TaskState == (short)TaskStateEnum.Reading)
+                    && t.AssigneeRole == roleCode)
+                .ToList();
+
+        /// <summary>
         /// v1 扁节点守卫：拒绝 SignTogether / SignForward 容器，以及 MainAct 指向会签/加签父的子 AI。
         /// </summary>
         WfDataManagedResult TryEnsureFlatAssigneeNode(SQLBuilder kit, ActivityInstanceEntity activityInstance)
+            => TryEnsureFlatAssigneeNode(kit, activityInstance, "AddAssignee");
+
+        /// <summary>
+        /// v1 扁节点守卫：拒绝 SignTogether / SignForward 容器，以及 MainAct 指向会签/加签父的子 AI。
+        /// </summary>
+        WfDataManagedResult TryEnsureFlatAssigneeNode(
+            SQLBuilder kit,
+            ActivityInstanceEntity activityInstance,
+            string verbLabel)
         {
             if (activityInstance == null)
-                return WfDataManagedResult.Exception("AddAssignee flat guard: activity is null.");
+                return WfDataManagedResult.Exception(verbLabel + " flat guard: activity is null.");
 
             if (IActivityInstanceManager.IsSignForwardContainer(activityInstance)
                 || activityInstance.ComplexType == (short)ComplexTypeEnum.SignForward)
             {
                 return WfDataManagedResult.Exception(
-                    "AddAssignee requires flat node (not SignForward).");
+                    verbLabel + " requires flat node (not SignForward).");
             }
 
             if (activityInstance.ComplexType == (short)ComplexTypeEnum.SignTogether)
             {
                 return WfDataManagedResult.Exception(
-                    "AddAssignee requires flat node (not SignTogether).");
+                    verbLabel + " requires flat node (not SignTogether).");
             }
 
             if (!string.IsNullOrEmpty(activityInstance.MainActInstanceId)
@@ -1145,7 +1267,7 @@ namespace sailflow.data
                         || IActivityInstanceManager.IsSignForwardContainer(parent)))
                 {
                     return WfDataManagedResult.Exception(
-                        "AddAssignee requires flat node (child under SignTogether/SignForward).");
+                        verbLabel + " requires flat node (child under SignTogether/SignForward).");
                 }
             }
 

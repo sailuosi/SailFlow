@@ -459,6 +459,20 @@ namespace sailflow.service
         public Task<WfExecutedResult> AddAssigneeProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new AddAssigneeLane(Sail, kit, r).Execute());
 
+        /// <summary>协办（Assignee 族）：扁节点追加协办席；不锁主办、不压加签栈。</summary>
+        public WfExecutedResult AddAssistProcess(FlowCommandContext context)
+            => RunAction(context, (kit, r) => new AddAssistLane(Sail, kit, r).Execute());
+
+        public Task<WfExecutedResult> AddAssistProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
+            => RunActionAsync(context, cancellationToken, (kit, r) => new AddAssistLane(Sail, kit, r).Execute());
+
+        /// <summary>知会（Assignee 族）：扁节点追加知会席；不锁主办、不压加签栈。</summary>
+        public WfExecutedResult AddInformProcess(FlowCommandContext context)
+            => RunAction(context, (kit, r) => new AddInformLane(Sail, kit, r).Execute());
+
+        public Task<WfExecutedResult> AddInformProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
+            => RunActionAsync(context, cancellationToken, (kit, r) => new AddInformLane(Sail, kit, r).Execute());
+
         /// <summary>A4 续：催办（Assignee 族）；仅 Notifier/Hook，不改待办状态。</summary>
         public WfExecutedResult UrgeProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new UrgeLane(Sail, kit, r).Execute());

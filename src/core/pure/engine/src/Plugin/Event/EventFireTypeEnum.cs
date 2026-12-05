@@ -112,6 +112,12 @@ namespace sailflow.events
 
         OnAssigneeAdded = 119,
 
+        /// <summary>办理中追加协办席成功。</summary>
+        OnAssistAdded = 122,
+
+        /// <summary>办理中追加知会席成功。</summary>
+        OnInformAdded = 123,
+
         OnProcessUrging = 108,
 
         OnProcessUrged = 109,

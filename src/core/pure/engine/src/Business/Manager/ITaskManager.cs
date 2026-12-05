@@ -145,6 +145,16 @@ public interface ITaskManager
 
     WfDataManagedResult AddAssignees( SQLBuilder kit, string taskId, FlowCommandContext context, PerformerList addTargets);
 
+    /// <summary>
+    /// 协办：向当前扁节点追加协办席待办（role=1，无 ConsultSrc）；同角色打开待办去重；不刷新 Sign；不推进。
+    /// </summary>
+    WfDataManagedResult AddAssists(SQLBuilder kit, string taskId, FlowCommandContext context, PerformerList addTargets);
+
+    /// <summary>
+    /// 知会：向当前扁节点追加知会席待办（role=2）；同角色打开待办去重；不刷新 Sign；不推进。
+    /// </summary>
+    WfDataManagedResult AddInforms(SQLBuilder kit, string taskId, FlowCommandContext context, PerformerList addTargets);
+
     WfDataManagedResult RemoveAssignees( SQLBuilder kit, string taskId, FlowCommandContext context, PerformerList removeTargets);
 
     /// <summary>

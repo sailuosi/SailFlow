@@ -176,6 +176,12 @@ public sealed class RunBuilder
     /// <summary>加人：需 TaskId + NextActivityPerformers（待追加办理人，增量）。</summary>
     public WfExecutedResult AddAssignee() => Service().AddAssigneeProcess(Build());
 
+    /// <summary>协办：需 TaskId + NextActivityPerformers（待追加协办席，增量）。</summary>
+    public WfExecutedResult AddAssist() => Service().AddAssistProcess(Build());
+
+    /// <summary>知会：需 TaskId + NextActivityPerformers（待追加知会席，增量）。</summary>
+    public WfExecutedResult AddInform() => Service().AddInformProcess(Build());
+
     /// <summary>催办：需 TaskId；可选 NextActivityPerformers 限定对象。</summary>
     public WfExecutedResult Urge() => Service().UrgeProcess(Build());
 

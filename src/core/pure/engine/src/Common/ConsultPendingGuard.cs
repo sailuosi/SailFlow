@@ -24,6 +24,8 @@ namespace sailflow.utils
             FlowOperation.RemoveAssignee,
             FlowOperation.TakeOn,
             FlowOperation.AddAssignee,
+            FlowOperation.AddAssist,
+            FlowOperation.AddInform,
             FlowOperation.Revise,
             FlowOperation.Resend,
             FlowOperation.Jump,

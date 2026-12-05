@@ -69,6 +69,10 @@ namespace sailflow.hooks
         ChangeAssignee,
         /// <summary>加人：向当前扁节点追加普通办理人待办（不改 Leave / 不压加签栈），不推进下一节点。</summary>
         AddAssignee,
+        /// <summary>协办：向当前扁节点追加协办席待办（role=1，无 ConsultSrc、不锁主办），不推进下一节点。</summary>
+        AddAssist,
+        /// <summary>知会：向当前扁节点追加知会席待办（role=2，无意见、不锁主办），不推进下一节点。</summary>
+        AddInform,
         /// <summary>催办：对当前节点未办待办发催办通知，不改状态、不推进。</summary>
         Urge,
         /// <summary>委派：请人代办；受托人办结后自动回转原责任人（≠ Transfer）。</summary>

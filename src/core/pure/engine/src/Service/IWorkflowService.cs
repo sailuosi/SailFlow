@@ -193,6 +193,20 @@ namespace sailflow.service
         Task<WfExecutedResult> AddAssigneeProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default);
 
         /// <summary>
+        /// 协办：向当前扁节点追加协办席待办（role=1，无 ConsultSrc、不锁主办）。
+        /// 定位活动靠 <c>TaskId</c>；新人取自 <c>NextActivityPerformers</c>。
+        /// </summary>
+        WfExecutedResult AddAssistProcess(FlowCommandContext context);
+        Task<WfExecutedResult> AddAssistProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 知会：向当前扁节点追加知会席待办（role=2，无意见、不锁主办）。
+        /// 定位活动靠 <c>TaskId</c>；新人取自 <c>NextActivityPerformers</c>。
+        /// </summary>
+        WfExecutedResult AddInformProcess(FlowCommandContext context);
+        Task<WfExecutedResult> AddInformProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default);
+
+        /// <summary>
         /// 催办：对当前节点未办待办发催办通知（不改状态、不流转）。
         /// <c>TaskId</c> 定位活动；可选 <c>NextActivityPerformers</c> 限定对象（空=全部打开待办）。
         /// </summary>

@@ -230,6 +230,22 @@ namespace sailflow.result
         public const string AddAssignee_AlreadyAssignee = "AddAssignee_AlreadyAssignee";
         public const string AddAssignee_RuntimeError = "AddAssignee_RuntimeError";
 
+        // 协办（扁节点追加协办席，不锁主办）
+        public const string AddAssist_ErrorArguments = "AddAssist_ErrorArguments";
+        public const string AddAssist_NoneTargets = "AddAssist_NoneTargets";
+        public const string AddAssist_NotInRunning = "AddAssist_NotInRunning";
+        public const string AddAssist_NotFlatNode = "AddAssist_NotFlatNode";
+        public const string AddAssist_AlreadyAssignee = "AddAssist_AlreadyAssignee";
+        public const string AddAssist_RuntimeError = "AddAssist_RuntimeError";
+
+        // 知会（扁节点追加知会席，不锁主办）
+        public const string AddInform_ErrorArguments = "AddInform_ErrorArguments";
+        public const string AddInform_NoneTargets = "AddInform_NoneTargets";
+        public const string AddInform_NotInRunning = "AddInform_NotInRunning";
+        public const string AddInform_NotFlatNode = "AddInform_NotFlatNode";
+        public const string AddInform_AlreadyAssignee = "AddInform_AlreadyAssignee";
+        public const string AddInform_RuntimeError = "AddInform_RuntimeError";
+
         // 催办
         public const string Urge_ErrorArguments = "Urge_ErrorArguments";
         public const string Urge_NoOpenTasks = "Urge_NoOpenTasks";

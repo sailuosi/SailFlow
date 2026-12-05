@@ -109,7 +109,9 @@ Host  →  biz（组合根 / UseBiz*）
 
 | 动词 | 码表 Id | 引擎命令 | 一句话 |
 |------|---------|----------|--------|
-| 普通加人 | `AddAssignee` | `AddAssigneeProcess` | 扁节点追加办理人；≠ 并加签 |
+| 普通加人 | `AddAssignee` | `AddAssigneeProcess` | 扁节点追加主办；≠ 并加签 |
+| 协办 | `AddAssist` | `AddAssistProcess` | 扁节点追加协办席；不锁主办；≠ 沟通 |
+| 知会 | `AddInform` | `AddInformProcess` | 扁节点追加知会席；不锁主办；≠ 抄送 |
 | 委派 | `Delegate` | `DelegateProcess` | 代办完**自动回转**原人；≠ 转办 |
 | 改派 | `ChangeAssignee` | `ChangeAssigneeProcess` | 管理态差量换当前节点名单 |
 | 催办 | `Urge` | `UrgeProcess` | 提醒，不改待办状态 |
