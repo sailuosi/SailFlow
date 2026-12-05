@@ -1,10 +1,10 @@
 # 规划：Sailflow 接线层 common / dialect 目录隔离
 
-> 状态：目录约定已定稿；bidaibuddy / sleveen-admin 均已按此落地（2026-12-02）  
+> 状态：目录约定已定稿；sleveen-admin 已按此落地（2026-12-02）  
 > 日期：2026-12-02  
-> 目的：在**不抽独立 NuGet/npm、不改 C# 命名空间**的前提下，约定接线层一级 `common`/`dialect`，二级后端 core + manager/design/runtime、前端设计器·办理·三类 views，便于多 admin 回灌与接入。  
+> 目的：在**不抽独立 NuGet/npm、不改 C# 命名空间**的前提下，约定接线层一级 `common`/`dialect`，二级后端 core + manager/design/runtime、前端设计器·办理·三类 views，便于宿主回灌与接入。  
 > 关联：[最佳实践-宿主能力包UseXxx.md](./最佳实践-宿主能力包UseXxx.md) · [架构设计-项目依赖与分层.md](./架构设计-项目依赖与分层.md) · [theme/专题-主键与设计键发号契约.md](./theme/专题-主键与设计键发号契约.md) · [目录-扩展插件.md](./目录-扩展插件.md)  
-> 落地示例：sleveen-admin `backend/sailflow/src/{common,dialect}` · bidaibuddy `api10/sailflow/src/{common,dialect}`
+> 落地示例：sleveen-admin `backend/sailflow/src/{common,dialect}` · `web/src/widgets/sailflow/{common,dialect}`
 
 ---
 
@@ -21,8 +21,8 @@
 
 ## 1. 一句话
 
-1. **`common/`** = 多 admin 可同步的产品面（含产品表主键策略、等效规约、办理/设计/管理能力）。
-2. **`dialect/`** = 关乎**业务设计、换 admin 大概率不同** 的接线（组织主数据、身份桥、组合根、门户通道、选人 SQL）。
+1. **`common/`** = 可跨宿主同步的产品面（含产品表主键策略、等效规约、办理/设计/管理能力）；现行宿主为 **sleveen-admin**。
+2. **`dialect/`** = 关乎**业务设计、换宿主大概率不同** 的接线（组织主数据、身份桥、组合根、门户通道、选人 SQL）。
 3. 二级：后端 **`core`（引擎方面）** + manager / design / runtime；前端 components 分 designer / handle，views 分 mine / design / manager。
 
 ---
@@ -46,7 +46,7 @@
 ## 3. 推荐目录形态
 
 ```text
-{admin}/sailflow/src/          # 例：backend/sailflow/src 或 api10/sailflow/src
+sleveen-admin/backend/sailflow/src/
 ├── common/
 │   ├── core/                  # SailCash、Operations、Hooks、Timeout、Jobs…
 │   ├── manager/ · design/ · runtime/ · shared/
@@ -56,7 +56,7 @@
     ├── Assignee/ · Resource/
     └── Integration/           # 门户等
 
-{admin}/widgets/sailflow/      # 例：web/... 或 pcweb/...
+sleveen-admin/web/src/widgets/sailflow/
 ├── common/
 │   ├── components/{designer,handle,shared}/
 │   ├── views/{mine,design,manager}/
@@ -110,6 +110,6 @@ Startup / Program → dialect/Hosting.AddSailflowHost
 | [架构设计-项目依赖与分层.md](./架构设计-项目依赖与分层.md) | pure/ext/biz 分层；接线层在 admin，不进 pure |
 | [目录-扩展插件.md](./目录-扩展插件.md) | 插件落点索引 |
 
-完整规划与菜单清单见 bidaibuddy / sleveen-admin 的 `doc/…/规划-common与dialect目录隔离.md`。
+完整规划与菜单清单见 sleveen-admin 的 `doc/…/规划-common与dialect目录隔离.md`。
 
 返回 [doc/sail README](./README.md)。

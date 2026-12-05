@@ -426,6 +426,8 @@ Assignee 族三动词。字段：`tk_assignee_role`（0/null 常规，1 参与�
 
 ### 5.16 抄送专用钩子（≠ 待办 Notifier）
 
+产品专题：[OA/专题-抄送.md](../OA/专题-抄送.md)。
+
 | 项 | 说明 |
 |----|------|
 | 写入 | `SailCopytoService.CreateMany` → 每行后 `FireCopytoLifecycle` |

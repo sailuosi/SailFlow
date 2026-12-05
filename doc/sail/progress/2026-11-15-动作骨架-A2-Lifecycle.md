@@ -29,7 +29,7 @@
 | `CancelLane` / `DiscardLane` / `TerminateLane` | Core 调 `PIM.*(kit,…)`；无自开事务 |
 | Service / 接口 | 返回 `WfExecutedResult` + Async；旧 `bool` 签名移除 |
 | `RunBuilder` | `Cancel()` / `Discard()` / `Terminate()` |
-| Host（pxxt8） | `Terminate`/`Discard` Handler 与 Controller 改吃 `WfExecutedResult` |
+| Host（sleveen-admin） | `Terminate`/`Discard` Handler 与 Controller 改吃 `WfExecutedResult` |
 
 ## 行为变化（相对旧 bool 短路径）
 
