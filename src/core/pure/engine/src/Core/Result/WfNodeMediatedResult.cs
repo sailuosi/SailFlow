@@ -81,6 +81,11 @@ namespace sailflow.result
         IntermediateEventFailed = 15,
 
         /// <summary>
+        /// 汇聚已离开，迟到令牌明确拒绝（lateArrival=Reject）。
+        /// </summary>
+        JoinLateArrivalRejected = 18,
+
+        /// <summary>
         /// Other unknown factors need to be debugged
         /// 其它未知因素需调试
         /// </summary>

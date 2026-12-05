@@ -486,6 +486,28 @@ namespace sailflow.run{
                         activityResource,
                         ref mediatorResult);
                 }
+                else if (nodeExecutedResult.Status == NodeAutoExecutedStatus.FallBehindOfXOrJoin)
+                {
+                    // lateArrival=Ignore（及 XOr 后进不参与）：干净停下，不写 Exception Feedback
+                    return;
+                }
+                else if (nodeExecutedResult.Status == NodeAutoExecutedStatus.Failed
+                         && !string.IsNullOrEmpty(nodeExecutedResult.Message)
+                         && nodeExecutedResult.Message.IndexOf(
+                             JoinLateArrivalGate.ReasonJoinAlreadyLeft,
+                             StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    var rejected = WfNodeMediatedResult.CreateNodeMediatedResultWithException(
+                        WfNodeMediatedFeedback.JoinLateArrivalRejected);
+                    rejected.ReasonCode = WfExceptionType.JoinAlreadyLeft;
+                    rejected.ExceptionType = WfExceptionType.JoinAlreadyLeft;
+                    rejected.Message = nodeExecutedResult.Message;
+                    mediatorResult.Add(rejected);
+                    throw new WfRuntimeException(
+                        nodeExecutedResult.Message
+                        ?? "Join already left; late arrival rejected. ReasonCode="
+                           + WfExceptionType.JoinAlreadyLeft);
+                }
                 else
                 {
                     mediatorResult.Add(WfNodeMediatedResult.CreateNodeMediatedResultWithException(

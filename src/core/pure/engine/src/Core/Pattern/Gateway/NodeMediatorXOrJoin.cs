@@ -24,6 +24,15 @@ namespace sailflow.run{
             FlowCommandContext context,
             SQLBuilder kit)
         {
+            var blocked = JoinLateArrivalGate.TryBlockCreate(
+                base.GatewayActivity,
+                base.IActivityInstanceManager,
+                kit,
+                processInstance.ProcessInstanceId,
+                fromActivityInstance);
+            if (blocked != null)
+                return blocked;
+
             var gatewayActivityInstance = base.CreateActivityInstanceObject(base.GatewayActivity,
                 processInstance, context);
 

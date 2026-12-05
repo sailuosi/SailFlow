@@ -35,7 +35,14 @@ namespace sailflow.run{
                     result = new NodeAutoExecutedResult(NodeAutoExecutedStatus.Successed, "Gateway executed successfully!");
                     break;
                 case NodeAutoExecutedStatus.FallBehindOfXOrJoin:
-                    result = new NodeAutoExecutedResult(NodeAutoExecutedStatus.FallBehindOfXOrJoin, "The first matched node has been executed(XOrJoin)!");
+                    result = new NodeAutoExecutedResult(
+                        NodeAutoExecutedStatus.FallBehindOfXOrJoin,
+                        "Late arrival ignored after join left (or XOr fall-behind).");
+                    break;
+                case NodeAutoExecutedStatus.Failed:
+                    result = new NodeAutoExecutedResult(
+                        NodeAutoExecutedStatus.Failed,
+                        "Gateway execution failed.");
                     break;
                 default:
                     break;

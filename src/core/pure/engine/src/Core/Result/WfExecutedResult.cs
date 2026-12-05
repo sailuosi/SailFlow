@@ -213,6 +213,9 @@ namespace sailflow.result
         public const string TakeOn_RuntimeError = "TakeOn_RuntimeError";
         public const string TakeOnLeaveNotAllowed = "TakeOnLeaveNotAllowed";
 
+        /// <summary>汇聚已离开，迟到令牌明确拒绝（lateArrival=Reject）。</summary>
+        public const string JoinAlreadyLeft = "JoinAlreadyLeft";
+
         // 改派
         public const string ChangeAssignee_ErrorArguments = "ChangeAssignee_ErrorArguments";
         public const string ChangeAssignee_NoneTargets = "ChangeAssignee_NoneTargets";

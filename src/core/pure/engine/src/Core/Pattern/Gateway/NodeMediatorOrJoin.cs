@@ -44,6 +44,15 @@ namespace sailflow.run{
 
             if (joinNode == null)
             {
+                var blocked = JoinLateArrivalGate.TryBlockCreate(
+                    base.GatewayActivity,
+                    base.IActivityInstanceManager,
+                    kit,
+                    processInstance.ProcessInstanceId,
+                    fromActivityInstance);
+                if (blocked != null)
+                    return blocked;
+
                 joinNode = base.CreateActivityInstanceObject(base.GatewayActivity,
                     processInstance, context);
 
