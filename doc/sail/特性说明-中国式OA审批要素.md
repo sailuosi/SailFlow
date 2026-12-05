@@ -48,7 +48,7 @@
 | 加人 | `AddAssignee` | `AddAssigneeProcess` | 扁节点增量加人（主办）；不改 Leave、不压加签栈；码表默认关 |
 | 协办 | `AddAssist` | `AddAssistProcess` | 扁节点追加协办席（role=1）；无 ConsultSrc、不锁主办；码表默认关 |
 | 知会 | `AddInform` | `AddInformProcess` | 扁节点追加知会席（role=2）；无意见、不锁主办；码表默认关 |
-| 认领 | `TakeOn` | `TakeOnProcess` | **仅** `Leave=Race`/`GroupRace` 独占待办、不推进；不做「认领前藏通过」 |
+| 认领 | `TakeOn` | `TakeOnProcess` | **仅** `Leave=Race`/`GroupRace` 独占待办、不推进；不做「认领前藏通过」；细表 [OA/专题-认领.md](./OA/专题-认领.md) |
 | 催办 | `Urge` | `UrgeProcess` | 对打开待办发 `Urged`，**不改**状态；码表默认关；≠ 加急优先级 |
 | 终止 | `Terminate` | `TerminateProcess` | 强行结束运行实例；码表默认关；Host Handler 已挂 |
 | 作废 | `Discard` | `DiscardProcess` | 作废实例；码表默认关；Host Handler 已挂 |
@@ -69,7 +69,7 @@
 | 组间协办 | `GroupCollaborate` | 组维度协办（可叠加 Count/Rate，见管道 R7） |
 | 队长关卡 | `Captain` | 关卡与组员待办并存；关卡办完才算组完成（R8） |
 
-**与「认领/承办」关系：** 可选动词 `TakeOn` 仅叠在 `Race`/`GroupRace` 上（独占待办、不推进）；仍可用通过直接或签旁关。详见 [存疑参考功能点.md](./talk/存疑参考功能点.md) §1 · [解说-办理动词.md](../helps/解说-办理动词.md)。
+**与「认领/承办」关系：** 可选动词 `TakeOn` 仅叠在 `Race`/`GroupRace` 上（独占待办、不推进）；仍可用通过直接或签旁关。详见 [OA/专题-认领.md](./OA/专题-认领.md) · [存疑参考功能点.md](./talk/存疑参考功能点.md) §1 · [解说-办理动词.md](../helps/解说-办理动词.md)。
 
 ---
 

@@ -29,6 +29,7 @@
 | [专题-待办推送.md](./OA/专题-待办推送.md) | TaskNotifier · Outbox/Reliable · 门户日程/邮件 · ≠ 抄送 |
 | [专题-抄送.md](./OA/专题-抄送.md) | 产品抄送箱 · 已阅 · WfCopyto · ≠ 知会席/沟通；引擎有钩无命令 |
 | [专题-多人办理模式.md](./OA/专题-多人办理模式.md) | Leave：会签/或签/抢办/组/队长 · 时刻 B · ≠ 按钮 |
+| [专题-认领.md](./OA/专题-认领.md) | 或签可选独占 TakeOn · 仅 Race/GroupRace · 引擎齐、宿主码表待回挂 |
 | [专题-会签.md](./OA/专题-会签.md) | 比例会签 · vetoPolicy · 票签 Yes/No/None · 反对席 ≠ 硬驳回 |
 | [专题-流转分支条件.md](./OA/专题-流转分支条件.md) | 连线条件 · 网关 · 条件袋 · UseNextStepRoute |
 | [专题-超前选人.md](./OA/专题-超前选人.md) | 发起预选后续人 · Preselect · ≠ FutureAssignee 动词 |
