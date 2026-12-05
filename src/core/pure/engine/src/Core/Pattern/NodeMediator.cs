@@ -1164,7 +1164,9 @@ namespace sailflow.run{
                     sql, ai, context,
                     preferredEndType: TaskEndTypes.RaceTaken,
                     completedSignId: context?.UserId);
-                ITaskManager.CancelOpenParticipantsOnActivity(sql, ai, context);
+                var roleLeave = RoleLeavePolicy.Parse(
+                    ActivityForwardContext?.ProcessModel?.GetActivity(ai.ActivityId)?.RoleLeaveParams);
+                ITaskManager.CancelOpenParticipantsOnActivity(sql, ai, context, roleLeave);
                 // 淹没未完成加签子树（席位级 SignForward 容器及后代）
                 IActivityInstanceManager.CancelSignForwardSubtreeUnder(sql, ai.ActivityInstanceId, context);
             }

@@ -182,7 +182,14 @@ public interface ITaskManager
 
     WfDataManagedResult RecallConsult( SQLBuilder kit, string srcTaskId, FlowCommandContext context);
 
-    void CancelOpenParticipantsOnActivity( SQLBuilder kit, ActivityInstanceEntity activityInstance, FlowCommandContext context);
+    /// <summary>
+    /// 节点离开：按 <see cref="RoleLeavePolicy"/> 处置同活动打开的协办/知会（缺省协办 Cancel、知会 Keep）。
+    /// </summary>
+    void CancelOpenParticipantsOnActivity(
+        SQLBuilder kit,
+        ActivityInstanceEntity activityInstance,
+        FlowCommandContext context,
+        RoleLeavePolicy policy = null);
 
     void CloseOpenApproverTasksOnActivity( SQLBuilder kit, ActivityInstanceEntity activityInstance, FlowCommandContext context, string preferredEndType = null, string completedSignId = null, string completedProxySignId = null);
 

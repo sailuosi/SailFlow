@@ -1746,26 +1746,51 @@ namespace sailflow.data
             return WfDataManagedResult.Success();
         }
 
-        /// <summary>节点离开时：取消同活动上未关闭的协办/知会待办（含沟通参与者，避免孤儿阅办）。</summary>
+        /// <summary>
+        /// 节点离开时按 <paramref name="policy"/> 处置非主办打开待办（R12 / sf:roleLeave）：
+        /// 缺省协办 Cancel、知会 Keep；沟通参与者跟随协办。
+        /// </summary>
         public void CancelOpenParticipantsOnActivity(
             SQLBuilder kit,
             ActivityInstanceEntity activityInstance,
-            FlowCommandContext context)
+            FlowCommandContext context,
+            RoleLeavePolicy policy = null)
         {
             if (activityInstance == null)
                 return;
+
+            policy ??= RoleLeavePolicy.Default;
 
             var open = GetTaskListByActivity(
                     kit,
                     activityInstance.ProcessInstanceId,
                     activityInstance.ActivityInstanceId)
-                .Where(t => (t.TaskState == (short)TaskStateEnum.Waiting
+                .Where(t => t.TaskState == (short)TaskStateEnum.Waiting
                         || t.TaskState == (short)TaskStateEnum.Reading)
-                    && !AssigneeRoleHelper.EntersLeaveSeats(t.AssigneeRole))
                 .ToList();
 
             foreach (var t in open)
             {
+                RoleLeaveAction action;
+                if (AssigneeRoleHelper.IsAssist(t.AssigneeRole))
+                    action = policy.ForAssist();
+                else if (AssigneeRoleHelper.IsInform(t.AssigneeRole))
+                    action = policy.ForInform();
+                else
+                    continue;
+
+                if (action == RoleLeaveAction.Keep)
+                    continue;
+
+                if (action == RoleLeaveAction.Complete)
+                {
+                    ApplyTaskEnd(t, TaskStateEnum.Completed, context, TaskEndTypes.ActivityAutoCompleted);
+                    Update(kit, t);
+                    Sail.CapabilityDispatcher.FireTaskLifecycle(
+                        kit, t, activityInstance, context, TaskNotifyKind.Completed);
+                    continue;
+                }
+
                 ApplyTaskEnd(t, TaskStateEnum.Canceled, context, TaskEndTypes.ActivityCancelled);
                 Update(kit, t);
                 Sail.CapabilityDispatcher.FireTaskLifecycle(

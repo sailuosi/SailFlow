@@ -162,6 +162,10 @@ namespace sailflow.xml
                 if (string.IsNullOrWhiteSpace(a.LeaveJudgeType))
                     issues.Add("UserTask '" + label + "' missing LeaveJudge Type");
 
+                var roleLeaveErr = RoleLeavePolicy.TryValidate(a.RoleLeaveParams);
+                if (!string.IsNullOrEmpty(roleLeaveErr))
+                    issues.Add("UserTask '" + label + "' " + roleLeaveErr);
+
                 var leave = a.LeaveJudgeType ?? "";
                 var isCountersignLeave =
                     string.Equals(leave, "Collaborate", StringComparison.OrdinalIgnoreCase)

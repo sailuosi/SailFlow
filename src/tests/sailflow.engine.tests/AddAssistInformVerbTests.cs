@@ -62,6 +62,19 @@ public class AddAssistInformVerbTests
         Assert.False(AssigneeRoleHelper.EntersLeaveSeats((int)AssigneeRoleEnum.Inform));
     }
 
+    /// <summary>
+    /// R12：离开处置默认协办 Cancel、知会 Keep——实现上 Cancel 路径只认 IsAssist。
+    /// </summary>
+    [Fact]
+    public void Leave_disposition_assist_cancel_inform_keep_contract()
+    {
+        Assert.True(AssigneeRoleHelper.IsAssist((int)AssigneeRoleEnum.Assist));
+        Assert.True(AssigneeRoleHelper.IsAssist((int)AssigneeRoleEnum.Participant));
+        Assert.False(AssigneeRoleHelper.IsAssist((int)AssigneeRoleEnum.Inform));
+        Assert.True(AssigneeRoleHelper.IsInform((int)AssigneeRoleEnum.Inform));
+        Assert.False(AssigneeRoleHelper.IsInform((int)AssigneeRoleEnum.Assist));
+    }
+
     [Fact]
     public void ConsultPendingGuard_locks_AddAssist_and_AddInform()
     {

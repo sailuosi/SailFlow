@@ -366,6 +366,13 @@ namespace sailflow.xml
                 mActivityEntity.LeaveJudgeParams = XMLHelper.GetXmlAttribute(leaveNode, "params");
             }
 
+            var roleLeaveNode = XMLNode.SelectSingleNode(
+                XPDLDefinition.Sf_StrXmlPath_RoleLeave, XMLNamespaceManager);
+            if (roleLeaveNode != null)
+            {
+                mActivityEntity.RoleLeaveParams = XMLHelper.GetXmlAttribute(roleLeaveNode, "params");
+            }
+
             return this;
         }
 

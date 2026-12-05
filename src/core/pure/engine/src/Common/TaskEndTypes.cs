@@ -18,7 +18,10 @@ namespace sailflow.utils
         public const string SignedForwardOut = "SignedForwardOut";
         public const string ConsultRecalled = "ConsultRecalled";
         public const string ActivityCancelled = "ActivityCancelled";
+        /// <summary>节点离开时按 roleLeave=Complete 系统代阅办结协办/知会。</summary>
+        public const string ActivityAutoCompleted = "ActivityAutoCompleted";
         public const string Withdrawn = "Withdrawn";
         public const string SendBacked = "SendBacked";
     }
 }
+
