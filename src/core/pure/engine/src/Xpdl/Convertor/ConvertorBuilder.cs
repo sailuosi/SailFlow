@@ -370,7 +370,8 @@ namespace sailflow.xml
                 XPDLDefinition.Sf_StrXmlPath_RoleLeave, XMLNamespaceManager);
             if (roleLeaveNode != null)
             {
-                mActivityEntity.RoleLeaveParams = XMLHelper.GetXmlAttribute(roleLeaveNode, "params");
+                mActivityEntity.RoleLeaveAssist = XMLHelper.GetXmlAttribute(roleLeaveNode, "assist");
+                mActivityEntity.RoleLeaveInform = XMLHelper.GetXmlAttribute(roleLeaveNode, "inform");
             }
 
             return this;

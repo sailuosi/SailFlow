@@ -16,58 +16,47 @@ public class RoleLeavePolicyTests
     }
 
     [Fact]
-    public void Parse_empty_returns_default()
+    public void Resolve_empty_returns_default()
     {
-        Assert.Equal(RoleLeaveAction.Cancel, RoleLeavePolicy.Parse(null).Assist);
-        Assert.Equal(RoleLeaveAction.Keep, RoleLeavePolicy.Parse("").Inform);
-        Assert.Equal(RoleLeaveAction.Keep, RoleLeavePolicy.Parse("  ").Inform);
+        Assert.Equal(RoleLeaveAction.Cancel, RoleLeavePolicy.Resolve(null, null).Assist);
+        Assert.Equal(RoleLeaveAction.Keep, RoleLeavePolicy.Resolve("", "  ").Inform);
     }
 
     [Fact]
-    public void Parse_overrides_both()
+    public void Resolve_attributes()
     {
-        var p = RoleLeavePolicy.Parse("{\"assist\":\"Keep\",\"inform\":\"Cancel\"}");
+        var p = RoleLeavePolicy.Resolve("Keep", "Cancel");
         Assert.Equal(RoleLeaveAction.Keep, p.Assist);
         Assert.Equal(RoleLeaveAction.Cancel, p.Inform);
     }
 
     [Fact]
-    public void Parse_partial_merges_defaults()
+    public void Resolve_partial_attrs_merge_defaults()
     {
-        var onlyAssist = RoleLeavePolicy.Parse("{\"assist\":\"Complete\"}");
+        var onlyAssist = RoleLeavePolicy.Resolve("Complete", null);
         Assert.Equal(RoleLeaveAction.Complete, onlyAssist.Assist);
         Assert.Equal(RoleLeaveAction.Keep, onlyAssist.Inform);
 
-        var onlyInform = RoleLeavePolicy.Parse("{\"inform\":\"Complete\"}");
+        var onlyInform = RoleLeavePolicy.Resolve(null, "Complete");
         Assert.Equal(RoleLeaveAction.Cancel, onlyInform.Assist);
         Assert.Equal(RoleLeaveAction.Complete, onlyInform.Inform);
     }
 
     [Fact]
-    public void Parse_case_insensitive_and_bad_key_falls_back()
+    public void Resolve_illegal_token_falls_back_per_key()
     {
-        var p = RoleLeavePolicy.Parse("{\"Assist\":\"complete\",\"inform\":\"Foo\"}");
-        Assert.Equal(RoleLeaveAction.Complete, p.Assist);
-        Assert.Equal(RoleLeaveAction.Keep, p.Inform);
-    }
-
-    [Fact]
-    public void Parse_bad_json_returns_default()
-    {
-        var p = RoleLeavePolicy.Parse("{not-json");
+        var p = RoleLeavePolicy.Resolve("Foo", "complete");
         Assert.Equal(RoleLeaveAction.Cancel, p.Assist);
-        Assert.Equal(RoleLeaveAction.Keep, p.Inform);
+        Assert.Equal(RoleLeaveAction.Complete, p.Inform);
     }
 
     [Fact]
-    public void TryValidate_rejects_illegal_enum()
+    public void TryValidate()
     {
-        Assert.Null(RoleLeavePolicy.TryValidate(null));
-        Assert.Null(RoleLeavePolicy.TryValidate(""));
-        Assert.Null(RoleLeavePolicy.TryValidate("{\"assist\":\"Cancel\",\"inform\":\"Keep\"}"));
-        Assert.Contains("inform", RoleLeavePolicy.TryValidate("{\"inform\":\"Foo\"}")!);
-        Assert.Contains("assist", RoleLeavePolicy.TryValidate("{\"assist\":\"Nope\"}")!);
-        Assert.Contains("JSON", RoleLeavePolicy.TryValidate("{bad"));
+        Assert.Null(RoleLeavePolicy.TryValidate(null, null));
+        Assert.Null(RoleLeavePolicy.TryValidate("Cancel", "Keep"));
+        Assert.Contains("assist", RoleLeavePolicy.TryValidate("Nope", null)!);
+        Assert.Contains("inform", RoleLeavePolicy.TryValidate(null, "Foo")!);
     }
 
     [Fact]

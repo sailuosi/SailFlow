@@ -1,5 +1,4 @@
 using System;
-using System.Text.Json;
 
 namespace sailflow.utils
 {
@@ -19,7 +18,7 @@ namespace sailflow.utils
     }
 
     /// <summary>
-    /// <c>sf:roleLeave@params</c>：协办 / 知会离开策略。
+    /// <c>sf:roleLeave</c>：协办 / 知会离开策略（属性 <c>assist</c>/<c>inform</c>）。
     /// 缺省 assist=Cancel、inform=Keep；沟通参与者跟随 assist。
     /// </summary>
     public sealed class RoleLeavePolicy
@@ -35,105 +34,42 @@ namespace sailflow.utils
         public static RoleLeavePolicy Default { get; } = new();
 
         /// <summary>
-        /// 解析 JSON；空/非法结构 → 默认；单键非法值 → 该键回落默认（不抛）。
+        /// 解析属性；空 → 默认；单键非法值 → 该键回落默认（不抛）。
         /// 发布期严格校验见 <see cref="TryValidate"/>。
         /// </summary>
-        public static RoleLeavePolicy Parse(string paramsJson)
+        public static RoleLeavePolicy Resolve(string assistAttr, string informAttr)
         {
-            if (string.IsNullOrWhiteSpace(paramsJson))
-                return Default;
-
-            try
+            return new RoleLeavePolicy
             {
-                using var doc = JsonDocument.Parse(paramsJson);
-                if (doc.RootElement.ValueKind != JsonValueKind.Object)
-                    return Default;
-
-                var assist = TryReadAction(doc.RootElement, "assist", out var a)
+                Assist = !string.IsNullOrWhiteSpace(assistAttr) && TryParseActionToken(assistAttr, out var a)
                     ? a
-                    : RoleLeaveAction.Cancel;
-                var inform = TryReadAction(doc.RootElement, "inform", out var i)
+                    : RoleLeaveAction.Cancel,
+                Inform = !string.IsNullOrWhiteSpace(informAttr) && TryParseActionToken(informAttr, out var i)
                     ? i
-                    : RoleLeaveAction.Keep;
-
-                return new RoleLeavePolicy { Assist = assist, Inform = inform };
-            }
-            catch (JsonException)
-            {
-                return Default;
-            }
+                    : RoleLeaveAction.Keep
+            };
         }
 
         /// <summary>
-        /// 发布校验：有 params 时，出现的 assist/inform 必须为三态之一。
+        /// 发布校验：出现的 assist/inform 必须为三态。
         /// 返回 null 表示通过；否则为人读错误文案。
         /// </summary>
-        public static string TryValidate(string paramsJson)
+        public static string TryValidate(string assistAttr, string informAttr)
         {
-            if (string.IsNullOrWhiteSpace(paramsJson))
-                return null;
+            if (!string.IsNullOrWhiteSpace(assistAttr)
+                && !TryParseActionToken(assistAttr, out _))
+                return "roleLeave.assist must be Cancel|Complete|Keep";
 
-            try
-            {
-                using var doc = JsonDocument.Parse(paramsJson);
-                if (doc.RootElement.ValueKind != JsonValueKind.Object)
-                    return "roleLeave params must be a JSON object";
+            if (!string.IsNullOrWhiteSpace(informAttr)
+                && !TryParseActionToken(informAttr, out _))
+                return "roleLeave.inform must be Cancel|Complete|Keep";
 
-                if (HasProperty(doc.RootElement, "assist", out var assistEl)
-                    && !TryParseActionToken(ReadToken(assistEl), out _))
-                {
-                    return "roleLeave.assist must be Cancel|Complete|Keep";
-                }
-
-                if (HasProperty(doc.RootElement, "inform", out var informEl)
-                    && !TryParseActionToken(ReadToken(informEl), out _))
-                {
-                    return "roleLeave.inform must be Cancel|Complete|Keep";
-                }
-
-                return null;
-            }
-            catch (JsonException)
-            {
-                return "roleLeave params is not valid JSON";
-            }
+            return null;
         }
 
         public RoleLeaveAction ForAssist() => Assist;
 
         public RoleLeaveAction ForInform() => Inform;
-
-        static bool TryReadAction(JsonElement root, string name, out RoleLeaveAction action)
-        {
-            action = default;
-            if (!HasProperty(root, name, out var el))
-                return false;
-            return TryParseActionToken(ReadToken(el), out action);
-        }
-
-        static bool HasProperty(JsonElement root, string name, out JsonElement el)
-        {
-            if (root.TryGetProperty(name, out el))
-                return true;
-            foreach (var p in root.EnumerateObject())
-            {
-                if (string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))
-                {
-                    el = p.Value;
-                    return true;
-                }
-            }
-            el = default;
-            return false;
-        }
-
-        static string ReadToken(JsonElement el) =>
-            el.ValueKind switch
-            {
-                JsonValueKind.String => el.GetString(),
-                JsonValueKind.Null => null,
-                _ => el.ToString()
-            };
 
         public static bool TryParseActionToken(string raw, out RoleLeaveAction action)
         {

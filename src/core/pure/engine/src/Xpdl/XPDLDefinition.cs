@@ -33,7 +33,7 @@ namespace sailflow.xml
         public static readonly string Sf_StrXmlPath_MultiSignDetail = "bpmn:extensionElements/sf:multiSignDetail";
         public static readonly string Sf_StrXmlPath_AssigneeResolve = "bpmn:extensionElements/sf:assigneeResolve";
         public static readonly string Sf_StrXmlPath_LeaveJudge = "bpmn:extensionElements/sf:leaveJudge";
-        /// <summary>节点离开时协办/知会处置（params JSON：assist/inform = Cancel|Complete|Keep）。</summary>
+        /// <summary>节点离开时协办/知会处置（属性 assist/inform = Cancel|Complete|Keep）。</summary>
         public static readonly string Sf_StrXmlPath_RoleLeave = "bpmn:extensionElements/sf:roleLeave";
         public static readonly string Sf_StrXmlPath_JoinActivate = "bpmn:extensionElements/sf:joinActivate";
         public static readonly string Sf_StrXmlPath_JoinLeave = "bpmn:extensionElements/sf:joinLeave";

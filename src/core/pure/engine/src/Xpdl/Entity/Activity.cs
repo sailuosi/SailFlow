@@ -100,9 +100,14 @@ namespace sailflow.xml
         public string LeaveJudgeParams { get; set; }
 
         /// <summary>
-        /// BPMN sf:roleLeave@params（JSON：assist/inform = Cancel|Complete|Keep）。
+        /// BPMN sf:roleLeave@assist（Cancel|Complete|Keep；空=默认 Cancel）。
         /// </summary>
-        public string RoleLeaveParams { get; set; }
+        public string RoleLeaveAssist { get; set; }
+
+        /// <summary>
+        /// BPMN sf:roleLeave@inform（Cancel|Complete|Keep；空=默认 Keep）。
+        /// </summary>
+        public string RoleLeaveInform { get; set; }
 
         /// <summary>BPMN sf:joinActivate@type（汇聚激活判定 Type）。</summary>
         public string JoinActivateType { get; set; }

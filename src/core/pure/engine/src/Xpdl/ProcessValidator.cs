@@ -162,7 +162,8 @@ namespace sailflow.xml
                 if (string.IsNullOrWhiteSpace(a.LeaveJudgeType))
                     issues.Add("UserTask '" + label + "' missing LeaveJudge Type");
 
-                var roleLeaveErr = RoleLeavePolicy.TryValidate(a.RoleLeaveParams);
+                var roleLeaveErr = RoleLeavePolicy.TryValidate(
+                    a.RoleLeaveAssist, a.RoleLeaveInform);
                 if (!string.IsNullOrEmpty(roleLeaveErr))
                     issues.Add("UserTask '" + label + "' " + roleLeaveErr);
 
