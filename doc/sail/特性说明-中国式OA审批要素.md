@@ -48,7 +48,7 @@
 | 加人 | `AddAssignee` | `AddAssigneeProcess` | 扁节点增量加人（主办）；不改 Leave、不压加签栈；码表默认关 |
 | 协办 | `AddAssist` | `AddAssistProcess` | 扁节点追加协办席（role=1）；无 ConsultSrc、不锁主办；码表默认关 |
 | 知会 | `AddInform` | `AddInformProcess` | 扁节点追加知会席（role=2）；无意见、不锁主办；码表默认关 |
-| 认领 | `TakeOn` | `TakeOnProcess`（Handler 已挂） | **仅** `Leave=Race`/`GroupRace` 独占待办、不推进；不做「认领前藏通过」。**现行码表 / 办理条未收录**（待回挂）；细表 [OA/专题-认领.md](./OA/专题-认领.md) |
+| 认领 | `TakeOn` | `TakeOnProcess` | **仅** `Leave=Race`/`GroupRace` 独占待办、不推进；不做「认领前藏通过」；细表 [OA/专题-认领.md](./OA/专题-认领.md) |
 | 催办 | `Urge` | `UrgeProcess` | 对打开待办发 `Urged`，**不改**状态；码表默认关；≠ 加急优先级 |
 | 终止 | `Terminate` | `TerminateProcess` | 强行结束运行实例；码表默认关；Host Handler 已挂 |
 | 作废 | `Discard` | `DiscardProcess` | 作废实例；码表默认关；Host Handler 已挂 |
@@ -130,7 +130,7 @@ AntFlow 五型 = 上表笛卡尔积中的常见组合，**仅对照别名**（`B
 | 办理上下文 | 典型动词（码表） | 说明 |
 |------------|------------------|------|
 | 发起页 | （无码表 Id）`StartProcess` | 选定义、填表、选人后启动 |
-| 待办 `handle` | `Approve` `Reject` `SendBack` `SignForward` `Transfer` `Delegate*` `RemoveAssignee` `AddAssignee*` `AddAssist*` `AddInform*` `Urge*` `Consult` `Acknowledge` `RecallConsult` `Copyto` `Revise*` | 当前用户有待办；参与者仅 `Acknowledge`；`*`=码表默认关。`TakeOn` 引擎齐、**码表未进**（见认领专题） |
+| 待办 `handle` | `Approve` `Reject` `SendBack` `SignForward` `Transfer` `Delegate*` `RemoveAssignee` `AddAssignee*` `AddAssist*` `AddInform*` `TakeOn` `Urge*` `Consult` `Acknowledge` `RecallConsult` `Copyto` `Revise*` | 当前用户有待办；参与者仅 `Acknowledge`；`*`=码表默认关 |
 | 已办 `done` | `Withdraw` `Resend` | 本人已办且流程仍运行 |
 | 管理 `admin` | `Jump` `Close` `Reverse` `ChangeAssignee*` `Terminate*` `Discard*` | 运维/有权；`*`=码表默认关 |
 | 仍候选 | `SignAddNode` `*FutureAssignee` `Cancel` `Suspend`/`Resume` … | 见 §4 |
