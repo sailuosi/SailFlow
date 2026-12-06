@@ -5,7 +5,15 @@
 
 **插件式 · 可插拔 · 多数据库 · .NET 6 / 8 / 10**
 
-自研流程引擎，迭代中。**基础流转已测验通过**。相对上游 Slickflow 已完成数据层、结构与前端改造，此后**持续独立演进**，不再同步上游源码。
+自研流程引擎。**NuGet 正式版 1.0.0**（2026-12-06）：中国式办理动词面与 Assignee / Leave / NextStep / Join·迟到令牌 / 回调插槽已立住。相对上游 Slickflow 已完成数据层、结构与前端改造，此后**持续独立演进**，不再同步上游源码。
+
+安装（推荐宿主入口）：
+
+```bash
+dotnet add package sailflow.biz --version 1.0.0
+```
+
+仅引擎骨架或可选实现层：`sailflow.pure` / `sailflow.ext`。包说明与打包步骤见 [packfile/readme.md](./packfile/readme.md)；能力基准见 [doc/sail](./doc/sail/README.md)。
 
 ---
 
