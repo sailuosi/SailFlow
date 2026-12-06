@@ -67,6 +67,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "sailflow.ext.Pack", "..\pac
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "sailflow.biz.Pack", "..\pack\sailflow.biz.Pack.csproj", "{C1B91BA3-B019-4274-9902-85C8C6E9DEBA}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "sailflow.join", "core\pure\join\sailflow.join.csproj", "{FA317A69-587D-4346-B06B-449F234852C6}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -377,6 +379,18 @@ Global
 		{C1B91BA3-B019-4274-9902-85C8C6E9DEBA}.Release|x64.Build.0 = Release|Any CPU
 		{C1B91BA3-B019-4274-9902-85C8C6E9DEBA}.Release|x86.ActiveCfg = Release|Any CPU
 		{C1B91BA3-B019-4274-9902-85C8C6E9DEBA}.Release|x86.Build.0 = Release|Any CPU
+		{FA317A69-587D-4346-B06B-449F234852C6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FA317A69-587D-4346-B06B-449F234852C6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FA317A69-587D-4346-B06B-449F234852C6}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{FA317A69-587D-4346-B06B-449F234852C6}.Debug|x64.Build.0 = Debug|Any CPU
+		{FA317A69-587D-4346-B06B-449F234852C6}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{FA317A69-587D-4346-B06B-449F234852C6}.Debug|x86.Build.0 = Debug|Any CPU
+		{FA317A69-587D-4346-B06B-449F234852C6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FA317A69-587D-4346-B06B-449F234852C6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FA317A69-587D-4346-B06B-449F234852C6}.Release|x64.ActiveCfg = Release|Any CPU
+		{FA317A69-587D-4346-B06B-449F234852C6}.Release|x64.Build.0 = Release|Any CPU
+		{FA317A69-587D-4346-B06B-449F234852C6}.Release|x86.ActiveCfg = Release|Any CPU
+		{FA317A69-587D-4346-B06B-449F234852C6}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -407,6 +421,7 @@ Global
 		{7FB48E61-2279-4F22-83D7-90AC662729F7} = {78453166-59D3-F6E5-1AF7-6BAE5D72A388}
 		{5E8CF600-8256-4092-BC55-D0E5629080B0} = {78453166-59D3-F6E5-1AF7-6BAE5D72A388}
 		{C1B91BA3-B019-4274-9902-85C8C6E9DEBA} = {78453166-59D3-F6E5-1AF7-6BAE5D72A388}
+		{FA317A69-587D-4346-B06B-449F234852C6} = {0A5C0B41-4F9D-47E3-8557-AD563F672F4A}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {EE3D1824-95FD-495A-8651-88E42B1AFDC3}
