@@ -636,8 +636,17 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// 若待办为委派受托任务（<see cref="TaskEntity.EntrustedTaskId"/> 非空）：办结受托待办并自动回转原责任人 Waiting，
-        /// 返回 true（调用方<strong>不得</strong> Complete 活动实例 / ContinueForward）。否则返回 false，走正常办结。
+        /// 原任务是否可作为委派回转源：仅 <see cref="TaskEndTypes.DelegatedOut"/>。
+        /// 转办（TransferredOut）等不得走回转链（含存量误写 <c>EntrustedTaskId</c> 的待办）。
+        /// </summary>
+        public static bool IsDelegationReturnSource(TaskEntity originalTask) =>
+            originalTask != null
+            && string.Equals(originalTask.EndType, TaskEndTypes.DelegatedOut, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// 若待办为委派受托任务（<see cref="TaskEntity.EntrustedTaskId"/> 非空且原任务为 DelegatedOut）：
+        /// 办结受托待办并自动回转原责任人 Waiting，返回 true（调用方<strong>不得</strong> Complete 活动实例 / ContinueForward）。
+        /// 否则返回 false，走正常办结。
         /// </summary>
         public bool TryCompleteAsDelegationReturn(SQLBuilder kit, string taskId, FlowCommandContext context)
         {
@@ -649,6 +658,10 @@ namespace sailflow.data
                 return false;
 
             var originalTaskId = task.EntrustedTaskId;
+            var originalTask = GetTask(kit, originalTaskId);
+            if (!IsDelegationReturnSource(originalTask))
+                return false;
+
             EndTaskState(kit, taskId, TaskStateEnum.Completed, context);
             FireTaskLifecycle(kit, GetTask(kit, taskId), context, TaskNotifyKind.Completed);
 
@@ -915,10 +928,11 @@ namespace sailflow.data
             Sail.CapabilityDispatcher.FireTaskLifecycle(
                 kit, task, activityInstance, context, TaskNotifyKind.Entrusted);
 
+            // Transfer 不还回：勿写 EntrustedTaskId（该字段仅委派回转链）。
             foreach (var target in accepted)
             {
                 Insert(kit, activityInstance, target.UserId, target.UserName,
-                    context.UserId, context.UserName, taskId, context, task);
+                    context.UserId, context.UserName, null, context, task);
             }
 
             // 按仍打开的待办重写活动 SignIds/Names，转出人不再占用会签名额
