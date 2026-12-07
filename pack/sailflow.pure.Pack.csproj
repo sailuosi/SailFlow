@@ -7,7 +7,7 @@
     <PackageId>sailflow.pure</PackageId>
     <AssemblyName>sailflow.pure</AssemblyName>
     <RootNamespace>sailflow.pure</RootNamespace>
-    <Description>sailflow pure layer aggregator: basis, baseHub, AI, engine, assignee, runtime. Depends on mooSQL.Ext.</Description>
+    <Description>sailflow pure layer aggregator: basis, baseHub, AI, engine, assignee, join, runtime. Depends on mooSQL.Ext.</Description>
     <PackageTags>sailflow;workflow;pure</PackageTags>
     <IncludeBuildOutput>true</IncludeBuildOutput>
     <SuppressDependenciesWhenPacking>false</SuppressDependenciesWhenPacking>
@@ -21,13 +21,16 @@
     <PackageReference Include="mooSQL.Ext" Version="8.2.1.15" />
   </ItemGroup>
 
-  <!-- Layer assemblies → packed into this nupkg; not separate NuGet deps -->
+  <!-- Layer assemblies → packed into this nupkg; not separate NuGet deps.
+       Pack.targets only copies *direct* PrivateAssets=all outputs — join must be listed here
+       (biz/host references it, but transitive DLLs are intentionally not pulled into upper packs). -->
   <ItemGroup>
     <ProjectReference Include="..\src\core\pure\basis\sailflow.basis.csproj" PrivateAssets="all" />
     <ProjectReference Include="..\src\core\pure\baseHub\sailflow.baseHub.csproj" PrivateAssets="all" />
     <ProjectReference Include="..\src\core\pure\AI\sailflow.AI.csproj" PrivateAssets="all" />
     <ProjectReference Include="..\src\core\pure\engine\sailflow.engine.csproj" PrivateAssets="all" />
     <ProjectReference Include="..\src\core\pure\assignee\sailflow.assignee.csproj" PrivateAssets="all" />
+    <ProjectReference Include="..\src\core\pure\join\sailflow.join.csproj" PrivateAssets="all" />
     <ProjectReference Include="..\src\core\pure\runtime\sailflow.runtime.csproj" PrivateAssets="all" />
   </ItemGroup>
 
