@@ -9,7 +9,7 @@ namespace sailflow.data
 {
     /// <summary>
     /// 流程定义 XPDL/BPMN 文件侧存储：按定义实体读 XmlDocument，或落盘保存。
-    /// 与元数据表 <see cref="IProcessDefinitionStorage"/> 分离；实现可本地文件或库大字段。
+    /// 与元数据表 <see cref="sailflow.storage.IProcessDefinitionStorage"/> 分离；实现可本地文件或库大字段。
     /// </summary>
     public interface IXPDLStorage
     {

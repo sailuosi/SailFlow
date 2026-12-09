@@ -23,7 +23,7 @@ namespace sailflow.data;
 /// <summary>
 /// 活动/节点实例业务门面：令牌落点、并行汇聚 <c>TokensHad</c>、会签/加签主子树与退回等节点态。
 /// 对应两层模型中的 ActInstance（表 <c>sf_act_instance</c>）；不含「谁来办」的 Task 层语义。
-/// 契约位于 pure；默认实现在 sailflow.runtime；库访问经 <see cref="IActivityInstanceStorage"/>。
+/// 契约位于 pure；默认实现在 sailflow.runtime；库访问经 <see cref="sailflow.storage.IActivityInstanceStorage"/>。
 /// </summary>
 public interface IActivityInstanceManager
 {
@@ -256,6 +256,9 @@ public interface IActivityInstanceManager
     NodePassedTypeEnum CheckMIPassRateInfo(SQLBuilder kit, ActivityInstanceEntity currentActivityInstance, ActivityInstanceEntity mainActivityInstance);
 
     /// <summary>对主体节点令牌做离开判定：直属办理待办与子令牌折合同席。</summary>
+    /// <param name="kit">共用事务 SQL 构建器。</param>
+    /// <param name="currentActivityInstance">当前节点令牌。</param>
+    /// <param name="subjectActivityInstance">离开判定的主体节点令牌。</param>
     /// <param name="previewCurrentSeat">
     /// 非空时把当前席预览为该席位（Agreed/Refused/Abstain），用于「若我如此表态是否末席/可离开」。
     /// </param>

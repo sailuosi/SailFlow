@@ -58,6 +58,7 @@ namespace sailflow.xml
         /// <summary>
         /// 遍历 <c>sf_process</c> 全表，把 XML 中的变量定义写入 <c>sf_variable</c>。
         /// </summary>
+        /// <param name="client">流程运行根实例，用于读取流程定义。</param>
         /// <param name="skipActivityIfWfVariableExists">为 true 时，若该流程版本下某活动已有 sf_variable 记录则跳过（避免覆盖手工数据）。为 false 时按 XML 覆盖该活动变量。</param>
         public static MigrationResult MigrateFromDatabase(SailClient client, bool skipActivityIfWfVariableExists = true)
         {

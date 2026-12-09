@@ -64,7 +64,7 @@ namespace sailflow.hosting;
 /// </list>
 /// <para>
 /// <b>总包与分轨：</b>
-/// <see cref="UseFlowAspects"/> 仅收拢写法（回调参数即 builder/services 自身）；
+/// <see cref="UseFlowAspects(ISailCollection, Action{ISailCollection})"/> 仅收拢写法（回调参数即 builder/services 自身）；
 /// 内层调 <c>AddGate</c> / <c>AddHook</c> / <c>AddNotifier</c>（实例、委托或无参泛型）。
 /// Outbox Drain 见独立扩展 <c>UseHookOutboxDrain</c>（本类不负责启动后台循环）。
 /// </para>
@@ -226,7 +226,7 @@ public static class SailFlowCapabilityExtensions
     /// <returns>同一 <paramref name="services"/>。</returns>
     /// <remarks>
     /// <para>
-    /// 写入 pending，Build 时 <see cref="FlowCapabilityRegistry.RegisterGate"/>；
+    /// 写入 pending，Build 时 <see cref="FlowCapabilityRegistry.RegisterGate(IFlowGate, HookRegistrationOptions)"/>；
     /// 并 <c>ProvideFeature(FlowGate, order: 30)</c> 供依赖校验。
     /// </para>
     /// <para>
@@ -343,8 +343,10 @@ public static class SailFlowCapabilityExtensions
     }
 
     /// <summary>
-    /// 追加抄送 Notifier（独立于待办 <see cref="AddNotifier"/>；默认入 Outbox Kind=CopytoNotify）。
+    /// 追加抄送 Notifier（独立于待办 <see cref="AddNotifier(ISailCollection, ITaskNotifier, Action{HookRegistrationOptions})"/>；默认入 Outbox Kind=CopytoNotify）。
     /// </summary>
+    /// <param name="services">引擎服务集合。</param>
+    /// <param name="notifier">抄送 Notifier 实例。</param>
     /// <param name="configure">须声明 <c>CopytoKinds</c>（如 Created）；建议 <c>Match=All</c> 或配 ProcessCodes。</param>
     public static ISailCollection AddCopytoNotifier(
         this ISailCollection services,
@@ -546,7 +548,7 @@ public static class SailFlowCapabilityExtensions
     }
 
     /// <summary>
-    /// AddProcessInstanceCreateHook<THook>。
+    /// AddProcessInstanceCreateHook&lt;THook&gt;。
     /// </summary>
     public static ISailCollection AddProcessInstanceCreateHook<THook>(
         this ISailCollection services,
@@ -593,7 +595,7 @@ public static class SailFlowCapabilityExtensions
     }
 
     /// <summary>
-    /// AddProcessInstanceCreateHook<THook>。
+    /// AddProcessInstanceCreateHook&lt;THook&gt;。
     /// </summary>
     public static SailClientBuilder AddProcessInstanceCreateHook<THook>(
         this SailClientBuilder builder,

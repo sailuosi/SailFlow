@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -13,7 +14,7 @@ namespace sailflow.storage
         readonly Dictionary<Type, object> _map = new();
 
         /// <summary>
-        /// Register<TStorage>。
+        /// Register&lt;TStorage&gt;。
         /// </summary>
         public void Register<TStorage>(TStorage implementation)
             where TStorage : class
@@ -34,7 +35,7 @@ namespace sailflow.storage
         }
 
         /// <summary>
-        /// TryGet<TStorage>。
+        /// TryGet&lt;TStorage&gt;。
         /// </summary>
         public bool TryGet<TStorage>(out TStorage? storage)
             where TStorage : class
@@ -50,7 +51,7 @@ namespace sailflow.storage
         }
 
         /// <summary>
-        /// GetRequired<TStorage>。
+        /// GetRequired&lt;TStorage&gt;。
         /// </summary>
         public TStorage GetRequired<TStorage>()
             where TStorage : class

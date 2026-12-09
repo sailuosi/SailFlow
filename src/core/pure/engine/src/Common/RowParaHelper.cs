@@ -62,7 +62,7 @@ namespace sailflow.utils
             return Truncate(sb.ToString(), MaxLength);
         }
 
-        /// <summary>合并：同名键以 <paramref name="overlay"/> 为准；结果限长 <see cref="MaxLength"/>。</summary>
+        /// <summary>合并：同名键以 <paramref name="overlayRowPara"/> 为准；结果限长 <see cref="MaxLength"/>。</summary>
         public static string Merge(string baseRowPara, string overlayRowPara)
         {
             var map = Parse(baseRowPara);

@@ -22,8 +22,8 @@ namespace sailflow.data;
 
 /// <summary>
 /// 规则集定义业务门面（表 <c>sf_rule_set</c>）：按编码维护规则内容与 <c>mode</c>。
-/// 实际执行/校验走 <see cref="IRuleSetExecutionManager"/> 与可替换 <see cref="sailflow.plugin.IRuleEngine"/>。
-/// 契约位于 pure；默认实现在 sailflow.runtime；库访问经 <see cref="IRuleSetStorage"/>。
+/// 实际执行/校验走 <see cref="IRuleSetExecutionManager"/> 与可替换 <see cref="sailflow.rules.IRuleEngine"/>。
+/// 契约位于 pure；默认实现在 sailflow.runtime；库访问经 <see cref="sailflow.storage.IRuleSetStorage"/>。
 /// </summary>
 public interface IRuleSetManager
 {

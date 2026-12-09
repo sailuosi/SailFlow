@@ -112,6 +112,7 @@ namespace sailflow.xml
         /// <summary>
         /// 构造函数
         /// </summary>
+        /// <param name="client">流程运行根实例。</param>
         /// <param name="entity"></param>
         public ProcessModelBPMN(SailClient client, ProcessEntity entity)
         {

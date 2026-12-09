@@ -10,7 +10,7 @@ namespace sailflow.lanes
 {
     /// <summary>
     /// 动作骨架共同父类：横切工具箱（Gate/Hook/诊断能力），不排统一时序。
-    /// 事务与实例锁由 <see cref="Service.WorkflowService"/> 外壳独占。
+    /// 事务与实例锁由 <see cref="sailflow.service.WorkflowService"/> 外壳独占。
     /// </summary>
     public abstract class FlowLaneBase
     {

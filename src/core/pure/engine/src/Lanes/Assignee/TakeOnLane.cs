@@ -32,7 +32,7 @@ namespace sailflow.lanes
         /// </summary>
         protected override EventFireTypeEnum SuccessEvent => EventFireTypeEnum.OnAssigneeTakeOn;
 
-        /// <summary><see cref="Manager.ITaskManager.TakeOnExclusive"/> 内已 FireTaskLifecycle(Cancelled)。</summary>
+        /// <summary><see cref="sailflow.data.ITaskManager.TakeOnExclusive"/> 内已 FireTaskLifecycle(Cancelled)。</summary>
         protected override bool FireTaskLifecycleAfterCore => false;
 
         /// <summary>

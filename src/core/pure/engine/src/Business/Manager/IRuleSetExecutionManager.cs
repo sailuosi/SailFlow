@@ -21,7 +21,7 @@ using sailflow.factory;
 namespace sailflow.data;
 
 /// <summary>
-/// 规则集执行门面：按规则集 <c>mode</c> 调用已注册 <see cref="sailflow.plugin.IRuleEngine"/> 执行或校验内容。
+/// 规则集执行门面：按规则集 <c>mode</c> 调用已注册 <see cref="sailflow.rules.IRuleEngine"/> 执行或校验内容。
 /// 不持规则引擎实现；具体 NRules 等由业务侧注册。
 /// 契约位于 pure；默认实现在 sailflow.runtime。
 /// </summary>

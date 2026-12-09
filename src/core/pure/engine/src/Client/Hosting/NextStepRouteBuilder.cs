@@ -25,7 +25,7 @@ public sealed class NextStepRouteBuilder
     #region IfCondition (Prepare)
 
     /// <summary>
-    /// IfCondition<TPrepare>。
+    /// IfCondition&lt;TPrepare&gt;。
     /// </summary>
     public NextStepRouteBuilder IfCondition<TPrepare>(
         Action<NextStepRouteOptions> configure = null)
@@ -89,7 +89,7 @@ public sealed class NextStepRouteBuilder
     #region Evaluator
 
     /// <summary>
-    /// AddConditionEvaluator<TEvaluator>。
+    /// AddConditionEvaluator&lt;TEvaluator&gt;。
     /// </summary>
     public NextStepRouteBuilder AddConditionEvaluator<TEvaluator>(
         Action<NextStepRouteOptions> configure = null)
@@ -133,7 +133,7 @@ public sealed class NextStepRouteBuilder
     #region Filter
 
     /// <summary>
-    /// AddFilter<TFilter>。
+    /// AddFilter&lt;TFilter&gt;。
     /// </summary>
     public NextStepRouteBuilder AddFilter<TFilter>(
         Action<NextStepRouteOptions> configure = null)

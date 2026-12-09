@@ -34,7 +34,7 @@ namespace sailflow.lanes
         /// </summary>
         protected override EventFireTypeEnum SuccessEvent => EventFireTypeEnum.OnAssigneeChanged;
 
-        /// <summary><see cref="Manager.ITaskManager.ChangeAssignees"/> 内已发 Cancelled/Created。</summary>
+        /// <summary><see cref="sailflow.data.ITaskManager.ChangeAssignees"/> 内已发 Cancelled/Created。</summary>
         protected override bool FireTaskLifecycleAfterCore => false;
 
         /// <summary>

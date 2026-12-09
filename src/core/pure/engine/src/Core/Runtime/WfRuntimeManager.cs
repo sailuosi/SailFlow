@@ -83,7 +83,8 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// 事件回调
+        /// 事件回调。
+        /// </summary>
         internal void Callback(WfExecutedResult result)
         {
             WfEventArgs args = new WfEventArgs(result);

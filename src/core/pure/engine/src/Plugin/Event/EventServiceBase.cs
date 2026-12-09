@@ -28,7 +28,7 @@ namespace sailflow.events
         public SailClient Sail { get; }
 
         /// <summary>
-        /// 表示 GetInstance<T>。
+        /// 表示 GetInstance&lt;T&gt;。
         /// </summary>
         public abstract T GetInstance<T>(string id) where T : class;
 

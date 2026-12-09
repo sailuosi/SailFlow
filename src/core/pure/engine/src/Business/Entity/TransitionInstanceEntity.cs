@@ -190,7 +190,7 @@ namespace sailflow.data
         // ── 批示/增强（普通轨可空；短码字符串）──
 
         /// <summary>
-        /// 痕迹种类（列 <c>ti_kind</c>），见 <see cref="TrackKinds"/>；缺省 Transition。
+        /// 痕迹种类（列 <c>ti_kind</c>），见 <see cref="sailflow.utils.TrackKinds"/>；缺省 Transition。
         /// </summary>
         [SooColumn(Name = "ti_kind", Length = 64, Caption = "痕迹种类")]
         public string TrackKind { get; set; }
@@ -214,7 +214,7 @@ namespace sailflow.data
         public string Attitude { get; set; }
 
         /// <summary>
-        /// 来源短码（列 <c>ti_source</c>），见 <see cref="TrackSources"/>。
+        /// 来源短码（列 <c>ti_source</c>），见 <see cref="sailflow.utils.TrackSources"/>。
         /// </summary>
         [SooColumn(Name = "ti_source", Length = 64, Caption = "来源")]
         public string Source { get; set; }

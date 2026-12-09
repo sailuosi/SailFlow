@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -93,7 +94,7 @@ namespace sailflow.xml
         /// R6 + 对象解析器：人工任务须具备合法 selectModel + LeaveJudge Type；
         /// Fixed 还须 Scope Type；Pick/Preselect 允许空 type（AnyMan）。不做历史 Type→Mode 推断。
         /// </summary>
-        internal static IList<string> ValidateUserTaskAssigneeConfig(IList<Activity> activities)
+        internal static IList<string> ValidateUserTaskAssigneeConfig(IList<Activity>? activities)
         {
             var issues = new List<string>();
             if (activities == null)

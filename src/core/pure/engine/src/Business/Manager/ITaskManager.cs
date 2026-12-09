@@ -23,7 +23,7 @@ namespace sailflow.data;
 /// <summary>
 /// 人工待办（Task）业务门面：办理主体、状态/办结、转办/沟通等任务级操作。
 /// 对应两层模型中的 Task 层（ActInstance : Task = 1 : N）；办理权以 <c>Task.SignId</c> 为准。
-/// 契约位于 pure；默认实现在 sailflow.runtime；库访问经 <see cref="ITaskStorage"/>。
+/// 契约位于 pure；默认实现在 sailflow.runtime；库访问经 <see cref="sailflow.storage.ITaskStorage"/>。
 /// </summary>
 public interface ITaskManager
 {
@@ -121,6 +121,10 @@ public interface ITaskManager
     void EndTaskState(SQLBuilder kit, string taskId, TaskStateEnum taskState, FlowCommandContext context, string endType = null);
 
     /// <summary>静态：写入任务结束态字段（不落库）。</summary>
+    /// <param name="task">待写入结束态的办理待办。</param>
+    /// <param name="taskState">结束状态。</param>
+    /// <param name="context">办理命令上下文；可空。</param>
+    /// <param name="endType">结束类型短码；可空。</param>
     /// <param name="dualWriteTaskMsg">是否双写 Task.Msg；默认 true。批示权威以 Track 为准。</param>
     static void ApplyTaskEnd(
         TaskEntity task,

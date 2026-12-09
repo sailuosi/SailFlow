@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using sailflow.hosting;
@@ -65,7 +66,7 @@ internal static class RejectTargetResolver
         }
 
         var aim = sail.ManagerFactory.Activities;
-        ActivityInstanceEntity firstAi = null;
+        ActivityInstanceEntity? firstAi = null;
         if (!string.IsNullOrWhiteSpace(context.BizPK))
             firstAi = aim.GetActivityInstanceLatest(context.BizPK, context.ProcessId, first.ActivityId);
 

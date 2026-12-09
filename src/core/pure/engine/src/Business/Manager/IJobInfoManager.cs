@@ -22,7 +22,7 @@ namespace sailflow.data;
 
 /// <summary>
 /// 作业订阅信息业务门面：按 Topic 查询已订阅作业（Message/Signal 等旁路协同）。
-/// 契约位于 pure；默认实现在 sailflow.runtime；库访问经 <see cref="IJobInfoStorage"/>。
+/// 契约位于 pure；默认实现在 sailflow.runtime；库访问经 <see cref="sailflow.storage.IJobInfoStorage"/>。
 /// </summary>
 public interface IJobInfoManager
 {

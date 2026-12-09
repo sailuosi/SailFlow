@@ -3,7 +3,7 @@ using sailflow.run;
 
 namespace sailflow.factory;
 /// <summary>
-/// A · Manager 工厂槽：每 <see cref="Client.SailClient"/> 一套；懒持有 Manager；唯一 <c>new Manager</c> 入口在默认实现（sailflow.runtime）。
+/// A · Manager 工厂槽：每 <see cref="sailflow.hosting.SailClient"/> 一套；懒持有 Manager；唯一 <c>new Manager</c> 入口在默认实现（sailflow.runtime）。
 /// </summary>
 public interface IManagerFactory
 {

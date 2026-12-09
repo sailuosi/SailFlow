@@ -7,7 +7,7 @@ namespace sailflow.hosting
     /// <summary>
     /// Workflow Paramters Configuration
     /// 引擎环境变量配置（遗留静态入口）。
-    /// 新代码请使用 <c>SailClient.Config</c>（<see cref="Client.SailConfig"/>）。
+    /// 新代码请使用 <c>SailClient.Config</c>（<see cref="sailflow.hosting.SailConfig"/>）。
     /// </summary>
     internal class WfConfig
     {

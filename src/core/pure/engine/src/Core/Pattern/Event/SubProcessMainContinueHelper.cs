@@ -21,6 +21,10 @@ namespace sailflow.run{
         /// 按主流程被调子活动出口预填 <see cref="FlowCommandContext.NextActivityPerformers"/>。
         /// Roles 有值时按角色展开；为空且非 End 时回落为办结人（对齐宿主首跳 selectModel=Pick 默认填人）。
         /// </summary>
+        /// <param name="sail">流程运行根实例。</param>
+        /// <param name="mainActivityInstanceId">主流程被调子活动的节点实例 Id。</param>
+        /// <param name="mainActivityId">主流程被调子活动的活动定义 Id。</param>
+        /// <param name="kit">共用事务 SQL 构建器。</param>
         /// <param name="completedSubProcessInstanceId">刚 Complete 的子流程实例 Id；写入 DynamicVariables 供续推校验。</param>
         internal static FlowCommandContext FillNextActivityPerformers(
             SailClient sail,

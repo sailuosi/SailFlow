@@ -216,7 +216,7 @@ public partial class SailClient
         return this;
     }
 
-    /// <summary>Outbox Worker / drain 运行参数（<see cref="SailHookOutboxDrainExtensions.UseHookOutboxDrain"/> 可覆盖）。</summary>
+    /// <summary>Outbox Worker / drain 运行参数（<see cref="SailHookOutboxDrainExtensions.UseHookOutboxDrain(ISailCollection, Action{HookOutboxOptions}, bool)"/> 可覆盖）。</summary>
     public HookOutboxOptions HookOutboxOptions { get; set; } = new();
 
     private NotifierThrottleHub _notifierThrottleHub;
@@ -238,7 +238,7 @@ public partial class SailClient
 
     /// <summary>
     /// 冷热归档 / 冷库 / 引擎日志分表等生命周期参数（默认见 <see cref="SailDataLifecycleOptions"/>）。
-    /// Builder：<c>UseDataLifecycle</c>；运行期：<see cref="useDataLifecycle"/>。
+    /// Builder：<c>UseDataLifecycle</c>；运行期：<see cref="useDataLifecycle(SailDataLifecycleOptions)"/>。
     /// </summary>
     public SailDataLifecycleOptions DataLifecycleOptions { get; set; } = new();
 

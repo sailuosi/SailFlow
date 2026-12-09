@@ -31,7 +31,7 @@ namespace sailflow.lanes
         /// </summary>
         protected override EventFireTypeEnum SuccessEvent => EventFireTypeEnum.OnProcessTransferred;
 
-        /// <summary><see cref="Manager.ITaskManager.Transfer"/> 内已 FireTaskLifecycle(Entrusted/Created)。</summary>
+        /// <summary><see cref="sailflow.data.ITaskManager.Transfer"/> 内已 FireTaskLifecycle(Entrusted/Created)。</summary>
         protected override bool FireTaskLifecycleAfterCore => false;
 
         /// <summary>

@@ -24,7 +24,7 @@ namespace sailflow.data;
 /// <summary>
 /// 流程<strong>实例变量</strong>业务门面：按实例读写运行期变量（可热表白名单分表）。
 /// 与设计期变量定义 <see cref="IVariableManager"/> 不同；物理表名由 Router 解析后传入 Storage。
-/// 契约位于 pure；默认实现在 sailflow.runtime；库访问经 <see cref="IProcessVariableStorage"/>。
+/// 契约位于 pure；默认实现在 sailflow.runtime；库访问经 <see cref="sailflow.storage.IProcessVariableStorage"/>。
 /// </summary>
 public interface IProcessVariableManager
 {

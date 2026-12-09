@@ -34,7 +34,7 @@ namespace sailflow.lanes
         /// </summary>
         protected override EventFireTypeEnum SuccessEvent => EventFireTypeEnum.OnAssigneeAdded;
 
-        /// <summary><see cref="Manager.ITaskManager.AddAssignees"/> 内已 FireTaskLifecycle(Created)。</summary>
+        /// <summary><see cref="sailflow.data.ITaskManager.AddAssignees"/> 内已 FireTaskLifecycle(Created)。</summary>
         protected override bool FireTaskLifecycleAfterCore => false;
 
         /// <summary>

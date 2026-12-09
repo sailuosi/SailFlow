@@ -10,7 +10,7 @@ using sailflow.service;
 
 namespace sailflow.factory;
 /// <summary>
-/// B · 办理链式建造会话。由 <see cref="SailClient.CreateRunBuilder"/> 每次 <c>new</c>；
+/// B · 办理链式建造会话。由 <see cref="SailClient.CreateRunBuilder(string, string)"/> 每次 <c>new</c>；
 /// <see cref="Build"/> 产出入参袋 <see cref="FlowCommandContext"/>；执行编排袋由 Runtime/Mediator 工厂另建。
 /// </summary>
 public sealed class RunBuilder

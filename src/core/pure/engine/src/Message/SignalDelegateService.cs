@@ -189,6 +189,7 @@ namespace sailflow.signal
         /// </summary>
         /// <param name="signalRunner"></param>
         /// <param name="jobInfo"></param>
+        /// <param name="activityInstance">活动实例，用于回填业务键与节点实例。</param>
         /// <returns></returns>
         private FlowCommandContext GetContextFromActivityInstance(SignalRunnerView signalRunner, 
             JobInfoEntity jobInfo, 

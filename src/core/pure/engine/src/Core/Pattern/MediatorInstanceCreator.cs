@@ -10,7 +10,7 @@ using sailflow.run;
 
 namespace sailflow.run{
     /// <summary>
-    /// Mediator 实例创建（A 协作者，挂 <see cref="DefaultMediatorFactory"/>；非 static 表面）。
+    /// Mediator 实例创建（A 协作者，挂 <see cref="sailflow.factory.DefaultMediatorFactory"/>；非 static 表面）。
     /// </summary>
     internal sealed class MediatorInstanceCreator
     {
@@ -309,6 +309,7 @@ namespace sailflow.run{
         /// <summary>
         /// 抛出未知 XML 节点类型异常
         /// </summary>
+        /// <param name="sail">流程运行根实例，用于取引擎文案。</param>
         /// <param name="activityType"></param>
         /// <param name="triggerType"></param>
         /// <param name="throwCatchDirection"></param>

@@ -23,7 +23,7 @@ namespace sailflow.data;
 /// <summary>
 /// 转移轨迹业务门面：创建/查询 <see cref="TrackEntity"/>（表 <c>sf_track</c>），记录节点间流转与条件解析结果。
 /// 汇聚指定支判定等会消费 Track.TransitionId；物理表可热分片，表名由 Router 解析。
-/// 契约位于 pure；默认实现在 sailflow.runtime；库访问经 <see cref="ITransitionInstanceStorage"/>。
+/// 契约位于 pure；默认实现在 sailflow.runtime；库访问经 <see cref="sailflow.storage.ITransitionInstanceStorage"/>。
 /// </summary>
 public interface ITransitionInstanceManager
 {
