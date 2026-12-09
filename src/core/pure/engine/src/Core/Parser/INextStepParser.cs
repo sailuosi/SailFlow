@@ -19,7 +19,11 @@ using sailflow.run;
 using sailflow.factory;
 
 namespace sailflow.run;
-/// <summary>契约 · NextStepParser（实现位于 sailflow.runtime）。</summary>
+/// <summary>
+/// 下一跳业务解析器：在结构演算之上合并 NextStepRoute 管道（Prepare/求值/Filter）与办理人树。
+/// 预览与发送须同源（见《特性说明-下一节点过滤器》）；业务/UI 优先本接口而非裸 <see cref="sailflow.xml.IProcessModel"/>。
+/// 契约位于 pure；默认实现在 sailflow.runtime。
+/// </summary>
 public interface INextStepParser
 {
     NextStepInfo GetNextStepInfo(IResourceService resourceService, FlowCommandContext context, IDictionary<string, string> condition = null);

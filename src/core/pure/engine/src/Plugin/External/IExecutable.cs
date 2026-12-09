@@ -8,11 +8,11 @@ using System.Threading.Tasks;
 namespace sailflow.plugin
 {
     /// <summary>
-    /// Externally executable interface
-    /// 可外部执行接口
+    /// 可注入事件上下文后执行的外部逻辑入口（Service/Action 等委托实现）。
     /// </summary>
     public interface IExecutable
     {
+        /// <summary>注入 <paramref name="eventService"/> 后执行业务体。</summary>
         void Executable(IEventService eventService);
     }
 }

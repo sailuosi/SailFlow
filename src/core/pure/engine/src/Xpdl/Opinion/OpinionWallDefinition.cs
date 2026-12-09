@@ -20,10 +20,14 @@ namespace sailflow.xml
             Enable && Groups != null && Groups.Count > 0;
     }
 
+    /// <summary>批示墙分组定义（一组展示区）。</summary>
     public class OpinionGroupDefinition
     {
+        /// <summary>分组键（节点策略 GroupKey 对齐）。</summary>
         public string Key { get; set; }
+        /// <summary>分组标题。</summary>
         public string Title { get; set; }
+        /// <summary>排序权重。</summary>
         public int Sort { get; set; }
 
         /// <summary>前端分组区高度 CSS（如 <c>170px</c>）；空=自适应。</summary>
@@ -52,10 +56,14 @@ namespace sailflow.xml
         public IList<OpinionAttitudeDefinition> Attitudes { get; set; } = new List<OpinionAttitudeDefinition>();
     }
 
+    /// <summary>批示态度项（同意/拒绝等）；可绑定办理动词并驱动席位效果。</summary>
     public class OpinionAttitudeDefinition
     {
+        /// <summary>态度编码。</summary>
         public string Code { get; set; }
+        /// <summary>展示文案。</summary>
         public string Label { get; set; }
+        /// <summary>绑定的办理动词 Id；空则不绑定。</summary>
         public string BindVerb { get; set; }
         /// <summary>条件上下文键；缺省 <c>opinionAttitude</c>。</summary>
         public string VarKey { get; set; } = "opinionAttitude";

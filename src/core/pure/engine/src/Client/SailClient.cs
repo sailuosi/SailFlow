@@ -32,7 +32,7 @@ public partial class SailClient
     public SailConfig Config { get; set; } = null!;
 
     /// <summary>
-    /// Localization messages (JSON via <c>UseLocalize()</c>; default passthrough returns keys).
+    /// 本地化文案（经 <c>UseLocalize()</c> 挂载；默认透传实现直接返回键名）。
     /// </summary>
     public ILocalizeMessages Messages { get; set; } = PassthroughLocalizeMessages.Instance;
 

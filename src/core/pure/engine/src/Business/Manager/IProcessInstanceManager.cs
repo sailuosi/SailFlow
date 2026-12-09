@@ -20,7 +20,11 @@ using sailflow.factory;
 
 namespace sailflow.data;
 
-/// <summary>契约 · ProcessInstanceManager（实现位于 sailflow.runtime）。</summary>
+/// <summary>
+/// 流程实例业务门面：按业务主键/定义键取实例、父子子流程判定，以及挂起/恢复/终止等生命周期。
+/// 表 <c>sf_proc_instance</c>；热点状态列更新应走 Storage 专属 API，勿热路径整行 Update。
+/// 契约位于 pure；默认实现在 sailflow.runtime；库访问经 <see cref="IProcessInstanceStorage"/>。
+/// </summary>
 public interface IProcessInstanceManager
 {
     ProcessInstanceEntity GetProcessInstanceLatest(string bizPK, string processId, string version);

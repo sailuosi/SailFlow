@@ -20,7 +20,11 @@ using sailflow.factory;
 
 namespace sailflow.data;
 
-/// <summary>契约 · ProcessVariableResolver（实现位于 sailflow.runtime）。</summary>
+/// <summary>
+/// 节点进出变量校验：对照活动定义检查必填变量是否已在条件袋/实例中就绪。
+/// 供发送与下一跳演算前使用；不负责持久化（持久化见 <see cref="IProcessVariableManager"/>）。
+/// 契约位于 pure；默认实现在 sailflow.runtime。
+/// </summary>
 public interface IProcessVariableResolver
 {
     bool CheckVariableRequired( SQLBuilder kit, TaskViewEntity taskView, Activity activity, IDictionary<string, string> conditions);

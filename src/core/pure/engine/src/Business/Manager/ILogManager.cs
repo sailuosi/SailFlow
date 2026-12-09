@@ -20,7 +20,11 @@ using sailflow.factory;
 
 namespace sailflow.data;
 
-/// <summary>契约 · LogManager（实现位于 sailflow.runtime）。</summary>
+/// <summary>
+/// 引擎作业/流转诊断日志业务门面：记录标题、事件类型、优先级与异常上下文。
+/// 写表仅为默认落点；可替换 Sink 见 <see cref="sailflow.log.IEngineLogSink"/>。
+/// 契约位于 pure；默认实现在 sailflow.runtime。
+/// </summary>
 public interface ILogManager
 {
     void Record(string title, LogEventType eventType, LogPriority priority, object extraObject, Exception e);

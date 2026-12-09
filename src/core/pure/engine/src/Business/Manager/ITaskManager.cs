@@ -20,7 +20,11 @@ using sailflow.factory;
 
 namespace sailflow.data;
 
-/// <summary>契约 · TaskManager（实现位于 sailflow.runtime）。</summary>
+/// <summary>
+/// 人工待办（Task）业务门面：办理主体、状态/办结、转办/沟通等任务级操作。
+/// 对应两层模型中的 Task 层（ActInstance : Task = 1 : N）；办理权以 <c>Task.SignId</c> 为准。
+/// 契约位于 pure；默认实现在 sailflow.runtime；库访问经 <see cref="ITaskStorage"/>。
+/// </summary>
 public interface ITaskManager
 {
     TaskViewEntity GetTaskView(string taskId);

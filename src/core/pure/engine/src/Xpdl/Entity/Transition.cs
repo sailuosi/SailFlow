@@ -84,6 +84,7 @@ namespace sailflow.xml
         }
     }
 
+    /// <summary>转移（连线）列表容器。</summary>
     public class TransitonList : List<Transition>
     {
 

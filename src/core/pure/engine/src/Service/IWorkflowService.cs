@@ -13,8 +13,8 @@ using sailflow.xml;
 namespace sailflow.service
 {
     /// <summary>
-    /// Workflow Service Interface
-    /// 工作流服务接口
+    /// H · 工作流服务表面：定义查询、下一跳/办理树、启动与流转等对外命令入口。
+    /// 无状态薄转发；实际编排经 Runtime/Mediator 工厂与 Manager，不在此持 Runner 建造态。
     /// </summary>
     public interface IWorkflowService
     {

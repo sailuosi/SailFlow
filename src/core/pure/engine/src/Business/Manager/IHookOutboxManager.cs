@@ -20,7 +20,11 @@ using sailflow.factory;
 
 namespace sailflow.data;
 
-/// <summary>契约 · HookOutboxManager（实现位于 sailflow.runtime）。</summary>
+/// <summary>
+/// Hook / Notifier Outbox 业务门面：Pending 入队、租约领取、Attempt/退避/死信等状态机。
+/// Async Hook 与待办/抄送旁路默认先写 Outbox 再由 Worker 回调同一业务方法；列级 CAS 在 Storage。
+/// 契约位于 pure；默认实现在 sailflow.runtime；库访问经 <see cref="IHookOutboxStorage"/>。
+/// </summary>
 public interface IHookOutboxManager
 {
     void InsertPending(SQLBuilder kit, HookOutboxEntity entity);

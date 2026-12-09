@@ -19,7 +19,11 @@ using sailflow.run;
 using sailflow.factory;
 
 namespace sailflow.run;
-/// <summary>契约 · PreviousStepChecker（实现位于 sailflow.runtime）。</summary>
+/// <summary>
+/// 上一跳/退回可达性检查：根据运行节点与轨迹推演可退目标，并标出是否已越过网关。
+/// 供退回命令与办理页选退目标使用；不改写流转内核。
+/// 契约位于 pure；默认实现在 sailflow.runtime。
+/// </summary>
 public interface IPreviousStepChecker
 {
     IList<NodeView> GetPreviousActivityTree(string taskId, out Boolean hasGatewayPassed);

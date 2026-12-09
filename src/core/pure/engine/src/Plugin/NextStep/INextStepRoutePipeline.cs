@@ -1,13 +1,19 @@
 using System.Collections.Generic;
 
 namespace sailflow.nextStep;
-/// <summary>下一跳节点计算管道：Prepare → Evaluator → Filter。</summary>
+/// <summary>
+/// 下一跳节点计算管道（Client 级 A 槽）：Prepare → Evaluator → Filter，注册序即执行序。
+/// 单一正典入口 <c>UseNextStepRoute</c>；预览与发送共用。
+/// </summary>
 public interface INextStepRoutePipeline
 {
+    /// <summary>注册演算前 Prepare（写条件袋）。</summary>
     void AddPrepare(INextStepPrepare prepare, NextStepRouteOptions options);
 
+    /// <summary>注册演算后候选 Filter。</summary>
     void AddFilter(INextStepFilter filter, NextStepRouteOptions options);
 
+    /// <summary>注册条件表达式求值器（有序链；返回 null 交下一 Order）。</summary>
     void AddConditionEvaluator(IConditionEvaluator evaluator, NextStepRouteOptions options);
 
     /// <summary>R0：按序应用 Prepare（写 Conditions）。</summary>

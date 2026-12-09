@@ -20,7 +20,11 @@ using sailflow.factory;
 
 namespace sailflow.data;
 
-/// <summary>契约 · ActivityInstanceManager（实现位于 sailflow.runtime）。</summary>
+/// <summary>
+/// 活动/节点实例业务门面：令牌落点、并行汇聚 <c>TokensHad</c>、会签/加签主子树与退回等节点态。
+/// 对应两层模型中的 ActInstance（表 <c>sf_act_instance</c>）；不含「谁来办」的 Task 层语义。
+/// 契约位于 pure；默认实现在 sailflow.runtime；库访问经 <see cref="IActivityInstanceStorage"/>。
+/// </summary>
 public interface IActivityInstanceManager
 {
     /// <summary>是否为加签席位容器（发起人 AI，承载子规则 Leave）。</summary>

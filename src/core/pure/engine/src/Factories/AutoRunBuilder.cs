@@ -12,7 +12,7 @@ namespace sailflow.factory;
 /// <summary>
 /// B · 自动编排建造会话（每次 <c>CreateAutoRunBuilder</c> new）。建成后交给无状态 <see cref="WorkflowExecutor"/>。
 /// </summary>
-public sealed class AutoRunBuilder
+public class AutoRunBuilder
 {
     private readonly SailClient _sail;
     private readonly FlowCommandContext _cmdContext;

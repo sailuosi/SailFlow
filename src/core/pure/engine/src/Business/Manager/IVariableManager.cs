@@ -20,7 +20,11 @@ using sailflow.factory;
 
 namespace sailflow.data;
 
-/// <summary>契约 · VariableManager（实现位于 sailflow.runtime）。</summary>
+/// <summary>
+/// 流程变量<strong>定义</strong>业务门面（表 <c>sf_variable</c>）：按流程/版本/活动维护设计期变量元数据。
+/// 与运行期实例变量 <see cref="IProcessVariableManager"/> 分离。
+/// 契约位于 pure；默认实现在 sailflow.runtime；库访问经 <see cref="IVariableDefinitionStorage"/>。
+/// </summary>
 public interface IVariableManager
 {
     IList<VariableEntity> GetList(string processId, string version, string activityId);

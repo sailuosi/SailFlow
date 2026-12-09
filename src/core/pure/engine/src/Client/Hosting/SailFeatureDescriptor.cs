@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using sailflow.hosting;
 
 namespace sailflow.hosting;
+/// <summary>
+/// UseXxx 能力在 Build 流水线中的相位（仿 DI：先注册服务，再挂 Client，最后 PostBuild）。
+/// </summary>
 public enum SailFeaturePhase
 {
     /// <summary>注册服务/Locator（Build 前写入集合）。</summary>
@@ -20,7 +23,7 @@ public enum SailFeaturePhase
 /// </summary>
 public sealed class SailFeatureDescriptor
 {
-    /// <summary>Feature name used for idempotent replace (same Name + Phase).</summary>
+    /// <summary>能力名；同 Name+Phase 再次注册时幂等替换。</summary>
     public string Name { get; init; } = string.Empty;
 
     public SailFeaturePhase Phase { get; init; }

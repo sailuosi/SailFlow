@@ -1,29 +1,49 @@
 namespace sailflow.hooks
 {
-    /// <summary>Gate / Hook / Outbox / Notifier 轻量计数（best-effort，不影响主路径）。</summary>
+    /// <summary>
+    /// Gate / Hook / Outbox / Notifier 轻量计数（尽力而为，失败不影响主路径）。
+    /// </summary>
     public interface IFlowCapabilityMetrics
     {
+        /// <summary>Gate 拒绝次数 +1。</summary>
         void IncrementGateReject();
+        /// <summary>同步 Hook 调用次数 +1。</summary>
         void IncrementSyncHook();
+        /// <summary>Outbox 入队次数 +1。</summary>
         void IncrementOutboxEnqueue();
+        /// <summary>Outbox 成功次数 +1。</summary>
         void IncrementOutboxSucceeded();
+        /// <summary>Outbox 失败次数 +1。</summary>
         void IncrementOutboxFailed();
+        /// <summary>Outbox 死信次数 +1。</summary>
         void IncrementOutboxDead();
+        /// <summary>Notifier 派发次数 +1。</summary>
         void IncrementNotifierDispatch();
+        /// <summary>同步 Hook 超时次数 +1。</summary>
         void IncrementSyncHookTimeout();
     }
 
+    /// <summary>空实现：全部计数忽略。</summary>
     public sealed class NullFlowCapabilityMetrics : IFlowCapabilityMetrics
     {
+        /// <summary>共享单例。</summary>
         public static readonly NullFlowCapabilityMetrics Instance = new();
 
+        /// <inheritdoc />
         public void IncrementGateReject() { }
+        /// <inheritdoc />
         public void IncrementSyncHook() { }
+        /// <inheritdoc />
         public void IncrementOutboxEnqueue() { }
+        /// <inheritdoc />
         public void IncrementOutboxSucceeded() { }
+        /// <inheritdoc />
         public void IncrementOutboxFailed() { }
+        /// <inheritdoc />
         public void IncrementOutboxDead() { }
+        /// <inheritdoc />
         public void IncrementNotifierDispatch() { }
+        /// <inheritdoc />
         public void IncrementSyncHookTimeout() { }
     }
 

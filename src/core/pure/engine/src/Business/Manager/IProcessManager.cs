@@ -21,7 +21,11 @@ using sailflow.factory;
 
 namespace sailflow.data;
 
-/// <summary>契约 · ProcessManager（实现位于 sailflow.runtime）。</summary>
+/// <summary>
+/// 流程<strong>定义</strong>元数据业务门面：按 Id/版本/启用中定义查询与维护（非运行实例）。
+/// 不含 XPDL 文件体读写（见 <see cref="IXPDLStorage"/>）；抛业务异常留本层。
+/// 契约位于 pure；默认实现在 sailflow.runtime；库访问经 <see cref="IProcessDefinitionStorage"/>。
+/// </summary>
 public interface IProcessManager
 {
     ProcessEntity GetById(string id);

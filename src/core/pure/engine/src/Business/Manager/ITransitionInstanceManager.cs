@@ -20,7 +20,11 @@ using sailflow.factory;
 
 namespace sailflow.data;
 
-/// <summary>契约 · TransitionInstanceManager（实现位于 sailflow.runtime）。</summary>
+/// <summary>
+/// 转移轨迹业务门面：创建/查询 <see cref="TrackEntity"/>（表 <c>sf_track</c>），记录节点间流转与条件解析结果。
+/// 汇聚指定支判定等会消费 Track.TransitionId；物理表可热分片，表名由 Router 解析。
+/// 契约位于 pure；默认实现在 sailflow.runtime；库访问经 <see cref="ITransitionInstanceStorage"/>。
+/// </summary>
 public interface ITransitionInstanceManager
 {
     TrackEntity CreateTransitionInstanceObject( ProcessInstanceEntity processInstance, string transitionId, ActivityInstanceEntity fromActivityInstance, ActivityInstanceEntity toActivityInstance, TransitionTypeEnum transitionType, TransitionFlyingTypeEnum flyingType, FlowCommandContext context, byte conditionParseResult);

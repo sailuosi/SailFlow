@@ -6,6 +6,9 @@ using System.Threading.Tasks;
 
 namespace sailflow.xml
 {
+    /// <summary>
+    /// BPMN / BPMNDI / sailflow（sf）命名空间前缀与 URI、常用节点名常量。
+    /// </summary>
     public class ProcessNamespaceDefine
     {
         #region Static variables

@@ -19,7 +19,11 @@ using sailflow.run;
 using sailflow.factory;
 
 namespace sailflow.run;
-/// <summary>契约 · SignForwardStepMaker（实现位于 sailflow.runtime）。</summary>
+/// <summary>
+/// 加签步骤构造器：汇总加签席位信息与可选办理人树，供改签/加签命令与办理页使用。
+/// 加签拓扑（主+子 AI）见《专题-节点实例临时子规则》；本接口只做步骤信息组装。
+/// 契约位于 pure；默认实现在 sailflow.runtime。
+/// </summary>
 public interface ISignForwardStepMaker
 {
     SignForwardStepInfo GetSignForwardStepInfo(FlowCommandContext context);
