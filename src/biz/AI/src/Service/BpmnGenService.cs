@@ -7,12 +7,13 @@ using sailflow.data;
 namespace sailflow.AI.Service
 {
     /// <summary>
-    /// Generates BPMN JSON from natural language using the configured AI provider.
-    /// Provider is selected by AiModelProvider.ActiveProvider in appsettings.json.
-    /// Returns the raw JSON string; callers convert it to BPMN XML via JsonBpmnConvertor.
+    /// 用已配置的 AI 提供方，把自然语言生成为 BPMN JSON。
+    /// 提供方由 appsettings.json 的 AiModelProvider.ActiveProvider 选择。
+    /// 返回原始 JSON 字符串，调用方再经 JsonBpmnConvertor 转为 BPMN XML。
     /// </summary>
     public class BpmnGenService
     {
+        /// <summary>根据用户描述生成 BPMN JSON。</summary>
         public async Task<string> GenerateBpmnJsonAsync(string userMessage)
         {
             var options  = ApiKeyCryptoHelper.AiAppConfigOptions

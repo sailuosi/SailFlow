@@ -6,7 +6,6 @@ using sailflow.data;
 namespace sailflow.AI.Service
 {
     /// <summary>
-    /// Knowledge Base Document Service
     /// 知识库文档服务实现
     /// </summary>
     public class KbDocumentService : IKbDocumentService

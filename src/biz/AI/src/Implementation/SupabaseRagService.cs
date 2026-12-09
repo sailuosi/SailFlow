@@ -7,7 +7,6 @@ using Newtonsoft.Json;
 namespace sailflow.AI.Implementation
 {
     /// <summary>
-    /// Supabase RAG service
     /// 使用 Supabase REST API 调用向量检索函数 match_documents_optimized
     /// </summary>
     public class SupabaseRagService
@@ -20,7 +19,8 @@ namespace sailflow.AI.Implementation
         }
 
         // Vector retrieval method
-        /// <param name="industryId">Optional industry ID to filter knowledge base by industry (e.g. 电动汽车新能源). When null, no industry filter is applied.</param>
+        /// <summary>按向量检索知识库文档。</summary>
+        /// <param name="industryId">可选行业 Id，用于按行业过滤知识库（如电动汽车新能源）。为 null 时不过滤。</param>
         public async Task<List<MatchDocumentResult>> MatchDocumentsOptimizedAsync(
             float[] queryEmbedding,
             float matchThresholdHigh = 0.8f,
@@ -101,17 +101,24 @@ namespace sailflow.AI.Implementation
         }
     }
 
+    /// <summary>
+    /// 向量检索命中文档结果（含相似度）。
+    /// </summary>
     public class MatchDocumentResult
     {
+        /// <summary>文档 Id。</summary>
         [JsonProperty("id")]
         public long Id { get; set; }
 
+        /// <summary>文档内容。</summary>
         [JsonProperty("content")]
         public string? Content { get; set; }
 
+        /// <summary>元数据。</summary>
         [JsonProperty("metadata")]
         public object? Metadata { get; set; }
 
+        /// <summary>相似度分数。</summary>
         [JsonProperty("similarity")]
         public float Similarity { get; set; }
     }

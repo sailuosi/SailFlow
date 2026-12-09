@@ -5,7 +5,6 @@ using System.Text;
 namespace sailflow.signal
 {
     /// <summary>
-    /// Message Consumed Result
     /// 消息执行结果
     /// </summary>
     public class MessageConsumedResult
@@ -22,7 +21,6 @@ namespace sailflow.signal
         }
 
         /// <summary>
-        /// Default
         /// 缺省方法
         /// </summary>
         /// <returns></returns>

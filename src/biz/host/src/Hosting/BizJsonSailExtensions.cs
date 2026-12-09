@@ -5,7 +5,7 @@ using sailflow.hosting;
 namespace sailflow.biz.Hosting;
 
 /// <summary>
-/// Biz composition：挂载默认 Newtonsoft <see cref="IJsonSerializer"/>。
+/// 业务组合：挂载默认 Newtonsoft <see cref="IJsonSerializer"/>。
 /// </summary>
 public static class BizJsonSailExtensions
 {

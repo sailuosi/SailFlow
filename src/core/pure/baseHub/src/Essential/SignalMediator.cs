@@ -6,15 +6,20 @@ using sailflow.hub.Logging;
 
 namespace sailflow.signal
 {
+    /// <summary>
+    /// 信号消费中介：调用业务消费函数（可多结果）并记录作业日志。
+    /// </summary>
     public class SignalMediator
     {
         private readonly Func<SQLBuilder> _useRunSql;
 
+        /// <summary>注入运行库 SQL 工厂。</summary>
         public SignalMediator(Func<SQLBuilder> useRunSql)
         {
             _useRunSql = useRunSql ?? throw new ArgumentNullException(nameof(useRunSql));
         }
 
+        /// <summary>按主题行内容触发信号消费并记日志。</summary>
         public void InvokeFromSignal(Func<SignalEntity, List<SignalConsumedResult>> consumeSignalFunction,
             string topic,
             string line,

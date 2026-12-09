@@ -12,17 +12,10 @@ using sailflow.data;
 namespace sailflow.AI.Service
 {
     /// <summary>
-    /// Agent-type AI node: executes a full ReAct (Reason → Act → Observe) loop.
-    ///
-    /// Workflow:
-    ///   1. Resolve tool list from AgentToolRegistry using axConfig.ActivityId
-    ///   2. Build AgentContext from workflow variables (mediaFileList)
-    ///   3. Create OpenAIToolCallLlmClient from the model provider config
-    ///   4. Run ReAct loop via an inline AgentNode
-    ///   5. Return final text answer
-    ///
-    /// If no tools are registered for the activity, falls back to a plain LLM call
-    /// via LlmMultiTurnService (non-breaking for activities not yet using ReAct).
+    /// Agent 类型 AI 节点：执行完整 ReAct 循环（推理 → 行动 → 观察）。
+    /// 步骤：按 axConfig.ActivityId 从 AgentToolRegistry 解析工具；用流程变量（mediaFileList）构建 AgentContext；
+    /// 按模型提供方配置创建 OpenAIToolCallLlmClient；经内联 AgentNode 跑 ReAct；返回最终文本。
+    /// 活动未登记工具时，回落到 <see cref="LlmMultiTurnService"/> 的普通 LLM 调用。
     /// </summary>
     public class AgentMultiTurnService
     {
@@ -36,7 +29,7 @@ namespace sailflow.AI.Service
         }
 
         /// <summary>
-        /// Main entry called by WorkflowActivityExecutor for Agent-type nodes.
+        /// Agent 节点主入口，由工作流活动执行器调用。
         /// </summary>
         public async Task<string> InvokeWithHistoryAsync(
             AiActivityConfigEntity   axConfig,
@@ -110,8 +103,7 @@ namespace sailflow.AI.Service
         // ─── Static helper: register tools for an activity ────────
 
         /// <summary>
-        /// Convenience method to register tools for an activity.
-        /// Delegates to AgentToolRegistry.Global.Register.
+        /// 为活动登记工具的便捷方法，转发到 AgentToolRegistry.Global.Register。
         /// </summary>
         public static void RegisterDefaultTools(string activityId, IReadOnlyList<IAgentTool> tools)
             => AgentToolRegistry.Global.Register(activityId, tools);
@@ -153,8 +145,7 @@ namespace sailflow.AI.Service
         // ─── Inline agent node (no subclass required) ─────────────
 
         /// <summary>
-        /// A concrete AgentNodeBase that is fully configured at construction time,
-        /// so callers do not need to create a dedicated subclass per activity.
+        /// 构造时即配齐的 <see cref="AgentNodeBase"/>，调用方不必为每个活动再写子类。
         /// </summary>
         private sealed class InlineAgentNode : AgentNodeBase
         {

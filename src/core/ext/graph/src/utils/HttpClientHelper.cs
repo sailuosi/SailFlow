@@ -10,17 +10,19 @@ using Newtonsoft.Json;
 namespace sailflow.utils
 {
     /// <summary>
-    /// Mime format
-    /// Mime内容格式
+    /// 请求体的 MIME 格式。
     /// </summary>
     public enum MimeFormat
     {
+        /// <summary>XML。</summary>
         XML = 0,
+
+        /// <summary>JSON。</summary>
         JSON = 1
     }
 
     /// <summary>
-    /// HttpClient Helper
+    /// 基于 <see cref="HttpClient"/> 的简易 HTTP 调用。
     /// </summary>
     public class HttpClientHelper
     {
@@ -31,7 +33,7 @@ namespace sailflow.utils
         private static readonly HttpClient HttpClient;
 
         /// <summary>
-        /// URL 
+        /// 请求地址。
         /// </summary>
         private string URL
         {
@@ -46,10 +48,10 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Create method
+        /// 按地址创建帮助实例。
         /// </summary>
-        /// <param name="url"></param>
-        /// <returns></returns>
+        /// <param name="url">请求地址；空字符串则不绑定。</param>
+        /// <returns>帮助实例。</returns>
         public static HttpClientHelper CreateHelper(string url)
         {
             var helper = new HttpClientHelper();
@@ -63,9 +65,9 @@ namespace sailflow.utils
 
 
         /// <summary>
-        /// Get
+        /// 以 GET 取回响应文本。
         /// </summary>
-        /// <returns></returns>
+        /// <returns>响应正文。</returns>
         public string Get()
         {
             using (var response = HttpClient.GetAsync(URL).Result)
@@ -76,7 +78,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Get by generic
+        /// 以 GET 取回并反序列化为指定类型。
         /// </summary>
         public T1 Get<T1>()
             where T1 : class
@@ -90,7 +92,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Post
+        /// 以 POST 提交并反序列化响应。
         /// </summary>
         public T2 Post<T1, T2>(T1 t)
             where T1 : class
@@ -107,7 +109,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Post
+        /// 以 POST 提交并返回响应结果。
         /// </summary>
         public ResponseResult Post(dynamic t)
         {
@@ -122,7 +124,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Query
+        /// 查询并返回实体列表。
         /// </summary>
         public List<T2> Query<T1, T2>(T1 t)
             where T1 : class
@@ -139,7 +141,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Insert
+        /// 以 POST 插入并反序列化响应。
         /// </summary>
         public T2 Insert<T1, T2>(T1 t)
             where T1 : class
@@ -156,7 +158,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Update
+        /// 以 PUT 更新并反序列化响应。
         /// </summary>
         public T2 Update<T1, T2>(T1 t)
             where T1 : class
@@ -173,7 +175,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Put
+        /// 以 PUT 提交并反序列化响应。
         /// </summary>
         public T2 Put<T1, T2>(T1 t)
             where T1 : class
@@ -190,7 +192,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Put (返回ResponseResult)
+        /// 以 PUT 提交并返回响应结果。
         /// </summary>
         public ResponseResult Put(dynamic t)
         {
@@ -205,7 +207,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Delete
+        /// 以 DELETE 取回响应文本。
         /// </summary>
         public string Delete()
         {
@@ -217,7 +219,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Delete by generic
+        /// 以 DELETE 取回并反序列化为指定类型。
         /// </summary>
         public T1 Delete<T1>()
             where T1 : class
@@ -231,7 +233,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Delete with request body
+        /// 带请求体删除并反序列化响应。
         /// </summary>
         public T2 Delete<T1, T2>(T1 t)
             where T1 : class
@@ -254,7 +256,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Delete with request body (返回ResponseResult)
+        /// 带请求体删除并返回响应结果。
         /// </summary>
         public ResponseResult Delete(dynamic t)
         {

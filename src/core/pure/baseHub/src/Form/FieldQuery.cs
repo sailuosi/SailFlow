@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 namespace sailflow.hub.Form
 {
     /// <summary>
-    /// Field Query
     /// 字段查询
     /// </summary>
     public class FieldQuery

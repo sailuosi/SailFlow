@@ -7,10 +7,7 @@ using sailflow.plugin;
 namespace sailflow.biz.Document
 {
     /// <summary>
-    /// LocalService: generates a PDF document from process variables and saves it to disk.
     /// 本地服务：从流程变量生成 PDF 文档并保存到指定目录，供 LocalService 节点调用。
-    ///
-    /// Process variables read (via EventService):
     ///   document_title   — 文档标题（可选，默认 "流程文档"）
     ///   output_dir       — 输出目录（可选，默认系统临时目录下 slickflow-docs）
     ///   applicant        — 申请人
@@ -25,8 +22,6 @@ namespace sailflow.biz.Document
     ///   process_name     — 流程名称
     ///   start_date       — 开始日期
     ///   end_date         — 结束日期
-    ///
-    /// Output variable saved back:
     ///   pdf_output_path  — 生成的 PDF 文件完整路径
     /// </summary>
     public class PdfEmailService : ExternalServiceBase, IExternalService

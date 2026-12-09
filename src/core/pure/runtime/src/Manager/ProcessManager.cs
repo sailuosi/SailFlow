@@ -15,7 +15,6 @@ using sailflow.storage;
 namespace sailflow.data
 {
     /// <summary>
-    /// Process Manager
     /// 流程定义管理类
     /// </summary>
     public class ProcessManager : IProcessManager
@@ -33,7 +32,6 @@ namespace sailflow.data
 
         #region Obtain process data 获取流程数据
         /// <summary>
-        /// Obtain process entity based on Id
         /// 根据ID获取流程实体
         /// </summary>
         public ProcessEntity GetById(string id)
@@ -42,7 +40,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain process entity based on Id
         /// 根据ID获取流程实体
         /// </summary>
         public ProcessEntity GetById(SQLBuilder kit, string id)
@@ -51,8 +48,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain the process based on the processId and version number
-        /// Notes: throwException means whether to throw an exception if the query cannot be found
         /// 根据流程GUID和版本标识获取流程
         /// 说明:throwException 为如果查询不到，是否抛出异常
         /// </summary>
@@ -63,8 +58,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain the process based on the processId and version number
-        /// Notes: throwException means whether to throw an exception if the query cannot be found
         /// 根据流程GUID和版本标识获取流程
         /// 说明:throwException 为如果查询不到，是否抛出异常
         /// </summary>
@@ -86,7 +79,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Get the current version of the process being used
         /// 获取当前使用的流程版本
         /// </summary>
         public ProcessEntity GetVersionUsing(string processId, bool isNotThrownException = true)
@@ -96,7 +88,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Get the current version of the process being used
         /// 获取当前使用的流程版本
         /// </summary>
         public ProcessEntity GetVersionUsing(SQLBuilder kit,
@@ -123,7 +114,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain the process based on the process name and version identifier
         /// 根据流程名称和版本标识获取流程
         /// </summary>
         public ProcessEntity GetByName(string processName, string version = null)
@@ -139,7 +129,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain the process based on the process code and version identifier
         /// 根据流程代码和版本标识获取流程
         /// </summary>
         public ProcessEntity GetByCode(string processCode, string version = null)
@@ -155,7 +144,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain process records according to version
         /// 按照版本获取流程记录
         /// </summary>
         public ProcessEntity GetByVersionInternal(SQLBuilder kit,
@@ -173,7 +161,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain process based on message subject
         /// 根据消息主题获取流程
         /// </summary>
         public ProcessEntity GetByMessage(string topic)
@@ -191,7 +178,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain process based on App type
         /// 根据AppType获取流程记录
         /// </summary>
         public ProcessEntity GetSingleByAppType(string appType)
@@ -201,7 +187,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain process based on App type
         /// 根据AppType获取流程记录
         /// </summary>
         public ProcessEntity GetSingleByAppType(SQLBuilder kit, string appType)
@@ -213,7 +198,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Get all process
         /// 获取所有流程记录
         /// </summary>
         public List<ProcessEntity> GetAll()
@@ -223,7 +207,6 @@ namespace sailflow.data
 
         #region Addition, deletion, modification, and search of process records 新增、更新和删除流程数据
         /// <summary>
-        /// Insert process
         /// 新增流程记录
         /// </summary>
         public string Insert(ProcessEntity entity)
@@ -245,7 +228,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Insert process
         /// 新增流程记录
         /// </summary>
         public string Insert(SQLBuilder kit, ProcessEntity entity)
@@ -261,7 +243,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Update process
         /// 更新流程记录
         /// </summary>
         public void Update(ProcessEntity entity)
@@ -290,7 +271,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Update process
         /// 流程定义记录更新
         /// </summary>
         public void Update(SQLBuilder kit, ProcessEntity entity)
@@ -300,7 +280,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Update process version Status=0,1,2
         /// 更新流程版本
         /// </summary>
         public void UpdateUsingState(string processId,
@@ -325,7 +304,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Upgrade process version
         /// 升级流程记录
         /// </summary>
         public string Upgrade(string processId, string version, string newVersion)
@@ -369,7 +347,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Upgrade pool process
         /// 升级泳道流程记录
         /// </summary>
         public void UpgradePoolProcess(SQLBuilder kit,
@@ -384,7 +361,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Delete process
         /// 删除流程记录
         /// </summary>
         public void Delete(string id)
@@ -397,7 +373,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Delete process
         /// 删除流程记录
         /// </summary>
         public void Delete(string processId, string version)
@@ -421,8 +396,7 @@ namespace sailflow.data
         }
 
 		/// <summary>
-        /// Delete process
-        /// 删除流程记录
+		/// 删除流程记录
         /// </summary>
         public void Delete(SQLBuilder kit, string processId)
         {
@@ -432,7 +406,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Delete process
         /// 删除流程记录
         /// </summary>
         public void DeleteProcess(string processId, string version)
@@ -465,7 +438,6 @@ namespace sailflow.data
 
         #region Process XML file operation 流程xml文件操作
         /// <summary>
-        /// Process XML file operation
         /// 流程定义的创建方法
         /// </summary>
         public string CreateProcess(ProcessEntity entity)
@@ -501,7 +473,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Create process by xml content
         /// 根据XML创建新流程
         /// </summary>
         public ProcessFileEntity CreateProcessByXML(string xmlContent)
@@ -575,7 +546,6 @@ namespace sailflow.data
 
 
         /// <summary>
-        /// Save process file
         /// 保存XML文件
         /// </summary>
         public void SaveProcessFile(ProcessFileEntity entity)
@@ -599,7 +569,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Save process file single
         /// 保存XML文件
         /// </summary>
         public void SaveProcessFileSingle(ProcessFileEntity entity)
@@ -664,7 +633,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Save process file with pool
         /// 保存XML文件
         /// </summary>
         public void SaveProcessFileWithPool(ProcessFileEntity entity,
@@ -826,7 +794,6 @@ namespace sailflow.data
         }
 
        /// <summary>
-       /// Set process timer 
        /// 更新流程定时器信息
        /// </summary>
         public void SetProcessTimerType(string processId, string version)
@@ -890,7 +857,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain the list of lane processes under the main flow
         /// 获取主流程下的泳道流程列表
         /// </summary>
         private List<ProcessEntity> GetPoolProcessList(SQLBuilder kit, string packageId)
@@ -898,7 +864,6 @@ namespace sailflow.data
 
 
         /// <summary>
-        /// Import XML document to generate process records
         /// 导入XML文档生成流程记录
         /// </summary>
         public void ImportProcess(string xmlContent)
@@ -956,7 +921,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Delete pool process
         /// 删除泳道流程记录
         /// </summary>
         private void DeletePoolProcess(SQLBuilder kit,
@@ -965,14 +929,12 @@ namespace sailflow.data
             => Storage.DeletePoolsByPackageIdAndDefIds(kit, packageId, poolProcessIds);
 
         /// <summary>
-        /// Delete pool process by package id
         /// 删除泳道流程记录
         /// </summary>
         private void DeletePoolProcess(SQLBuilder kit, string packageId)
             => Storage.DeletePoolsByPackageId(kit, packageId);
 
         /// <summary>
-        /// Read the content of the process XML file
         /// 读取流程XML文件内容
         /// </summary>
         public ProcessFileEntity GetProcessFile(string processId, string version, IXPDLStorage extStorage = null)
@@ -993,7 +955,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain process file entity based on Id
         /// 根据ID获取流程文件实体
         /// </summary>
         public ProcessFileEntity GetProcessFileById(string id, IXPDLStorage extStorage = null)
@@ -1004,7 +965,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Convert process file entity
         /// 转换流程文件实体
         /// </summary>
         private ProcessFileEntity FillProcessFileEntity(ProcessEntity processEntity, IXPDLStorage extStorage = null)
@@ -1037,7 +997,6 @@ namespace sailflow.data
 
 
         /// <summary>
-        /// Read xml content
         /// 读取Xml文档
         /// </summary>
         public XmlDocument GetProcessXmlDocument(string processId, string version, IXPDLStorage extStorage = null)

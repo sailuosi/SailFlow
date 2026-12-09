@@ -5,7 +5,6 @@ using System.Text;
 namespace sailflow.hub.Logging
 {
     /// <summary>
-    /// Job Admin Define
     /// 作业变量定义
     /// </summary>
     public class LogAdminDefine

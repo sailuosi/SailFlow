@@ -14,7 +14,6 @@ using PageSize = iText.Kernel.Geom.PageSize;
 namespace sailflow.utils
 {
     /// <summary>
-    /// PDF document generation utility for workflow process documents
     /// 工作流程文档PDF生成工具类（业务侧实现，不属于引擎核心）
     /// </summary>
     public static class PdfGenerateUtility
@@ -26,7 +25,6 @@ namespace sailflow.utils
         private static readonly DeviceRgb MetaColor = new DeviceRgb(120, 120, 120);
 
         /// <summary>
-        /// Generate a workflow process document PDF from key-value fields
         /// 根据字段键值对生成工作流程文档PDF文件
         /// </summary>
         public static void GenerateProcessDocument(string title, IDictionary<string, string> fields, string outputPath)
@@ -40,7 +38,6 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Generate PDF bytes from title and key-value fields (no file I/O)
         /// 生成PDF字节流，不写入文件
         /// </summary>
         public static byte[] GenerateProcessDocumentBytes(string title, IDictionary<string, string> fields)
@@ -57,7 +54,6 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Generate a simple PDF from plain text content
         /// 从纯文本内容生成简单PDF
         /// </summary>
         public static byte[] GenerateFromContent(string title, string content)

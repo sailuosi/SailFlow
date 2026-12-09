@@ -21,7 +21,6 @@ using sailflow.storage;
 namespace sailflow.data
 {
     /// <summary>
-    /// Task manager: including tasks and task view objects
     /// 任务管理类：包括任务及任务视图对象
     /// </summary>
     public class TaskManager : ITaskManager
@@ -44,7 +43,6 @@ namespace sailflow.data
         
         #region TaskView 任务视图
         /// <summary>
-        /// Retrieve task view based on task Id
         /// 根据任务ID获取任务视图
         /// </summary>
         public TaskViewEntity GetTaskView(string taskId)
@@ -66,7 +64,6 @@ namespace sailflow.data
             => Storage.GetViewByIdAsync(kit, taskId, cancellationToken);
 
         /// <summary>
-        /// Retrieve task based on task Id
         /// 获取任务
         /// </summary>
         public TaskEntity GetTask(string taskId)
@@ -79,7 +76,6 @@ namespace sailflow.data
             => Storage.GetById(kit, taskId);
 
         /// <summary>
-        /// Obtain tasks based on process information
         /// 根据流程信息获取任务
         /// </summary>
         public List<TaskEntity> GetTaskListByActivity(string processInstanceId, string activityInstanceId)
@@ -107,7 +103,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain tasks based on process information
         /// 根据流程信息获取任务
         /// </summary>
         public TaskEntity GetTaskByActivity(string processInstanceId, string activityInstanceId)
@@ -123,7 +118,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain tasks based on process information
         /// 根据流程信息获取任务
         /// </summary>
         public TaskViewEntity GetTaskViewByActivity(string processInstanceId, string activityInstanceId)
@@ -156,7 +150,6 @@ namespace sailflow.data
 
         #region Get the current user's processing tasks 获取当前用户的办理任务
         /// <summary>
-        /// Get my task
         /// 获取我的任务
         /// </summary>
         public TaskViewEntity GetTaskOfMineByActivityInstance(string activityInstanceId, string userId)
@@ -209,7 +202,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Based on the application instance and process GUID, process the user Id to obtain the task list
         /// 根据应用实例、流程GUID，办理用户Id获取任务列表
         /// </summary>
         public TaskViewEntity GetTaskOfMine(string bizPK, string processId, string userId)
@@ -242,7 +234,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Get my taskview
         /// 获取任务视图
         /// </summary>
         public TaskViewEntity GetTaskOfMine(FlowCommandContext context)
@@ -259,7 +250,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Determine whether the task belongs to a certain user
         /// 判断任务是否属于某个用户
         /// </summary>
         public bool IsMine(TaskViewEntity entity, string userId)
@@ -270,7 +260,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Determine if the task is in a running state
         /// 判断任务处于运行状态
         /// </summary>
         public Boolean CheckTaskStateInRunningState(TaskViewEntity task)
@@ -287,7 +276,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Determine if the task is in a todo state
         /// 判断任务处于待办或运行状态
         /// </summary>
         private Boolean CheckTaskStateInToDoState(TaskViewEntity task)
@@ -399,7 +387,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Regenerate task (limited to co signing child nodes under multiple instances)
         /// 重新生成任务(只限于会签多实例下的子节点)
         /// </summary>
         public void Renew(SQLBuilder kit, ActivityInstanceEntity sourceActivityInstance,

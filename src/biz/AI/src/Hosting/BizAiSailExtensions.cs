@@ -4,8 +4,10 @@ using sailflow.hosting;
 
 namespace sailflow.AI.Hosting;
 
+/// <summary>业务侧 AI 组合：按选项登记默认执行器，可选登记已废弃的建表占位。</summary>
 public static class BizAiSailExtensions
 {
+    /// <summary>挂载业务 AI。默认登记 <see cref="AiRuntime.UseDefaultExecutor"/>。</summary>
     public static ISailCollection UseBizAI(
         this ISailCollection services,
         Action<BizAiOptions>? configure = null)

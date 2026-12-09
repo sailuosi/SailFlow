@@ -6,12 +6,11 @@ using sailflow.hub.Localize;
 namespace sailflow.biz.Hosting;
 
 /// <summary>
-/// Biz composition helper: enable JSON localization (re-exports UseLocalize).
+/// 业务组合：启用 JSON 本地化（转发 UseLocalize）。
 /// </summary>
 public static class LocalizeBizSailExtensions
 {
     /// <summary>
-    /// Registers sailflow.localize JSON messages. Prefer calling early (before Form/Resource/AI).
     /// 默认中文；语言也可用 Builder.<c>UseLang</c> 显式配置。
     /// </summary>
     public static ISailCollection UseBizLocalize(this ISailCollection services)
@@ -21,7 +20,7 @@ public static class LocalizeBizSailExtensions
     }
 
     /// <summary>
-    /// Registers JSON messages and sets language in one call.
+    /// 一次调用完成 JSON 文案登记并设置语言。
     /// </summary>
     public static ISailCollection UseBizLocalize(this ISailCollection services, LangTypeEnum lang)
     {

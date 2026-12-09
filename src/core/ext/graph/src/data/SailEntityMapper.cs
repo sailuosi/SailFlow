@@ -141,8 +141,12 @@ namespace sailflow.data
         }
     }
 
+    /// <summary>
+    /// 实体属性到数据库列的映射。
+    /// </summary>
     public sealed class ColumnMap
     {
+        /// <summary>按属性、列名与是否主键构造映射。</summary>
         public ColumnMap(PropertyInfo property, string columnName, bool isKey)
         {
             Property = property;
@@ -150,10 +154,16 @@ namespace sailflow.data
             IsKey = isKey;
         }
 
+        /// <summary>实体属性。</summary>
         public PropertyInfo Property { get; }
+
+        /// <summary>数据库列名。</summary>
         public string ColumnName { get; }
+
+        /// <summary>是否主键列。</summary>
         public bool IsKey { get; }
 
+        /// <summary>从实体实例读取该列的值。</summary>
         public object GetValue(object entity) => Property.GetValue(entity);
     }
 }

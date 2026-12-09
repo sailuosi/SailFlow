@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 namespace sailflow.hub.Form
 {
     /// <summary>
-    /// Form field editing permission
     /// 表单字段编辑权限
     /// </summary>
     public class FieldActivityEdit

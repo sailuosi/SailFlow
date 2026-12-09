@@ -11,8 +11,8 @@ using Newtonsoft.Json;
 namespace sailflow.AI.Implementation
 {
     /// <summary>
-    /// Inserts document usage log records into biz_document_usage_log via Supabase REST API.
-    /// Uses AiAppConfigProviderOptions (SupabaseProjectUrl, SupabaseServiceRoleKey).
+    /// 经 Supabase REST API 向 biz_document_usage_log 写入文档使用日志。
+    /// 使用 <see cref="AiAppConfigProviderOptions"/> 的 SupabaseProjectUrl、SupabaseServiceRoleKey。
     /// </summary>
     public class DocumentUsageLogRepository
     {
@@ -39,7 +39,7 @@ namespace sailflow.AI.Implementation
         }
 
         /// <summary>
-        /// Inserts a document usage log record. Fire-and-forget safe; catches and logs errors.
+        /// 插入一条文档使用日志。可发后即忘；内部捕获并记录错误。
         /// </summary>
         public async Task InsertAsync(BizDocumentUsageLogEntity entity)
         {
@@ -76,7 +76,7 @@ namespace sailflow.AI.Implementation
         }
 
         /// <summary>
-        /// Gets usage logs by document_id (for maintenance/analytics).
+        /// 按 document_id 查询使用日志（维护/统计）。
         /// </summary>
         public async Task<List<BizDocumentUsageLogEntity>> GetByDocumentIdAsync(long documentId, int limit = 100)
         {
@@ -93,7 +93,7 @@ namespace sailflow.AI.Implementation
         }
 
         /// <summary>
-        /// Gets usage logs by industry_id (for maintenance/analytics).
+        /// 按 industry_id 查询使用日志（维护/统计）。
         /// </summary>
         public async Task<List<BizDocumentUsageLogEntity>> GetByIndustryIdAsync(long industryId, int limit = 100)
         {

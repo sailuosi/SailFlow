@@ -5,47 +5,49 @@ using System.Text.Json;
 namespace sailflow.AI.Agent
 {
     /// <summary>
-    /// Agent execution context: bridges Sailflow workflow variables with the ReAct runtime.
+    /// Agent 执行上下文：桥接 Sailflow 流程变量与 ReAct 运行时。
     /// </summary>
     public interface IAgentContext
     {
+        /// <summary>流程实例 Id。</summary>
         string ProcessInstanceId { get; }
+        /// <summary>活动 Id。</summary>
         string ActivityId        { get; }
 
         /// <summary>
-        /// Read a workflow variable.
-        /// For string T, returns the raw value.
-        /// For other types, deserializes the JSON-encoded value.
+        /// 读取流程变量。T 为 string 时返回原值；其它类型按 JSON 反序列化。
         /// </summary>
         T? GetVariable<T>(string key);
 
         /// <summary>
-        /// Write a variable. Complex objects are serialized to JSON.
+        /// 写入变量；复杂对象序列化为 JSON。
         /// </summary>
         void SetVariable(string key, object value);
 
-        /// <summary>All variables accessible as string dictionary.</summary>
+        /// <summary>全部变量（字符串字典）。</summary>
         IReadOnlyDictionary<string, string> Variables { get; }
 
-        /// <summary>In-memory conversation history for this execution.</summary>
+        /// <summary>本执行的内存会话历史。</summary>
         IReadOnlyList<AgentMessage> History { get; }
 
-        /// <summary>Append a message to the history.</summary>
+        /// <summary>追加一条会话消息。</summary>
         void AppendMessage(AgentMessage message);
     }
 
     /// <summary>
-    /// Default implementation: wraps the Dictionary&lt;string, string&gt; from
-    /// AutoExecutionContext.Variables (the same map WorkflowActivityExecutor uses).
+    /// 默认实现：包装 <c>AutoExecutionContext.Variables</c>（与 WorkflowActivityExecutor 同一字典）。
     /// </summary>
     public sealed class AgentContext : IAgentContext
     {
         private readonly Dictionary<string, string> _variables;
         private readonly List<AgentMessage>         _history = new List<AgentMessage>();
 
+        /// <inheritdoc />
         public string ProcessInstanceId { get; }
+        /// <inheritdoc />
         public string ActivityId        { get; }
 
+        /// <summary>用流程实例、活动与变量袋构造。</summary>
         public AgentContext(
             string processInstanceId,
             string activityId,
@@ -56,6 +58,7 @@ namespace sailflow.AI.Agent
             _variables        = variables         ?? new Dictionary<string, string>();
         }
 
+        /// <inheritdoc />
         public T? GetVariable<T>(string key)
         {
             if (!_variables.TryGetValue(key, out var raw) || raw == null)
@@ -77,6 +80,7 @@ namespace sailflow.AI.Agent
             }
         }
 
+        /// <inheritdoc />
         public void SetVariable(string key, object value)
         {
             if (value == null)
@@ -91,10 +95,13 @@ namespace sailflow.AI.Agent
                 _variables[key] = JsonSerializer.Serialize(value);
         }
 
+        /// <inheritdoc />
         public IReadOnlyDictionary<string, string> Variables => _variables;
 
+        /// <inheritdoc />
         public IReadOnlyList<AgentMessage> History => _history;
 
+        /// <inheritdoc />
         public void AppendMessage(AgentMessage message)
         {
             if (message != null)

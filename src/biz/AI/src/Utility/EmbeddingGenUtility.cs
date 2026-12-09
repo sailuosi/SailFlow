@@ -5,6 +5,7 @@ using System.Text.Json;
 
 namespace sailflow.utils
 {
+    /// <summary>OpenAI 兼容的文本向量生成工具。</summary>
     internal class EmbeddingGenUtility
     {
         internal static async Task<float[]> GenerateEmbeddingContent(string openAiApiKey, string question)

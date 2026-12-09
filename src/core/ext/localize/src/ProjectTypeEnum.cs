@@ -7,28 +7,27 @@ using System.Threading.Tasks;
 namespace sailflow.hub.Localize
 {
     /// <summary>
-    /// Project Type
     /// 项目类型
     /// </summary>
     public enum ProjectTypeEnum
     {
         /// <summary>
-        /// Engine Project
+        /// 引擎项目。
         /// </summary>
         Engine = 0,
 
         /// <summary>
-        /// Designer Project
+        /// 设计器项目。
         /// </summary>
         Designer = 1,
 
         /// <summary>
-        /// WebTest Project
+        /// Web 测试项目。
         /// </summary>
         Web = 3,
 
         /// <summary>
-        /// Insight WebJob Project
+        /// 作业项目。
         /// </summary>
         Job = 5
     }

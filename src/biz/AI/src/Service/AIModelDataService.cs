@@ -8,13 +8,18 @@ using sailflow.data;
 
 namespace sailflow.AI.Service
 {
+    /// <summary>
+    /// AI 模型与活动配置数据服务默认实现。
+    /// </summary>
     public class AiModelDataService : IAiModelDataService
     {
+        /// <summary>绑定所属 <see cref="SailClient"/>。</summary>
         public AiModelDataService(SailClient client)
         {
             Sail = client ?? throw new System.ArgumentNullException(nameof(client));
         }
 
+        /// <summary>所属客户端。</summary>
         protected SailClient Sail { get; }
 
         private SQLBuilder Kit() => Sail.UseRunSQL();
@@ -93,7 +98,6 @@ namespace sailflow.AI.Service
         }
 
         /// <summary>
-        /// Save AxConfig and Variables
         /// 保存AI节点配置和变量信息
         /// </summary>
         public void SaveAiActivityConfigInfo(AiActivityConfigEntity axConfigEntity)

@@ -6,5 +6,6 @@ namespace sailflow.assignee;
 /// </summary>
 public interface IAssigneeResolverWire
 {
+    /// <summary>将本解析器接入管道（注入 Sail / Registry / Callbacks）。</summary>
     void Wire(AssigneePipeline pipeline);
 }

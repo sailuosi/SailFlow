@@ -30,7 +30,7 @@ namespace sailflow.msg
         }
 
         /// <summary>
-        /// Send an email asynchronously.
+        /// 异步发送邮件。
         /// </summary>
         public async Task SendEMailAsync(string title, string body, string receiveEmail)
         {

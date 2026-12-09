@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 namespace sailflow.hub.Form
 {
     /// <summary>
-    /// Form
     /// 表单
     /// </summary>
     public class Form

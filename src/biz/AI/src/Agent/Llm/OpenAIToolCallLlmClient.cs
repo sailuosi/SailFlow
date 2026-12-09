@@ -16,8 +16,8 @@ using sailflow.data;
 namespace sailflow.AI.Agent
 {
     /// <summary>
-    /// Implements ILlmClient using the OpenAI-compatible function-calling format.
-    /// Compatible with OpenAI, DeepSeek, QianWen and other OpenAI-format LLMs.
+    /// 用 OpenAI 兼容的函数调用格式实现 <see cref="ILlmClient"/>。
+    /// 兼容 OpenAI、DeepSeek、通义千问及其它同格式模型。
     /// </summary>
     public sealed class OpenAIToolCallLlmClient : ILlmClient
     {
@@ -41,8 +41,8 @@ namespace sailflow.AI.Agent
         }
 
         /// <summary>
-        /// Sends the conversation history plus tool definitions to the LLM.
-        /// Returns either a tool-call request or a final text response.
+        /// 将会话历史与工具定义发给模型。
+        /// 返回工具调用请求，或最终文本回答。
         /// </summary>
         public async Task<LlmToolResponse> CompleteWithToolsAsync(
             IEnumerable<AgentMessage> messages,

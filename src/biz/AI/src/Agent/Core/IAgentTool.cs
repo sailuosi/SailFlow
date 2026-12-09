@@ -6,12 +6,15 @@ using System.Collections.Generic;
 namespace sailflow.AI.Agent
 {
     /// <summary>
-    /// Result returned by a tool execution.
+    /// Agent 工具执行结果。
     /// </summary>
     public sealed class AgentToolResult
     {
+        /// <summary>是否成功。</summary>
         public bool    Success      { get; }
+        /// <summary>结果正文。</summary>
         public string  Content      { get; }
+        /// <summary>失败时的错误消息。</summary>
         public string? ErrorMessage { get; }
 
         public AgentToolResult(bool success, string content, string? errorMessage = null)
@@ -23,16 +26,19 @@ namespace sailflow.AI.Agent
     }
 
     /// <summary>
-    /// Single message in the ReAct conversation history.
-    /// Role values: "user" | "assistant" | "tool"
+    /// ReAct 会话中的单条消息。Role：user / assistant / tool。
     /// </summary>
     public sealed class AgentMessage
     {
+        /// <summary>角色。</summary>
         public string  Role       { get; }
+        /// <summary>正文。</summary>
         public string  Content    { get; }
+        /// <summary>工具调用 Id（tool 消息时）。</summary>
         public string? ToolCallId { get; }
+        /// <summary>工具名（tool 消息时）。</summary>
         public string? ToolName   { get; }
-        /// <summary>Non-null when this assistant message represents multiple parallel tool calls.</summary>
+        /// <summary>助手消息携带的并行工具调用列表（可空）。</summary>
         public IReadOnlyList<ToolCallRequest>? BatchToolCalls { get; }
 
         public AgentMessage(
@@ -47,7 +53,7 @@ namespace sailflow.AI.Agent
             ToolName   = toolName;
         }
 
-        /// <summary>Creates an assistant message that carries multiple parallel tool calls.</summary>
+        /// <summary>创建携带多个并行工具调用的助手消息。</summary>
         public AgentMessage(string role, IReadOnlyList<ToolCallRequest> batchToolCalls)
         {
             Role           = role;
@@ -57,12 +63,15 @@ namespace sailflow.AI.Agent
     }
 
     /// <summary>
-    /// A tool-call request returned by the LLM.
+    /// LLM 返回的一次工具调用请求。
     /// </summary>
     public sealed class ToolCallRequest
     {
+        /// <summary>调用 Id。</summary>
         public string     Id       { get; }
+        /// <summary>工具名。</summary>
         public string     ToolName { get; }
+        /// <summary>参数 JSON 对象。</summary>
         public JsonObject Args     { get; }
 
         public ToolCallRequest(string id, string toolName, JsonObject args)
@@ -74,19 +83,20 @@ namespace sailflow.AI.Agent
     }
 
     /// <summary>
-    /// Response from one LLM completion call.
-    /// Either a final text answer or one-or-more tool-call requests (parallel calls supported).
+    /// 一次 LLM 补全响应：最终文本，或一个/多个并行工具调用。
     /// </summary>
     public sealed class LlmToolResponse
     {
+        /// <summary>是否为工具调用响应。</summary>
         public bool IsToolCall  { get; }
+        /// <summary>最终文本（非工具调用时）。</summary>
         public string? TextContent { get; }
-        /// <summary>All tool calls requested in this response (may be >1 for parallel calls).</summary>
+        /// <summary>本响应请求的全部工具调用（并行时可多于 1）。</summary>
         public IReadOnlyList<ToolCallRequest> ToolCalls { get; }
-        /// <summary>First tool call — convenience accessor for the single-call case.</summary>
+        /// <summary>首个工具调用（单调用场景便捷访问）。</summary>
         public ToolCallRequest? ToolCall => ToolCalls.Count > 0 ? ToolCalls[0] : null;
 
-        /// <summary>Single tool call or no tool call (backward-compatible constructor).</summary>
+        /// <summary>单工具调用或无工具调用（兼容构造）。</summary>
         public LlmToolResponse(bool isToolCall, string? textContent, ToolCallRequest? toolCall = null)
         {
             IsToolCall  = isToolCall;
@@ -96,7 +106,7 @@ namespace sailflow.AI.Agent
                 : Array.Empty<ToolCallRequest>();
         }
 
-        /// <summary>Multiple parallel tool calls.</summary>
+        /// <summary>多个并行工具调用。</summary>
         public LlmToolResponse(bool isToolCall, string? textContent, IReadOnlyList<ToolCallRequest> toolCalls)
         {
             IsToolCall  = isToolCall;
@@ -106,28 +116,29 @@ namespace sailflow.AI.Agent
     }
 
     /// <summary>
-    /// Unified tool interface — both FunctionCallingTool and McpClientTool implement this.
+    /// Agent 工具统一契约（FunctionCalling / MCP 等实现本接口）。
     /// </summary>
     public interface IAgentTool
     {
-        /// <summary>Unique tool name used by the LLM when requesting a call.</summary>
+        /// <summary>工具唯一名（LLM 请求调用时使用）。</summary>
         string     Name        { get; }
 
-        /// <summary>Human/LLM-readable description of what the tool does.</summary>
+        /// <summary>工具说明（供人/LLM 阅读）。</summary>
         string     Description { get; }
 
-        /// <summary>JSON Schema describing the tool's input parameters.</summary>
+        /// <summary>入参 JSON Schema。</summary>
         JsonObject InputSchema { get; }
 
-        /// <summary>Execute the tool with the given arguments.</summary>
+        /// <summary>按参数执行工具。</summary>
         Task<AgentToolResult> ExecuteAsync(JsonObject args, CancellationToken ct = default);
     }
 
     /// <summary>
-    /// LLM client interface — send messages with tool definitions, get back a completion.
+    /// LLM 客户端契约：携带工具定义发送消息并取得补全。
     /// </summary>
     public interface ILlmClient
     {
+        /// <summary>带工具定义的多轮补全。</summary>
         Task<LlmToolResponse> CompleteWithToolsAsync(
             IEnumerable<AgentMessage> messages,
             IEnumerable<IAgentTool>   tools,

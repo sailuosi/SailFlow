@@ -10,13 +10,18 @@ using sailflow.storage;
 
 namespace sailflow.data
 {
+    /// <summary>
+    /// Hook / Notifier Outbox 默认实现：Pending 入队、租约认领、Attempt/退避/死信状态机。
+    /// </summary>
     public class HookOutboxManager : IHookOutboxManager
     {
+        /// <summary>绑定所属 <see cref="SailClient"/>。</summary>
         public HookOutboxManager(SailClient client)
         {
             Sail = client ?? throw new ArgumentNullException(nameof(client));
         }
 
+        /// <summary>所属客户端。</summary>
         protected SailClient Sail { get; }
 
         protected IHookOutboxStorage Storage =>

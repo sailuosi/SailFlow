@@ -16,7 +16,8 @@ namespace sailflow.AI.Implementation
         private readonly string _model;
         private readonly int? _dimensions;
 
-        /// <param name="apiKey">API Key</param>
+        /// <summary>构造向量生成器。</summary>
+        /// <param name="apiKey">API 密钥。</param>
         /// <param name="apiUrl">完整 embedding API 地址（sf_model_provider.BaseUrl），不做二次 Endpoint 拼接</param>
         /// <param name="model">模型名称</param>
         /// <param name="dimensions">RAG 向量查询输出维度，可选</param>

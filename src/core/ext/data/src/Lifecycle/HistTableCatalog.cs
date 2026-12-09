@@ -32,8 +32,12 @@ namespace sailflow.data.Lifecycle
         }
     }
 
+    /// <summary>
+    /// 归档闭包中一张热表的规格：实体类型、热表名与逻辑基名。
+    /// </summary>
     public sealed class HistTableSpec
     {
+        /// <summary>按实体类型、热表名与逻辑基名构造规格。</summary>
         public HistTableSpec(Type entityType, string hotTableName, string logicalBaseName)
         {
             EntityType = entityType;
@@ -41,8 +45,13 @@ namespace sailflow.data.Lifecycle
             LogicalBaseName = logicalBaseName;
         }
 
+        /// <summary>闭包实体类型。</summary>
         public Type EntityType { get; }
+
+        /// <summary>热表物理名。</summary>
         public string HotTableName { get; }
+
+        /// <summary>冷表命名用的逻辑基名。</summary>
         public string LogicalBaseName { get; }
     }
 }

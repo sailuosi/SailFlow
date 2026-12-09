@@ -5,12 +5,9 @@ using System.Collections.Generic;
 namespace sailflow.AI.Agent
 {
     /// <summary>
-    /// Shared in-memory store for agent outputs within the same process instance.
-    /// Allows downstream agents to read outputs produced by upstream agents
-    /// using only the process instance ID and variable name.
-    ///
-    /// Thread-safe via ConcurrentDictionary.
-    /// Data is per-process-instance and lives for the duration of the process.
+    /// 同一流程实例内 Agent 输出的共享内存。
+    /// 下游 Agent 只需流程实例 Id 与变量名即可读取上游输出。
+    /// 基于 ConcurrentDictionary，按实例隔离，随流程存活。
     /// </summary>
     public static class AgentConversationMemory
     {
@@ -23,12 +20,12 @@ namespace sailflow.AI.Agent
             = new ConcurrentDictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
-        /// Record an output from an agent activity into the shared memory.
+        /// 将某 Agent 活动的输出写入共享内存。
         /// </summary>
-        /// <param name="processInstanceId">The workflow process instance ID.</param>
-        /// <param name="activityId">The agent's activity ID (for audit).</param>
-        /// <param name="variableName">The variable name.</param>
-        /// <param name="value">The serialized (string) value.</param>
+        /// <param name="processInstanceId">流程实例 Id。</param>
+        /// <param name="activityId">Agent 活动 Id（审计用）。</param>
+        /// <param name="variableName">变量名。</param>
+        /// <param name="value">已序列化的字符串值。</param>
         public static void RecordOutput(
             string processInstanceId,
             string activityId,
@@ -56,8 +53,7 @@ namespace sailflow.AI.Agent
         }
 
         /// <summary>
-        /// Retrieve an output variable from shared memory.
-        /// Returns null when not found.
+        /// 从共享内存读取输出变量；不存在时返回 null。
         /// </summary>
         public static string? GetOutput(string processInstanceId, string variableName)
         {
@@ -72,7 +68,7 @@ namespace sailflow.AI.Agent
         }
 
         /// <summary>
-        /// Get all variable names written for a given process instance.
+        /// 取得某流程实例已写入的全部变量名。
         /// </summary>
         public static IReadOnlyList<string> GetWrittenVariables(string processInstanceId)
         {
@@ -84,7 +80,7 @@ namespace sailflow.AI.Agent
         }
 
         /// <summary>
-        /// Evict all memory for a process instance (call after process completes).
+        /// 清除某流程实例的全部内存（流程结束后调用）。
         /// </summary>
         public static void Evict(string processInstanceId)
         {

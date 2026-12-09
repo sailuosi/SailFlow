@@ -15,5 +15,6 @@ public interface IAssigneeResolver
     /// </summary>
     IReadOnlyList<int>? ApplicableRoles => null;
 
+    /// <summary>按上下文解析办理人列表。</summary>
     PerformerList Resolve(AssigneeResolveContext ctx);
 }

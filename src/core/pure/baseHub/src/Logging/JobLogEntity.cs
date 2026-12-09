@@ -4,7 +4,6 @@ using mooSQL.data;
 namespace sailflow.data
 {
     /// <summary>
-    /// Job Log Entity
     /// 作业日志实体
     /// </summary>
     [SooTable(Name = "sf_job_log", Caption = "作业日志", Type = DBTableType.Table)]

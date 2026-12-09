@@ -4,8 +4,12 @@ using System.Globalization;
 
 namespace sailflow.hub.BusinessRule
 {
+    /// <summary>
+    /// 请假审批示例规则（NRules）：按 LeaveDays / LeaveType 写审批结论。
+    /// </summary>
     public class LeaveApproveRule : Rule
     {
+        /// <inheritdoc />
         public override void Define()
         {
             RuleInputFact input = null!;

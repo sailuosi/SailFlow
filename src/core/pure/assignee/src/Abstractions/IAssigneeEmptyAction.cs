@@ -6,7 +6,9 @@ namespace sailflow.assignee;
 /// </summary>
 public interface IAssigneeEmptyAction
 {
+    /// <summary>处置键（如 reject / skip / admin / users）。</summary>
     string Key { get; }
 
+    /// <summary>空集时执行处置，返回结果/诊断。</summary>
     EmptyActionResult Handle(AssigneeFilterContext ctx);
 }

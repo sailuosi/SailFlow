@@ -10,5 +10,6 @@ public interface IAssigneeBusinessCallback
     /// <summary>回调名，与 ConfigPair.Params.callback 相等（OrdinalIgnoreCase）。</summary>
     string Name { get; }
 
+    /// <summary>按上下文解析办理人列表。</summary>
     PerformerList Resolve(AssigneeResolveContext ctx);
 }

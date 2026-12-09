@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 namespace sailflow.utils
 {
     /// <summary>
-    /// Response Result
     /// 响应结果类
     /// </summary>
     public class ResponseResult

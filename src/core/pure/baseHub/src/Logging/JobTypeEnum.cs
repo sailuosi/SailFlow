@@ -5,7 +5,6 @@ using System.Text;
 namespace sailflow.hub.Logging
 {
     /// <summary>
-    /// Job Type 
     /// 作业事件类型
     /// </summary>
     public enum JobTypeEnum

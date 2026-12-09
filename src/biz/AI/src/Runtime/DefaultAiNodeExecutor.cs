@@ -13,8 +13,8 @@ using sailflow.hosting;
 namespace sailflow.AI.Runtime
 {
     /// <summary>
-    /// Default business implementation of <see cref="IAiNodeExecutor"/>.
-    /// Owns LLM/RAG/Agent invocation and chat_history / ai_response variable policies.
+    /// <see cref="IAiNodeExecutor"/> 的默认业务实现。
+    /// 负责 LLM / RAG / Agent 调用，以及 chat_history、ai_response 变量策略。
     /// </summary>
     public sealed class DefaultAiNodeExecutor : IAiNodeExecutor
     {

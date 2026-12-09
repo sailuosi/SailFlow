@@ -27,15 +27,19 @@ namespace sailflow.data.Lifecycle
             Client = client ?? throw new ArgumentNullException(nameof(client));
         }
 
+        /// <summary>所属客户端。</summary>
         public SailClient Client { get; }
 
+        /// <inheritdoc />
         public bool IsSameDatabase =>
             Client.DataLifecycleOptions == null
             || Client.DataLifecycleOptions.ColdStoreUsePrimaryDatabase
             || string.IsNullOrWhiteSpace(Client.DataLifecycleOptions.ColdStoreConnectionName);
 
+        /// <inheritdoc />
         public SQLBuilder UseHotSQL() => Client.UseRunSQL();
 
+        /// <inheritdoc />
         public SQLBuilder UseColdSQL()
         {
             // 多连接工厂未接线前始终主库；宿主可替换整份 ISailColdStore。

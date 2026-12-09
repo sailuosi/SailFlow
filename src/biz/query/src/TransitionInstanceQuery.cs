@@ -1,7 +1,6 @@
 namespace sailflow.biz.query
 {
     /// <summary>
-    /// Transition Instance Query
     /// 转移查询实体
     /// </summary>
     public class TransitionInstanceQuery

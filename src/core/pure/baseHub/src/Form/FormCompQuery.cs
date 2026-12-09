@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 namespace sailflow.hub.Form
 {
     /// <summary>
-    /// Query the form based on process information
     /// 根据流程信息查询表单
     /// </summary>
     public class FormCompQuery

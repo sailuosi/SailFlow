@@ -3,6 +3,7 @@ using sailflow.hosting;
 
 namespace sailflow.biz.Hosting;
 
+/// <summary>业务侧建表挂载扩展（已废弃占位，建表改由宿主自行登记）。</summary>
 public static class SchemaSailExtensions
 {
     /// <summary>

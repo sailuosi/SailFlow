@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 namespace sailflow.data
 {
     /// <summary>
-    /// Field Entity
     /// 字段实体
     /// </summary>
     public class FieldEntity

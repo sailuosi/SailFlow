@@ -8,7 +8,6 @@ using Newtonsoft.Json;
 namespace sailflow.hub.Localize
 {
     /// <summary>
-    /// Localization Help Tool
     /// 本地化帮助工具
     /// </summary>
     internal class LocalizeUtility
@@ -22,7 +21,6 @@ namespace sailflow.hub.Localize
         }
 
         /// <summary>
-        /// Read json resource file
         /// 读取JSON资源文件
         /// </summary>
         /// <param name="project"></param>
@@ -47,10 +45,10 @@ namespace sailflow.hub.Localize
         }
 
         /// <summary>
-        /// Get json data from resource file
+        /// 按项目类型取得各语言的嵌入资源名。
         /// </summary>
-        /// <param name="prjType"></param>
-        /// <returns></returns>
+        /// <param name="prjType">项目类型。</param>
+        /// <returns>语言到资源名的映射。</returns>
         private static Dictionary<LangTypeEnum, string> GetJSONFileNameByProject(ProjectTypeEnum prjType)
         {
             var dictLang = new Dictionary<LangTypeEnum, string>();
@@ -61,7 +59,6 @@ namespace sailflow.hub.Localize
         }
 
         /// <summary>
-        /// Get json data from resource file
         /// 从资源文件读取JSON数据
         /// </summary>
         /// <param name="resourceName"></param>
@@ -100,7 +97,6 @@ namespace sailflow.hub.Localize
         }
 
         /// <summary>
-        /// Get language item
         /// 获取语言单条项目
         /// </summary>
         /// <param name="project"></param>
@@ -115,7 +111,6 @@ namespace sailflow.hub.Localize
         }
 
         /// <summary>
-        /// Get local language display information
         /// 获取本地语言显示信息
         /// </summary>
         /// <param name="project"></param>
@@ -128,7 +123,6 @@ namespace sailflow.hub.Localize
         }
 
         /// <summary>
-        /// Get local language display information
         /// 获取本地语言显示信息
         /// </summary>
         /// <param name="project"></param>

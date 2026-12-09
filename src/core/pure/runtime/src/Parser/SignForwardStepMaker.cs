@@ -13,7 +13,6 @@ using sailflow.hosting;
 namespace sailflow.runtime.Parser
 {
     /// <summary>
-    /// Sign Forward Step Maker
     /// 加签步骤生成器
     /// </summary>
     public class SignForwardStepMaker : ISignForwardStepMaker
@@ -26,7 +25,6 @@ namespace sailflow.runtime.Parser
         protected SailClient Sail { get; }
 
         /// <summary>
-        /// Obtain information on the steps for adding a signature
         /// 获取加签步骤信息
         /// </summary>
         /// <param name="context"></param>
@@ -40,7 +38,6 @@ namespace sailflow.runtime.Parser
         }
 
         /// <summary>
-        /// According to the application, obtain the next node list of the process, including role users
         /// 根据应用获取流程下一步节点列表，包含角色用户
         /// </summary>
         /// <param name="context"></param>

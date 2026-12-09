@@ -8,14 +8,17 @@ using sailflow.AI.Agent;
 namespace sailflow.AI.Agent
 {
     /// <summary>
-    /// Wraps a local C# function as an IAgentTool for LLM function calling.
+    /// 将本地 C# 函数包装为供 LLM 函数调用的 <see cref="IAgentTool"/>。
     /// </summary>
     public sealed class FunctionCallingTool : IAgentTool
     {
         private readonly Func<JsonObject, CancellationToken, Task<AgentToolResult>> _handler;
 
+        /// <summary>工具名。</summary>
         public string     Name        { get; }
+        /// <summary>工具说明。</summary>
         public string     Description { get; }
+        /// <summary>入参 JSON Schema。</summary>
         public JsonObject InputSchema { get; }
 
         public FunctionCallingTool(
@@ -34,7 +37,7 @@ namespace sailflow.AI.Agent
             => _handler(args, ct);
 
         /// <summary>
-        /// Create a tool from a synchronous handler (auto-wrapped as async).
+        /// 由同步处理函数创建工具（自动包成异步）。
         /// </summary>
         public static FunctionCallingTool FromSync(
             string     name,
@@ -50,14 +53,13 @@ namespace sailflow.AI.Agent
     }
 
     /// <summary>
-    /// Fluent builder for assembling a list of IAgentTool instances.
-    /// Follows the Sailflow registry pattern.
+    /// 组装 <see cref="IAgentTool"/> 列表的流畅构建器，遵循 Sailflow 注册表用法。
     /// </summary>
     public sealed class AgentToolBuilder
     {
         private readonly List<IAgentTool> _tools = new List<IAgentTool>();
 
-        /// <summary>Register an asynchronous tool.</summary>
+        /// <summary>登记异步工具。</summary>
         public AgentToolBuilder Register(
             string     name,
             string     description,
@@ -68,7 +70,7 @@ namespace sailflow.AI.Agent
             return this;
         }
 
-        /// <summary>Register a synchronous tool (auto-wrapped as async).</summary>
+        /// <summary>登记同步工具（自动包成异步）。</summary>
         public AgentToolBuilder Register(
             string     name,
             string     description,
@@ -79,7 +81,7 @@ namespace sailflow.AI.Agent
             return this;
         }
 
-        /// <summary>Build the final immutable tool list.</summary>
+        /// <summary>生成最终只读工具列表。</summary>
         public IReadOnlyList<IAgentTool> Build() => _tools.AsReadOnly();
     }
 }

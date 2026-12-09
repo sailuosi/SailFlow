@@ -6,7 +6,6 @@ using Microsoft.Extensions.Caching.Memory;
 namespace sailflow.hub.Localize
 {
     /// <summary>
-    /// Language JSON Cache Help Class
     /// 语言JSON缓存帮助类
     /// </summary>
     public class LanguageJsonResourceCachedHelper
@@ -21,7 +20,6 @@ namespace sailflow.hub.Localize
         }
 
         /// <summary>
-        /// Set language resource cache
         /// 设置语言资源缓存
         /// </summary>
         /// <param name="project"></param>
@@ -33,7 +31,6 @@ namespace sailflow.hub.Localize
         }
 
         /// <summary>
-        /// Get language resource cache
         /// 获取语言资源
         /// </summary>
         /// <param name="project"></param>
@@ -46,7 +43,6 @@ namespace sailflow.hub.Localize
         }
 
         /// <summary>
-        /// Update language resource cache
         /// 更新语言资源
         /// </summary>
         /// <param name="project"></param>

@@ -7,16 +7,12 @@ using sailflow.data;
 namespace sailflow.AI.Agent
 {
     /// <summary>
-    /// Global registry mapping activity IDs to their registered tool lists.
-    /// Follows the same singleton-global pattern as ServiceTaskDelegateRegistry.Global.
-    ///
-    /// Usage:
-    ///   AgentToolRegistry.Global.Register("AGENT_001", tools);
-    ///   if (AgentToolRegistry.Global.TryGetTools("AGENT_001", out var tools)) { ... }
+    /// 按活动 Id 登记工具列表的全局注册表，单例用法同 ServiceTaskDelegateRegistry.Global。
+    /// 例：<c>AgentToolRegistry.Global.Register("AGENT_001", tools)</c>。
     /// </summary>
     public sealed class AgentToolRegistry
     {
-        /// <summary>The process-wide singleton instance.</summary>
+        /// <summary>进程内单例。</summary>
         public static readonly AgentToolRegistry Global = new AgentToolRegistry();
 
         private readonly ConcurrentDictionary<string, IReadOnlyList<IAgentTool>> _store
@@ -26,10 +22,10 @@ namespace sailflow.AI.Agent
         private AgentToolRegistry() { }
 
         /// <summary>
-        /// Register or replace the tool list for an activity.
+        /// 登记或替换某活动的工具列表。
         /// </summary>
-        /// <param name="activityId">The ActivityId from AiActivityConfigEntity.</param>
-        /// <param name="tools">Tool list, typically built by AgentToolBuilder.</param>
+        /// <param name="activityId"><see cref="AiActivityConfigEntity"/> 的活动 Id。</param>
+        /// <param name="tools">工具列表，通常由 AgentToolBuilder 构建。</param>
         public void Register(string activityId, IReadOnlyList<IAgentTool> tools)
         {
             if (string.IsNullOrWhiteSpace(activityId))
@@ -42,8 +38,7 @@ namespace sailflow.AI.Agent
         }
 
         /// <summary>
-        /// Try to retrieve the tool list for an activity.
-        /// Returns true when found, false otherwise.
+        /// 尝试取得某活动的工具列表；找到返回 true。
         /// </summary>
         public bool TryGetTools(string activityId, out IReadOnlyList<IAgentTool> tools)
         {
@@ -56,7 +51,7 @@ namespace sailflow.AI.Agent
         }
 
         /// <summary>
-        /// Remove all tools registered for an activity.
+        /// 移除某活动已登记的全部工具。
         /// </summary>
         public void Clear(string activityId)
         {
@@ -64,7 +59,7 @@ namespace sailflow.AI.Agent
             _store.TryRemove(activityId, out _);
         }
 
-        /// <summary>Remove all registrations.</summary>
+        /// <summary>清空全部登记。</summary>
         public void ClearAll() => _store.Clear();
     }
 }

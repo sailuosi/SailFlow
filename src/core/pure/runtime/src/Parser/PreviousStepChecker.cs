@@ -13,7 +13,6 @@ using sailflow.hosting;
 namespace sailflow.runtime.Parser
 {
     /// <summary>
-    /// Previous Activity Node Parser
     /// 上一步活动节点解析器
     /// </summary>
     public class PreviousStepChecker : IPreviousStepChecker
@@ -26,7 +25,6 @@ namespace sailflow.runtime.Parser
         protected SailClient Sail { get; }
 
         /// <summary>
-        /// Retrieve the previous node tree
         /// 获取上一步节点树
         /// </summary>
         public IList<NodeView> GetPreviousActivityTree(string taskId, out Boolean hasGatewayPassed)
@@ -40,7 +38,6 @@ namespace sailflow.runtime.Parser
         }
 
         /// <summary>
-        /// Retrieve the previous node tree
         /// 获取上一步节点树
         /// </summary>
         public IList<NodeView> GetPreviousActivityTree(FlowCommandContext context, out Boolean hasGatewayPassed)
@@ -53,7 +50,6 @@ namespace sailflow.runtime.Parser
         }
 
         /// <summary>
-        /// Retrieve the previous node tree
         /// 获取上一步节点树
         /// </summary>
         private IList<NodeView> GetPreviousActivityTree(ActivityInstanceEntity runningNode, out Boolean hasGatewayPassed)
@@ -146,7 +142,6 @@ namespace sailflow.runtime.Parser
         }
 
         /// <summary>
-        /// Append Node View List
         /// 追加节点列表
         /// </summary>
         private void AppendNodeViewList(IList<NodeView> nodeList, 
@@ -184,7 +179,6 @@ namespace sailflow.runtime.Parser
         }
 
         /// <summary>
-        /// Append Single User
         /// 增加单个用户
         /// </summary>
         private IList<User> AppendUserList(IList<User> existUserList, User user)
@@ -204,11 +198,6 @@ namespace sailflow.runtime.Parser
         }
 
         /// <summary>
-        /// Retrieve the previous node list of the current running node
-        /// (including multiple instance node types)
-        ///  1.  Multiple instance nodes use a decreasing value of CompleteOrder internally;
-        /// (This involves the master node crossing mode with multiple instance nodes)
-        ///  2.  The normal node mode recursively backtracks based on whether there is a Gateway node;
         /// 获取当前运行节点的上一步节点列表
         /// （包括多实例节点类型）
         /// 1. 多实例节点内部使用CompleteOrder数值递减；
@@ -275,7 +264,6 @@ namespace sailflow.runtime.Parser
         }
 
         /// <summary>
-        /// Query the predecessor nodes of the instance node
         /// 查询实例节点的前置节点
         /// </summary>
         public ActivityInstanceEntity GetPreviousOfMultipleInstanceNode(string mainActivityInstanceId,
@@ -289,7 +277,6 @@ namespace sailflow.runtime.Parser
         }
 
         /// <summary>
-        /// Read the previous node information of the node
         /// 读取节点的上一步节点信息
         /// </summary>
         public IList<ActivityInstanceEntity> GetPreviousActivityInstanceList(ActivityInstanceEntity runningNode,
@@ -354,7 +341,6 @@ namespace sailflow.runtime.Parser
         }
 
         /// <summary>
-        /// Obtain the nodes before the gateway node
         /// 获取网关节点前的节点
         /// </summary>
         private void GetPreviousOfGatewayActivityInstance(IList<TrackEntity> transitionList,

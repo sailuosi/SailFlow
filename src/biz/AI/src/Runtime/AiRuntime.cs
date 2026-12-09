@@ -7,13 +7,13 @@ using sailflow.data;
 namespace sailflow.AI.Runtime
 {
     /// <summary>
-    /// Host bootstrap helpers for registering AI business implementations with the engine.
+    /// 宿主启动帮助：向引擎登记 AI 业务实现。
     /// </summary>
     public static class AiRuntime
     {
         /// <summary>
-        /// Registers <see cref="DefaultAiNodeExecutor"/> as the engine's AI node executor.
-        /// Call once at application startup when AI nodes are enabled.
+        /// 将 <see cref="DefaultAiNodeExecutor"/> 登记为引擎的 AI 节点执行器。
+        /// 启用 AI 节点时在应用启动调用一次。
         /// </summary>
         public static void UseDefaultExecutor(SailClient client)
         {
@@ -23,7 +23,7 @@ namespace sailflow.AI.Runtime
         }
 
         /// <summary>
-        /// Registers a custom <see cref="IAiNodeExecutor"/> implementation.
+        /// 登记自定义 <see cref="IAiNodeExecutor"/> 实现。
         /// </summary>
         public static void UseExecutor(IAiNodeExecutor executor)
         {

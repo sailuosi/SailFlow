@@ -6,38 +6,15 @@ using sailflow.AI.Agent;
 namespace sailflow.AI.Agent
 {
     /// <summary>
-    /// Global registry mapping logical tool-set names to their tool implementations.
-    ///
-    /// ── Design intent ────────────────────────────────────────────────────────────
-    /// The workflow BPMN definition stores only a logical name (toolSetName) per Agent
-    /// node — e.g. "SupplierSearch" — keeping the definition business-readable and
-    /// independent of any concrete assembly or class name.
-    ///
-    /// At application startup, each tool set is registered here by name:
-    ///   AgentToolSetRegistry.Global.Register("SupplierSearch",
-    ///       () => new AgentToolBuilder().Register(...).Build());
-    ///
-    /// At runtime the engine reads toolSetName from the workflow, looks it up here,
-    /// and passes the resolved tools to the agent:
-    ///   AgentToolSetRegistry.Global.TryResolveToActivityRegistry("SupplierSearch", activityId);
-    ///
-    /// ── What lives where ─────────────────────────────────────────────────────────
-    /// IN WORKFLOW DEFINITION (BPMN XML):
-    ///   toolSetName="SupplierSearch"   ← logical name, set in the properties panel
-    ///
-    /// IN CODE (this registry + tool implementations):
-    ///   Tool C# logic (lambdas/methods) — cannot be stored in XML
-    ///   The mapping toolSetName → AgentToolBuilder factory
-    ///
-    /// ── Linking workflow to code ──────────────────────────────────────────────────
-    /// The toolSetName is the contract between the workflow designer and the developer:
-    ///   Designer sets: toolSetName = "SupplierSearch"
-    ///   Developer registers: AgentToolSetRegistry.Global.Register("SupplierSearch", ...)
-    /// If the name doesn't match, TryGetTools returns false and the agent runs tool-free.
+    /// 按逻辑工具集名登记工具实现的全局注册表。
+    /// BPMN 只存 toolSetName（如 SupplierSearch），不绑定具体程序集或类名。
+    /// 启动时按名登记；运行时引擎读取 toolSetName，经 TryResolveToActivityRegistry 解析后交给 Agent。
+    /// 流程定义里是属性面板上的 toolSetName；代码里是工具实现及名称到工厂的映射（不能写入 XML）。
+    /// 名称是设计器与开发者的契约；对不上时 TryGetTools 返回 false，Agent 无工具运行。
     /// </summary>
     public sealed class AgentToolSetRegistry
     {
-        /// <summary>The process-wide singleton instance.</summary>
+        /// <summary>进程内单例。</summary>
         public static readonly AgentToolSetRegistry Global = new AgentToolSetRegistry();
 
         // Factory functions so each call produces a fresh tool list (stateless tools are fine
@@ -48,11 +25,8 @@ namespace sailflow.AI.Agent
         private AgentToolSetRegistry() { }
 
         /// <summary>
-        /// Register a named tool set from a service class decorated with [AgentToolSet].
-        /// The toolSetName is read from the attribute — no string constant needed.
-        ///
-        /// Example:
-        ///   AgentToolSetRegistry.Global.Register&lt;SupplierSearchService&gt;();
+        /// 从带 [AgentToolSet] 的服务类登记工具集。名称取自特性，无需另写字符串常量。
+        /// 例：<c>AgentToolSetRegistry.Global.Register&lt;SupplierSearchService&gt;()</c>。
         /// </summary>
         public AgentToolSetRegistry Register<T>() where T : class, new()
         {
@@ -70,15 +44,13 @@ namespace sailflow.AI.Agent
         }
 
         /// <summary>
-        /// Register a named tool set via a builder factory.
-        /// Call this at application/test startup, before any workflow runs.
+        /// 用构建器工厂登记具名工具集。应在应用或测试启动、流程运行前调用。
         /// </summary>
         /// <param name="toolSetName">
-        ///   Logical name — must match the toolSetName attribute in the BPMN sf:AiService element.
+        /// 逻辑名，须与 BPMN <c>sf:AiService</c> 的 toolSetName 一致。
         /// </param>
         /// <param name="builderFactory">
-        ///   A factory that returns a configured AgentToolBuilder.
-        ///   Called once per registration; the resulting tool list is cached per registration call.
+        /// 返回已配置 <see cref="AgentToolBuilder"/> 的工厂。每次登记调用一次，结果按该次登记缓存。
         /// </param>
         public AgentToolSetRegistry Register(string toolSetName, Func<AgentToolBuilder> builderFactory)
         {
@@ -93,8 +65,7 @@ namespace sailflow.AI.Agent
         }
 
         /// <summary>
-        /// Try to get the tool list for a given toolSetName.
-        /// Returns empty list when the name is not registered.
+        /// 按 toolSetName 取工具列表；未登记时返回空列表。
         /// </summary>
         public bool TryGetTools(string toolSetName, out IReadOnlyList<IAgentTool> tools)
         {
@@ -113,11 +84,10 @@ namespace sailflow.AI.Agent
         }
 
         /// <summary>
-        /// Resolve toolSetName → tools and forward-register them into AgentToolRegistry
-        /// under the given activityId.  This bridges the tool-set registry (name-keyed)
-        /// with the activity registry (activityId-keyed) used by the workflow engine.
+        /// 将 toolSetName 解析为工具，并按 activityId 转发登记到 <see cref="AgentToolRegistry"/>。
+        /// 连接按名称的工具集注册表与引擎按活动 Id 使用的活动注册表。
         /// </summary>
-        /// <returns>True if the tool set was found and registered.</returns>
+        /// <returns>找到并完成登记时为 true。</returns>
         public bool TryResolveToActivityRegistry(string toolSetName, string activityId)
         {
             if (!TryGetTools(toolSetName, out var tools)) return false;
@@ -125,7 +95,7 @@ namespace sailflow.AI.Agent
             return true;
         }
 
-        /// <summary>Remove all registrations.</summary>
+        /// <summary>清空全部登记。</summary>
         public void ClearAll() => _store.Clear();
     }
 }

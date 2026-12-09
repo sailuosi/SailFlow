@@ -3,6 +3,9 @@ using mooSQL.data;
 
 namespace sailflow.data
 {
+    /// <summary>
+    /// AI 模型提供方实体（表 <c>sf_model_provider</c>）：BaseUrl / ApiKey / 模型名等。
+    /// </summary>
     [SooTable(Name = "sf_model_provider", Caption = "AI 模型提供方", Type = DBTableType.Table)]
     public class AiModelProviderEntity
     {

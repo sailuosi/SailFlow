@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 namespace sailflow.signal
 {
     /// <summary>
-    /// Signal consumed result
     /// 信号消费结果
     /// </summary>
     public class SignalConsumedResult

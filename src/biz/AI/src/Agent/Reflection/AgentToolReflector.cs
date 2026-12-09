@@ -12,16 +12,10 @@ using sailflow.AI.Agent;
 namespace sailflow.AI.Agent
 {
     /// <summary>
-    /// Converts a class decorated with [AgentToolSet] / [AgentTool] into
-    /// a list of IAgentTool instances ready for the ReAct loop.
-    ///
-    /// Handles:
-    ///   - Async methods (Task / Task&lt;T&gt;) and synchronous methods
-    ///   - Primitive parameters: string, int, long, double, float, decimal, bool
-    ///   - Collection parameters: string[], List&lt;T&gt;
-    ///   - Complex object parameters: deserialized via System.Text.Json
-    ///   - CancellationToken parameters: injected automatically, not from LLM args
-    ///   - Optional parameters (with default values): excluded from "required" in schema
+    /// 将带 [AgentToolSet] / [AgentTool] 的类转为可供 ReAct 使用的 <see cref="IAgentTool"/> 列表。
+    /// 支持异步（Task / Task&lt;T&gt;）与同步方法；基元参数（string、int、long、double、float、decimal、bool）；
+    /// 集合（string[]、List&lt;T&gt;）；复杂对象经 System.Text.Json 反序列化。
+    /// CancellationToken 自动注入，不来自模型参数；带默认值的可选参数不进入 schema 的 required。
     /// </summary>
     public static class AgentToolReflector
     {
@@ -31,14 +25,13 @@ namespace sailflow.AI.Agent
         };
 
         /// <summary>
-        /// Scans <typeparamref name="T"/> for [AgentTool]-decorated public methods
-        /// and returns a ready-to-use tool list.
+        /// 扫描 <typeparamref name="T"/> 上带 [AgentTool] 的公开方法，返回可用工具列表。
         /// </summary>
         public static IReadOnlyList<IAgentTool> BuildToolsFromType<T>() where T : class, new()
             => BuildToolsFromType(typeof(T));
 
         /// <summary>
-        /// Same as <see cref="BuildToolsFromType{T}"/> but accepts a runtime Type.
+        /// 与 <see cref="BuildToolsFromType{T}"/> 相同，但接受运行时 Type。
         /// </summary>
         public static IReadOnlyList<IAgentTool> BuildToolsFromType(Type serviceType)
         {

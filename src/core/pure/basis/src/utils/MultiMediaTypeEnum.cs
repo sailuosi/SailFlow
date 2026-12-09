@@ -6,126 +6,81 @@ using System.Threading.Tasks;
 
 namespace sailflow.utils
 {
+    /// <summary>
+    /// 多媒体/附件类型枚举。
+    /// </summary>
     public enum MultiMediaTypeEnum
     {
-        /// <summary>
-        /// Unknown
-        /// </summary>
+        /// <summary>未知。</summary>
         Unknown = 0,
 
-        /// <summary>
-        /// Pure Text Content
-        /// </summary>
+        /// <summary>纯文本。</summary>
         Text = 1,
 
-        /// <summary>
-        /// Image files
-        /// </summary>
+        /// <summary>图片。</summary>
         Image = 2,
 
-        /// <summary>
-        /// Audio files
-        /// </summary>
+        /// <summary>音频。</summary>
         Audio = 3,
 
-        /// <summary>
-        /// Video files
-        /// </summary>
+        /// <summary>视频。</summary>
         Video = 4,
 
-        /// <summary>
-        /// Documents file
-        /// </summary>
+        /// <summary>文档。</summary>
         Document = 5,
 
-        /// <summary>
-        /// Excel files
-        /// </summary>
+        /// <summary>电子表格。</summary>
         Spreadsheet = 6,
 
-        /// <summary>
-        /// PPT files
-        /// </summary>
+        /// <summary>演示文稿。</summary>
         Presentation = 7,
 
-        /// <summary>
-        /// Zip files
-        /// </summary>
+        /// <summary>压缩包。</summary>
         Zip = 8,
 
-        /// <summary>
-        /// Code files
-        /// </summary>
+        /// <summary>代码文件。</summary>
         Code = 9,
 
-        /// <summary>
-        /// Sql files
-        /// </summary>
+        /// <summary>SQL 脚本。</summary>
         Sql = 10,
 
-        /// <summary>
-        /// Font files
-        /// </summary>
+        /// <summary>字体。</summary>
         Font = 11,
 
-        /// <summary>
-        /// 3D files
-        /// </summary>
+        /// <summary>三维模型。</summary>
         Model3D = 12,
 
-        /// <summary>
-        /// CAD files
-        /// </summary>
+        /// <summary>CAD 文件。</summary>
         CAD = 13,
 
-        /// <summary>
-        /// Vector Svg
-        /// </summary>
+        /// <summary>矢量图（如 SVG）。</summary>
         VectorImage = 14,
 
-        /// <summary>
-        /// EBook
-        /// </summary>
+        /// <summary>电子书。</summary>
         EBook = 15,
 
-        /// <summary>
-        /// Configuration
-        /// </summary>
+        /// <summary>配置文件。</summary>
         Configuration = 16,
 
-        /// <summary>
-        /// Html files
-        /// </summary>
+        /// <summary>网页（HTML 等）。</summary>
         Web = 18,
 
-        /// <summary>
-        /// Data files
-        /// </summary>
+        /// <summary>数据文件。</summary>
         Data = 19,
 
-        /// <summary>
-        /// Font files
-        /// </summary>
+        /// <summary>字体文件（别名项）。</summary>
         FontFile = 20,
 
-        /// <summary>
-        /// System files
-        /// </summary>
+        /// <summary>系统文件。</summary>
         System = 21,
 
-        /// <summary>
-        /// VR files
-        /// </summary>
+        /// <summary>VR 资源。</summary>
         VR = 22,
 
-        /// <summary>
-        /// AR files
-        /// </summary>
+        /// <summary>AR 资源。</summary>
         AR = 23,
 
-        /// <summary>
-        /// AI model files
-        /// </summary>
+        /// <summary>AI 模型文件。</summary>
         AIModel = 24
     }
 }

@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 namespace sailflow.signal
 {
     /// <summary>
-    /// Signal Consumed Status
     /// 状态执行枚举类型
     /// </summary>
     public enum SignalConsumedStatus

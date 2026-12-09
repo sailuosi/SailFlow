@@ -11,7 +11,9 @@ public interface ISailApprovalBusiness
     /// <summary>路由键（与 Runner.BizChannel / 发起 FormCode 对齐）。</summary>
     string FormCode { get; }
 
+    /// <summary>业务初始化（注册/装载时）。</summary>
     void OnInit(SailApprovalBusinessContext ctx);
+    /// <summary>查询/加载业务单据。</summary>
     void OnQuery(SailApprovalBusinessContext ctx);
 
     /// <summary>首次提交：落业务表并写出 BizPK / Conditions；Start 由 Host 模板调用。</summary>
@@ -20,8 +22,11 @@ public interface ISailApprovalBusiness
     /// <summary>StartProcess 成功后回写实例 Id 等。</summary>
     void OnStarted(SailApprovalBusinessContext ctx);
 
+    /// <summary>同意/继续办理节点回调。</summary>
     void OnConsent(SailApprovalBusinessContext ctx);
+    /// <summary>退回修改回调。</summary>
     void OnBackToModify(SailApprovalBusinessContext ctx);
+    /// <summary>取消办理回调。</summary>
     void OnCancel(SailApprovalBusinessContext ctx);
 
     /// <summary>到达结束节点的办结；<see cref="SailApprovalBusinessContext.Outcome"/> 区分通过/驳回。</summary>

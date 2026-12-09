@@ -7,13 +7,12 @@ using System.Threading.Tasks;
 namespace sailflow.utils
 {
     /// <summary>
-    /// Response Result
-    /// 响应结果类
+    /// 通用响应结果：状态、消息、新建标识与附加数据。
     /// </summary>
     public class ResponseResult
     {
         /// <summary>
-        /// Status(0-default, 1-success, -1-error)
+        /// 状态：0 默认，1 成功，-1 失败。
         /// </summary>
         public int Status
         {
@@ -22,7 +21,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Message
+        /// 提示信息。
         /// </summary>
         public string Message
         {
@@ -31,7 +30,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// New Id Value
+        /// 新建记录的标识。
         /// </summary>
         public dynamic NewId
         {
@@ -40,7 +39,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Extra Data
+        /// 附加数据。
         /// </summary>
         public object ExtraData
         {
@@ -49,7 +48,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Default
+        /// 默认结果（状态 0）。
         /// </summary>
         public static ResponseResult Default(string message = null)
         {
@@ -61,7 +60,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Success
+        /// 成功结果（状态 1）。
         /// </summary>
         public static ResponseResult Success(string message = null)
         {
@@ -73,7 +72,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Success
+        /// 成功结果，并带上新建标识。
         /// </summary>
         public static ResponseResult Success(dynamic newId, string message = null)
         {
@@ -86,7 +85,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Error
+        /// 失败结果（状态 -1）。
         /// </summary>
         public static ResponseResult Error(string errorMessage)
         {
@@ -98,12 +97,12 @@ namespace sailflow.utils
     }
 
     /// <summary>
-    /// Response Result by Generic
+    /// 带实体的响应结果。
     /// </summary>
     public class ResponseResult<T> where T : class
     {
         /// <summary>
-        /// Status
+        /// 状态：0 默认，1 成功，-1 失败。
         /// </summary>
         public int Status
         {
@@ -112,7 +111,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Message
+        /// 提示信息。
         /// </summary>
         public string Message
         {
@@ -121,7 +120,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// New Id Value
+        /// 新建记录的标识。
         /// </summary>
         public dynamic NewId
         {
@@ -130,7 +129,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Entity
+        /// 实体数据。
         /// </summary>
         public T Entity
         {
@@ -139,7 +138,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Total Page
+        /// 总页数。
         /// </summary>
         public int TotalPages
         {
@@ -148,7 +147,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Total Rows Count
+        /// 总行数。
         /// </summary>
         public int TotalRowsCount
         {
@@ -157,7 +156,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Default
+        /// 默认结果（状态 0，实体为空）。
         /// </summary>
         public static ResponseResult<T> Default()
         {
@@ -170,7 +169,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Success
+        /// 成功结果，并带上实体。
         /// </summary>
         public static ResponseResult<T> Success(T t, string message = null)
         {
@@ -183,7 +182,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Success
+        /// 成功结果，并带上新建标识。
         /// </summary>
         public static ResponseResult<T> Success(string newId, string message = null)
         {
@@ -194,7 +193,7 @@ namespace sailflow.utils
             return result;
         }
         /// <summary>
-        /// Error
+        /// 失败结果（状态 -1，实体为空）。
         /// </summary>
         public static ResponseResult<T> Error(string message = null)
         {

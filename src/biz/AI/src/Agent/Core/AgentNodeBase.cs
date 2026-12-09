@@ -8,30 +8,29 @@ using System.Threading.Tasks;
 namespace sailflow.AI.Agent
 {
     /// <summary>
-    /// Abstract base for Agent nodes.
-    /// Subclasses declare tools, system prompt, and input/output variable keys.
-    /// The ReAct loop (Reason → Act → Observe) is fully implemented here.
+    /// Agent 节点抽象基类。子类声明工具、系统提示与输入/输出变量键。
+    /// ReAct 循环（推理 → 行动 → 观察）在此完整实现。
     /// </summary>
     public abstract class AgentNodeBase
     {
-        /// <summary>Maximum number of ReAct iterations to prevent infinite loops.</summary>
+        /// <summary>ReAct 最大轮次，防止死循环。</summary>
         protected virtual int MaxIterations => 10;
 
-        /// <summary>Workflow variable key to read the user input from.</summary>
+        /// <summary>读取用户输入的流程变量键。</summary>
         protected abstract string InputVariableKey { get; }
 
-        /// <summary>Workflow variable key to write the final answer to.</summary>
+        /// <summary>写入最终回答的流程变量键。</summary>
         protected abstract string OutputVariableKey { get; }
 
-        /// <summary>System prompt defining the agent's role and behavior.</summary>
+        /// <summary>定义 Agent 角色与行为的系统提示。</summary>
         protected abstract string SystemPrompt { get; }
 
-        /// <summary>Tool list available to this agent.</summary>
+        /// <summary>本 Agent 可用的工具列表。</summary>
         protected abstract IReadOnlyList<IAgentTool> Tools { get; }
 
         /// <summary>
-        /// Entry point called by AgentMultiTurnService.
-        /// Runs the ReAct loop and returns the final text output.
+        /// 由 <see cref="AgentMultiTurnService"/> 调用的入口。
+        /// 运行 ReAct 循环并返回最终文本。
         /// </summary>
         public async Task<string> ExecuteReActAsync(
             IAgentContext    ctx,

@@ -14,9 +14,7 @@ using sailflow.factory;
 namespace sailflow.runtime.Parser
 {
     /// <summary>
-    /// Next Step Parser
     /// 下一步的步骤列表读取类。
-    ///
     /// 本解析器位于结构层路由 (IProcessModel.GetNextActivityTree / GetNextActivityList) 之上，
     /// 负责合并运行时条件、流程变量及资源服务 (IResourceService) 提供的执行人信息，
     /// 将“结构层”的下一步节点树转换为可直接被 WorkflowService / UI 使用的 NextStepInfo / NodeView 列表。
@@ -31,7 +29,6 @@ namespace sailflow.runtime.Parser
         protected SailClient Sail { get; }
 
         /// <summary>
-        /// Next step of the process: information acquisition
         /// 流程下一步信息获取
         /// </summary>
         /// <param name="resourceService"></param>
@@ -61,7 +58,6 @@ namespace sailflow.runtime.Parser
         }
 
         /// <summary>
-        /// Obtain the list of performer for the pre selection steps
         /// 获取预选步骤人员列表
         /// </summary>
         /// <param name="context"></param>
@@ -128,7 +124,6 @@ namespace sailflow.runtime.Parser
         }
 
         /// <summary>
-        /// According to the application, obtain the next node list of the process, including role users
         /// 根据应用获取流程下一步节点列表，包含角色用户
         /// </summary>
         /// <param name="resourceService"></param>
@@ -275,7 +270,6 @@ namespace sailflow.runtime.Parser
         }
 
         /// <summary>
-        /// Append a single user
         /// 增加单个用户
         /// </summary>
         /// <param name="existUserList"></param>
@@ -293,7 +287,6 @@ namespace sailflow.runtime.Parser
 
 
         /// <summary>
-        /// Append User List
         /// 添加用户列表
         /// </summary>
         /// <param name="existUserList"></param>

@@ -7,8 +7,10 @@ using static Org.BouncyCastle.Math.EC.ECCurve;
 
 namespace sailflow.AI.Implementation
 {
+    /// <summary>按模型提供方名称创建 <see cref="IAiLlmService"/> 实现。</summary>
     public static class AiLlmServiceFactory
     {
+        /// <summary>按提供方名称创建大模型服务（openai / 千问 / deepseek）。</summary>
         public static IAiLlmService CreateLargeModelServcie(string modelProvider)
         {
             if (modelProvider.Contains("openai", StringComparison.OrdinalIgnoreCase))

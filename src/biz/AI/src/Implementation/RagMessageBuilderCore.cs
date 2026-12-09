@@ -13,13 +13,11 @@ using sailflow.data;
 namespace sailflow.AI.Implementation
 {
     /// <summary>
-    /// Shared RAG message construction logic, used by OpenAI and QWen3 implementations.
     /// 共享的 RAG 消息构建逻辑，供 OpenAI 与 QWen3 实现共用
     /// </summary>
     internal static class RagMessageBuilderCore
     {
         /// <summary>
-        /// Build RAG chat message content using the provided embedding generator.
         /// 使用指定的 embedding 生成器构建 RAG 消息内容
         /// </summary>
         internal static async Task<IList<CustomApiMessage>> BuildRagChatMessageContentAsync(
@@ -196,8 +194,7 @@ namespace sailflow.AI.Implementation
         }
 
         /// <summary>
-        /// Fire-and-forget logging of matched documents to biz_document_usage_log.
-        /// Does not block or throw; errors are logged to Debug.
+        /// 将命中文档写入 biz_document_usage_log（发后即忘）。不阻塞、不抛出，错误写到 Debug。
         /// </summary>
         private static void LogDocumentUsageFireAndForget(
             IList<MatchDocumentResult> searchResults,
@@ -254,7 +251,7 @@ namespace sailflow.AI.Implementation
         }
 
         /// <summary>
-        /// Extract industry_id from mediaFileList (from workflow variables) for RAG similarity search filtering.
+        /// 从 mediaFileList（流程变量）取出 industry_id，供 RAG 相似度检索过滤。
         /// </summary>
         private static long? TryGetIndustryIdFromMediaFiles(IList<MultiMediaFile> mediaFileList)
         {

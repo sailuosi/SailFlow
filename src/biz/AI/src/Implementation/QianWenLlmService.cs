@@ -236,7 +236,7 @@ namespace sailflow.AI.Implementation
         }
 
         /// <summary>
-        /// Test model connectivity (per BpmnApiClient)
+        /// 测试模型连通性（与 BpmnApiClient 一致）。
         /// </summary>
         public async Task<string> TestConnectionAsync(string baseUrl, string apiKey, string modelName)
         {

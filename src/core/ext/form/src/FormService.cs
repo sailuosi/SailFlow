@@ -9,7 +9,6 @@ using sailflow.data;
 namespace sailflow.hub.Form
 {
     /// <summary>
-    /// Form data service
     /// 表单数据服务
     /// </summary>
     public class FormService : IFormService
@@ -21,7 +20,6 @@ namespace sailflow.hub.Form
         protected SailClient Sail { get; }
 
         /// <summary>
-        /// Read from list
         /// 获取表单列表
         /// </summary>
         /// <returns></returns>
@@ -37,6 +35,7 @@ namespace sailflow.hub.Form
             return formList;
         }
 
+        /// <inheritdoc />
         public Form GetForm(string formId)
         {
             if (string.IsNullOrWhiteSpace(formId))
@@ -45,6 +44,7 @@ namespace sailflow.hub.Form
             return entity == null ? null : ToForm(entity, includeContent: true);
         }
 
+        /// <inheritdoc />
         public string SaveForm(Form form)
         {
             if (form == null) throw new ArgumentNullException(nameof(form));
@@ -87,6 +87,7 @@ namespace sailflow.hub.Form
             return entity.FormId ?? form.FormId;
         }
 
+        /// <inheritdoc />
         public bool DeleteForm(string formId)
         {
             if (string.IsNullOrWhiteSpace(formId))
@@ -172,7 +173,6 @@ namespace sailflow.hub.Form
 
 
         /// <summary>
-        /// Get field activity edit info by formid
         /// 根据表单获取字段权限列表
         /// </summary>
         public IList<FieldActivityEdit> GetFieldActivityEditByForm(string formId, FieldQuery query)
@@ -208,7 +208,6 @@ namespace sailflow.hub.Form
         }
 
         /// <summary>
-        /// Fill field permission data
         /// 填充字段权限数据
         /// </summary>
         /// <param name="summartyFieldList"></param>
@@ -236,7 +235,6 @@ namespace sailflow.hub.Form
         }
 
         /// <summary>
-        /// Save process node field editing permission data
         /// 保存流程节点字段编辑权限数据
         /// </summary>
         /// <param name="form"></param>

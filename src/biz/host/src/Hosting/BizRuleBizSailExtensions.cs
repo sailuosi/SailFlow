@@ -5,7 +5,7 @@ using sailflow.hub.Hosting;
 namespace sailflow.biz.Hosting;
 
 /// <summary>
-/// Biz composition：启用内置规则引擎（转发 bizRule）。
+/// 业务组合：启用内置规则引擎（转发 bizRule）。
 /// </summary>
 public static class BizRuleBizSailExtensions
 {

@@ -3,6 +3,9 @@ using mooSQL.data;
 
 namespace sailflow.data
 {
+    /// <summary>
+    /// AI 活动配置实体（表 <c>sf_act_config</c>）：模型、提示词与采样参数等。
+    /// </summary>
     [SooTable(Name = "sf_act_config", Caption = "AI 活动配置", Type = DBTableType.Table)]
     public class AiActivityConfigEntity
     {

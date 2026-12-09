@@ -6,7 +6,6 @@ using Microsoft.Extensions.Caching.Memory;
 namespace sailflow.hub.Localize
 {
     /// <summary>
-    /// Language Key Cache Helper
     /// 语言缓存帮助类
     /// </summary>
     public class LanguageKeyCachedHelper
@@ -21,7 +20,6 @@ namespace sailflow.hub.Localize
         }
 
         /// <summary>
-        /// Set current language
         /// 设置当前语言
         /// </summary>
         /// <param name="lang"></param>
@@ -31,7 +29,7 @@ namespace sailflow.hub.Localize
         }
 
         /// <summary>
-        /// Whether an explicit language has been set (UseLang / SetLang / SetDefault).
+        /// 是否已显式设置语言（<c>UseLang</c> / <c>SetLang</c> / <c>SetDefault</c>）。
         /// </summary>
         internal static bool IsLangConfigured()
         {
@@ -40,7 +38,6 @@ namespace sailflow.hub.Localize
         }
 
         /// <summary>
-        /// Get current language
         /// 获取当前语言；未配置时回落 en（应先经 SetDefault / UseLang）。
         /// </summary>
         /// <returns></returns>

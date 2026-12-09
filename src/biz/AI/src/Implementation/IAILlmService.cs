@@ -10,8 +10,12 @@ using sailflow.data;
 
 namespace sailflow.AI.Implementation
 {
+    /// <summary>
+    /// LLM 调用服务：按活动配置/消息列表调用大模型，并支持连通性测试。
+    /// </summary>
     public interface IAiLlmService
     {
+        /// <summary>按多媒体列表与活动配置调用聊天服务。</summary>
         Task<ResponseResult<AIResponse>> InvokeAIChatServiceAsync(string baseUrl,
             string apiKey,
             IList<MultiMediaFile> mediaFileList,
@@ -19,13 +23,14 @@ namespace sailflow.AI.Implementation
             SailClient sail = null);
 
         /// <summary>
-        /// Invokes the LLM with a pre-built message list (for multi-turn RAG; RagMultiTurnService passes messages with history).
+        /// 使用预构建消息列表调用 LLM（多轮 RAG 等场景）。
         /// </summary>
         Task<ResponseResult<AIResponse>> InvokeAIChatServiceWithMessagesAsync(string baseUrl,
             string apiKey,
             IList<CustomApiMessage> messages,
             AiActivityConfigEntity axConfig);
 
+        /// <summary>测试模型连通性，返回诊断文本。</summary>
         Task<string> TestConnectionAsync(string baseUrl, string apiKey, string modelName);
     }
 }

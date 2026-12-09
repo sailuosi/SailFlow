@@ -14,13 +14,14 @@ using sailflow.data;
 
 namespace sailflow.AI.Implementation
 {
+    /// <summary>按服务类型组装发给模型的消息列表。</summary>
     internal class LlmChatMessageBuilder
     {
         /// <summary>
-        /// Build message content by serviceType.
-        /// LLM: Use existing multimodal/text messages as-is.
-        /// RAG: Call SupabaseRagService for vector search first, then prepend retrieved documents as context to userMessage.
-        /// When history is non-empty and service is RAG, insert the last memoryTurns rounds of history between system and current user message.
+        /// 按 serviceType 组装消息。
+        /// LLM：沿用已有多模态/文本消息。
+        /// RAG：先经 SupabaseRagService 做向量检索，再把命中文档作为上下文加在 userMessage 前。
+        /// 历史非空且为 RAG 时，在系统消息与当前用户消息之间插入最近 memoryTurns 轮历史。
         /// </summary>
         internal static async Task<IList<CustomApiMessage>> BuildChatMessageContentAsync(
             AiServiceTypeEnum serviceType,
@@ -83,7 +84,7 @@ namespace sailflow.AI.Implementation
         }
 
         /// <summary>
-        /// Original LLM message construction logic (unchanged).
+        /// 原有 LLM 消息组装逻辑。
         /// </summary>
         internal static IList<CustomApiMessage> BuildLlmChatMessageContent(
             IList<MultiMediaFile> mediaFileList,

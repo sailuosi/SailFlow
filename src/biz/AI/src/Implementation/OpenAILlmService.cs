@@ -214,7 +214,7 @@ namespace sailflow.AI.Implementation
         }
 
         /// <summary>
-        /// Invokes the LLM with a pre-built message list (used by RagMultiTurnService for multi-turn RAG with history).
+        /// 使用已组装的消息列表调用模型（多轮 RAG；由 RagMultiTurnService 传入含历史的消息）。
         /// </summary>
         public async Task<ResponseResult<AIResponse>> InvokeAIChatServiceWithMessagesAsync(string baseUrl,
             string apiKey,
@@ -275,7 +275,7 @@ namespace sailflow.AI.Implementation
         }
 
         /// <summary>
-        /// Generate chat completion (supports multimodal input such as image recognition)
+        /// 生成聊天补全（支持图像识别等多模态输入），并用于连通性探测。
         /// </summary>
         public async Task<string> TestConnectionAsync(string baseUrl, string apiKey, string modelName)
         {
@@ -418,7 +418,7 @@ namespace sailflow.AI.Implementation
     }
 
     /// <summary>
-    /// Custom API chat request
+    /// 自定义 API 的聊天请求体。
     /// </summary>
     public class CustomApiChatRequest
     {
@@ -439,7 +439,7 @@ namespace sailflow.AI.Implementation
     }
 
     /// <summary>
-    /// Custom API message
+    /// 自定义 API 的单条消息。
     /// </summary>
     public class CustomApiMessage
     {
@@ -451,7 +451,7 @@ namespace sailflow.AI.Implementation
     }
 
     /// <summary>
-    /// Custom API chat response
+    /// 自定义 API 的聊天响应。
     /// </summary>
     public class CustomApiChatResponse
     {
@@ -463,7 +463,7 @@ namespace sailflow.AI.Implementation
     }
 
     /// <summary>
-    /// Custom API choice
+    /// 自定义 API 响应中的一条候选。
     /// </summary>
     public class CustomApiChoice
     {
@@ -475,7 +475,7 @@ namespace sailflow.AI.Implementation
     }
 
     /// <summary>
-    /// Custom API error
+    /// 自定义 API 返回的错误。
     /// </summary>
     public class CustomApiError
     {

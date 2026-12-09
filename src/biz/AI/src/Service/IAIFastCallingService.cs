@@ -22,6 +22,7 @@ namespace sailflow.AI.Service
         /// <summary>本地配置场景（如文字生成工作流）：从 appsettings AiModelProvider:OpenAI/QianWen 读取 BaseUrl、Endpoint</summary>
         Task<string> InvokeWithLocalConfigAsync(string userMessage, string systemPrompt = null, string provider = "OpenAI");
 
+        /// <summary>测试模型连通性。</summary>
         Task<string> TestModelConnectionAsync(string baseUrl, string apiUUID, string apiKey, string modelName);
     }
 }

@@ -7,28 +7,34 @@ using System.Threading.Tasks;
 namespace sailflow.data
 {
     /// <summary>
-    /// Operator
+    /// SQL 比较运算符。
     /// </summary>
     public enum Operator
     {
+        /// <summary>等于。</summary>
         Eq = 1,
 
+        /// <summary>大于等于。</summary>
         Ge = 2,
 
+        /// <summary>大于。</summary>
         Gt = 3,
 
+        /// <summary>小于等于。</summary>
         Le = 4,
 
+        /// <summary>小于。</summary>
         Lt = 5,
 
+        /// <summary>不等于。</summary>
         Nq = 6,
 
+        /// <summary>模糊匹配。</summary>
         Like = 7
     }
 
     /// <summary>
-    /// String SQL Builder
-    /// SQL 语句构造器
+    /// 在初始 SQL 上追加条件与排序的文本构造器。
     /// </summary>
     public class StringSQLBuilder
     {
@@ -74,11 +80,11 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Logical And
+        /// 追加 AND 条件。
         /// </summary>
-        /// <param name="field"></param>
-        /// <param name="op"></param>
-        /// <param name="variable"></param>
+        /// <param name="field">字段名。</param>
+        /// <param name="op">比较运算符。</param>
+        /// <param name="variable">比较值（调用方负责字面量格式）。</param>
         public void And(string field, Operator op, dynamic variable)
         {
             var strOperator = GetStringOperator(op);
@@ -96,10 +102,10 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Order By
+        /// 追加 ORDER BY 子句。
         /// </summary>
-        /// <param name="field"></param>
-        /// <param name="isDesc"></param>
+        /// <param name="field">排序字段。</param>
+        /// <param name="isDesc">为 true 时降序。</param>
         public void OrderBy(string field, bool isDesc = false)
         {
             var strOrderBy = string.Empty;
@@ -115,9 +121,9 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// GetSQL from string builder
+        /// 返回已拼接的 SQL 文本。
         /// </summary>
-        /// <returns></returns>
+        /// <returns>当前 SQL 文本。</returns>
         public string GetSQL()
         {
             return stringSQLBuilder.ToString();

@@ -3,7 +3,6 @@ using System;
 namespace sailflow.hub.Form
 {
     /// <summary>
-    /// Host-side registration point for <see cref="IFormService"/>.
     /// Default: sailflow.form <c>UseForm()</c>（sf_form 流程附属库）；或 <c>UseForm(hostImpl)</c> 覆盖。
     /// </summary>
     public static class FormServiceLocator

@@ -12,8 +12,8 @@ using sailflow.data;
 namespace sailflow.AI.Service
 {
     /// <summary>
-    /// Multi-turn LLM node service: encapsulates memory_turns and history message list,
-    /// separated from the generic AI service; builds context-aware requests and invokes the LLM.
+    /// 多轮 LLM 节点服务：封装 memory_turns 与历史消息列表，
+    /// 与通用 AI 服务分离；组装带上下文的请求并调用模型。
     /// </summary>
     public class LlmMultiTurnService
     {
@@ -25,13 +25,13 @@ namespace sailflow.AI.Service
         private readonly SailClient Sail;
 
         /// <summary>
-        /// Invokes the LLM in pure LLM mode (no RAG retrieval):
-        /// uses memory_turns from axConfig and sends history merged with the current turn.
+        /// 以纯 LLM 模式调用模型（不做 RAG 检索）：
+        /// 使用 axConfig 的 memory_turns，把历史与当前轮合并后发送。
         /// </summary>
-        /// <param name="axConfig">AI node config (includes memory_turns, default 10)</param>
-        /// <param name="mediaFileList">Current turn input (e.g. user_message and other variables)</param>
-        /// <param name="historyChatMessageList">History message list, each item role + content (deserialized by caller from chat_history etc.)</param>
-        /// <returns>LLM reply text</returns>
+        /// <param name="axConfig">AI 节点配置（含 memory_turns，默认 10）</param>
+        /// <param name="mediaFileList">当前轮输入（如 user_message 及其它变量）</param>
+        /// <param name="historyChatMessageList">历史消息（每条含角色与正文，由调用方从 chat_history 等反序列化）</param>
+        /// <returns>模型回复文本</returns>
         public async Task<string> InvokeWithHistoryAsync(
             AiActivityConfigEntity axConfig,
             IList<MultiMediaFile> mediaFileList,

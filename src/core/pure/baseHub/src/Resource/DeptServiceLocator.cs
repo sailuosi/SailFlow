@@ -3,7 +3,6 @@ using System;
 namespace sailflow.hub.Resource
 {
     /// <summary>
-    /// Host registration point for <see cref="IDeptService"/>.
     /// 宿主在 Build 时经 UseXxx 注入具体实现（如 sleveen SysOrg/SysUser）。
     /// </summary>
     public static class DeptServiceLocator

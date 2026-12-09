@@ -5,7 +5,7 @@ using sailflow.hosting;
 namespace sailflow.biz.Hosting;
 
 /// <summary>
-/// Biz composition：启用 Action 扩展（IronPython）。
+/// 业务组合：启用 Action 扩展（IronPython）。
 /// </summary>
 public static class BizActionSailExtensions
 {

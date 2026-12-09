@@ -6,6 +6,9 @@ using System.Threading.Tasks;
 
 namespace sailflow.utils
 {
+    /// <summary>
+    /// BPMN AI 提示词语言帮助：按语言提供系统提示与示例 JSON。
+    /// </summary>
     public class LangHelper
     {
         private static readonly Dictionary<AiPromptLangTypeEnum, string> SystemPromptionOverallDict = new Dictionary<AiPromptLangTypeEnum, string>();

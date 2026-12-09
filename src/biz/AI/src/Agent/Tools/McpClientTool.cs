@@ -12,9 +12,8 @@ using sailflow.AI.Agent;
 namespace sailflow.AI.Agent
 {
     /// <summary>
-    /// Proxy tool that calls a remote MCP (Model Context Protocol) server.
-    /// One McpClientTool instance represents a single tool on the remote server.
-    /// Transport: JSON-RPC 2.0 over HTTP POST to {serverUrl}/mcp
+    /// 调用远程 MCP（Model Context Protocol）服务器的代理工具。
+    /// 一个实例对应远端的一个工具。传输为 JSON-RPC 2.0，HTTP POST 到 {serverUrl}/mcp。
     /// </summary>
     public sealed class McpClientTool : IAgentTool
     {
@@ -25,8 +24,11 @@ namespace sailflow.AI.Agent
 
         private readonly string _serverUrl;
 
+        /// <summary>工具名。</summary>
         public string     Name        { get; }
+        /// <summary>工具说明。</summary>
         public string     Description { get; }
+        /// <summary>入参 JSON Schema。</summary>
         public JsonObject InputSchema { get; }
 
         public McpClientTool(
@@ -42,8 +44,7 @@ namespace sailflow.AI.Agent
         }
 
         /// <summary>
-        /// Calls MCP server via JSON-RPC 2.0 tools/call method.
-        /// POST {serverUrl}/mcp
+        /// 经 JSON-RPC 2.0 的 tools/call 调用 MCP 服务（POST {serverUrl}/mcp）。
         /// </summary>
         public async Task<AgentToolResult> ExecuteAsync(JsonObject args, CancellationToken ct = default)
         {
@@ -114,7 +115,7 @@ namespace sailflow.AI.Agent
     }
 
     /// <summary>
-    /// Discovers all tools on an MCP server via tools/list and returns proxy instances.
+    /// 经 tools/list 发现 MCP 服务器上的全部工具，并返回代理实例。
     /// </summary>
     public sealed class McpServerClient
     {
@@ -131,7 +132,7 @@ namespace sailflow.AI.Agent
         }
 
         /// <summary>
-        /// Calls tools/list on the MCP server and returns a proxy McpClientTool for each tool.
+        /// 调用 MCP 的 tools/list，为每个工具返回一个 <see cref="McpClientTool"/> 代理。
         /// </summary>
         public async Task<IReadOnlyList<McpClientTool>> DiscoverToolsAsync(CancellationToken ct = default)
         {

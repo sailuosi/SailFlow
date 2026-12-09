@@ -1,8 +1,9 @@
 namespace sailflow.AI.Hosting;
 
+/// <summary>业务侧 AI 挂载选项。</summary>
 public sealed class BizAiOptions
 {
-    /// <summary>Register default IAiNodeExecutor implementation.</summary>
+    /// <summary>是否登记默认 <c>IAiNodeExecutor</c> 实现。</summary>
     public bool RegisterExecutor { get; set; } = true;
 
     /// <summary>

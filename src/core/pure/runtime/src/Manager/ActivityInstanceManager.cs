@@ -18,7 +18,6 @@ using sailflow.storage;
 namespace sailflow.data
 {
     /// <summary>
-    /// Activity Instance Manager
     /// 活动实例管理类
     /// </summary>
     public class ActivityInstanceManager : IActivityInstanceManager
@@ -44,7 +43,6 @@ namespace sailflow.data
 
         #region Activity instance data acquisition 活动实例数据获取
         /// <summary>
-        /// Retrieve activity instances based on Id
         /// 根据ID获取活动实例
         /// </summary>
         public ActivityInstanceEntity GetById(string activityInstanceId)
@@ -77,7 +75,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain the current running node information of the process
         /// 获取流程当前运行节点信息
         /// </summary>
         public ActivityInstanceEntity GetRunningNode(FlowCommandContext context)
@@ -87,7 +84,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain the current running node information of the process
         /// 获取流程当前运行节点信息
         /// </summary>
         public ActivityInstanceEntity GetRunningNode(FlowCommandContext context,
@@ -98,7 +94,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain the current running node information of the process
         /// 获取流程当前运行节点信息
         /// </summary>
         public ActivityInstanceEntity GetRunningNode(SQLBuilder kit,
@@ -226,7 +221,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Get the instance of the return source activity
         /// 获取退回源活动实例
         /// </summary>
         public ActivityInstanceEntity GetBackSrcActivityInstance(string currentActivityInstanceId)
@@ -238,7 +232,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Determine whether it is a processing task for a certain user
         /// 判断是否是某个用户的办理任务（以打开中的 Task.SignId 为准，不用活动 SignIds 汇总）
         /// </summary>
         public bool IsMineTask(ActivityInstanceEntity entity,
@@ -252,7 +245,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Determine whether the node is in a running state
         /// 判断节点是否处于运行状态
         /// </summary>
         public Boolean IncludeRunningState(ActivityInstanceEntity activityInstance)
@@ -268,14 +260,12 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Get Activity Instance
         /// 获取活动节点实例
         /// </summary>
         public IList<ActivityInstanceEntity> GetActivityInstanceList(SQLBuilder kit, string processInstanceId)
             => Storage.ListByProcessInstance(kit, processInstanceId).ToList();
 
         /// <summary>
-        /// Get Activity Instance Latest
         /// 获取活动节点实例
         /// </summary>
         public ActivityInstanceEntity GetActivityInstanceLatest(string processInstanceId,
@@ -286,7 +276,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Get Activity Instance Latest
         /// 获取最近的节点实例
         /// </summary>
         public ActivityInstanceEntity GetActivityInstanceLatest(SQLBuilder kit, string processInstanceId,
@@ -294,7 +283,6 @@ namespace sailflow.data
             => Storage.GetLatestByProcessInstanceActivity(kit, processInstanceId, activityId);
 
         /// <summary>
-        /// Get Activity Instance Latest
         /// 获取最近的节点实例
         /// </summary>
         public ActivityInstanceEntity GetActivityInstanceLatest(string bizPK,
@@ -321,7 +309,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Get Activity Instance List Latest
         /// 获取最近的节点实例
         /// </summary>
         public List<ActivityInstanceEntity> GetActivityInstanceList(string processId,
@@ -334,7 +321,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Get activity instances with running status
         /// 获取运行状态的活动实例
         /// </summary>
         public ActivityInstanceEntity GetActivityRunning(SQLBuilder kit, string processInstanceId,
@@ -358,7 +344,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain activity instances based on states
         /// 根据状态获取活动实例
         /// </summary>
         public ActivityInstanceEntity GetActivityByState(SQLBuilder kit, string processInstanceId,
@@ -376,7 +361,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Retrieve nodes that have already completed running
         /// 获取已经运行完成的节点
         /// </summary>
         public List<ActivityInstanceEntity> GetActivityInstanceListCompleted(string bizPK,
@@ -387,7 +371,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain instances of activities that have already been completed in the previous step
         /// 获取上一步已经完成活动的实例
         /// </summary>
         public ActivityInstanceEntity GetPreviousActivityInstanceSimple(ActivityInstanceEntity runningNode,
@@ -398,7 +381,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain instances of activities that have already been completed in the previous step
         /// 获取上一步已经完成活动的实例
         /// </summary>
         public ActivityInstanceEntity GetPreviousActivityInstanceSimple(SQLBuilder kit, ActivityInstanceEntity runningNode,
@@ -436,7 +418,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain activity instances with completion status
         /// 获取完成状态的活动实例
         /// </summary>
         public IList<ActivityInstanceEntity> GetActivityInstanceListCompletedSimple(string processInstanceId,
@@ -447,7 +428,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain activity instances with completion status
         /// 获取完成状态的活动实例
         /// </summary>
         public IList<ActivityInstanceEntity> GetActivityInstanceListCompletedSimple(SQLBuilder kit, string processInstanceId,
@@ -455,7 +435,6 @@ namespace sailflow.data
             => Storage.ListCompletedByProcessInstanceActivity(kit, processInstanceId, activityId);
 
         /// <summary>
-        /// Retrieve activity instance information from task Id
         /// 由任务ID获取活动实例信息
         /// </summary>
         public ActivityInstanceEntity GetByTask(string taskId)
@@ -465,7 +444,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Retrieve activity instance information from task Id
         /// 由任务ID获取活动实例信息
         /// </summary>
         public ActivityInstanceEntity GetByTask(SQLBuilder kit, string taskId)
@@ -480,7 +458,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Get the activity nodes running in the process instance
         /// 获取流程实例中运行的活动节点
         /// </summary>
         public IEnumerable<ActivityInstanceEntity> GetRunningActivityInstanceList(string bizPK,
@@ -492,7 +469,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Get the activity nodes running in the process instance
         /// 获取流程实例中运行的活动节点
         /// </summary>
         public IEnumerable<ActivityInstanceEntity> GetRunningActivityInstanceList(SQLBuilder kit, string bizPK,
@@ -522,7 +498,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Retrieve the list of completed child nodes under the main node
         /// 获取主节点下已经完成的子节点列表
         /// </summary>
         public List<ActivityInstanceEntity> GetMultipleInstanceListCompleted(string mainActivityInstanceId)
@@ -532,14 +507,12 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Retrieve the list of completed child nodes under the main node
         /// 获取主节点下已经完成的子节点列表
         /// </summary>
         public List<ActivityInstanceEntity> GetMultipleInstanceListCompleted(SQLBuilder kit, string mainActivityInstanceId)
             => Storage.ListCompletedMultipleInstanceByMain(kit, mainActivityInstanceId).ToList();
 
         /// <summary>
-        /// Retrieve completed multi instance nodes
         /// 获取已经完成的多实例子节点
         /// </summary>
         public List<ActivityInstanceEntity> GetPreviousParallelMultipleInstanceListCompleted(ActivityInstanceEntity runningNode,
@@ -550,7 +523,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Retrieve completed multi instance nodes
         /// 获取已经完成的多实例子节点
         /// </summary>
         public List<ActivityInstanceEntity> GetPreviousParallelMultipleInstanceListCompleted(SQLBuilder kit, ActivityInstanceEntity runningNode,
@@ -578,8 +550,7 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Determine whether it is a signing together instance node
-        /// 判断是否为会签实例节点 
+        /// 判断是否为会签实例节点
         /// </summary>
         public Boolean IsMultipleInstanceChildren(ActivityInstanceEntity child)
         {
@@ -587,7 +558,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Filter activity instance list
         /// 过滤活动实例列表
         /// </summary>
         private List<ActivityInstanceEntity> FilteredActivityInstanceInTheSameBatch(List<ActivityInstanceEntity> instanceList)
@@ -609,7 +579,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain multi instance nodes of signing together nodes based on activity status
         /// 根据活动状态获取会签节点的多实例节点
         /// </summary>
         public List<ActivityInstanceEntity> GetActivityMulitipleInstanceWithState(string mainActivityInstanceId,
@@ -621,8 +590,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Retrieve the list of child nodes under the same batch of master nodes
-        /// Including: filtering of rollback identification types that need to be filtered back and forth
         /// 获取同一批的主节点下的子节点列表记录
         /// 包括：需要过滤回退后的回退标识类型的过滤
         /// </summary>
@@ -640,7 +607,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain multi instance nodes of signing together nodes based on activity status
         /// 根据活动状态获取会签节点的多实例节点
         /// </summary>
         public List<ActivityInstanceEntity> GetActivityMulitipleInstanceWithState(SQLBuilder kit, string mainActivityInstanceId,
@@ -650,7 +616,6 @@ namespace sailflow.data
                 .ToList();
 
         /// <summary>
-        /// Query the number of branch instances
         /// 查询分支实例的个数
         /// </summary>
         public int GetGatewayInstanceCountByTransition(SQLBuilder kit, string splitActivityId,
@@ -659,7 +624,6 @@ namespace sailflow.data
             => TransitionStorage.CountFromSplit(kit, processInstanceId, splitActivityId, splitActivityInstanceId);
 
         /// <summary>
-        /// Obtain the number of valid branches
         ///  获取有效的分支数目
         /// </summary>
         public List<ActivityInstanceEntity> GetValidSplitedActivityInstanceList(SQLBuilder kit, string processInstanceId,
@@ -667,7 +631,6 @@ namespace sailflow.data
             => TransitionStorage.ListValidActivitiesAfterGateway(kit, splitGatewayInstanceId).ToList();
 
         /// <summary>
-        /// Obtain the number of valid branches
         /// 获取有效的子节点列表
         /// </summary>
         public List<ActivityInstanceEntity> GetValidActivityInstanceListOfMI(string mainActivityInstanceId,
@@ -678,7 +641,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Obtain the number of valid branches
         /// 获取有效的子节点列表
         /// </summary>
         public List<ActivityInstanceEntity> GetValidActivityInstanceListOfMI(SQLBuilder kit, string mainActivityInstanceId,
@@ -716,7 +678,6 @@ namespace sailflow.data
 
         #region Create activity instance 创建活动实例
         /// <summary>
-        /// Create activity instance
         /// 创建活动实例的对象
         /// </summary>
         public ActivityInstanceEntity CreateActivityInstanceObject(string bizChannel,
@@ -753,7 +714,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Calculate the expiration time of activity nodes
         /// 计算活动节点过期时间
         /// </summary>
         private Nullable<DateTime> CalculateActivityOverdueDateTime(IList<Boundary> boundaryList,
@@ -777,7 +737,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Copy child nodes based on the master node
         /// 根据主节点复制子节点
         /// </summary>
         public ActivityInstanceEntity CreateActivityInstanceObject(ActivityInstanceEntity main)
@@ -806,7 +765,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Create an object for the activity instance
         /// 创建活动实例的对象
         /// </summary>
         public ActivityInstanceEntity CreateBackwardActivityInstanceObject(string bizChannel,
@@ -859,7 +817,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Update the number of tokens for the activity node
         /// 更新活动节点的Token数目
         /// </summary>
         public void IncreaseTokensHad(SQLBuilder kit, string activityInstanceId,
@@ -886,7 +843,6 @@ namespace sailflow.data
 
         #region Activity instance status setting 活动实例状态设置
         /// <summary>
-        /// Activity instance read
         /// 活动实例被读取
         /// </summary>
         public void Read(SQLBuilder kit, string activityInstanceId,
@@ -896,7 +852,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Set activity instance status
         /// 设置活动实例状态
         /// </summary>
         private void SetActivityState(SQLBuilder kit, string activityInstanceId,
@@ -917,7 +872,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Withdraw activity instance
         /// 撤销活动实例
         /// </summary>
         public void Withdraw(SQLBuilder kit, string activityInstanceId,
@@ -927,7 +881,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Sendback activity instance
         /// 退回活动实例
         /// </summary>
         public void SendBack(SQLBuilder kit, string activityInstanceId,
@@ -937,7 +890,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Set the end status of the activity
         /// 设置活动结束状态
         /// </summary>
         private void EndActivityState(SQLBuilder kit, string activityInstanceId,
@@ -960,7 +912,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Complete activity instance
         /// 活动实例完成
         /// </summary>
         public void Complete(SQLBuilder kit, string activityInstanceId,
@@ -987,7 +938,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Update approval status to agree
         /// 更新审批状态为同意
         /// </summary>
         public void SetApprovalStatus(SQLBuilder kit, string activityInstanceId)
@@ -1005,7 +955,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Update the running nodes between branches and merges to block status
         /// 更新分支和合并之间的运行节点为阻止状态
         /// </summary>
         public void UpdateActivityInstanceBlockedBetweenSplitJoin(SQLBuilder kit, Activity gatewayActivity,
@@ -1021,7 +970,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Update the activities in the activity to block status
         /// 更新活动里面的活动为阻止状态
         /// </summary>
         private void UpdateActivityInstanceBlockedBetweenSplitJoin(SQLBuilder kit, string processInstanceId,
@@ -1034,7 +982,6 @@ namespace sailflow.data
 
         #region Activity instance record maintenance 活动实例记录维护
         /// <summary>
-        /// Insert activity instance
         /// 插入活动实例
         /// </summary>
         public string Insert(ActivityInstanceEntity entity)
@@ -1055,7 +1002,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Update activity instance
         /// 更新活动实例
         /// </summary>
         public void Update(ActivityInstanceEntity entity)
@@ -1068,7 +1014,6 @@ namespace sailflow.data
             => Storage.Update(kit, entity);
 
         /// <summary>
-        /// Cancel activity instance
         /// 取消节点运行
         /// </summary>
         public void Cancel(SQLBuilder kit, string activityInstanceId,
@@ -1184,7 +1129,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Withdraw the master node and its multiple instance nodes below it
         /// 撤销主节点及其下面的多实例子节点
         /// </summary>
         public void WithdrawMainIncludedChildNodes(SQLBuilder kit, string mainActivityInstanceId, FlowCommandContext context)
@@ -1194,7 +1138,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Update the node status of the counter signature processing node
         /// 更新会签办理节点的节点状态
         /// </summary>
         private void WithdrawMultipleInstance(SQLBuilder kit, string mainActivityInstanceId, FlowCommandContext context)
@@ -1213,7 +1156,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Put the node back in a suspended state
         /// 重新使节点处于挂起状态
         /// </summary>
         public void Resuspend(SQLBuilder kit, string activityInstanceId, FlowCommandContext context)
@@ -1222,7 +1164,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Put the node back in a running state
         /// 重新使节点处于运行状态
         /// </summary>
         public void Rerun(SQLBuilder kit, string activityInstanceId, FlowCommandContext context)
@@ -1231,7 +1172,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Delete activity instance
         /// 删除活动实例
         /// </summary>
         public void Delete(string activityInstanceId)
@@ -1246,7 +1186,6 @@ namespace sailflow.data
 
         #region Activity Instance Approval Status 活动实例审批状态
         /// <summary>
-        /// Agree
         /// 同意
         /// </summary>
         public void Agree(string taskId)
@@ -1274,7 +1213,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Refuse
         /// 拒绝
         /// </summary>
         public void Refuse(string taskId)
@@ -1326,7 +1264,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Check the pass type of the current node
         ///  检查当前节点的通过类型
         /// </summary>
         public NodePassedResult CheckActivityInstancePassedResult(SQLBuilder kit, string activityInstanceId)
@@ -1350,7 +1287,6 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Check the satisfaction of the pass rate of the co signing nodes
         /// 检查会签节点通过率的满足情况
         /// </summary>
         public NodePassedTypeEnum CheckMIPassRateInfo(SQLBuilder kit, ActivityInstanceEntity currentActivityInstance,
@@ -1499,7 +1435,6 @@ namespace sailflow.data
                && !string.IsNullOrEmpty(ai.LeaveJudgeType);
 
         /// <summary>
-        /// Obtain the approval rate type of the countersignature node
         /// 获取会签节点的审批通过率类型
         /// </summary>
         public Boolean GetMiApprovalThresholdStatus(SQLBuilder kit, ActivityInstanceEntity currentActivityInstance,

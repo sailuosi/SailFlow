@@ -5,11 +5,11 @@ using System.Text;
 namespace sailflow.AI.Configuration
 {
     /// <summary>
-    /// Cross-platform symmetric crypto helper for API keys.
-    /// - AES-256-GCM with HKDF-SHA256 per-record derived key
-    /// - Master key is provided via DI-loaded options (appsettings) (Base64, 32 bytes)
-    /// - Cipher text format: Base64(IV(12) || TAG(16) || CIPHERTEXT)
-    /// - AAD binds recordId to the ciphertext to mitigate misuse
+    /// API 密钥的跨平台对称加密帮助。
+    /// 使用 AES-256-GCM，按记录经 HKDF-SHA256 派生密钥。
+    /// 主密钥来自依赖注入的配置（appsettings，Base64，32 字节）。
+    /// 密文格式：Base64(IV(12) || TAG(16) || CIPHERTEXT)。
+    /// AAD 绑定 recordId，避免密文被挪作他用。
     /// </summary>
     public static class ApiKeyCryptoHelper
     {
@@ -19,20 +19,20 @@ namespace sailflow.AI.Configuration
         private static AiAppConfigProviderOptions? _aiAppConfigOptions;
 
         /// <summary>
-        /// Expose current options (for consumers needing provider-specific configs).
+        /// 当前配置（供需要按提供方读取配置的调用方使用）。
         /// </summary>
         public static AiAppConfigProviderOptions AiAppConfigOptions =>
             _aiAppConfigOptions ?? throw new InvalidOperationException("ApiKeyCryptoHelper is not configured. Call Configure(AIAppConfigProviderOptions) during startup.");
 
         /// <summary>
-        /// Configure helper with DI-provided options.
-        /// Call once at startup (e.g., in Program.cs).
+        /// 用依赖注入提供的配置初始化。启动时调用一次（如 Program.cs）。
         /// </summary>
         public static void Configure(AiAppConfigProviderOptions options)
         {
             _aiAppConfigOptions = options ?? throw new ArgumentNullException(nameof(options));
         }
 
+        /// <summary>加密明文，返回 Base64 密文。</summary>
         public static string Encrypt(string plainText, string recordId)
         {
             if (plainText == null) throw new ArgumentNullException(nameof(plainText));
@@ -60,6 +60,7 @@ namespace sailflow.AI.Configuration
             return Convert.ToBase64String(payload);
         }
 
+        /// <summary>解密 Base64 密文。</summary>
         public static string Decrypt(string cipherText, string recordId)
         {
             if (string.IsNullOrWhiteSpace(cipherText)) throw new ArgumentNullException(nameof(cipherText));
@@ -92,7 +93,7 @@ namespace sailflow.AI.Configuration
         }
 
         /// <summary>
-        /// Masks a secret for logs / UI (keep tail visible).
+        /// 为日志或界面掩码密钥，仅保留末尾若干字符。
         /// </summary>
         public static string Mask(string? secret, int visibleTail = 4)
         {

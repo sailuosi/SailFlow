@@ -10,7 +10,6 @@ using Newtonsoft.Json;
 namespace sailflow.utils
 {
     /// <summary>
-    /// Mime format
     /// Mime内容格式
     /// </summary>
     public enum MimeFormat

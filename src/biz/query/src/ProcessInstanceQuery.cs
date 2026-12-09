@@ -3,7 +3,6 @@ using sailflow.data;
 namespace sailflow.biz.query
 {
     /// <summary>
-    /// Process Instance Query
     /// 流程实例查询实体
     /// </summary>
     public class ProcessInstanceQuery : QueryBase

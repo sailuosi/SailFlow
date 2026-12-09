@@ -1,7 +1,6 @@
 namespace sailflow.hub.Localize
 {
     /// <summary>
-    /// Language type
     /// 语言类型
     /// </summary>
     public enum LangTypeEnum

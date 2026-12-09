@@ -33,7 +33,7 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// Get models by model_type (e.g. vector_model for embedding models)
+        /// 按 model_type 取模型（如 vector_model 表示向量模型）。
         /// </summary>
         public List<AiModelProviderEntity> GetByModelType(string modelType)
         {

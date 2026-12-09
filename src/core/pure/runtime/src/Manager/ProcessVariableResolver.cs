@@ -11,13 +11,18 @@ using sailflow.factory;
 
 namespace sailflow.data
 {
+    /// <summary>
+    /// 节点进出变量必填校验默认实现：对照活动输出变量定义检查条件袋/实例。
+    /// </summary>
     public class ProcessVariableResolver : IProcessVariableResolver
     {
+        /// <summary>绑定所属 <see cref="SailClient"/>。</summary>
         public ProcessVariableResolver(SailClient client)
         {
             Sail = client ?? throw new ArgumentNullException(nameof(client));
         }
 
+        /// <summary>所属客户端。</summary>
         protected SailClient Sail { get; }
 
         /// <summary>检查必填输出变量是否存在（有事务时用上游 kit）。</summary>

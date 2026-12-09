@@ -7,7 +7,7 @@ using sailflow.msg.Hosting;
 namespace sailflow.biz.Hosting;
 
 /// <summary>
-/// Biz composition：启用消息队列（RabbitMQ）与默认待办邮件。
+/// 业务组合：启用消息队列（RabbitMQ）与默认待办邮件。
 /// </summary>
 public static class BizMsgSailExtensions
 {
