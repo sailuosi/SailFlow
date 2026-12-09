@@ -19,7 +19,7 @@ namespace sailflow.utils
         /// </summary>
         public static string ComputeMD5(Stream stream)
         {
-            using (var md5 = new MD5CryptoServiceProvider())
+            using (var md5 = MD5.Create())
             {
                 stream.Seek(0, SeekOrigin.Begin);
                 byte[] hashBytesNew = md5.ComputeHash(stream);
@@ -41,17 +41,18 @@ namespace sailflow.utils
         /// </summary>
         public static string GetMD5(string sDataIn)
         {
-            var md5 = new MD5CryptoServiceProvider();
-            byte[] bytValue, bytHash;
-            bytValue = System.Text.Encoding.UTF8.GetBytes(sDataIn);
-            bytHash = md5.ComputeHash(bytValue);
-            md5.Clear();
-            string sTemp = "";
-            for (int i = 0; i < bytHash.Length; i++)
+            using (var md5 = MD5.Create())
             {
-                sTemp += bytHash[i].ToString("X").PadLeft(2, '0');
+                byte[] bytValue, bytHash;
+                bytValue = System.Text.Encoding.UTF8.GetBytes(sDataIn);
+                bytHash = md5.ComputeHash(bytValue);
+                string sTemp = "";
+                for (int i = 0; i < bytHash.Length; i++)
+                {
+                    sTemp += bytHash[i].ToString("X").PadLeft(2, '0');
+                }
+                return sTemp.ToLower();
             }
-            return sTemp.ToLower();
         }  
     }
 }

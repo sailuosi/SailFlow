@@ -16,10 +16,8 @@ namespace sailflow.utils
         /// </summary>
         public static string GetExecutingDirectory()
         {
-            string codeBase = Assembly.GetExecutingAssembly().CodeBase;
-            UriBuilder uri = new UriBuilder(codeBase);
-            string path = Uri.UnescapeDataString(uri.Path);
-            return Path.GetDirectoryName(path);
+            var location = Assembly.GetExecutingAssembly().Location;
+            return Path.GetDirectoryName(location);
         }
     }
 }
