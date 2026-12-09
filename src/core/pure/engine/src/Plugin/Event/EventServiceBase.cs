@@ -9,7 +9,6 @@ using sailflow.factory;
 namespace sailflow.events
 {
     /// <summary>
-    /// Event Service Base
     /// 事件服务基类
     /// </summary>
     public abstract class EventServiceBase
@@ -32,7 +31,6 @@ namespace sailflow.events
         #endregion
 
         /// <summary>
-        /// Read instance primary key Id
         /// 读取实例主键Id
         /// </summary>
         /// <returns></returns>
@@ -42,16 +40,15 @@ namespace sailflow.events
         }
 
         /// <summary>
-        /// Get transaction kit
+        /// 获取本请求事务 kit。
         /// </summary>
-        /// <returns></returns>
+        /// <returns>事务 kit。</returns>
         public SQLBuilder GetKit()
         {
             return Kit;
         }
 
         /// <summary>
-        /// Get Condition Value
         /// 获取条件参数数值
         /// </summary>
         /// <param name="name"></param>
@@ -62,7 +59,6 @@ namespace sailflow.events
             return value;
         }
         /// <summary>
-        /// Set Condition Value
         /// 设置条件
         /// </summary>
         /// <param name="name"></param>
@@ -73,7 +69,6 @@ namespace sailflow.events
         }
 
         /// <summary>
-        /// Set Activity Resource
         /// 设置活动资源
         /// </summary>
         /// <param name="activityResource"></param>
@@ -83,7 +78,6 @@ namespace sailflow.events
         }
 
         /// <summary>
-        /// Save Variable
         /// 保存变量
         /// </summary>
         /// <param name="name"></param>
@@ -129,7 +123,6 @@ namespace sailflow.events
         }
 
         /// <summary>
-        /// Get Variable
         /// 获取变量
         /// </summary>
         /// <param name="name"></param>
@@ -144,7 +137,6 @@ namespace sailflow.events
         }
 
         /// <summary>
-        /// Get Variable Throughtly
         /// 获取变量内容
         /// </summary>
         /// <param name="name"></param>

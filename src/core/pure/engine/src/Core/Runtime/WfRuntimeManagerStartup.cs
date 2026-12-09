@@ -6,13 +6,11 @@ using sailflow.run;
 using sailflow.factory;
 namespace sailflow.run{
     /// <summary>
-    /// Runtime Manager Startup
     /// 流程启动运行时
     /// </summary>
     internal class WfRuntimeManagerStartup : WfRuntimeManager
     {
         /// <summary>
-        /// The processing logic of startup
         /// 启动执行方法
         /// </summary>
         /// <param name="kit"></param>

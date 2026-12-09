@@ -55,37 +55,31 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Process data: Process GUID
         /// 流程数据：流程GUID
         /// </summary>
         public string ProcessId { get; set; }
 
         /// <summary>
-        /// Process data: Process Code
         /// 流程数据：流程代码
         /// </summary>
         public string ProcessCode { get; set; }
 
         /// <summary>
-        /// Process data: Process Version
         /// 流程数据：流程版本
         /// </summary>
         public string Version { get; set; }
 
         /// <summary>
-        /// User data: User Id
         /// 用户数据：用户Id
         /// </summary>
         public string UserId { get; set; }
 
         /// <summary>
-        /// User data: User Name
-        /// 流程数据：用户名称
+        /// 用户数据：用户名称
         /// </summary>
         public string UserName { get; set; }
 
         /// <summary>
-        /// Company Id
         /// 公司Id
         /// </summary>
         public string CompanyId { get; set; }
@@ -98,38 +92,31 @@ namespace sailflow.utils
         public string StartUnitName { get; set; }
 
         /// <summary>
-        /// Process Data: Task Id
-        /// Task Id, distinguishing the unique task in the current user's ActiveInstance list
-        /// 流程数据：待办任务Id
+        /// 流程数据：待办任务 Id（用于在当前用户的活动实例列表中区分唯一任务）
         /// </summary>
         public string TaskId { get; set; }
 
         /// <summary>
-        /// Process data: Process instance Id
         /// 流程数据：流程实例Id（管理端强制结束等按 Id 精准定位时使用）
         /// </summary>
         public string ProcessInstanceId { get; set; }
 
         /// <summary>
-        /// Process data: Activity instance Id
         /// 流程数据：活动实例Id
         /// </summary>
         public string ActivityInstanceId { get; set; }
 
         /// <summary>
-        /// Approval Status
         /// 审批结果状态
         /// </summary>
         public ApprovalStatusEnum ApprovalStatus { get; set; }
 
         /// <summary>
-        /// Conditions
         /// 条件
         /// </summary>
         private IDictionary<string, string> conditions;
 
         /// <summary>
-        /// Process data: conditions parameters
         /// 流程数据：条件参数
         /// </summary>
         public IDictionary<string, string> Conditions 
@@ -148,31 +135,26 @@ namespace sailflow.utils
             }
         }
         /// <summary>
-        /// Process data: dynamic variables
         /// 流程数据：动态变量
         /// </summary>
         public IDictionary<string, string> DynamicVariables { get; set; }
 
         /// <summary>
-        /// Process data: control parameter sheet
         /// 流程数据：控制参数
         /// </summary>
         public ControlParameterSheet ControlParameterSheet { get; set; }
 
         /// <summary>
-        /// Process data: List of performers for the next step of handling
         /// 流程数据：下一步办理人员列表
         /// </summary>
         public IDictionary<string, PerformerList> NextActivityPerformers { get; set; }
 
         /// <summary>
-        /// Process data: performer type for the next step of handling
         /// 流程数据：下一步执行类型
         /// </summary>
         public NextPerformerIntTypeEnum NextPerformerType { get; set; }
 
         /// <summary>
-        /// Topic used for message initiation
         /// 用于消息启动时的主题
         /// </summary>
         public string MessageTopic { get; set; }

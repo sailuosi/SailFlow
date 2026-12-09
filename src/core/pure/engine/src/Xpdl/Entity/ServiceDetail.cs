@@ -10,7 +10,7 @@ using sailflow.xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Service Detail
+    /// 服务明细
     /// </summary>
     public class ServiceDetail
     {
@@ -19,7 +19,6 @@ namespace sailflow.xml
         public string Arguments { get; set; }
         public string Expression { get; set; }
         /// <summary>
-        /// Reflection method configuration information
         /// 反射方法配置信息
         /// </summary>
         public MethodInfo MethodInfo { get; set; }

@@ -9,13 +9,11 @@ using sailflow.hub.Resource;
 namespace sailflow.utils
 {
     /// <summary>
-    /// Performer Builder
     /// 执行者构造类
     /// </summary>
     internal class PerformerBuilder
     {
         /// <summary>
-        /// Create a list of activity node performers
         /// 创建活动节点执行者列表
         /// </summary>
         internal static PerformerList CreatePerformerList(string userId, string userName)
@@ -28,7 +26,6 @@ namespace sailflow.utils
 
 
         /// <summary>
-        /// Create a list of activity node performers
         /// 创建活动节点执行者列表
         /// </summary>
         /// <param name="roleList"></param>
@@ -54,7 +51,6 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Generate a list of task performers Id strings
         /// 生成任务办理人ID字符串列表
         /// </summary>
         /// <param name="performerList"></param>
@@ -72,7 +68,6 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Generate a list of task performer name strings
         /// 生成办理人名称的字符串列表
         /// </summary>
         /// <param name="performerList"></param>

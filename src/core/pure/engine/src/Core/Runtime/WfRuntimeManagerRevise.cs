@@ -5,13 +5,11 @@ using sailflow.run;
 
 namespace sailflow.run{
     /// <summary>
-    /// Handling of revise methods
     /// 流程重新修订处理类
     /// </summary>
     internal class WfRuntimeManagerRevise : WfRuntimeManager
     {
         /// <summary>
-        /// Revise execute method
         /// 修订操作的处理逻辑
         /// </summary>
         /// <param name="kit"></param>

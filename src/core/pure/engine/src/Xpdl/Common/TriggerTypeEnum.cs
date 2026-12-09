@@ -7,37 +7,37 @@ using System.Threading.Tasks;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Trigger Type
+    /// 触发类型
     /// </summary>
     public enum TriggerTypeEnum
     {
         /// <summary>
-        /// None
+        /// 无
         /// </summary>
         None = 0,
 
         /// <summary>
-        /// EMail
+        /// 邮件
         /// </summary>
         EMail = 1,
 
         /// <summary>
-        /// Timer
+        /// 定时器
         /// </summary>
         Timer = 2,
 
         /// <summary>
-        /// Message
+        /// 消息
         /// </summary>
         Message = 3,
 
         /// <summary>
-        /// Singal
+        /// 信号
         /// </summary>
         Signal = 4,
 
         /// <summary>
-        /// Conditional
+        /// 条件
         /// </summary>
         Conditional = 5
     }

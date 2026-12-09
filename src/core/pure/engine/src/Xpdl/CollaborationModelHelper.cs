@@ -10,13 +10,12 @@ using sailflow.utils;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Convert collaborative models into entities
     /// 协作模型转换成实体
     /// </summary>
     public static class CollaborationModelHelper
     {
         /// <summary>
-        /// Convert to Collaboration from xml
+        /// 从 XML 转换为协作
         /// </summary>
         public static Collaboration ConvertCollaborationFromXml(XmlDocument xmlDoc, 
             XmlNode xmlNodeCollaboration)
@@ -37,7 +36,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert to Collaboration
+        /// 转换为协作
         /// </summary>
         private static Collaboration ConvertCollaboration(XmlNode xmlNodeCollaboration)
         {
@@ -51,7 +50,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert Participant
+        /// 转换参与者
         /// </summary>
         private static Participant ConvertParticipant(XmlNode xmlNodeParticipant)
         {
@@ -70,7 +69,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert Process
+        /// 转换流程
         /// </summary>
         private static Process ConvertProcess(XmlNode xmlProcess)
         {

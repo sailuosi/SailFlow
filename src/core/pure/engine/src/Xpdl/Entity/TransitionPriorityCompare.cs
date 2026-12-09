@@ -6,14 +6,13 @@ using System.Text;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Compare by priority of connections
     /// 按连线的优先级比较
     /// </summary>
     public class TransitionPriorityCompare : IComparer<Transition>
     {
         #region IComparer<TransitionEntity> Member
         /// <summary>
-        /// Compare
+        /// 比较
         /// </summary>
         /// <param name="x"></param>
         /// <param name="y"></param>

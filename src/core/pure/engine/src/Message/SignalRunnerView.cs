@@ -8,7 +8,6 @@ using sailflow.xml;
 namespace sailflow.signal
 {
     /// <summary>
-    /// Signal Runner View
     /// 信号运行者对象视图
     /// </summary>
     public class SignalRunnerView

@@ -6,7 +6,6 @@ using System.Text;
 namespace sailflow.utils
 {
     /// <summary>
-    /// Common Definition Classes
     /// 常用定义类
     /// </summary>
     public class WfDefine
@@ -16,7 +15,7 @@ namespace sailflow.utils
         public const string WF_XPDL_ERROR = "XPDL DEFINITION ERROR";
         public const string WF_PROCESS_START_ERROR = "PROCESS STARTUP ERROR";
         public const string WF_PROCESS_RUN_ERROR = "PROCESS RUN ERROR";
-        /// <summary>WorkflowExecutor.Run execution failed.</summary>
+        /// <summary>WorkflowExecutor.Run 执行失败。</summary>
         public const string WF_WORKFLOW_EXECUTOR_RUN_ERROR = "WORKFLOW EXECUTOR RUN ERROR";
         public const string WF_PROCESS_WITHDRAW_ERROR = "PROCESS WITHDRAW ERROR";
         public const string WF_PROCESS_SENDBACK_ERROR = "PROCESS SENDBACK ERROR";

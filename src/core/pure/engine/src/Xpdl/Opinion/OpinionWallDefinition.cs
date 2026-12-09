@@ -10,7 +10,7 @@ namespace sailflow.xml
     {
         public bool Enable { get; set; }
 
-        /// <summary>TimeAsc / TimeDesc / GroupOrderThenTimeAsc</summary>
+        /// <summary>排序方式：TimeAsc / TimeDesc / GroupOrderThenTimeAsc</summary>
         public string SortMode { get; set; }
 
         public IList<OpinionGroupDefinition> Groups { get; set; } = new List<OpinionGroupDefinition>();

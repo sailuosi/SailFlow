@@ -9,6 +9,9 @@ using sailflow.result;
 
 namespace sailflow.lanes
 {
+    /// <summary>
+    /// 修订：CreateRuntimeInstanceRevise → Execute；工厂已成功则直接返回，否则走族群 Gate 与 Execute。
+    /// </summary>
     public sealed class ReviseLane : TransitionLaneBase
     {
         public ReviseLane(SailClient sail, SQLBuilder kit, FlowCommandContext context)

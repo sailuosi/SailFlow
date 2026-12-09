@@ -4,7 +4,6 @@ using sailflow.data;
 
 namespace sailflow.run{
     /// <summary>
-    /// Link Context
     /// 节点连接线上下文
     /// </summary>
     public class LinkContext

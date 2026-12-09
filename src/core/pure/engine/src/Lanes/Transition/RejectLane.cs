@@ -12,10 +12,8 @@ namespace sailflow.lanes
 {
     /// <summary>
     /// 驳回（极简）：不依赖办理人选目标/选人。
-    /// <list type="bullet">
     /// <item>Terminate → <see cref="TerminateLane"/>（成功事件 OnProcessTerminated，ReasonCode=RejectModeTerminate）</item>
     /// <item>Previous / Starter / Specified → 自动解析落点与历史办理人 → CreateRuntimeInstanceReject</item>
-    /// </list>
     /// </summary>
     public sealed class RejectLane : TransitionLaneBase
     {

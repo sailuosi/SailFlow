@@ -12,12 +12,11 @@ using sailflow.hosting;
 namespace sailflow.xml
 {
     /// <summary>
-    /// XPDL Helper
+    /// XPDL 帮助类
     /// </summary>
     public class XPDLHelper
     {
         /// <summary>
-        /// Is simple component node
         /// 是否简单组件节点
         /// </summary>
         public static Boolean IsSimpleComponentNode(ActivityTypeEnum activityType)
@@ -37,7 +36,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Is gateway component node
         /// 是否复合逻辑处理节点
         /// </summary>
         public static Boolean IsGatewayComponentNode(ActivityTypeEnum activityType)
@@ -46,7 +44,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Is cross over component node
         /// 是否中间事件或服务类型节点
         /// </summary>
         public static Boolean IsCrossOverComponentNode(ActivityTypeEnum activityType)
@@ -76,7 +73,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Is intermediate timer event node
         /// 判断是否是中间Timer事件节点
         /// </summary>
         public static Boolean IsInterTimerEventComponentNode(Activity activity)
@@ -87,7 +83,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Is work item
         /// 是否是可办理的任务节点
         /// </summary>
         public static Boolean IsWorkItem(ActivityTypeEnum activityType)
@@ -103,7 +98,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get work item type by activity type
         /// 根据活动类型获取工作项类型
         /// </summary>
         public static WorkItemTypeEnum GetWorkItemType(ActivityTypeEnum activityType)
@@ -120,7 +114,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get message catch activity
         /// 获取跨流程XML的消息节点实体对象
         /// </summary>
         public static Activity GetMessageCatchActivity(SailClient client,
@@ -162,7 +155,6 @@ namespace sailflow.xml
 
 
         /// <summary>
-        /// Get slickflow xml document namespace manager
         /// 添加XML文档的命名空间
         /// </summary>
         public static XmlNamespaceManager GetSailflowXmlNamespaceManager(XmlDocument document, Boolean isBPMNDIContained = false)
@@ -184,7 +176,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get xml path for process
         /// 获取流程节点的查找路径
         /// </summary>
         public static string GetXmlPathOfProcess(Boolean isSubProcess)
@@ -202,7 +193,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Is or gateway
         /// 判断是否或网关
         /// </summary>
         public static bool IsOrGateway(XmlNode gatewayNode)
@@ -212,7 +202,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Is xor gateway
         /// 判断是否或网关
         /// </summary>
         public static bool IsXOrGateway(XmlNode gatewayNode)
@@ -222,7 +211,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Is and gateway
         /// 判断是否或网关
         /// </summary>
         public static bool IsAndGateway(XmlNode gatewayNode)

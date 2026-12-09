@@ -9,6 +9,9 @@ using sailflow.result;
 
 namespace sailflow.lanes
 {
+    /// <summary>
+    /// 返签：CreateRuntimeInstanceReverse → Execute；族群固化 Gate 与成功 Hook。
+    /// </summary>
     public sealed class ReverseLane : TransitionLaneBase
     {
         public ReverseLane(SailClient sail, SQLBuilder kit, FlowCommandContext context)

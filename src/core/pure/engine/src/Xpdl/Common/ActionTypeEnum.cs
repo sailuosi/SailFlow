@@ -5,7 +5,7 @@ using System.Text;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Action Type
+    /// 动作类型
     /// </summary>
     public enum ActionTypeEnum
     {

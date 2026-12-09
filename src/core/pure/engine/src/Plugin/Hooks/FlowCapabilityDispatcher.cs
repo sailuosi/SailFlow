@@ -204,7 +204,6 @@ namespace sailflow.hooks
 
         /// <summary>
         /// 事务信封外生命周期钩子（<see cref="EventFireTypeEnum.OnTransactionCommitted"/> /
-        /// <see cref="EventFireTypeEnum.OnTransactionFailed"/>）。
         /// 仅 Sync BestEffort：异常/软超时只记日志，绝不 FailFast；<c>ctx.Kit</c> 须为空。
         /// AsyncOutbox 订阅这两事件时跳过并 Warning。
         /// </summary>

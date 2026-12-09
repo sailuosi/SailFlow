@@ -5,13 +5,11 @@ using sailflow.hosting;
 namespace sailflow.utils
 {
     /// <summary>
-    /// Next Step Utility
     /// 下一步工具类
     /// </summary>
     public class NextStepUtility
     {
         /// <summary>
-        /// Deserialize the next personnel list based on the text content
         /// 根据文本内容反序列化下一步人员列表
         /// </summary>
         public static IDictionary<string, PerformerList> DeserializeNextStepPerformers(
@@ -27,7 +25,6 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// List of personnel involved in serialization steps
         /// 序列化步骤人员列表
         /// </summary>
         public static string SerializeNextStepPerformers(
@@ -46,7 +43,6 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Generate the next step performer list
         /// 生成下一步人员列表
         /// </summary>
         public static IDictionary<string, PerformerList> CreateNextStepPerformerList(string activityId,

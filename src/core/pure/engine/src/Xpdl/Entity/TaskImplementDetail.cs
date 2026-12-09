@@ -7,12 +7,11 @@ using sailflow.utils;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Task Implement Detail
+    /// 任务实现明细
     /// </summary>
     public class TaskImplementDetail
     {
         /// <summary>
-        /// Task implementation type definition
         /// 任务实现类型定义
         /// </summary>
         public ImplementationTypeEnum ImplementationType

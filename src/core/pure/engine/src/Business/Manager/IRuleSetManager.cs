@@ -27,19 +27,27 @@ namespace sailflow.data;
 /// </summary>
 public interface IRuleSetManager
 {
+    /// <summary>列出全部规则集。</summary>
     IList<RuleSetEntity> GetAll();
 
+    /// <summary>按编码取规则集。</summary>
     RuleSetEntity GetByCode(string ruleSetCode);
 
+    /// <summary>插入规则集，返回主键（自开连接）。</summary>
     string Insert(RuleSetEntity entity);
 
+    /// <summary>插入规则集，返回主键（共用事务 kit）。</summary>
     string Insert(SQLBuilder kit, RuleSetEntity entity);
 
+    /// <summary>更新规则集（自开连接）。</summary>
     void Update(RuleSetEntity entity);
 
+    /// <summary>更新规则集（共用事务 kit）。</summary>
     void Update(SQLBuilder kit, RuleSetEntity entity);
 
+    /// <summary>按编码删除（自开连接）。</summary>
     void DeleteByCode(string ruleSetCode);
 
+    /// <summary>按编码删除（共用事务 kit）。</summary>
     void DeleteByCode(SQLBuilder kit, string ruleSetCode);
 }

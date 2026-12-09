@@ -27,31 +27,43 @@ namespace sailflow.data;
 /// </summary>
 public interface ITransitionInstanceManager
 {
+    /// <summary>组装节点间转移轨迹，写入转移类型、飞行类型与条件解析结果（不落库）。</summary>
     TrackEntity CreateTransitionInstanceObject( ProcessInstanceEntity processInstance, string transitionId, ActivityInstanceEntity fromActivityInstance, ActivityInstanceEntity toActivityInstance, TransitionTypeEnum transitionType, TransitionFlyingTypeEnum flyingType, FlowCommandContext context, byte conditionParseResult);
 
+    /// <summary>插入转移轨迹，返回主键（共用事务 kit）。</summary>
     string Insert(SQLBuilder kit, TrackEntity entity);
 
+    /// <summary>取流向结束节点的一条转移轨迹（自开连接）。</summary>
     TrackEntity GetEndTransition(string bizChannel, string bizPK, string processId);
 
+    /// <summary>取最近一条流向办理节点的转移轨迹（自开连接）。</summary>
     TrackEntity GetLastTaskTransition(string bizChannel, string bizPK, string processId);
 
+    /// <summary>取流向办理节点的转移轨迹（自开连接）。</summary>
     IEnumerable<TrackEntity> GetWorkItemTransitonInstance(string bizPK, string processId);
 
+    /// <summary>取流向办理节点的转移轨迹（共用事务 kit）。</summary>
     IEnumerable<TrackEntity> GetWorkItemTransitonInstance( SQLBuilder kit, string bizPK, string processId);
 
+    /// <summary>按目标节点类型取转移轨迹（自开连接）。</summary>
     IEnumerable<TrackEntity> GetTransitonInstance( string bizPK, string processId, ActivityTypeEnum toActivityType);
 
+    /// <summary>按目标节点类型取转移轨迹（共用事务 kit）。</summary>
     IEnumerable<TrackEntity> GetTransitonInstance( SQLBuilder kit, string bizPK, string processId, ActivityTypeEnum toActivityType);
 
+    /// <summary>取该版本当前流程实例的转移轨迹（自开连接）。</summary>
     IEnumerable<TrackEntity> GetTransitionInstanceList( string bizPK, string processId, string version);
 
+    /// <summary>按流程实例取转移轨迹（自开连接）。</summary>
     IEnumerable<TrackEntity> GetTransitionInstanceListByProcessInstance( string bizPK, string processId, string processInstanceId);
 
+    /// <summary>按流程实例取转移轨迹（共用事务 kit）。</summary>
     IEnumerable<TrackEntity> GetTransitionInstanceListByProcessInstance( SQLBuilder kit, string bizPK, string processId, string processInstanceId);
 
     /// <summary>批示墙：带 GroupKey 且未盖替（SupersededById 空）的痕迹；含发送带组与 Opinion。</summary>
     IEnumerable<TrackEntity> GetOpinionWallTracks(string bizPK, string processId, string processInstanceId);
 
+    /// <summary>批示墙：带分组且未被盖替的痕迹（共用事务 kit）。</summary>
     IEnumerable<TrackEntity> GetOpinionWallTracks(SQLBuilder kit, string bizPK, string processId, string processInstanceId);
 
     /// <summary>撤回：作废源活动实例上带 GroupKey 的批示轨（墙仍显示并标已撤回）。</summary>
@@ -68,7 +80,9 @@ public interface ITransitionInstanceManager
         string groupKey,
         string groupTitle = null);
 
+    /// <summary>取从该节点令牌转出后到达的目标节点令牌（自开连接）。</summary>
     IList<ActivityInstanceEntity> GetTargetActivityInstanceList(string fromActivityInstanceId);
 
+    /// <summary>取从该节点令牌转出后到达的目标节点令牌（共用事务 kit）。</summary>
     IList<ActivityInstanceEntity> GetTargetActivityInstanceList(SQLBuilder kit, string fromActivityInstanceId);
 }

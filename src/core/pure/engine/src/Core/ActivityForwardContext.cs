@@ -7,7 +7,7 @@ using sailflow.xml;
 
 namespace sailflow.run{
     /// <summary>
-    /// Activity node execution context object
+    /// 活动节点执行上下文对象
     /// </summary>
     public class ActivityForwardContext
     {

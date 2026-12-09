@@ -6,7 +6,6 @@ using sailflow.utils;
 namespace sailflow.events
 {
     /// <summary>
-    /// Event execution context
     /// 事件执行上下文
     /// </summary>
     public class EventContext

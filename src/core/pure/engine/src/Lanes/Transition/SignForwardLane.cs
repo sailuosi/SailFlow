@@ -9,6 +9,9 @@ using sailflow.result;
 
 namespace sailflow.lanes
 {
+    /// <summary>
+    /// 加签：CreateRuntimeInstanceSignForward → Execute；族群固化 Gate 与成功 Hook。
+    /// </summary>
     public sealed class SignForwardLane : TransitionLaneBase
     {
         public SignForwardLane(SailClient sail, SQLBuilder kit, FlowCommandContext context)

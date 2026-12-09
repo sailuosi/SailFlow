@@ -7,13 +7,6 @@ using System.Threading.Tasks;
 namespace sailflow.events
 {
     /// <summary>
-    /// External event interaction trigger type
-    ///  1.  Process event:
-    /// Process Start ->Process Run ->Process End
-    ///  2.  Event:
-    /// Activity creation ->Activity execution ->Activity completion
-    ///  3.  Task:
-    /// Allocation ->Complete
     ///  外部事件交互触发类型
     ///  1. 流程事件：
     ///  流程启动->流程运行->流程结束

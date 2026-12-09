@@ -7,24 +7,21 @@ using System.Threading.Tasks;
 namespace sailflow.utils
 {
     /// <summary>
-    /// Sub Process Type
     /// 子流程类型
     /// </summary>
     public enum SubProcessTypeEnum
     {
         /// <summary>
-        /// None
+        /// 无
         /// </summary>
         None = 0,
 
         /// <summary>
-        /// Nested
         /// 嵌入式类型
         /// </summary>
         Nested = 1,
 
         /// <summary>
-        /// Referenced
         /// 外部引用类型
         /// </summary>
         Referenced = 2

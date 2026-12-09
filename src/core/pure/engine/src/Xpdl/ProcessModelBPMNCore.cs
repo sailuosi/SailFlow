@@ -18,7 +18,6 @@ namespace sailflow.xml
     internal class ProcessModelBPMNCore
     {
         /// <summary>
-        /// Obtain the next node list accompanied by runtime condition information
         /// 获取下一步节点列表，伴随运行时条件信息
         /// </summary>
         internal NextActivityMatchedResult GetNextActivityTreeListCore(SailClient client, IProcessModel processModel,
@@ -150,7 +149,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Is it a transition that meets the conditions? If the condition is empty, it defaults to being valid.
+        /// 连线是否满足条件；条件为空时默认有效。
         /// </summary>
         private bool IsValidTransition(
             SailClient client,

@@ -5,6 +5,7 @@ using sailflow.xml;
 
 namespace sailflow.lanes
 {
+    /// <summary>BPMN Service 方法处理器注册表：按 <see cref="ServiceMethodEnum"/> 查找。</summary>
     public sealed class ServiceMethodRegistry
     {
         private readonly Dictionary<ServiceMethodEnum, IServiceMethodHandler> _handlers = new();

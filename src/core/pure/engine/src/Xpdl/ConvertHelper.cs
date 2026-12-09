@@ -10,13 +10,13 @@ using System.Xml.Linq;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Convert Helper
+    /// 转换帮助类
     /// </summary>
     public class ConvertHelper
     {
         #region Activity Convert
         /// <summary>
-        /// Convert XmlNode to Activity Entity
+        /// 将 XmlNode 转换为活动实体
         /// </summary>
         public static Activity ConvertXmlActivityNodeToActivityEntity(XmlNode xmlNode, 
             XmlNamespaceManager xnpmgr, 
@@ -39,7 +39,7 @@ namespace sailflow.xml
 
         #region Form Node Convert
         /// <summary>
-        /// Convert nodt to Form
+        /// 将节点转换为表单
         /// </summary>
         public static FormOuter ComnvertXmlFormNodeToFormEntity(XmlNode xmlNode,
             XmlNamespaceManager xnpmgr,

@@ -21,7 +21,7 @@ namespace sailflow.utils
         public const string PersistedRuleTypes = "ruleTypes";
         public const string PersistedBindingsJson = "bindingsJson";
 
-        /// <summary>Empty or whitespace is treated as <see cref="RuleSetModeEnum.RuleTypes"/>.</summary>
+        /// <summary>空或空白视为 <see cref="RuleSetModeEnum.RuleTypes"/>。</summary>
         public static bool TryParseFromPersisted(string persisted, out RuleSetModeEnum mode)
         {
             mode = RuleSetModeEnum.RuleTypes;

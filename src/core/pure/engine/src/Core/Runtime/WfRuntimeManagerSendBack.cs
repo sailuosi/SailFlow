@@ -11,13 +11,11 @@ using sailflow.factory;
 
 namespace sailflow.run{
     /// <summary>
-    /// Runtime manager sendback
     /// 退回流程运行时
     /// </summary>
     internal class WfRuntimeManagerSendBack : WfRuntimeManager
     {
         /// <summary>
-        /// The processing logic of sendback operation
         /// 退回操作的处理逻辑
         /// </summary>
         /// <param name="kit"></param>
@@ -143,7 +141,6 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Generate tasks for the executor
         /// 给执行者生成任务
         /// </summary>
         /// <param name="sendbackOperation"></param>
@@ -162,7 +159,6 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Update the current running node status to sendback status
         /// 更新当前运行节点状态为退回状态
         /// </summary>
         /// <param name="kit"></param>

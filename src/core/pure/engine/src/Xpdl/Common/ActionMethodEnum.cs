@@ -5,7 +5,7 @@ using System.Text;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Action Method Type
+    /// 动作方法类型
     /// </summary>
     public enum ActionMethodEnum
     {
@@ -29,7 +29,7 @@ namespace sailflow.xml
     }
 
     /// <summary>
-    /// Sub Method Type
+    /// 子方法类型
     /// </summary>
     public enum SubMethodEnum
     {

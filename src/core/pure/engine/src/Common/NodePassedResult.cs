@@ -6,19 +6,16 @@ using System.Text;
 namespace sailflow.utils
 {
     /// <summary>
-    /// Node approval passed result
     /// 节点审批通过结果
     /// </summary>
     public class NodePassedResult
     {
         /// <summary>
-        /// Node approval passed type
         /// 节点通过类型
         /// </summary>
         public NodePassedTypeEnum NodePassedType { get; set; }
 
         /// <summary>
-        /// Constructor
         /// 构造函数
         /// </summary>
         /// <param name="passedType"></param>
@@ -28,7 +25,6 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Create method
         /// 创建方法
         /// </summary>
         /// <param name="passedType"></param>
@@ -40,7 +36,6 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Create result objects based on approval status
         /// 根据审批状态创建结果对象
         /// </summary>
         /// <param name="approvalStatus"></param>

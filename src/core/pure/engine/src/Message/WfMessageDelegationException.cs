@@ -6,7 +6,6 @@ using System.Text;
 namespace sailflow.signal
 {
     /// <summary>
-    /// Message Delegation Exception
     /// 消息代理服务异常类
     /// </summary>
     public class WfMessageDelegationException : ApplicationException

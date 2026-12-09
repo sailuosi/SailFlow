@@ -10,7 +10,7 @@ using sailflow.xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Sub Process Convertor
+    /// 子流程转换器
     /// </summary>
     internal class SubProcessConvertor: ConvertorBase, IConvert
     {
@@ -54,7 +54,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert sub process object list
         /// 转换子流程对象列表
         /// </summary>
         /// <returns></returns>
@@ -76,7 +75,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Retrieve the XML node of SubInfo
         /// 获取SubInfo的XML节点
         /// </summary>
         /// <returns></returns>
@@ -87,7 +85,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert SubInfo node
         /// 转换SubInfo节点
         /// </summary>
         /// <param name="node"></param>

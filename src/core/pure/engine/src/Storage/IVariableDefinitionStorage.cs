@@ -10,20 +10,26 @@ namespace sailflow.storage
     /// </summary>
     public interface IVariableDefinitionStorage
     {
+        /// <summary>按流程、版本与活动列变量定义，按排序号。</summary>
         IList<VariableEntity> ListByActivity(
             SQLBuilder kit,
             string processId,
             string version,
             string activityId);
 
+        /// <summary>按主键读取变量定义。</summary>
         VariableEntity GetById(SQLBuilder kit, string variableId);
 
+        /// <summary>插入变量定义，返回主键。</summary>
         string Insert(SQLBuilder kit, VariableEntity entity);
 
+        /// <summary>整行更新变量定义。</summary>
         void Update(SQLBuilder kit, VariableEntity entity);
 
+        /// <summary>按主键删除变量定义。</summary>
         void DeleteById(SQLBuilder kit, string variableId);
 
+        /// <summary>按流程、版本与活动删除变量定义。</summary>
         void DeleteByProcessActivity(
             SQLBuilder kit,
             string processId,

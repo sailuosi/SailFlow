@@ -9,6 +9,9 @@ using sailflow.result;
 
 namespace sailflow.lanes
 {
+    /// <summary>
+    /// 返送：CreateRuntimeInstanceResend → Execute；族群固化 Gate 与成功 Hook。
+    /// </summary>
     public sealed class ResendLane : TransitionLaneBase
     {
         public ResendLane(SailClient sail, SQLBuilder kit, FlowCommandContext context)

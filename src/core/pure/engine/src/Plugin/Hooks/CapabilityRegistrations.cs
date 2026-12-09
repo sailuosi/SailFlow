@@ -5,6 +5,7 @@ using sailflow.events;
 
 namespace sailflow.hooks
 {
+    /// <summary>发送前 Gate 的一条注册（匹配范围与处理器）。</summary>
     public sealed class GateRegistration
     {
         public string Name { get; init; }
@@ -18,6 +19,7 @@ namespace sailflow.hooks
         public IFlowGate Handler { get; init; }
     }
 
+    /// <summary>流转 Hook 的一条注册（事件、模式与处理器）。</summary>
     public sealed class HookRegistration
     {
         public string Name { get; init; }
@@ -36,6 +38,7 @@ namespace sailflow.hooks
         public int? TimeoutMs { get; init; }
     }
 
+    /// <summary>待办 Notifier 的一条注册（任务种类、模式与处理器）。</summary>
     public sealed class NotifierRegistration
     {
         public string Name { get; init; }
@@ -54,6 +57,7 @@ namespace sailflow.hooks
         public NotifyThrottleOptions InProcessThrottle { get; init; }
     }
 
+    /// <summary>抄送 Notifier 的一条注册（抄送种类、模式与处理器）。</summary>
     public sealed class CopytoNotifierRegistration
     {
         public string Name { get; init; }
@@ -68,6 +72,7 @@ namespace sailflow.hooks
         public ICopytoNotifier Handler { get; init; }
     }
 
+    /// <summary>流程实例创建 Hook 的一条注册（业务通道、类型与处理器）。</summary>
     public sealed class ProcessInstanceCreateHookRegistration
     {
         public string Name { get; init; }

@@ -13,7 +13,6 @@ using sailflow.hosting;
 namespace sailflow.signal
 {
     /// <summary>
-    /// Signal Delegate Service
     /// 消息队列中的信号委托函数
     /// </summary>
     public class SignalDelegateService
@@ -27,7 +26,6 @@ namespace sailflow.signal
 
         #region Signal Publish
         /// <summary>
-        /// Build Singal Published
         /// 构建要发布的消息
         /// </summary>
         /// <param name="processInstance"></param>
@@ -58,7 +56,6 @@ namespace sailflow.signal
 
         #region Singal Consume
         /// <summary>
-        /// Singal Consume function
         /// 消息消费函数
         /// </summary>
         /// <param name="entity"></param>
@@ -125,7 +122,6 @@ namespace sailflow.signal
         }
 
         /// <summary>
-        /// Get start info from signal exchange
         /// 从信号交换获取启动信息
         /// </summary>
         /// <param name="msgRunnerView"></param>
@@ -145,7 +141,6 @@ namespace sailflow.signal
         }
 
         /// <summary>
-        /// Run the process belonging to the SignalCatch node
         /// 运行属于SignalCatch节点的流程
         /// </summary>
         /// <param name="signalRunner"></param>
@@ -184,7 +179,6 @@ namespace sailflow.signal
         }
 
         /// <summary>
-        /// Get context info from activity instance
         /// 从活动实例获取运行者信息
         /// </summary>
         /// <param name="signalRunner"></param>

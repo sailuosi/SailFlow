@@ -11,6 +11,9 @@ namespace sailflow.lanes;
 /// </summary>
 internal static class RejectTargetResolver
 {
+    /// <summary>
+    /// 驳回落点解析结果：是否成功、目标活动、历史办理人，以及失败原因码与说明。
+    /// </summary>
     public sealed class ResolveResult
     {
         public bool Ok { get; init; }

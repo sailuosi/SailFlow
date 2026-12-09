@@ -8,7 +8,6 @@ using System.Collections.Generic;
 
 namespace sailflow.run{
     /// <summary>
-    /// IEventService adapter for auto-run: variable resolution from AutoExecutionContext.Variables only.
     /// 自动执行时的事件服务适配器：仅从 AutoExecutionContext.Variables 解析变量。
     /// </summary>
     internal sealed class AutoRunEventServiceAdapter : IEventService
@@ -24,7 +23,7 @@ namespace sailflow.run{
 
         public SailClient Sail { get; }
 
-        /// <summary>Non-persistent variables bag for rule input materialization (same assembly as RuleExecutor).</summary>
+        /// <summary>供规则入参物化使用的非持久变量袋（与 RuleExecutor 同程序集）。</summary>
         internal IDictionary<string, string> VariablesSnapshot => _context?.Variables;
 
         public string GetProcessInstanceId() => null;

@@ -10,7 +10,6 @@ using sailflow.xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Multiple Instance Node
     /// 多实例节点类型
     /// </summary>
     internal class MultipleInstanceNode : NodeBase

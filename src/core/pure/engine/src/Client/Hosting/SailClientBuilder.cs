@@ -13,10 +13,11 @@ using sailflow.log;
 
 namespace sailflow.hosting;
 /// <summary>
-/// Fluent builder for <see cref="SailClient"/> (类比 WebApplicationBuilder)。
+/// <see cref="SailClient"/> 流式建造器（类比 WebApplicationBuilder）：登记 UseXxx 后 Build。
 /// </summary>
 public sealed class SailClientBuilder
 {
+    /// <summary>能力注册集合（仿 IServiceCollection）。</summary>
     public ISailCollection Services { get; } = new SailCollection();
 
     /// <summary>尚未 Build 的数据库工厂；也可由 UseDatabase 写入 Properties。</summary>

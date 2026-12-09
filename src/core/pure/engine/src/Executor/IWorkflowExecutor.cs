@@ -11,6 +11,9 @@ namespace sailflow.run{
     /// </summary>
     public interface IWorkflowExecutor
     {
+        /// <summary>
+        /// 按命令上下文与流程模型执行自动编排；可选推送客户端会话回调。
+        /// </summary>
         Task<WfExecutedResult> Run(
             FlowCommandContext context,
             IProcessModel processModel,

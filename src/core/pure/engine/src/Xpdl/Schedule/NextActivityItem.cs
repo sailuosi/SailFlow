@@ -22,7 +22,7 @@ namespace sailflow.xml
         #endregion
 
         /// <summary>
-        /// Get enumerator
+        /// 获取枚举器
         /// </summary>
         /// <returns></returns>
         public override IEnumerator<NextActivityComponent> GetEnumerator()

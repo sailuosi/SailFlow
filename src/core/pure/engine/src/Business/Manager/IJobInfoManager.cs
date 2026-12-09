@@ -26,7 +26,9 @@ namespace sailflow.data;
 /// </summary>
 public interface IJobInfoManager
 {
+    /// <summary>按 Topic 查询已订阅作业（自开连接）。</summary>
     List<JobInfoEntity> GetJobSubscribedByTopic(string topic);
 
+    /// <summary>按 Topic 查询已订阅作业（共用事务 kit）。</summary>
     List<JobInfoEntity> GetJobSubscribedByTopic(SQLBuilder kit, string topic);
 }

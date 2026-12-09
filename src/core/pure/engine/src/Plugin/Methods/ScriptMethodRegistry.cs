@@ -5,6 +5,7 @@ using sailflow.xml;
 
 namespace sailflow.lanes
 {
+    /// <summary>BPMN Script 方法处理器注册表：按 <see cref="ScriptMethodEnum"/> 查找。</summary>
     public sealed class ScriptMethodRegistry
     {
         private readonly Dictionary<ScriptMethodEnum, IScriptMethodHandler> _handlers = new();

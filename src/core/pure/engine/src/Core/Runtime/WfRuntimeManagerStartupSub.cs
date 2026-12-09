@@ -7,13 +7,11 @@ using sailflow.xml;
 using sailflow.factory;
 namespace sailflow.run{ 
     /// <summary>
-    /// Runtime Manager Startup Sub Process
     /// 流程启动运行时
     /// </summary>
     internal class WfRuntimeManagerStartupSub : WfRuntimeManager
     {
         /// <summary>
-        /// The processing logic of startup subprocess
         /// 启动执行方法
         /// </summary>
         /// <param name="kit"></param>

@@ -25,24 +25,21 @@ namespace sailflow.result
 
         /// <summary>Gate 结构化校验明细。</summary>
         public IList<HookValidationItem> ValidationDetails { get; set; }
-        /// <summary>Optional AI reply from RAG/LLM node (e.g. ai_response variable). Used by workflow_completed so clients get business reply instead of engine status.</summary>
+        /// <summary>RAG/LLM 节点的可选 AI 回复（例如 ai_response 变量）。workflow_completed 用它把业务回复交给客户端，而不是引擎状态。</summary>
         public String AiResponse { get; set; }
         public String ExceptionType { get; set; }
 
         /// <summary>
-        /// New instance Id returned by process initiation
         /// 流程启动返回的新实例Id
         /// </summary>
         public string ProcessInstanceIdStarted { get; set; }
 
         /// <summary>
-        /// When the process is rolled back, the recipient information of the returned task
         /// 流程做回退处理时，返回的任务接收人信息
         /// </summary>
         public WfBackwardTaskReceiver BackwardTaskReceiver { get; set; }
 
         /// <summary>
-        /// Return parameters during process rollback
         /// 流程回退时返回参数
         /// </summary>
         public ReturnDataContext ReturnDataContext { get; set; }  
@@ -53,7 +50,6 @@ namespace sailflow.result
         }
 
         /// <summary>
-        /// Default
         /// 缺省方法
         /// </summary>
         /// <returns></returns>
@@ -100,34 +96,32 @@ namespace sailflow.result
     }
 
     /// <summary>
-    /// Status execution enumeration type
     /// 状态执行枚举类型
     /// </summary>
     public enum WfExecutedStatus
     {
         /// <summary>
-        /// Default
+        /// 默认
         /// </summary>
         Default = 0,
 
         /// <summary>
-        /// Success
+        /// 成功
         /// </summary>
         Success = 1,
 
         /// <summary>
-        /// Failed
+        /// 失败
         /// </summary>
         Failed = 2,
 
         /// <summary>
-        /// Exception
+        /// 异常
         /// </summary>
         Exception = 3
     }
 
     /// <summary>
-    /// Workflow Exception Type
     /// 异常类型类
     /// </summary>
     public class WfExceptionType

@@ -11,13 +11,13 @@ using sailflow.xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Process Model Helper
+    /// 流程模型帮助类
     /// </summary>
     public class ProcessModelHelper
     {
         #region Activity Veiw Convertor
         /// <summary>
-        /// Get start activity
+        /// 获取开始活动
         /// </summary>
         public static Activity GetStartActivity(Process process)
         {
@@ -27,7 +27,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get end activity
+        /// 获取结束活动
         /// </summary>
         public static Activity GetEndActivity(Process process)
         {
@@ -37,7 +37,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get activity
+        /// 获取活动
         /// </summary>
         public static Activity GetActivity(Process process, string activityId)
         {
@@ -49,7 +49,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get first activity
+        /// 获取首个活动
         /// </summary>
         public static Activity GetFirstActivity(Process process)
         {
@@ -81,7 +81,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert to activity view
+        /// 转换为活动视图
         /// </summary>
         public static ActivityView ConvertFromActivityEntity(Activity entity)
         {
@@ -102,7 +102,7 @@ namespace sailflow.xml
 
         #region Transition Convertor
         /// <summary>
-        /// Get transition list
+        /// 获取转移连线列表
         /// </summary>
         public static IList<Transition> GetForwardTransitionList(Process process, string fromActivityId)
         {
@@ -111,7 +111,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get transition
+        /// 获取转移连线
         /// </summary>
         public static Transition GetForwardTransition(Process process, string fromActivityId, string toActivityId)
         {
@@ -121,7 +121,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get backward transition list
+        /// 获取反向转移连线列表
         /// </summary>
         public static IList<Transition> GetBackwardTransitionList(Process process, string toActivityId)
         {
@@ -132,7 +132,7 @@ namespace sailflow.xml
 
         #region Convert process property
         /// <summary>
-        /// Convert to process file entity
+        /// 转换为流程文件实体
         /// </summary>
         public static ProcessFileEntity ConvertFromXmlNodeProcess(XmlNode xmlNodeProcess)
         {
@@ -149,7 +149,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert to process
+        /// 转换为流程
         /// </summary>
         public static sailflow.xml.Process ConvertToXPDLProcess(XmlDocument xmlDoc)
         {

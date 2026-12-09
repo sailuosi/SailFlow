@@ -7,25 +7,21 @@ using System.Threading.Tasks;
 namespace sailflow.utils
 {
     /// <summary>
-    /// Sendback operation processing type
     /// 退回操作处理类型
     /// </summary>
     internal enum SendBackOperationTypeEnum
     {
         /// <summary>
-        /// Default
         /// 缺省值
         /// </summary>
         Default = -1,
 
         /// <summary>
-        /// Normal
         /// 普通模式
         /// </summary>
         Normal = 1,
 
         /// <summary>
-        /// Multiple Instance
         /// 多实例节点模式
         /// </summary>
         MultipleInstance = 2,

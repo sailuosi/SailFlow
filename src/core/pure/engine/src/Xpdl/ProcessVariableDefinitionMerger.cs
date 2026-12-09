@@ -7,8 +7,8 @@ using sailflow.xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Injects activity variable definitions from <c>sf_variable</c> after BPMN XML is parsed.
-    /// Node variable metadata is no longer read from <c>sf:variables</c> in XML.
+    /// BPMN XML 解析后，从 <c>sf_variable</c> 注入活动变量定义。
+    /// 节点变量元数据不再从 XML 的 <c>sf:variables</c> 读取。
     /// </summary>
     public static class ProcessVariableDefinitionMerger
     {

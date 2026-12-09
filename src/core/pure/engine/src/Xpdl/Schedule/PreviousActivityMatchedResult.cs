@@ -8,7 +8,6 @@ using sailflow.utils;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Previous Activity Mathced Result
     /// 上一步节点匹配结果
     /// </summary>
     public class PreviousActivityMatchedResult

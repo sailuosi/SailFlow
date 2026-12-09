@@ -7,7 +7,6 @@ using System.Text;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Constant definitions used in the XML file of process definition
     /// 流程定义的XML文件中，用到的常量定义
     /// </summary>
     public class XPDLDefinition
@@ -17,7 +16,7 @@ namespace sailflow.xml
 
         public static readonly string Sf_NameSpacePrefix = "sf";
         public static readonly string Sf_NameSpacePrefix_Value = "http://www.sailflow.com/schema/sf";
-        /// <summary>Legacy typo URI; still accepted when reading existing process XML.</summary>
+        /// <summary>历史拼写错误的 URI；读取已有流程 XML 时仍接受。</summary>
         public static readonly string Sf_NameSpacePrefix_Value_Legacy = "http://www.saiflow.com/schema/sf";
 
         public static readonly string BPMNDI_NameSpacePrefix = "bpmndi";

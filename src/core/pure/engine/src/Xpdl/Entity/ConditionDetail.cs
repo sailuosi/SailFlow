@@ -7,7 +7,7 @@ using sailflow.utils;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Condtion Detail on Transition
+    /// 连线上的条件明细
     /// </summary>
     public class ConditionDetail
     {

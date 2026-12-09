@@ -11,7 +11,7 @@ using System.Xml.Linq;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Event Convertor
+    /// 事件转换器
     /// </summary>
     internal class EventConvertor : ConvertorBase, IConvert
     {
@@ -20,7 +20,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert Element Detail
+        /// 转换元素明细
         /// </summary>
         /// <param name="entity"></param>
         /// <returns></returns>
@@ -82,7 +82,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get Event Definition Node
         /// 获得事件定义节点
         /// </summary>
         /// <param name="eventNode"></param>
@@ -123,7 +122,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get Message Direction from Event Node
         /// 获取消息Throw/Catch 类型
         /// </summary>
         /// <param name="eventNode"></param>

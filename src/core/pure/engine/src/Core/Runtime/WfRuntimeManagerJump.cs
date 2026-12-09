@@ -8,13 +8,11 @@ using sailflow.run;
 using sailflow.factory;
 namespace sailflow.run{
     /// <summary>
-    /// Handling of jump methods
     /// 跳转方式的处理
     /// </summary>
     internal class WfRuntimeManagerJump : WfRuntimeManager
     {
         /// <summary>
-        /// Jump execution method
         /// 跳转执行方法
         /// </summary>
         /// <param name="kit"></param>

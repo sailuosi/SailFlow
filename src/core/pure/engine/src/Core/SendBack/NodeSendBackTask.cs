@@ -10,7 +10,6 @@ using sailflow.xml;
 
 namespace sailflow.run{
     /// <summary>
-    /// Sendback processing for task types
     /// 任务类型的退回处理器
     /// </summary>
     internal class NodeSendBackTask : NodeSendBack
@@ -22,7 +21,7 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Execute method
+        /// 执行方法
         /// </summary>
         public override void Execute()
         {
@@ -47,7 +46,6 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Cancel adjacent branch nodes
         /// 取消相邻分支节点
         /// </summary>
         private void CancelBrothersNode(Activity toActivity,

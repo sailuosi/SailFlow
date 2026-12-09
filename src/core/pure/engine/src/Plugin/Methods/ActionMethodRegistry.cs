@@ -5,6 +5,7 @@ using sailflow.xml;
 
 namespace sailflow.lanes
 {
+    /// <summary>BPMN Action 方法处理器注册表：按 <see cref="ActionMethodEnum"/> 查找。</summary>
     public sealed class ActionMethodRegistry
     {
         private readonly Dictionary<ActionMethodEnum, IActionMethodHandler> _handlers = new();

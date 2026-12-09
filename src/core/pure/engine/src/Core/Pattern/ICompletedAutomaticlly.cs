@@ -10,7 +10,7 @@ using sailflow.run;
 
 namespace sailflow.run{
     /// <summary>
-    /// Complete Automatically
+    /// 自动完成
     /// </summary>
     internal interface ICompletedAutomaticlly
     {
@@ -25,7 +25,7 @@ namespace sailflow.run{
     }
 
     /// <summary>
-    /// Complete Automatically
+    /// 自动完成
     /// </summary>
     internal interface ICompleteGatewayAutomaticlly
     {

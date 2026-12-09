@@ -123,7 +123,6 @@ namespace sailflow.data
 
         /// <summary>
         /// 实例级作业定时器类型（列 <c>pi_job_time_type</c>），见 <see cref="sailflow.utils.JobTimerTypeEnum"/>。
-        /// 0=None；1=Timer；2=Conditional；3=EMail；4=Message。
         /// </summary>
         [SooColumn(Name = "pi_job_time_type")]
         public short? JobTimerType { get; set; }

@@ -11,12 +11,12 @@ using sailflow.data;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Process Validator
+    /// 流程校验器
     /// </summary>
     internal class ProcessValidator
     {
         /// <summary>
-        /// Validate
+        /// 校验
         /// </summary>
         internal static ProcessValidateResult Validate(ProcessEntity entity)
         {
@@ -368,7 +368,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Iterative verification method
         /// 迭代验证方法
         /// </summary>
         internal static Boolean TranverseTransitonList(Process process,

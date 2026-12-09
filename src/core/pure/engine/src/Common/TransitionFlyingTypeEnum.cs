@@ -6,24 +6,21 @@ using System.Text;
 namespace sailflow.utils
 {
     /// <summary>
-    /// Transition Flying Type
+    /// 转移跳转类型
     /// </summary>
     public enum TransitionFlyingTypeEnum
     {
         /// <summary>
-        /// Not Flying
         /// 默认
         /// </summary>
         NotFlying = 0,
 
         /// <summary>
-        /// Forward Flying
         /// 向前（跳转）
         /// </summary>
         ForwardFlying = 1,
 
         /// <summary>
-        /// Backward Flying
         /// 向后（跳转）
         /// </summary>
         BackwardFlying = 2

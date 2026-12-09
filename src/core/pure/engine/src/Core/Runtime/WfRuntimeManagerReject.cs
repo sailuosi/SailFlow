@@ -6,13 +6,11 @@ using sailflow.run;
 
 namespace sailflow.run{
     /// <summary>
-    /// Handling of reject methods 
     /// 驳回处理
     /// </summary>
     internal class WfRuntimeManagerReject : WfRuntimeManager
     {
         /// <summary>
-        /// Reject Execute Method
         /// 驳回执行方法
         /// </summary>
         /// <param name="kit"></param>

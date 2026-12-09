@@ -9,12 +9,12 @@ using sailflow.xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Dynamic Runable
+    /// 动态可运行
     /// </summary>
     internal interface IDynamicRunable
     {
         /// <summary>
-        /// Invoke method
+        /// 调用方法
         /// </summary>
         object InvokeMethod(TaskImplementDetail implementation, object[] userParameters);
     }

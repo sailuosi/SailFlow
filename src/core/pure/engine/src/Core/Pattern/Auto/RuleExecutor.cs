@@ -64,10 +64,9 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Rule inputs: process-scoped vars; then <c>sf_variable</c> for this activity (Input rows —
-        /// referenced inputs load from prior node <c>sf_proc_variable</c> via source_ref / source_variable_name);
-        /// if no <c>sf_variable</c> rows, merge all activity-scoped rows for this instance (legacy).
-        /// Auto-run uses <see cref="AutoRunEventServiceAdapter.VariablesSnapshot"/>.
+        /// 规则入参：先取流程级变量，再取本活动的 <c>sf_variable</c>（Input 行；引用型入参按 source_ref / source_variable_name 从前序节点 <c>sf_proc_variable</c> 装载）。
+        /// 若没有 <c>sf_variable</c> 行，则合并本实例该活动范围的全部行（兼容旧数据）。
+        /// 自动运行使用 <see cref="AutoRunEventServiceAdapter.VariablesSnapshot"/>。
         /// </summary>
         private static IDictionary<string, object> BuildRuleInputs(SailClient client, IEventService eventService, ActivityInstanceEntity activityInstance, Activity currentActivity)
         {
@@ -176,7 +175,7 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Prefer token-aware previous instance; else latest completed instance for <paramref name="sourceActivityId"/>.
+        /// 优先取令牌对应的前序实例；否则取 <paramref name="sourceActivityId"/> 最近一次已完成实例。
         /// </summary>
         private static ActivityInstanceEntity ResolveSourceActivityInstance(
             ActivityInstanceEntity currentInstance,

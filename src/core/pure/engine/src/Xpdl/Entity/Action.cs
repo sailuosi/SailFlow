@@ -9,7 +9,6 @@ using sailflow.xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Action
     /// 操作实体
     /// </summary>
     public class Action
@@ -27,44 +26,43 @@ namespace sailflow.xml
     }
 
     /// <summary>
-    /// Reflection component method
     /// 反射组件方法
     /// </summary>
     public class MethodInfo
     {
         /// <summary>
-        /// Assembly Full Name
+        /// 程序集全名
         /// </summary>
         public string AssemblyFullName { get; set; }
 
         /// <summary>
-        /// Class Full Name
+        /// 类全名
         /// </summary>
         public string TypeFullName { get; set; }
 
         /// <summary>
-        /// Class Constructor Parameter
+        /// 类构造参数
         /// </summary>
         public object[] ConstructorParameters { get; set; }
 
         /// <summary>
-        /// Method Name
+        /// 方法名
         /// </summary>
         public string MethodName { get; set; }
 
         /// <summary>
-        /// Method Parameters
+        /// 方法参数
         /// </summary>
         public object[] MethodParameters { get; set; }
     }
 
     /// <summary>
-    /// Code Info
+    /// 代码信息
     /// </summary>
     public class CodeInfo
     {
         /// <summary>
-        /// Code Script Text
+        /// 脚本代码文本
         /// </summary>
         public string CodeText { get; set; }
     }

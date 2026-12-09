@@ -8,13 +8,11 @@ using sailflow.run;
 using sailflow.factory;
 namespace sailflow.run{
     /// <summary>
-    /// Workflow Runtimer Manager Close
     /// 流程运行时关闭
     /// </summary>
     internal class WfRuntimeManagerClose : WfRuntimeManager
     {
         /// <summary>
-        /// Execution method for closing operation
         /// 关闭操作的执行方法
         /// </summary>
         /// <param name="kit"></param>

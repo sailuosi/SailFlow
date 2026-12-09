@@ -5,7 +5,7 @@ using System.Text;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Script Method
+    /// 脚本方法
     /// </summary>
     public enum ScriptMethodEnum
     {

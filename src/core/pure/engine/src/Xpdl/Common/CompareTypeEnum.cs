@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Type of pass rate setting for countersignature nodes
     /// 会签节点的通过率设置类型
     /// </summary>
     public enum CompareTypeEnum

@@ -28,7 +28,6 @@ namespace sailflow.run{
 
         #region WfRuntimeManager Startup
         /// <summary>
-        /// Startup Process
         /// 启动流程
         /// </summary>
         public WfRuntimeManager CreateRuntimeInstanceStartup(FlowCommandContext context, ref WfExecutedResult result)
@@ -99,7 +98,6 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Sub Process Startup
         /// 子流程启动
         /// </summary>
         public WfRuntimeManager CreateRuntimeInstanceStartupSub(FlowCommandContext context,
@@ -151,7 +149,6 @@ namespace sailflow.run{
 
         #region WfRuntimeManager Running
         /// <summary>
-        /// Create a runtime instance object
         /// 创建运行时实例对象
         /// </summary>
         public WfRuntimeManager CreateRuntimeInstanceAppRunning(FlowCommandContext context,
@@ -315,7 +312,6 @@ namespace sailflow.run{
 
         #region WfRuntimeManager Run Automatically
         /// <summary>
-        /// Create a runtime instance object
         /// 创建运行时实例对象
         /// </summary>
         public WfRuntimeManager CreateRuntimeInstanceRunAuto(FlowCommandContext context,
@@ -404,7 +400,6 @@ namespace sailflow.run{
 
         #region WfRuntimeManager Jump
         /// <summary>
-        /// Create a runtime instance object
         /// 创建跳转实例信息
         /// </summary>
         public WfRuntimeManager CreateRuntimeInstanceJump(FlowCommandContext context,
@@ -465,7 +460,6 @@ namespace sailflow.run{
 
         #region WfRuntimeManager Reject
         /// <summary>
-        /// Create a runtime instance object
         /// 创建运行时实例对象
         /// </summary>
         public WfRuntimeManager CreateRuntimeInstanceReject(FlowCommandContext context,
@@ -603,7 +597,6 @@ namespace sailflow.run{
 
         #region WfRuntimeManager Close
         /// <summary>
-        /// Create a runtime instance object
         /// 创建运行时实例对象
         /// </summary>
         public WfRuntimeManager CreateRuntimeInstanceClose(FlowCommandContext context,
@@ -667,7 +660,6 @@ namespace sailflow.run{
 
         #region WfRuntimeManager SendBack
         /// <summary>
-        /// Create a runtime instance object
         /// 创建运行时实例对象
         /// </summary>
         internal WfRuntimeManager CreateRuntimeInstanceSendBack(FlowCommandContext context,
@@ -822,7 +814,6 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Determine whether the steps passed are in the list
         /// 判断传递的步骤是否在列表中
         /// </summary>
         private static bool IsInvalidStepsInPrevousActivityList(IList<Activity> previousActivityList, 
@@ -853,7 +844,6 @@ namespace sailflow.run{
 
 
         /// <summary>
-        /// Filter pre nodes
         /// 过滤前置节点
         /// </summary>
         private static IList<Activity> FilterPreviousActivityList(IList<Activity> previousActivityList,
@@ -874,7 +864,6 @@ namespace sailflow.run{
 
         #region WfRuntimeManager Withdraw
         /// <summary>
-        /// Create a runtime instance object
         /// 创建运行时实例对象
         /// </summary>
         internal WfRuntimeManager CreateRuntimeInstanceWithdraw(FlowCommandContext context,
@@ -1039,7 +1028,6 @@ namespace sailflow.run{
 
         #region WfRuntimeManager Resend
         /// <summary>
-        /// Create a runtime instance object
         /// 创建运行时实例对象
         /// </summary>
         internal WfRuntimeManager CreateRuntimeInstanceResend(FlowCommandContext context,
@@ -1109,7 +1097,6 @@ namespace sailflow.run{
 
         #region WfRuntimerManager Revise
         /// <summary>
-        /// Create a runtime instance object
         /// 创建运行时实例对象
         /// </summary>
         public WfRuntimeManager CreateRuntimeInstanceRevise(FlowCommandContext context,
@@ -1156,7 +1143,6 @@ namespace sailflow.run{
 
         #region WfRuntimeManager Reverse
         /// <summary>
-        /// Create a runtime instance object
         /// 创建运行时实例对象
         /// </summary>
         public WfRuntimeManager CreateRuntimeInstanceReverse(FlowCommandContext context,
@@ -1226,7 +1212,6 @@ namespace sailflow.run{
 
         #region WfRuntimeManager SignForward
         /// <summary>
-        /// Create a runtime instance object
         /// 创建运行时实例对象
         /// </summary>
         public WfRuntimeManager CreateRuntimeInstanceSignForward(FlowCommandContext context,

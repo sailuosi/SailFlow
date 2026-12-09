@@ -27,6 +27,7 @@ namespace sailflow.data;
 /// </summary>
 public interface ILogManager
 {
+    /// <summary>记录一条诊断日志（标题、事件类型、优先级、附加对象与异常）。</summary>
     void Record(string title, LogEventType eventType, LogPriority priority, object extraObject, Exception e);
 
     /// <summary>静态门面：经 Client.ManagerFactory.Logs 记日志（未挂载则忽略）。</summary>

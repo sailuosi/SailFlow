@@ -10,7 +10,6 @@ using sailflow.hosting;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Convertor Builder
     /// 转换器构建类
     /// </summary>
     public class ConvertorBuilder
@@ -60,7 +59,6 @@ namespace sailflow.xml
 
         #region Get Method
         /// <summary>
-        /// Get Forms Node
         /// 获取Forms的XML节点
         /// </summary>
         /// <returns></returns>
@@ -71,7 +69,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get Actions Node
         /// 获取Action的XML节点
         /// </summary>
         /// <returns></returns>
@@ -88,7 +85,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get Boundaries Node
         /// 获取Boundary的XML节点
         /// </summary>
         /// <returns></returns>
@@ -99,7 +95,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get Sections Node
         /// 获取Section的XML节点
         /// </summary>
         /// <returns></returns>
@@ -110,7 +105,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get Performers Node
         /// 获取Performer的XML节点
         /// </summary>
         /// <returns></returns>
@@ -121,7 +115,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get Services Node
         /// 获取Services的XML节点
         /// </summary>
         /// <returns></returns>
@@ -132,7 +125,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get AI Services Node
         /// 获取Services的XML节点
         /// </summary>
         /// <returns></returns>
@@ -143,7 +135,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get Scripts Node
         /// 获取Scripts的XML节点
         /// </summary>
         /// <returns></returns>
@@ -159,7 +150,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get Notifications Node
         /// 获取Notifications的XML节点
         /// </summary>
         /// <returns></returns>
@@ -172,7 +162,6 @@ namespace sailflow.xml
 
         #region Convert method
         /// <summary>
-        /// Convert general info
         /// 转换通用属性
         /// </summary>
         /// <returns></returns>
@@ -205,7 +194,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert Forms
         /// 转换表单信息
         /// </summary>
         /// <returns></returns>
@@ -215,7 +203,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert Actions
         /// 转换Action节点
         /// </summary>
         /// <returns></returns>
@@ -236,7 +223,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert Variables
         /// 转换Variables节点
         /// </summary>
         /// <returns></returns>
@@ -257,7 +243,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert Boundires
         /// 转换Boundaries节点
         /// </summary>
         /// <returns></returns>
@@ -278,7 +263,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert Performers
         /// 转换Performers节点
         /// </summary>
         /// <returns></returns>
@@ -300,7 +284,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert AssigneeResolve / LeaveJudge ConfigPair（sf:assigneeResolve / sf:leaveJudge）。
         /// 主办为父节点；可选子元素 assist / inform（无子=无该席）。
         /// </summary>
         public ConvertorBuilder ConvertAssigneeConfig()
@@ -412,7 +395,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert Services
         /// 转换Services节点
         /// </summary>
         /// <returns></returns>
@@ -433,7 +415,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert AI Services
         /// 转换AI Services节点
         /// </summary>
         /// <returns></returns>
@@ -454,7 +435,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert Scripts
         /// 转换Scripts节点
         /// </summary>
         /// <returns></returns>
@@ -475,7 +455,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert Rule Task config (sf:ruleConfigs / sf:ruleConfig)
+        /// 转换规则任务配置（sf:ruleConfigs / sf:ruleConfig）
         /// </summary>
         public ConvertorBuilder ConvertRuleConfigs()
         {
@@ -506,7 +486,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Covnert Sections
         /// 转换Sections节点
         /// </summary>
         /// <returns></returns>
@@ -527,7 +506,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert Notifications
         /// 转换Notificaitons节点
         /// </summary>
         /// <returns></returns>
@@ -549,7 +527,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert Actions
         /// 转换Action实体
         /// </summary>
         /// <param name="node">XML节点</param>
@@ -650,7 +627,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert Service
         /// 转换Service实体
         /// </summary>
         /// <param name="node"></param>
@@ -685,7 +661,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert AI Service
         /// 转换AI Service实体
         /// </summary>
         /// <param name="node"></param>
@@ -707,7 +682,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert Script Node
         /// 转换脚本任务节点
         /// </summary>
         /// <param name="node"></param>
@@ -726,7 +700,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert Partaker
         /// 转换Partaker节点
         /// </summary>
         /// <param name="node"></param>
@@ -744,7 +717,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert Boundary
         /// 转换Boundary节点
         /// </summary>
         /// <param name="node"></param>
@@ -763,7 +735,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert Section
         /// 转换Section节点
         /// </summary>
         /// <param name="node"></param>
@@ -778,7 +749,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert Partaker
         /// 转换Partaker节点
         /// </summary>
         /// <param name="node"></param>

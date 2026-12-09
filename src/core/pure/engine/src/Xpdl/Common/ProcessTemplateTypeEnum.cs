@@ -5,68 +5,67 @@ using System.Text;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Process template type
     /// 流程模板类型
     /// </summary>
     public enum ProcessTemplateType
     {
         /// <summary>
-        /// Blank
+        /// 空白
         /// </summary>
         Blank = 0,
 
         /// <summary>
-        /// Default
+        /// 默认
         /// </summary>
         Default = 1,
 
         /// <summary>
-        /// Simple
+        /// 简单
         /// </summary>
         STD_Simple = 2,
 
         /// <summary>
-        /// Sequence
+        /// 顺序
         /// </summary>
         Sequence = 3,
 
         /// <summary>
-        /// Parallel Gateway
+        /// 并行网关
         /// </summary>
         Parallel = 4,
 
         /// <summary>
-        /// Multiple Instance
+        /// 多实例
         /// </summary>
         MultipleInstance = 5,
 
         /// <summary>
-        /// And Split Multiple Instance Container
+        /// 并行拆分多实例容器
         /// </summary>
         AndSplitMI = 6,
 
         /// <summary>
-        /// Sub process
+        /// 子流程
         /// </summary>
         SubProcess = 7,
 
         /// <summary>
-        /// Complex pattern
+        /// 复杂模式
         /// </summary>
         Complex = 11,
 
         /// <summary>
-        /// Conditional
+        /// 条件
         /// </summary>
         Conditional = 13,
 
         /// <summary>
-        /// Process Modify
+        /// 流程修订
         /// </summary>
         ProcessModify = 15,
 
         /// <summary>
-        /// Run Process
+        /// 运行流程
         /// </summary>
         RunProcess = 17,
     }

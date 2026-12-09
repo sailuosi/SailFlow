@@ -26,7 +26,9 @@ namespace sailflow.run;
 /// </summary>
 public interface INextStepParser
 {
+    /// <summary>解析下一跳业务信息（含 Route 管道与办理人解析）。</summary>
     NextStepInfo GetNextStepInfo(IResourceService resourceService, FlowCommandContext context, IDictionary<string, string> condition = null);
 
+    /// <summary>下一跳活动-角色-用户树（办理页选人/预览）。</summary>
     NextActivityListViewResult GetNextActivityRoleUserTree(IResourceService resourceService, FlowCommandContext context, IDictionary<string, string> condition);
 }

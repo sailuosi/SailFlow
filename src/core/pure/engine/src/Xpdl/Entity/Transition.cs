@@ -7,7 +7,7 @@ using sailflow.utils;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Transition
+    /// 转移连线
     /// </summary>
     public class Transition
     {
@@ -36,7 +36,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Direction Type
         /// 方向类型
         /// </summary>
         public TransitionDirectionTypeEnum DirectionType
@@ -46,7 +45,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Receiver
         /// 接收者类型
         /// </summary>
         public Receiver Receiver
@@ -62,7 +60,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Group behavior types
         /// 群体行为类型
         /// </summary>
         public GroupBehaviour GroupBehaviours

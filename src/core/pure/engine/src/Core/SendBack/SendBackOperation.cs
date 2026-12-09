@@ -6,7 +6,7 @@ using sailflow.xml;
 
 namespace sailflow.run{
     /// <summary>
-    /// Sendback Operation Data
+    /// 退回操作数据
     /// </summary>
     public class SendBackOperation
     {

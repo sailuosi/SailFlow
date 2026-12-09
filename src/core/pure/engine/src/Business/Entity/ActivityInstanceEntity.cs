@@ -69,14 +69,12 @@ namespace sailflow.data
 
         /// <summary>
         /// 活动类型（列 <c>ai_activity_type</c>），见 <see cref="sailflow.utils.ActivityTypeEnum"/>。
-        /// 1=Start；2=End；3=Intermediate；4=Task；5=SubProcess；6=MultiSign；8=Gateway；16=Service；17=AIService；18=Script。
         /// </summary>
         [SooColumn(Name = "ai_activity_type")]
         public short? ActivityType { get; set; }
 
         /// <summary>
         /// 活动运行状态（列 <c>ai_activity_state</c>），见 <see cref="sailflow.utils.ActivityStateEnum"/>。
-        /// 1=Ready；2=Running；4=Completed；5=Suspended；6=Withdrawed；7=Sendbacked；8=Cancelled；9=Terminated。
         /// </summary>
         [SooColumn(Name = "ai_activity_state")]
         public short? ActivityState { get; set; }

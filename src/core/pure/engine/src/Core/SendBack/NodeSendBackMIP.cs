@@ -6,7 +6,6 @@ using sailflow.utils;
 
 namespace sailflow.run{
     /// <summary>
-    /// The current node is processing returns in parallel signing mode
     /// 当前节点是并行会签模式下的退回处理
     /// </summary>
     internal class NodeSendBackMIP : NodeSendBack
@@ -18,7 +17,7 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Execute method
+        /// 执行方法
         /// </summary>
         public override void Execute()
         {
@@ -39,7 +38,6 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// The revocation operation of the last multi instance node with multiple signatures
         /// 最后一个会签多实例子节点的撤销操作
         /// </summary>
         internal void CreateBackwardActivityTaskTransitionOfLastMultipleInstance(ProcessInstanceEntity processInstance,

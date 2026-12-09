@@ -42,7 +42,6 @@ namespace sailflow.run{
         #endregion
 
         /// <summary>
-        /// Create Backward activity instance
         /// 创建退回类型的活动实例对象
         /// </summary>
         protected ActivityInstanceEntity CreateBackwardToActivityInstanceObject(ProcessInstanceEntity processInstance,
@@ -68,7 +67,6 @@ namespace sailflow.run{
 
 
         /// <summary>
-        /// Insert transition instance
         /// 插入连线实例的方法
         /// </summary>
         internal virtual string InsertTransitionInstance(ProcessInstanceEntity processInstance,
@@ -96,7 +94,6 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Create backward activity task transition instance
         /// 创建退回时的流转节点对象、任务和转移数据
         /// </summary>
         internal void CreateBackwardActivityTaskTransitionInstance(ProcessInstanceEntity processInstance,

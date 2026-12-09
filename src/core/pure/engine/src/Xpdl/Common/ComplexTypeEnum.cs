@@ -7,18 +7,17 @@ using System.Threading.Tasks;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Mutiple instance sign togerthe and sign forward
     /// 会加签类型
     /// </summary>
     public enum ComplexTypeEnum
     {
         /// <summary>
-        /// Sign together
+        /// 会签
         /// </summary>
         SignTogether = 1,
 
         /// <summary>
-        /// Sign forward
+        /// 加签
         /// </summary>
         SignForward = 2
     }

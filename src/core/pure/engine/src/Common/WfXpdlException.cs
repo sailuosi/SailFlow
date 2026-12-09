@@ -7,13 +7,12 @@ using System.Threading.Tasks;
 namespace sailflow.utils
 {
     /// <summary>
-    /// Workflow XML Definition File Exception Class
     /// 工作流xml定义文件异常类
     /// </summary>
     public class WfXpdlException : ApplicationException
     {
         /// <summary>
-        /// Constructor function
+        /// 构造函数
         /// </summary>
         /// <param name="message"></param>
         public WfXpdlException(string message)
@@ -22,7 +21,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Constructor function
+        /// 构造函数
         /// </summary>
         /// <param name="message"></param>
         /// <param name="ex"></param>

@@ -9,13 +9,11 @@ using sailflow.hooks;
 using sailflow.factory;
 namespace sailflow.run{
     /// <summary>
-    /// Runtimer Manager Run
     /// 应用执行运行时
     /// </summary>
     internal class WfRuntimeManagerRun : WfRuntimeManager
     {
         /// <summary>
-        /// Run execute method
         /// 运行执行方法
         /// </summary>
         /// <param name="kit"></param>

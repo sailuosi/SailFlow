@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Participant
+    /// 参与者
     /// </summary>
     public class Participant
     {

@@ -6,13 +6,11 @@ using sailflow.factory;
 
 namespace sailflow.run{
     /// <summary>
-    /// Runtime Manager Signforward
     /// 加签执行运行时
     /// </summary>
     internal class WfRuntimeManagerSignForward : WfRuntimeManager
     {
         /// <summary>
-        /// The processing logic of signforward operation
         /// 加签执行方法
         /// </summary>
         /// <param name="kit"></param>

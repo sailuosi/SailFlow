@@ -6,7 +6,7 @@ using sailflow.utils;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Maps <see cref="VariableEntity"/> (sf_variable) to runtime <see cref="VariableDetail"/>.
+    /// 将 <see cref="VariableEntity"/>（sf_variable）映射为运行时 <see cref="VariableDetail"/>。
     /// </summary>
     internal static class VariableDefinitionMapper
     {

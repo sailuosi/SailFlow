@@ -7,27 +7,27 @@ using System.Threading.Tasks;
 namespace sailflow.utils
 {
     /// <summary>
-    /// Key value pair wrapper for Webapi
+    /// Web API 键值对包装
     /// </summary>
     public class KeyValuePairWrapper
     {
         /// <summary>
-        /// ActivityId
+        /// 活动 Id
         /// </summary>
         public string ActivityId { get; set; }
 
         /// <summary>
-        /// Performer List
+        /// 执行者列表
         /// </summary>
         public PerformerList PerformerList { get; set; }
 
         /// <summary>
-        /// default constructor will be required for binding, the Web.MVC binder will invoke this and set the Key and Value accordingly.
+        /// 供绑定使用的默认构造函数。
         /// </summary>
         public KeyValuePairWrapper() { }
 
         /// <summary>
-        /// a convenience method which allows you to set the values while sorting
+        /// 按活动 Id 与执行者列表构造的便捷构造函数。
         /// </summary>
         public KeyValuePairWrapper(string activityId, PerformerList performerList)
         {

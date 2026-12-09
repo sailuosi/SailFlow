@@ -7,22 +7,17 @@ using System.Threading.Tasks;
 namespace sailflow.utils
 {
     /// <summary>
-    /// WorkItem type
     /// 工作项类型
     /// </summary>
     public enum WorkItemTypeEnum
     {
         /// <summary>
-        /// Non-WorkItem
-        /// StartNode, EndNode, GatewayNode, IntermediateNode
-        /// 非工作项
+        /// 非工作项（开始、结束、网关、中间事件节点）
         /// </summary>
         NonWorkItem = 0,
 
         /// <summary>
-        /// WorkItem
-        /// TaskNode, MultipleInstanceNode
-        /// 工作项
+        /// 工作项（人工任务、多实例节点）
         /// </summary>
         IsWorkItem = 1
     }

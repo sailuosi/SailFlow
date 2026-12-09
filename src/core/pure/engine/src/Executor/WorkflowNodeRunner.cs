@@ -7,7 +7,6 @@ using System.Linq;
 
 namespace sailflow.run{
     /// <summary>
-    /// Runs the workflow graph: traverses activities, handles gateways, delegates single-activity execution.
     /// 工作流图执行器：遍历活动节点、处理网关、委托单节点执行。
     /// </summary>
     public class WorkflowNodeRunner
@@ -22,7 +21,6 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Run from the given start activity through the graph.
         /// 从给定开始节点沿图执行
         /// </summary>
         public void Run(Activity startActivity, AutoExecutionContext context, WfExecutedResult result)
@@ -31,7 +29,6 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Recursively execute activities
         /// 递归执行活动节点
         /// </summary>
         public void RunThroughlyCurrentNode(Activity currentActivity,
@@ -84,7 +81,6 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Traverse next activity tree recursively
         /// 按树递归遍历下一节点
         /// </summary>
         public void ContinueRunForwardRecursively(Activity fromActivity,
@@ -115,7 +111,7 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Get next activity tree (same API as Engine WorkflowService / NodeMediator).
+        /// 获取下一步活动树（接口与引擎 WorkflowService / NodeMediator 一致）。
         /// </summary>
         public NextActivityMatchedResult GetNextActivityTree(Activity currentActivity, AutoExecutionContext context)
         {
@@ -130,7 +126,7 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Collect immediate children activities from root
+        /// 收集根节点的直接子活动
         /// </summary>
         public IList<Activity> GetNextActivitiesFromRoot(NextActivityComponent root)
         {
@@ -152,7 +148,7 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Handle gateway node by DirectionType
+        /// 按 DirectionType 处理网关节点
         /// </summary>
         public void HandleGatewayNode(Activity gatewayNode,
             IList<Activity> nextActivities,

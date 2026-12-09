@@ -7,7 +7,6 @@ using sailflow.xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Next node list (including child nodes)
     /// 下一步节点列表（其下包含子节点)
     /// </summary>
     public class NextActivityRouter : NextActivityComponent
@@ -24,7 +23,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Add child
+        /// 添加子节点
         /// </summary>
         /// <param name="nextActivity"></param>
         public override void Add(NextActivityComponent nextActivity)
@@ -35,7 +34,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Remove child
+        /// 移除子节点
         /// </summary>
         /// <param name="nextActivity"></param>
         /// <returns></returns>
@@ -48,7 +47,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get enumerator
+        /// 获取枚举器
         /// </summary>
         /// <returns></returns>
         public override IEnumerator<NextActivityComponent> GetEnumerator()
@@ -60,7 +59,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Next activity list
+        /// 下一步活动列表
         /// </summary>
         public List<NextActivityComponent> ChildActivityList
         {

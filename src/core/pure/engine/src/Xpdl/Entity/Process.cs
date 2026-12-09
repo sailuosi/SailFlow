@@ -8,7 +8,7 @@ using sailflow.utils;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Process
+    /// 流程
     /// </summary>
     public class Process
     {

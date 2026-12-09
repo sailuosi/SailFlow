@@ -10,7 +10,7 @@ using sailflow.utils;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Gateway Convertor
+    /// 网关转换器
     /// </summary>
     internal class GatewayConvertor : ConvertorBase, IConvert
     {

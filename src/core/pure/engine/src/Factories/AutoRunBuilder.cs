@@ -29,12 +29,14 @@ public class AutoRunBuilder
             _cmdContext.NextPerformerType = NextPerformerIntTypeEnum.Unattented;
     }
 
+    /// <summary>写入业务主键/渠道等业务袋。</summary>
     public AutoRunBuilder UseBiz(BizDataDto biz)
     {
         _cmdContext.ApplyBizData(biz);
         return this;
     }
 
+    /// <summary>按字段写入业务袋。</summary>
     public AutoRunBuilder UseBiz(
         string bizPK,
         string bizChannel,
@@ -52,6 +54,7 @@ public class AutoRunBuilder
         });
     }
 
+    /// <summary>指定流程设计键与版本（可传 GUID ProcessId 或业务编码）。</summary>
     public AutoRunBuilder UseProcess(string processId, string version = null)
     {
         if (string.IsNullOrEmpty(version)) version = "1";
@@ -72,6 +75,7 @@ public class AutoRunBuilder
         return this;
     }
 
+    /// <summary>按流程定义实体指定模型。</summary>
     public AutoRunBuilder UseProcess(ProcessEntity processEntity)
     {
         ArgumentNullException.ThrowIfNull(processEntity);
@@ -81,6 +85,7 @@ public class AutoRunBuilder
         return this;
     }
 
+    /// <summary>向自动执行上下文追加变量。</summary>
     public AutoRunBuilder AddVariable(string name, string value)
     {
         _auto.Variables ??= new Dictionary<string, string>();
@@ -88,6 +93,7 @@ public class AutoRunBuilder
         return this;
     }
 
+    /// <summary>设置客户端会话推送回调（进度通知）。</summary>
     public AutoRunBuilder SetNotifyClient(string sessionId, Action<string, object> callback)
     {
         _notifySessionId = sessionId;
@@ -95,14 +101,17 @@ public class AutoRunBuilder
         return this;
     }
 
+    /// <summary>指定 ServiceTask 本地委托注册表。</summary>
     public AutoRunBuilder WithDelegateRegistry(IServiceTaskDelegateRegistry registry)
     {
         _auto.DelegateRegistry = registry;
         return this;
     }
 
+    /// <summary>取出已装配的命令上下文（不执行）。</summary>
     public FlowCommandContext BuildRunner() => _cmdContext;
 
+    /// <summary>执行自动编排；须先 <see cref="UseProcess(string, string)"/>。</summary>
     public Task<WfExecutedResult> Run()
     {
         if (_processModel == null)

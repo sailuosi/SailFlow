@@ -5,7 +5,7 @@ using System.Text;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Event fire Type
+    /// 事件触发类型
     /// </summary>
     public enum FireTypeEnum
     {

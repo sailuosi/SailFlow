@@ -5,7 +5,7 @@ using System.Text;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Activity View
+    /// 活动视图
     /// </summary>
     public class ActivityView
     {

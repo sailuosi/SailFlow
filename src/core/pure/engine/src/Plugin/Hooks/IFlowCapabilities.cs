@@ -7,11 +7,13 @@ namespace sailflow.hooks
     /// <summary>发送前闸门：仅 Sync；用结果拒绝，不抛业务校验异常。</summary>
     public interface IFlowGate
     {
+        /// <summary>注册名，调度与日志用。</summary>
         string Name { get; }
 
         /// <summary>中文显示名（日志用）；默认可空。</summary>
         string Title => null;
 
+        /// <summary>同步校验；用结果拒绝，不抛业务校验异常。</summary>
         HookResult Validate(FlowHookContext ctx);
     }
 
@@ -34,6 +36,7 @@ namespace sailflow.hooks
     /// </remarks>
     public interface IFlowHook
     {
+        /// <summary>注册名，调度与日志用。</summary>
         string Name { get; }
 
         /// <summary>中文显示名（日志用）；默认可空。</summary>
@@ -49,22 +52,26 @@ namespace sailflow.hooks
     /// <summary>待办旁路：默认异步 Outbox 后再调业务实现。</summary>
     public interface ITaskNotifier
     {
+        /// <summary>注册名，调度与日志用。</summary>
         string Name { get; }
 
         /// <summary>中文显示名（日志用）；默认可空。</summary>
         string Title => null;
 
+        /// <summary>发送待办通知。</summary>
         Task NotifyAsync(TaskNotifyContext ctx, CancellationToken ct);
     }
 
     /// <summary>抄送旁路：独立于待办 Notifier；默认异步 Outbox。</summary>
     public interface ICopytoNotifier
     {
+        /// <summary>注册名，调度与日志用。</summary>
         string Name { get; }
 
         /// <summary>中文显示名（日志用）；默认可空。</summary>
         string Title => null;
 
+        /// <summary>发送抄送通知。</summary>
         Task NotifyAsync(CopytoNotifyContext ctx, CancellationToken ct);
     }
 }

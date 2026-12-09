@@ -12,7 +12,6 @@ using sailflow.hosting;
 namespace sailflow.events
 {
     /// <summary>
-    /// Process Event Service
     /// 流程事件服务类
     /// </summary>
     public class ProcessEventService : EventServiceBase, IEventService
@@ -25,11 +24,11 @@ namespace sailflow.events
         #endregion
 
         /// <summary>
-        /// Get Instance
+        /// 按 Id 读取流程实例。
         /// </summary>
-        /// <typeparam name="T"></typeparam>
-        /// <param name="id"></param>
-        /// <returns></returns>
+        /// <typeparam name="T">实例类型。</typeparam>
+        /// <param name="id">流程实例 Id。</param>
+        /// <returns>流程实例；类型不符时为 null。</returns>
         public override T GetInstance<T>(string id)
         {
             var pim = Sail.ProcessInstances;

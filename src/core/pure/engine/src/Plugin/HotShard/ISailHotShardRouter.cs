@@ -7,13 +7,19 @@ namespace sailflow.data.HotShard
     /// </summary>
     public interface ISailHotShardRouter
     {
+        /// <summary>轨迹默认物理表名。</summary>
         string DefaultTransitionTable { get; }
+
+        /// <summary>变量默认物理表名。</summary>
         string DefaultVariableTable { get; }
 
+        /// <summary>该流程是否走白名单分表。</summary>
         bool IsSharded(string processId);
 
+        /// <summary>解析轨迹写入表；未分表时返回默认表。</summary>
         string ResolveTransitionTable(string processId);
 
+        /// <summary>解析变量写入表；未分表时返回默认表。</summary>
         string ResolveVariableTable(string processId);
 
         /// <summary>GetById 探测顺序：默认表 + 各白名单分表。</summary>
@@ -26,19 +32,28 @@ namespace sailflow.data.HotShard
     /// <summary>无分表：始终使用默认物理表。</summary>
     public sealed class NullSailHotShardRouter : ISailHotShardRouter
     {
+        /// <summary>无分表单例，始终使用默认表。</summary>
         public static readonly NullSailHotShardRouter Instance = new NullSailHotShardRouter();
 
+        /// <summary>轨迹默认表，恒为 <c>sf_track</c>。</summary>
         public string DefaultTransitionTable => "sf_track";
+
+        /// <summary>变量默认表，恒为 <c>sf_proc_variable</c>。</summary>
         public string DefaultVariableTable => "sf_proc_variable";
 
+        /// <summary>恒为不分表。</summary>
         public bool IsSharded(string processId) => false;
 
+        /// <summary>恒返回轨迹默认表。</summary>
         public string ResolveTransitionTable(string processId) => DefaultTransitionTable;
 
+        /// <summary>恒返回变量默认表。</summary>
         public string ResolveVariableTable(string processId) => DefaultVariableTable;
 
+        /// <summary>探测顺序仅含轨迹默认表。</summary>
         public IReadOnlyList<string> TransitionLookupTables { get; } = new[] { "sf_track" };
 
+        /// <summary>探测顺序仅含变量默认表。</summary>
         public IReadOnlyList<string> VariableLookupTables { get; } = new[] { "sf_proc_variable" };
     }
 }

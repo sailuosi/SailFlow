@@ -9,7 +9,6 @@ using sailflow.utils;
 
 namespace sailflow.run{
     /// <summary>
-    /// Sequence sign together internal sendback processing
     /// 串行会签内部退回处理
     /// </summary>
     internal class NodeSendBackMIS : NodeSendBack
@@ -21,7 +20,7 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Execute method
+        /// 执行方法
         /// </summary>
         public override void Execute()
         {
@@ -60,7 +59,6 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Create active instances and task data for rollback between multiple instance nodes
         /// 创建多实例节点之间回滚时的活动实例，任务数据
         /// </summary>
         internal void CreateBackwardActivityTaskOfInnerMultipleInstance(ProcessInstanceEntity processInstance,

@@ -19,12 +19,14 @@ public class DefaultRuntimeFactory : IRuntimeFactory
     private readonly SailClient _sail;
     private readonly RuntimeInstanceCreator _instances;
 
+    /// <summary>绑定所属 <see cref="SailClient"/>。</summary>
     public DefaultRuntimeFactory(SailClient sail)
     {
         _sail = sail ?? throw new ArgumentNullException(nameof(sail));
         _instances = new RuntimeInstanceCreator(_sail);
     }
 
+    /// <inheritdoc />
     public virtual ActivityResource CreateActivityResource(
         FlowCommandContext context,
         IDictionary<string, PerformerList> nextActivityPerformers,
@@ -34,6 +36,7 @@ public class DefaultRuntimeFactory : IRuntimeFactory
         return new ActivityResource(context, nextActivityPerformers, conditionValuePair);
     }
 
+    /// <inheritdoc />
     public virtual ActivityResource CreateActivityResource(
         IProcessModel processModel,
         NextActivityComponent root,
@@ -118,10 +121,12 @@ public class DefaultRuntimeFactory : IRuntimeFactory
         }
     }
 
+    /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceStartup(
         FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result)
         => _instances.CreateRuntimeInstanceStartup(context, kit, ref result);
 
+    /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceStartupSub(
         FlowCommandContext context,
         ProcessInstanceEntity processInstance,
@@ -132,10 +137,12 @@ public class DefaultRuntimeFactory : IRuntimeFactory
         => _instances.CreateRuntimeInstanceStartupSub(
             context, processInstance, subProcessNode, performerList, kit, ref result);
 
+    /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceAppRunning(
         FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result)
         => _instances.CreateRuntimeInstanceAppRunning(context, kit, ref result);
 
+    /// <inheritdoc />
     public virtual async Task<(IWfRuntime Manager, WfExecutedResult Result)>
         CreateRuntimeInstanceAppRunningAsync(
             FlowCommandContext context, SQLBuilder kit, CancellationToken cancellationToken)
@@ -146,10 +153,12 @@ public class DefaultRuntimeFactory : IRuntimeFactory
         return (manager, result);
     }
 
+    /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceRunAuto(
         FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result)
         => _instances.CreateRuntimeInstanceRunAuto(context, kit, ref result);
 
+    /// <inheritdoc />
     public virtual async Task<(IWfRuntime Manager, WfExecutedResult Result)>
         CreateRuntimeInstanceRunAutoAsync(
             FlowCommandContext context, SQLBuilder kit, CancellationToken cancellationToken)
@@ -160,38 +169,47 @@ public class DefaultRuntimeFactory : IRuntimeFactory
         return (manager, result);
     }
 
+    /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceWithdraw(
         FlowCommandContext context, ref WfExecutedResult result)
         => _instances.CreateRuntimeInstanceWithdraw(context, ref result);
 
+    /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceSendBack(
         FlowCommandContext context, ref WfExecutedResult result)
         => _instances.CreateRuntimeInstanceSendBack(context, ref result);
 
+    /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceResend(
         FlowCommandContext context, ref WfExecutedResult result)
         => _instances.CreateRuntimeInstanceResend(context, ref result);
 
+    /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceRevise(
         FlowCommandContext context, ref WfExecutedResult result)
         => _instances.CreateRuntimeInstanceRevise(context, ref result);
 
+    /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceReverse(
         FlowCommandContext context, ref WfExecutedResult result)
         => _instances.CreateRuntimeInstanceReverse(context, ref result);
 
+    /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceReject(
         FlowCommandContext context, ref WfExecutedResult result)
         => _instances.CreateRuntimeInstanceReject(context, ref result);
 
+    /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceClose(
         FlowCommandContext context, ref WfExecutedResult result)
         => _instances.CreateRuntimeInstanceClose(context, ref result);
 
+    /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceJump(
         FlowCommandContext context, ref WfExecutedResult result)
         => _instances.CreateRuntimeInstanceJump(context, ref result);
 
+    /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceSignForward(
         FlowCommandContext context, ref WfExecutedResult result)
         => _instances.CreateRuntimeInstanceSignForward(context, ref result);

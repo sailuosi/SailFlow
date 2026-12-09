@@ -26,7 +26,9 @@ namespace sailflow.run;
 /// </summary>
 public interface ISignForwardStepMaker
 {
+    /// <summary>汇总当前加签步骤信息（席位/规则等）。</summary>
     SignForwardStepInfo GetSignForwardStepInfo(FlowCommandContext context);
 
+    /// <summary>加签可选角色-用户树。</summary>
     NextActivityListViewResult GetSignForwardRoleUserTree(FlowCommandContext context);
 }

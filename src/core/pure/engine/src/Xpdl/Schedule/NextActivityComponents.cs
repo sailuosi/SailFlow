@@ -11,7 +11,6 @@ namespace sailflow.xml
     internal static class NextActivityComponents
     {
         /// <summary>
-        /// Create Next Activity Component
         /// 创建下一步活动的节点
         /// </summary>
         internal static NextActivityComponent CreateNextActivityComponent(Transition transition,
@@ -94,8 +93,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Create jump nodes (forced pull jump method, 
-        /// subsequent node status can be forcibly pulled from the previous node to the current node [subsequent node])
         /// 创建跳转节点(强制拉取跳转方式，后续节点状态可以强制拉取前置节点到当前节点[后续节点])
         /// </summary>
         /// <param name="fromActivity"></param>
@@ -123,7 +120,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Create jump forward empty transition
         /// 创建跳转Transition实体对象
         /// </summary>
         /// <param name="fromActivity"></param>
@@ -144,7 +140,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Create next activity component
         /// 创建下一步根显示节点
         /// </summary>
         /// <returns>根节点</returns>
@@ -156,7 +151,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Create previous activity component
         /// 创建上一步根显示节点
         /// </summary>
         /// <returns>根节点</returns>
@@ -168,7 +162,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Create next activity component
         /// 根据现有下一步节点列表，创建新的下一步节点列表对象
         /// </summary>
         /// <param name="c"></param>

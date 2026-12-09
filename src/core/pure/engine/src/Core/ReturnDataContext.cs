@@ -2,7 +2,6 @@ using System;
 
 namespace sailflow.run{
     /// <summary>
-    /// The parameter class returned by rollback
     /// 回退返回的参数类
     /// </summary>
     public class ReturnDataContext

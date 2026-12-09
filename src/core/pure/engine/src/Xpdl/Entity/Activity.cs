@@ -8,62 +8,61 @@ using sailflow.xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Activity
+    /// 活动
     /// </summary>
     public class Activity
     {
         /// <summary>
-        /// ActivityId
+        /// 活动标识
         /// </summary>
         public string ActivityId { get; set; }
         /// <summary>
-        /// Activity Name
+        /// 活动名称
         /// </summary>
         public string ActivityName { get; set; }
 
         /// <summary>
-        /// Activity Code
+        /// 活动编码
         /// </summary>
         public string ActivityCode { get; set; }
 
         /// <summary>
-        /// URL of the activity associated page
         /// 活动关联页面的URL
         /// </summary>
         public string ActivityUrl { get; set; }
 
         /// <summary>
-        /// Description
+        /// 描述
         /// </summary>
         public string Description { get; set; }
 
         /// <summary>
-        /// ProcessId
+        /// 流程标识
         /// </summary>
         public string ProcessId { get; set; }
 
         /// <summary>
-        /// Activity Type
+        /// 活动类型
         /// </summary>
         public ActivityTypeEnum ActivityType{ get; set; }
 
         /// <summary>
-        /// WorkItem Type
+        /// 工作项类型
         /// </summary>
         public WorkItemTypeEnum WorkItemType { get; set; }
 
         /// <summary>
-        /// Trigger Detail
+        /// 触发明细
         /// </summary>
         public TriggerDetail TriggerDetail { get; set; }
 
         /// <summary>
-        /// Gateway Detail
+        /// 网关明细
         /// </summary>
         public GatewayDetail GatewayDetail { get; set; }
 
         /// <summary>
-        /// Mutiple Instance Detail
+        /// 多实例明细
         /// </summary>
         public MultiSignDetail MultiSignDetail { get; set; }
 
@@ -128,23 +127,21 @@ namespace sailflow.xml
         public string BizCode { get; set; }
 
         /// <summary>
-        /// Skip Detail
+        /// 跳过明细
         /// </summary>
         public SkipDetail SkipDetail { get; set; }
 
         /// <summary>
-        /// Node
+        /// 节点
         /// </summary>
         public NodeBase Node { get; set; }
 
         /// <summary>
-        /// Section List
+        /// 区段列表
         /// </summary>
         public List<SectionDetail> SectionList { get; set; }
 
         /// <summary>
-        /// Custom attributes associated with activities
-        /// JSON data format
         /// 活动关联的自定义属性
         /// JSON数据格式
         /// </summary>
@@ -163,47 +160,47 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Action List
+        /// 动作列表
         /// </summary>
         public List<Action> ActionList { get; set; }
 
         /// <summary>
-        /// Variable List
+        /// 变量列表
         /// </summary>
         public List<VariableDetail> VariableList { get; set; }
 
         /// <summary>
-        /// Rule task config detail
+        /// 规则任务配置明细
         /// </summary>
         public RuleConfigDetail RuleConfigDetail { get; set; }
 
         /// <summary>
-        /// Service List
+        /// 服务列表
         /// </summary>
         public List<ServiceDetail> ServiceList { get; set; }
 
         /// <summary>
-        /// AI Service List
+        /// AI 服务列表
         /// </summary>
         public List<AiServiceDetail> AIServiceList { get; set; }
 
         /// <summary>
-        /// Script List
+        /// 脚本列表
         /// </summary>
         public List<ScriptDetail> ScriptList { get; set; }
 
         /// <summary>
-        /// Boundary List
+        /// 边界列表
         /// </summary>
         public List<Boundary> BoundaryList { get; set; }
 
         /// <summary>
-        /// Partaker List
+        /// 参与者列表
         /// </summary>
         public List<Partaker> PartakerList { get; set; }
 
         /// <summary>
-        /// Notification List
+        /// 通知列表
         /// </summary>
         public List<Partaker> NotificationList { get; set; }
 

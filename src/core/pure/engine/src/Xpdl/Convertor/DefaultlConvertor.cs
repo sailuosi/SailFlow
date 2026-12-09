@@ -10,7 +10,7 @@ using sailflow.utils;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Default Convertor
+    /// 默认转换器
     /// </summary>
     internal class DefaultlConvertor : ConvertorBase, IConvert
     {

@@ -3,14 +3,14 @@ using System.Collections.Generic;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Structured validate message (path next-hop / issue / summary).
+    /// 结构化校验消息（路径下一跳 / 问题 / 摘要）。
     /// </summary>
     public class ProcessValidateMessage
     {
-        /// <summary>Info / Warning / Error</summary>
+        /// <summary>级别：Info / Warning / Error</summary>
         public string Level { get; set; }
 
-        /// <summary>Summary / NextHop / Issue / …</summary>
+        /// <summary>代码：Summary / NextHop / Issue 等</summary>
         public string Code { get; set; }
 
         public string Text { get; set; }
@@ -29,7 +29,7 @@ namespace sailflow.xml
 
         public IList<string> NextActivityNames { get; set; }
 
-        /// <summary>e.g. "A:Pick/Collaborate; B:RoleGroup+Fixed/Race"</summary>
+        /// <summary>示例："A:Pick/Collaborate; B:RoleGroup+Fixed/Race"</summary>
         public string NextAssigneeSummary { get; set; }
 
         public ProcessValidateMessage()

@@ -9,7 +9,7 @@ using sailflow.xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Node base
+    /// 节点基类
     /// </summary>
     public abstract class NodeBase
     {

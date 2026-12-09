@@ -7,7 +7,6 @@ using sailflow.hub.Localize;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Next Activity Matched Result
     /// 执行活动的可选类型
     /// </summary>
     public class NextActivityMatchedResult
@@ -42,7 +41,6 @@ namespace sailflow.xml
 
         #region Create Method
         /// <summary>
-        /// Create Method
         /// 创建方法
         /// </summary>
         /// <param name="matchedType"></param>

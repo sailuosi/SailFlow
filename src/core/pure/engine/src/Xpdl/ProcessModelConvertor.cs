@@ -10,12 +10,12 @@ using sailflow.xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Process Model Convertor
+    /// 流程模型转换器
     /// </summary>
     public class ProcessModelConvertor
     {
         /// <summary>
-        /// Convert Process Model from xml
+        /// 从 XML 转换流程模型
         /// </summary>
         public static Process ConvertProcessModelFromXML(XmlNode xmlNodeProcess)
         {
@@ -49,7 +49,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Process attribute
+        /// 流程属性
         /// </summary>
         private static Process ConvertProcessAttribute(XmlNode xmlNode)
         {
@@ -61,7 +61,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert xml child node
+        /// 转换 XML 子节点
         /// </summary>
         private static void ConvertXmlChildNode(XmlNode node, Process process)
         {
@@ -128,7 +128,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Obtain work item types based on activity types
         /// 根据活动类型获取工作项类型
         /// </summary>
         private static WorkItemTypeEnum GetWorkItemType(ActivityTypeEnum activityType)
@@ -145,7 +144,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert sub process
+        /// 转换子流程
         /// </summary>
         public static Process ConvertSubProcess(XmlNode node)
         {
@@ -174,7 +173,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Convert to transition
+        /// 转换为转移连线
         /// </summary>
         public static Transition ConvertTransition(XmlNode node, Process process)
         {

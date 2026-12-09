@@ -10,7 +10,7 @@ using sailflow.xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Script Detail
+    /// 脚本明细
     /// </summary>
     public class ScriptDetail
     {

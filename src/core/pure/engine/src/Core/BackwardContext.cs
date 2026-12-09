@@ -6,7 +6,6 @@ using sailflow.xml;
 
 namespace sailflow.run{
     /// <summary>
-    /// Context object during process backward processing
     /// 流程回退处理时的上下文对象
     /// </summary>
     internal class BackwardContext

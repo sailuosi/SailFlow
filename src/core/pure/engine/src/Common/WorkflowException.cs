@@ -6,13 +6,12 @@ using System.Text;
 namespace sailflow.utils
 {
     /// <summary>
-    /// Process business data access exception class
     /// 流程业务数据访问异常类
     /// </summary>
     public class WorkflowException : ApplicationException
     {
         /// <summary>
-        /// Constructor function
+        /// 构造函数
         /// </summary>
         /// <param name="message"></param>
         public WorkflowException(string message)
@@ -22,7 +21,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Constructor function
+        /// 构造函数
         /// </summary>
         /// <param name="message"></param>
         /// <param name="ex"></param>

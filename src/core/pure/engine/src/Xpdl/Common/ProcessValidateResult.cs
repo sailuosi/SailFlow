@@ -6,7 +6,7 @@ using sailflow.xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Process Validate Result
+    /// 流程校验结果
     /// </summary>
     public class ProcessValidateResult
     {

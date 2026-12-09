@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Merget Type
+    /// 合并类型
     /// </summary>
     public enum MergeTypeEnum
     {

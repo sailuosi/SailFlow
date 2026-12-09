@@ -8,12 +8,11 @@ namespace sailflow.utils
 {
      /// <summary>
      /// 子流程对象
-     /// Sub Process Info
      /// </summary>
     public class SubInfo
     {
         /// <summary>
-        /// Sub Process Id
+        /// 子流程定义 Id
         /// </summary>
         public string SubProcessDefId
         {
@@ -22,7 +21,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Sub Process GUID
+        /// 子流程 GUID
         /// </summary>
         public string SubProcessId
         {
@@ -31,7 +30,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Sub Process Name
+        /// 子流程名称
         /// </summary>
         public string SubProcessName
         {
@@ -40,7 +39,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Sub Process Type
+        /// 子流程类型
         /// </summary>
         public string SubType
         {
@@ -49,7 +48,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Sub Process Variable
+        /// 子流程变量
         /// </summary>
         public string SubVar
         {

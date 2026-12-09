@@ -5,7 +5,9 @@ namespace sailflow.hosting;
 /// </summary>
 public interface IJsonSerializer
 {
+    /// <summary>序列化为 JSON 字符串。</summary>
     string Serialize(object value);
 
+    /// <summary>反序列化为指定类型。</summary>
     T Deserialize<T>(string json);
 }

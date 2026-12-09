@@ -8,7 +8,7 @@ using sailflow.utils;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Boundary
+    /// 边界
     /// </summary>
     public class Boundary
     {

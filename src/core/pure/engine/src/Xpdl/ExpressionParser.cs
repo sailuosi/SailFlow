@@ -6,15 +6,12 @@ using System.Text.RegularExpressions;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Expression Parser
-    /// </summary>
-    /// <summary>
     /// Expression Parser（公开供规则引擎等扩展使用，如 bindingsJson when 表达式）。
     /// </summary>
     public class ExpressionParser
     {
         /// <summary>
-        /// Parse expresson
+        /// 解析表达式
         /// </summary>
         public static bool Parse(string expressionReplaced)
         {
@@ -26,7 +23,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Replace parameter values in conditional expressions
         /// 取代条件表达式中的参数值
         /// </summary>
         public static string ReplaceParameterToValue(string expression, IDictionary<string, string> dictoinary)
@@ -50,7 +46,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Determine whether the string is of numeric type
         /// 判断字符串是否是数字类型
         /// </summary>
         public static bool IsNumeric(string value)

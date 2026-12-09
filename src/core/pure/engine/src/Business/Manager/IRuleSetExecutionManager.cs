@@ -27,7 +27,9 @@ namespace sailflow.data;
 /// </summary>
 public interface IRuleSetExecutionManager
 {
+    /// <summary>按规则集 mode 执行规则，传入变量袋。</summary>
     RuleExecutionResultEntity Execute(RuleSetEntity ruleSet, IDictionary<string, object> variables);
 
+    /// <summary>校验规则内容是否合法；失败时 <paramref name="message"/> 为原因。</summary>
     bool ValidateRuleContent(string mode, string ruleContent, out string message);
 }

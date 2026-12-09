@@ -9,7 +9,6 @@ using sailflow.xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Merge types to obtain the next node list
     /// 合并类型，获取下一步节点列表
     /// </summary>
     internal class NextActivityScheduleJoin : NextActivityScheduleBase
@@ -21,7 +20,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get Next Activity List from Gateway Node
         /// 获取下一步节点列表
         /// </summary>
         internal override NextActivityComponent GetNextActivityListFromGateway(Transition fromTransition,

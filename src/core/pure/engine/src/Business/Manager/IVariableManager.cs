@@ -27,25 +27,36 @@ namespace sailflow.data;
 /// </summary>
 public interface IVariableManager
 {
+    /// <summary>按流程/版本/活动取变量定义列表。</summary>
     IList<VariableEntity> GetList(string processId, string version, string activityId);
 
+    /// <summary>按主键取变量定义。</summary>
     VariableEntity GetById(string id);
 
+    /// <summary>插入变量定义，返回主键（自开连接）。</summary>
     string Insert(VariableEntity entity);
 
+    /// <summary>插入变量定义，返回主键（共用事务 kit）。</summary>
     string Insert(SQLBuilder kit, VariableEntity entity);
 
+    /// <summary>更新变量定义（自开连接）。</summary>
     void Update(VariableEntity entity);
 
+    /// <summary>更新变量定义（共用事务 kit）。</summary>
     void Update(SQLBuilder kit, VariableEntity entity);
 
+    /// <summary>按主键删除（自开连接）。</summary>
     void Delete(string id);
 
+    /// <summary>按主键删除（共用事务 kit）。</summary>
     void Delete(SQLBuilder kit, string id);
 
+    /// <summary>删除某流程版本下某活动的全部变量定义。</summary>
     void DeleteByProcessActivity(string processId, string version, string activityId);
 
+    /// <summary>整表替换保存某活动的变量定义列表（自开连接）。</summary>
     void SaveList(string processId, string version, string activityId, IList<VariableEntity> list);
 
+    /// <summary>整表替换保存某活动的变量定义列表（共用事务 kit）。</summary>
     void SaveList(SQLBuilder kit, string processId, string version, string activityId, IList<VariableEntity> list);
 }

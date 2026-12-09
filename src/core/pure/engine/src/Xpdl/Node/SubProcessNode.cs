@@ -8,27 +8,24 @@ using sailflow.xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Sub Process Node
     /// 子流程节点
     /// </summary>
     public class SubProcessNode : NodeBase
     {
         /// <summary>
-        /// SubProcessId
+        /// 子流程标识
         /// </summary>
         public string SubProcessDefId { get; set; }
         /// <summary>
-        /// SubProcessId
+        /// 子流程标识
         /// </summary>
         public string SubProcessId { get; set; }
         /// <summary>
-        /// Dynamically bound variable name for subprocess Id
         /// 子流程ID的动态绑定变量名称
         /// </summary>
         public string SubVarName { get; set; }
 
         /// <summary>
-        /// Embedded subprocess
         /// 内嵌子流程
         /// </summary>
         public Process SubProcessNested { get; set; }

@@ -6,13 +6,11 @@ using sailflow.run;
 
 namespace sailflow.run{
     /// <summary>
-    /// Handling of reverse methods
     /// 流程返签时的运行时
     /// </summary>
     internal class WfRuntimeManagerReverse : WfRuntimeManager
     {
         /// <summary>
-        /// Reverse execute method
         /// 返签执行方法
         /// </summary>
         /// <param name="kit"></param>

@@ -2,7 +2,6 @@
 
 namespace sailflow.run{
     /// <summary>
-    /// Node Auto Executed Result
     /// 节点自动执行结果类
     /// </summary>
     internal class NodeAutoExecutedResult

@@ -6,13 +6,12 @@ using System.Text;
 namespace sailflow.utils
 {
     /// <summary>
-    /// XML File Definition Exception
     /// XML 文件定义异常类
     /// </summary>
     public class XmlDefinitionException : System.ApplicationException
     {
         /// <summary>
-        /// Constructor function
+        /// 构造函数
         /// </summary>
         /// <param name="message"></param>
         public XmlDefinitionException(string message)
@@ -22,7 +21,7 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// Constructor function
+        /// 构造函数
         /// </summary>
         /// <param name="message"></param>
         /// <param name="ex"></param>

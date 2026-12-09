@@ -11,7 +11,7 @@ using sailflow.xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Multiple Instance Convertor
+    /// 多实例转换器
     /// </summary>
     public class MultiSignConvertor : ConvertorBase, IConvert
     {

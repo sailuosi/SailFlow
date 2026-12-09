@@ -15,12 +15,14 @@ public class DefaultMediatorFactory : IMediatorFactory
     private readonly SailClient _sail;
     private readonly MediatorInstanceCreator _mediators;
 
+    /// <summary>绑定所属 <see cref="SailClient"/>。</summary>
     public DefaultMediatorFactory(SailClient sail)
     {
         _sail = sail ?? throw new ArgumentNullException(nameof(sail));
         _mediators = new MediatorInstanceCreator(_sail);
     }
 
+    /// <inheritdoc />
     public virtual EventServiceBase CreateEventService(
         EventScopeTypeEnum scopeType, SQLBuilder kit, EventContext context)
     {
@@ -32,6 +34,7 @@ public class DefaultMediatorFactory : IMediatorFactory
             _sail.Messages.GetEngineMessage("eventservicefactory.CreateEventService.error"));
     }
 
+    /// <inheritdoc />
     public virtual INodeSendBack CreateNodeSendBack(
         SendBackOperation sendbackOperation, SQLBuilder kit)
     {
@@ -81,14 +84,17 @@ public class DefaultMediatorFactory : IMediatorFactory
         return nodeSendBack;
     }
 
+    /// <inheritdoc />
     public virtual INodeMediator CreateNodeMediator(
         ActivityForwardContext forwardContext, SQLBuilder kit)
         => _mediators.CreateNodeMediator(forwardContext, kit);
 
+    /// <inheritdoc />
     public virtual INodeMediatorGateway CreateNodeMediatorGateway(
         Activity gActivity, IProcessModel processModel, SQLBuilder kit)
         => _mediators.CreateNodeMediatorGateway(gActivity, processModel, kit);
 
+    /// <inheritdoc />
     public virtual INodeMediator CreateNodeMediatorEvent(
         ActivityForwardContext forwardContext,
         Activity eventActivity,
@@ -96,16 +102,19 @@ public class DefaultMediatorFactory : IMediatorFactory
         SQLBuilder kit)
         => _mediators.CreateNodeMediatorEvent(forwardContext, eventActivity, processModel, kit);
 
+    /// <inheritdoc />
     public virtual INodeMediator CreateNodeMediatorEnd(
         ActivityForwardContext forwardContext,
         Activity endActivity,
         SQLBuilder kit)
         => _mediators.CreateNodeMediatorEnd(forwardContext, endActivity, kit);
 
+    /// <inheritdoc />
     public virtual INodeMediator CreateNodeMediatorSubProcess(
         ActivityForwardContext forwardContext, Activity activity, SQLBuilder kit)
         => _mediators.CreateNodeMediatorSubProcess(forwardContext, activity, kit);
 
+    /// <inheritdoc />
     public virtual INodeMediator CreateNodeMediatorSubProcess(Activity activity, SQLBuilder kit)
         => _mediators.CreateNodeMediatorSubProcess(activity, kit);
 }

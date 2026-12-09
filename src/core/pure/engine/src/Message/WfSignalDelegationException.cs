@@ -6,7 +6,7 @@ using System.Text;
 namespace sailflow.signal
 {
     /// <summary>
-    /// Singal Delegattion Exception
+    /// 信号委托异常
     /// </summary>
     public class WfSignalDelegationException : ApplicationException
     {

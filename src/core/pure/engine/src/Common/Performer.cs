@@ -6,13 +6,11 @@ using System.Text;
 namespace sailflow.utils
 {
     /// <summary>
-    /// The performer object of the task
     /// 任务的执行者对象
     /// </summary>
     public class Performer
     {
         /// <summary>
-        /// Construct mehtod
         /// 构造函数
         /// </summary>
         public Performer(string userId, string userName)
@@ -22,7 +20,6 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// User Id
         /// 用户Id
         /// </summary>
         public string UserId
@@ -32,7 +29,6 @@ namespace sailflow.utils
         }
 
         /// <summary>
-        /// User Name
         /// 用户名称
         /// </summary>
         public string UserName
@@ -79,7 +75,6 @@ namespace sailflow.utils
     }
 
     /// <summary>
-    /// Performer List
     /// 执行者列表类
     /// </summary>
     public class PerformerList : List<Performer>

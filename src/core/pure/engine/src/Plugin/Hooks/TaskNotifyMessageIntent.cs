@@ -7,6 +7,7 @@ namespace sailflow.hooks
         Close,
     }
 
+    /// <summary>把待办通知种类映射为开/关消息意图。</summary>
     public static class TaskNotifyMessageIntentMapping
     {
         public static TaskNotifyMessageIntent FromKind(TaskNotifyKind kind) =>

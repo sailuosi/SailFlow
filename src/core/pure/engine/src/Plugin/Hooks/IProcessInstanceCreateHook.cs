@@ -19,6 +19,7 @@ namespace sailflow.hooks
     /// </remarks>
     public interface IProcessInstanceCreateHook
     {
+        /// <summary>注册名，日志用。</summary>
         string Name { get; }
 
         /// <summary>中文显示名（日志用）；默认可空。</summary>
@@ -32,7 +33,10 @@ namespace sailflow.hooks
 
     public sealed class ProcessInstanceCreateContext
     {
+        /// <summary>发起命令上下文。</summary>
         public FlowCommandContext Context { get; set; }
+
+        /// <summary>流程定义实体。</summary>
         public ProcessEntity Process { get; set; }
 
         /// <summary>待插入的实例；Hook 可就地修改 Title / Biz* 等。</summary>

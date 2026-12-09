@@ -7,27 +7,27 @@ using System.Threading.Tasks;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Sign forward Type
+    /// 加签类型
     /// </summary>
     public enum SignForwardTypeEnum
     {
         /// <summary>
-        /// None
+        /// 无
         /// </summary>
         None = 0,
 
         /// <summary>
-        /// Before
+        /// 前加签
         /// </summary>
         SignForwardBefore = 1,
 
         /// <summary>
-        /// Behind
+        /// 后加签
         /// </summary>
         SignForwardBehind = 2,
 
         /// <summary>
-        /// Parallel
+        /// 并行
         /// </summary>
         SignForwardParallel = 3
     }

@@ -13,21 +13,28 @@ namespace sailflow.storage
     /// </summary>
     public interface ITaskStorage
     {
+        /// <summary>按主键读取任务行。</summary>
         TaskEntity GetById(SQLBuilder kit, string taskId);
 
+        /// <summary>按主键读取任务视图。</summary>
         TaskViewEntity GetViewById(SQLBuilder kit, string taskId);
 
+        /// <summary>按主键异步读取任务视图。</summary>
         Task<TaskViewEntity> GetViewByIdAsync(
             SQLBuilder kit,
             string taskId,
             CancellationToken cancellationToken = default);
 
+        /// <summary>插入任务，返回主键。</summary>
         string Insert(SQLBuilder kit, TaskEntity entity);
 
+        /// <summary>整行更新。热点状态与办结走 <see cref="UpdateState"/>、<see cref="EndState"/>，勿热路径整行 Update。</summary>
         void Update(SQLBuilder kit, TaskEntity entity);
 
+        /// <summary>按主键删除任务。</summary>
         void DeleteById(SQLBuilder kit, string taskId);
 
+        /// <summary>按流程实例删除全部任务。</summary>
         void DeleteByProcessInstance(SQLBuilder kit, string processInstanceId);
 
         /// <summary>按流程实例列出全部任务（归档闭包等）。</summary>
@@ -66,21 +73,25 @@ namespace sailflow.storage
             string endedUserId = null,
             string endedUserName = null);
 
+        /// <summary>按流程实例与活动实例列出任务。</summary>
         IList<TaskEntity> ListByActivity(
             SQLBuilder kit,
             string processInstanceId,
             string activityInstanceId);
 
+        /// <summary>按流程实例与多个活动实例列出任务。</summary>
         IList<TaskEntity> ListByActivityIds(
             SQLBuilder kit,
             string processInstanceId,
             IReadOnlyList<string> activityInstanceIds);
 
+        /// <summary>按流程实例与活动实例列出任务视图。</summary>
         IList<TaskViewEntity> ListViewsByActivity(
             SQLBuilder kit,
             string processInstanceId,
             string activityInstanceId);
 
+        /// <summary>同 <see cref="ListViewsByActivity"/>，异步。</summary>
         Task<IList<TaskViewEntity>> ListViewsByActivityAsync(
             SQLBuilder kit,
             string processInstanceId,
@@ -93,6 +104,7 @@ namespace sailflow.storage
             string activityInstanceId,
             string userId);
 
+        /// <summary>同 <see cref="ListMineViewsByActivityInstance"/>，异步。</summary>
         Task<IList<TaskViewEntity>> ListMineViewsByActivityInstanceAsync(
             SQLBuilder kit,
             string activityInstanceId,

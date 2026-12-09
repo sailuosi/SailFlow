@@ -7,29 +7,20 @@ using System.Threading.Tasks;
 namespace sailflow.result
 {
     /// <summary>
-    /// Status execution enumeration type
-    /// 状态执行枚举类型
+    /// 数据管理操作结果状态。
     /// </summary>
     public enum WfDataManagedStatusEnum
     {
-        /// <summary>
-        /// Default
-        /// </summary>
+        /// <summary>缺省/未判定。</summary>
         Default = 0,
 
-        /// <summary>
-        /// Success
-        /// </summary>
+        /// <summary>成功。</summary>
         Success = 1,
 
-        /// <summary>
-        /// Failed
-        /// </summary>
+        /// <summary>业务失败。</summary>
         Failed = 2,
 
-        /// <summary>
-        /// Exception
-        /// </summary>
+        /// <summary>异常失败。</summary>
         Exception = 3
     }
 }

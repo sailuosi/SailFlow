@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Collaboration
+    /// 协作
     /// </summary>
     public class Collaboration
     {

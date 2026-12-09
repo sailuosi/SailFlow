@@ -13,14 +13,17 @@ namespace sailflow.storage
         /// <summary>插入轨迹行；<paramref name="physicalTable"/> 非空时写入热分表。</summary>
         string Insert(SQLBuilder kit, TrackEntity entity, string physicalTable = null);
 
+        /// <summary>从指定物理表按流程实例删除轨迹。</summary>
         void DeleteByProcessInstance(SQLBuilder kit, string physicalTable, string processInstanceId);
 
+        /// <summary>按业务主键与流程列出工作项轨迹（目标为人工、子流程或会签，或目标活动为工作项），创建时间降序。</summary>
         IList<TrackEntity> ListWorkItemByBiz(
             SQLBuilder kit,
             string physicalTable,
             string bizPK,
             string processId);
 
+        /// <summary>按业务主键、流程与目标活动类型列出轨迹，创建时间降序。</summary>
         IList<TrackEntity> ListByBizAndToActType(
             SQLBuilder kit,
             string physicalTable,
@@ -28,6 +31,7 @@ namespace sailflow.storage
             string processId,
             short toActivityType);
 
+        /// <summary>按业务主键、流程与流程实例列出轨迹，创建时间降序。</summary>
         IList<TrackEntity> ListByProcessInstance(
             SQLBuilder kit,
             string physicalTable,
@@ -35,6 +39,7 @@ namespace sailflow.storage
             string processId,
             string processInstanceId);
 
+        /// <summary>从指定物理表按源活动实例列出轨迹。</summary>
         IList<TrackEntity> ListByFromActivityInstance(
             SQLBuilder kit,
             string physicalTable,

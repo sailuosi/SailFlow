@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Section Detail
+    /// 区段明细
     /// </summary>
     public class SectionDetail
     {

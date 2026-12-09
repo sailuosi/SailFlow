@@ -47,7 +47,6 @@ namespace sailflow.run{
 
         #region Execute Method
         /// <summary>
-        /// Execute Method
         /// 执行方法
         /// </summary>
         /// <returns></returns>
@@ -84,9 +83,7 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Callback
         /// 事件回调
-        /// <param name="result"></param>
         internal void Callback(WfExecutedResult result)
         {
             WfEventArgs args = new WfEventArgs(result);

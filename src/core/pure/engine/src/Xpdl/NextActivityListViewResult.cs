@@ -6,7 +6,7 @@ using sailflow.utils;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Next Activity Tree Result
+    /// 下一步活动树结果
     /// </summary>
     public class NextActivityListViewResult
     {

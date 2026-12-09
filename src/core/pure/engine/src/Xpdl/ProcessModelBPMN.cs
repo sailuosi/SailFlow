@@ -17,7 +17,7 @@ using System.Xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// BPMN Process Model
+    /// BPMN 流程模型
     /// </summary>
     public class ProcessModelBPMN : IProcessModel
     {
@@ -55,13 +55,13 @@ namespace sailflow.xml
             }
         }
         /// <summary>
-        /// Process Entity
+        /// 流程实体
         /// </summary>
         public ProcessEntity ProcessEntity { get; set; }
         public SailClient Sail { get; }
        
         /// <summary>
-        /// Convert process model from xml
+        /// 从 XML 转换流程模型
         /// </summary>
         /// <returns></returns>
         private Process ConvertProcessModelFromXML(ProcessEntity processEntity)
@@ -107,7 +107,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Constructor
+        /// 构造函数
         /// </summary>
         /// <param name="entity"></param>
         public ProcessModelBPMN(SailClient client, ProcessEntity entity)
@@ -119,7 +119,7 @@ namespace sailflow.xml
         #endregion
 
         /// <summary>
-        /// Get Activity
+        /// 获取活动
         /// </summary>
         public Activity GetActivity(string activityId)
         {
@@ -128,7 +128,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get Activity List
+        /// 获取活动列表
         /// </summary>
         /// <returns></returns>
         public IList<Activity> GetActivityList()
@@ -143,7 +143,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get Activity Output Variable Name List
+        /// 获取活动输出变量名列表
         /// </summary>
         /// <returns></returns>
         public IList<string> GetActivityOutputVarialbeNameList(sailflow.xml.Activity activity)
@@ -182,7 +182,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Recursive traversal of predecessor nodes on transfer
         /// 递归遍历转移上的前置节点
         /// </summary>
         private IList<Activity> TranverseTransitionList(List<Activity> activityList, string fromActivityId)
@@ -206,8 +205,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Obtain the nodes of task types (including countersignature nodes and subprocess nodes) 
-        /// and form a sequence in Transition order
         /// 获取任务类型的节点(包含会签节点和子流程节点)，按照Transition顺序组成序列
         /// </summary>
         /// <returns></returns>
@@ -221,7 +218,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Recursive traversal of predecessor nodes on transfer
         /// 递归遍历转移上的前置节点
         /// </summary>
         private IList<Activity> TranverseTaskTransitionList(List<Activity> activityList, string fromActivityId)
@@ -251,7 +247,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get Task activity list
+        /// 获取任务活动列表
         /// </summary>
         public IList<Activity> GetTaskActivityList()
         {
@@ -268,7 +264,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get a list of task nodes between branches and merges
         /// 获取分支和合并之间的任务节点列表
         /// </summary>
         public IList<Activity> GetAllTaskActivityList(Activity splitActivity,
@@ -279,7 +274,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Recursive traversal of predecessor nodes on transfer
         /// 递归遍历转移上的前置节点
         /// </summary>
         private IList<Activity> TranverseTransitionListBetweenSplitJoin(IList<Activity> activityList,
@@ -312,7 +306,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Add nodes to the node list and remove duplicate nodes
         /// 添加节点到节点列表中，去掉有重复的节点
         /// </summary>
         private void AppendActivity(IList<Activity> activityList, Activity toActivity)
@@ -331,7 +324,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get Start Activity
+        /// 获取开始活动
         /// </summary>
         public Activity GetStartActivity()
         {
@@ -344,7 +337,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get First Activity
+        /// 获取首个活动
         /// </summary>
         public Activity GetFirstActivity()
         {
@@ -353,8 +346,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get the list of activity nodes at the beginning of the process
-        /// (there may be multiple nodes after the start node)
         /// 获取流程起始的活动节点列表(开始节点之后，可能有多个节点)
         /// </summary>
         public NextActivityMatchedResult GetFirstActivityList(Activity startActivity, IDictionary<string, string> conditionKeyValuePair, FlowCommandContext context = null)
@@ -377,7 +368,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get End Activity
+        /// 获取结束活动
         /// </summary>
         public Activity GetEndActivity()
         {
@@ -386,7 +377,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Obtain the mandatory number of branches for properties on the pre branch connection of the merged node
         /// 获取合并节点的前置分支连线上的属性的强制分支数目
         /// </summary>
         public int GetForcedBranchesCountBeforeEOrJoin(Activity gatewayActivity, out IList<Transition> forcedTransitionList)
@@ -406,7 +396,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get Forward Transition
+        /// 获取前向转移连线
         /// </summary>
         public Transition GetForwardTransition(string fromActivityId, string toActivityId)
         {
@@ -415,7 +405,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get the collection of subsequent connections for the current node
         /// 获取当前节点的后续连线的集合
         /// </summary>
         public IList<Transition> GetForwardTransitionList(string fromActivityId)
@@ -425,7 +414,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Retrieve the set of subsequent connections to the current node (using conditional filtering)
         /// 获取当前节点的后续连线的集合（使用条件过滤）
         /// </summary>
         public IList<Transition> GetForwardTransitionList(string fromActivityId,
@@ -442,7 +430,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Retrieve the source node list based on the transfer on XML
         /// 根据XML上的转移获取来源节点列表
         /// </summary>
         public IList<Activity> GetFromActivityList(string toActivityId)
@@ -457,7 +444,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get the next node information of the current node
         /// 获取当前节点的下一个节点信息
         /// </summary>
         public Activity GetNextActivity(string activityId)
@@ -468,9 +454,6 @@ namespace sailflow.xml
 
         #region Route Parser, Rules
         /// <summary>
-        /// Obtain the next activity node tree at the beginning of the process, for use in the flow UI.
-        /// This is effectively a convenience wrapper over the generic next-activity tree logic,
-        /// using the start activity as the current node and without a taskId.
         /// 获取流程起始处的下一步活动节点树，供流转界面使用（起点为开始活动，taskId 为空）
         /// </summary>
         public IList<NodeView> GetFirstActivityTreeView(Activity startActivity, IDictionary<string, string> conditions)
@@ -487,9 +470,6 @@ namespace sailflow.xml
         // from the start activity, which internally uses the unified GetNextActivityList core.
 
         /// <summary>
-        /// Obtain the next activity node tree for use in the flow interface (convenience overload).
-        /// This overload creates its own session and does not bind to any specific taskId.
-        /// For task-aware routing (e.g. multi-instance gateways), use the overload with taskId and session.
         /// 获取下一步活动节点树，供流转界面使用（便捷方法：内部创建 Session，taskId 为 null）。
         /// </summary>
         public IList<NodeView> GetNextActivityTreeView(string currentActivityId)
@@ -502,9 +482,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Obtain the next activity node tree for use in the flow interface (convenience overload with conditions).
-        /// This overload creates its own session and does not bind to any specific taskId.
-        /// For task-aware routing (e.g. multi-instance gateways), use the overload with taskId and session.
         /// 获取下一步活动节点树，供流转界面使用（便捷方法：内部创建 Session，taskId 为 null，可带条件）。
         /// </summary>
         public IList<NodeView> GetNextActivityTreeView(string currentActivityId, IDictionary<string, string> conditions)
@@ -516,9 +493,6 @@ namespace sailflow.xml
             }
         }
         /// <summary>
-        /// Obtain the next activity node tree for use in the flow interface (core overload).
-        /// This is the routing core used by engine internals, supporting task-aware routing and
-        /// SkipDetail jump logic. All convenience overloads delegate to this method.
         /// 获取下一步活动节点树的核心方法，支持 taskId、多实例网关及 SkipDetail 跳转逻辑，
         /// 其它便捷重载最终都委托到此方法。
         /// </summary>
@@ -601,7 +575,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Tranverse
+        /// 遍历
         /// </summary>
         private void Tranverse(NextActivityComponent root, IList<NodeView> treeNodeList)
         {
@@ -630,9 +604,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Obtain the next node list accompanied by runtime condition information and resource-based filtering.
         /// 获取下一步节点列表（伴随条件和资源过滤）。
-        ///
         /// 说明：
         /// 1) 本方法在内部首先调用私有的 GetNextActivityListCore(currentActivityId, taskId, conditions, kit)
         ///    计算“纯结构层”的下一步节点树；
@@ -763,7 +735,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Recursively obtain the list of next nodes that meet the conditions
         /// 递归获取满足条件的下一步节点列表
         /// </summary>
         private NextActivityComponent GetNextActivityListByExpressionRecurisivly(NextActivityComponent parent,
@@ -800,7 +771,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Add child nodes to gateway nodes
         /// 添加子节点到网关节点
         /// </summary>
         private NextActivityComponent AddChildToNewGatewayComponent(NextActivityComponent newParent,
@@ -813,7 +783,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Determine whether it is an internally defined executor type
         /// 判断是否是内部定义的执行者类型
         /// </summary>
         private bool IsInternalNextPerformerType(NextPerformerIntTypeEnum performerType)
@@ -829,7 +798,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Obtain the next node list without adding conditions
         /// 不加条件获取下一步节点列表
         /// </summary>
         public IList<Activity> GetNextActivityListWithoutCondition(string activityId)
@@ -841,7 +809,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Recursive retrieval of the next node list
         /// 递归获取下一步节点列表
         /// </summary>
         private void GetNextActivityListWithoutConditionRecurily(IList<Activity> activityList,
@@ -862,8 +829,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Obtain the next node list accompanied by runtime condition information
-        /// (Excluding judgments within multiple instance nodes, as there are no corresponding transition records)
         /// 获取下一步节点列表，伴随运行时条件信息
         /// （不包含多实例节点内部的判断，因为没有相应的Transition记录）
         /// </summary>
@@ -896,8 +861,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Retrieve the list of predecessor nodes (excluding internal judgments of multi instance nodes 
-        /// as there are no corresponding transition records)
         /// 获取前置节点列表（不包含多实例节点内部的判断，因为没有相应的Transition记录）
         /// </summary>
         public IList<Activity> GetPreviousActivityList(string currentActivityId, out bool hasGatewayPassed)
@@ -911,8 +874,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Retrieve the list of predecessor nodes (excluding internal judgments of multi instance nodes 
-        /// as there are no corresponding transition records)
         /// 获取前置节点列表（不包含多实例节点内部的判断，因为没有相应的Transition记录）
         /// </summary>
         private void GetPreviousActivityList(string currentActivityId,
@@ -936,7 +897,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get Previous Activity Tree
         /// 获取上一步
         /// </summary>
         public IList<NodeView> GetPreviousActivityTree(string currentActivityId)
@@ -963,7 +923,6 @@ namespace sailflow.xml
 
         #region Activity Role
         /// <summary>
-        /// Retrieve the list of roles under the process
         /// 获取流程下的角色列表
         /// </summary>
         public IList<Role> GetRoles()
@@ -992,7 +951,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Obtain a list of handling personnel according to the activity definition
         /// 根据活动定义获取办理人员列表
         /// </summary>
         public IDictionary<string, PerformerList> GetActivityPerformers(string activityId)
@@ -1004,7 +962,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Obtain a list of handling personnel according to the activity definition
         /// 根据活动定义获取办理人员列表
         /// </summary>
         public IDictionary<string, PerformerList> GetActivityPerformers(IList<NodeView> nextActivityTree)
@@ -1019,7 +976,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Retrieve the set of role defined on the node
         /// 获取节点上定义的角色集合
         /// </summary>
         public IList<Role> GetActivityRoles(string activityId)
@@ -1042,7 +998,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Retrieve the set of roles and personnel defined on the node
         /// 获取节点上定义的角色及人员集合
         /// </summary>
         internal IList<Partaker> GetActivityPartakers(string activityId)
@@ -1054,7 +1009,6 @@ namespace sailflow.xml
 
         #region Forms
         /// <summary>
-        /// Get form list
         /// 获取流程下的表单列表
         /// </summary>
         public IList<Form> GetFormList()
@@ -1076,7 +1030,6 @@ namespace sailflow.xml
 
         #region Notifications
         /// <summary>
-        /// Retrieve the list of notification users defined on the node
         /// 获取节点上定义的通知用户列表
         /// </summary>
         public IList<User> GetActivityNotifications(string activityId)
@@ -1120,7 +1073,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Is it a transition that meets the conditions? If the condition is empty, it defaults to being valid.
         /// 是否是满足条件的Transition，如果条件为空，默认是有效的。
         /// </summary>
         public bool IsValidTransition(Transition transition,
@@ -1147,7 +1099,6 @@ namespace sailflow.xml
 
         #region Activity Type
         /// <summary>
-        /// Whether is multiple instance parallel
         /// 是否并行会签节点
         /// </summary>
         public Boolean IsMIParallel(Activity activity)
@@ -1168,7 +1119,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Whether is multiple instance sequence
         /// 是否串行会签节点
         /// </summary>
         public Boolean IsMISequence(Activity activity)
@@ -1189,7 +1139,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Whether is multiple instance ndoe
         /// 是否会签节点
         /// </summary>
         public Boolean IsMINode(Activity activity)
@@ -1203,7 +1152,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Whether is multiple instance ndoe
         /// 判断是否会签节点
         /// </summary>
         public Boolean IsMINode(ActivityInstanceEntity activityInstance)
@@ -1217,7 +1165,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Whehter is task node
         /// 是否任务节点
         /// </summary>
         public Boolean IsTaskNode(Activity activity)
@@ -1231,7 +1178,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Whether is task node
         /// 是否任务节点
         /// </summary>
         public Boolean IsTaskNode(ActivityInstanceEntity activityInstance)
@@ -1245,7 +1191,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Whehter is and split mi container
         /// 是否并行容器节点
         /// </summary>
         public Boolean IsAndSplitMI(Activity activity)
@@ -1262,7 +1207,6 @@ namespace sailflow.xml
 
         #region Backward Node
         /// <summary>
-        /// Obtain the predecessor connection of the node
         /// 获取节点的前驱连线
         /// </summary>
         public IList<Transition> GetBackwardTransitionList(string toActivityId)
@@ -1272,7 +1216,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Obtain the branch nodes corresponding to the merged nodes
         /// 获取与合并节点相对应的分支节点
         /// </summary>
         public Activity GetBackwardGatewayActivity(Activity fromActivity,
@@ -1323,7 +1266,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get the predecessor node list of the node (Lambda expression)
         /// 获取节点的前驱节点列表(Lambda表达式)
         /// </summary>
         internal IList<Transition> GetBackwardTransitionList(string activityId,
@@ -1334,7 +1276,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get the predecessor node list of the node (Lambda expression)
         /// 获取节点的前驱节点列表(Lambda表达式)
         /// </summary>
         internal IList<Transition> GetBackwardTransitionList(IList<Transition> transitionList,
@@ -1352,8 +1293,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// According to the process definition file, obtain a list of conditional node precursor connections
-        /// (with conditions that can be reconstructed using Lambda expressions)
         /// 根据流程定义文件，获取带有条件的节点前驱连线列表，（带有条件，可以用Lambda表达式重构）
         /// </summary>
         internal IList<Transition> GetBackworkTransitionListWithCondition(string toActivityId)
@@ -1363,7 +1302,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Obtain the number of pre node connections
         /// 获取节点前驱连线的数目
         /// </summary>
         public int GetBackwardTransitionListCount(string toActivityId)

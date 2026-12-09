@@ -9,7 +9,6 @@ using sailflow.xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Help class for the next activity routing list
     /// 下一步活动路由列表的帮助类
     /// </summary>
     internal class NextActivityRouteResultHelper
@@ -38,7 +37,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Add child nodes to the next step list
         /// 给下一步列表中继续添加子节点
         /// </summary>
         /// <param name="nextActivityRoutedResult"></param>

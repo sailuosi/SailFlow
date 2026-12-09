@@ -24,7 +24,7 @@ namespace sailflow.run{
         protected SailClient Sail { get; }
 
         /// <summary>
-        /// Execute AI service list on an AIServiceNode (scheduling only; AI work via IAiNodeExecutor).
+        /// 在 AI 服务节点上执行 AI 服务列表（只做调度；AI 工作经 IAiNodeExecutor）。
         /// </summary>
         internal static void ExecuteAIServiceList(SailClient client, Activity fromActivity,
             ActivityInstanceEntity fromActivityInstance,

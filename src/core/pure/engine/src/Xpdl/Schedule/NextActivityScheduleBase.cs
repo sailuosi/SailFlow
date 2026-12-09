@@ -11,7 +11,6 @@ using sailflow.factory;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Next Activity Schedule
     /// 节点调度基类
     /// </summary>
     internal abstract class NextActivityScheduleBase
@@ -33,7 +32,6 @@ namespace sailflow.xml
         #endregion
 
         /// <summary>
-        /// Abstract method for obtaining the next node list based on gateway type
         /// 根据网关类型获取下一步节点列表的抽象方法
         /// </summary>
         internal abstract NextActivityComponent GetNextActivityListFromGateway(Transition fromTransition,
@@ -44,7 +42,6 @@ namespace sailflow.xml
 
 
         /// <summary>
-        /// Obtain the next node list based on Transition
         /// 根据Transition，获取下一步节点列表
         /// </summary>
         protected NextActivityComponent GetNextActivityListFromGatewayCore(Transition forwardTransition,
@@ -107,8 +104,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Add child nodes to the gateway routing node, 
-        /// and process them based on whether the gateway node and child nodes are empty or not
         /// 把子节点添加到网关路由节点，根据网关节点和子节点是否为空处理
         /// </summary>
         protected NextActivityComponent AddChildToGatewayComponent(Transition fromTransition,

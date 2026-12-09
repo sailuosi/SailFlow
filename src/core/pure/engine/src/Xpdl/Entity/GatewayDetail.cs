@@ -8,7 +8,7 @@ using sailflow.utils;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Gateway Detail
+    /// 网关明细
     /// </summary>
     public class GatewayDetail
     {

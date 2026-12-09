@@ -4,7 +4,7 @@ using System.Text;
 namespace sailflow.events
 {
     /// <summary>
-    /// Event Utility — 参数拼装（Action / Script / Service / 扩展 handler 共用）。
+    /// 事件工具：参数拼装（Action / Script / Service / 扩展处理器共用）。
     /// </summary>
     public static class EventUtil
     {

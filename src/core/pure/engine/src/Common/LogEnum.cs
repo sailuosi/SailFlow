@@ -6,50 +6,48 @@ using System.Text;
 namespace sailflow.utils
 {
     /// <summary>
-    /// Log Event Type
     /// 日志事件类型
     /// </summary>
     public enum LogEventType
     {
         /// <summary>
-        /// Warning
+        /// 警告
         /// </summary>
         Warnning = 0,
 
         /// <summary>
-        /// Exception
+        /// 异常
         /// </summary>
         Exception = 1,
 
         /// <summary>
-        /// Error
+        /// 错误
         /// </summary>
         Error = 2,
     }
 
     /// <summary>
-    /// Log Priority
     /// 日志优先级
     /// </summary>
     public enum LogPriority
     {
         /// <summary>
-        /// Emergency
+        /// 紧急
         /// </summary>
         Emergency = 0,
 
         /// <summary>
-        /// High
+        /// 高
         /// </summary>
         High = 1,
 
         /// <summary>
-        /// Normal
+        /// 普通
         /// </summary>
         Normal = 2,
 
         /// <summary>
-        /// Low
+        /// 低
         /// </summary>
         Low = 3
     }

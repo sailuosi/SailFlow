@@ -12,7 +12,6 @@ using sailflow.hosting;
 namespace sailflow.signal
 {
     /// <summary>
-    /// Message delegation function in the message queue
     /// 消息队列中的消息委托函数
     /// </summary>
     public class MessageDelegateService
@@ -26,7 +25,6 @@ namespace sailflow.signal
 
         #region Message Publish
         /// <summary>
-        /// Build the message to be published
         /// 构建要发布的消息
         /// </summary>
         /// <param name="processInstance"></param>
@@ -61,7 +59,6 @@ namespace sailflow.signal
 
         #region Message Consume
         /// <summary>
-        /// Message consumption function
         /// 消息消费函数
         /// </summary>
         /// <param name="entity"></param>
@@ -147,7 +144,6 @@ namespace sailflow.signal
         }
 
         /// <summary>
-        /// Encapsulate the operator object from the message view
         /// 从消息视图中封装运行者对象
         /// </summary>
         /// <param name="msgRunnerView"></param>

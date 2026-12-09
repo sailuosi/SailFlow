@@ -4,37 +4,37 @@ using sailflow.utils;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Rule task config: <see cref="RuleSetCode"/> from BPMN; rule body and mode from <see cref="MergeFrom"/> / <c>sf_rule_set</c>.
-    /// Variable inputs for execution come from process/activity scope at runtime, not from BPMN.
+    /// 规则任务配置：<see cref="RuleSetCode"/> 来自 BPMN；规则正文与模式来自 <see cref="MergeFrom"/> / <c>sf_rule_set</c>。
+    /// 执行用的变量入参在运行时取自流程或活动范围，不来自 BPMN。
     /// </summary>
     public class RuleConfigDetail
     {
-        /// <summary>Bound rule set code from BPMN <c>sf:ruleConfig/@ruleSetCode</c>.</summary>
+        /// <summary>BPMN <c>sf:ruleConfig/@ruleSetCode</c> 上绑定的规则集编码。</summary>
         public string RuleSetCode { get; set; }
 
-        /// <summary><c>sf_rule_set.id</c> when resolved.</summary>
+        /// <summary>解析成功后的规则集主键（<c>sf_rule_set.id</c>）。</summary>
         public string RuleSetId { get; set; }
 
-        /// <summary><c>sf_rule_set.rule_set_name</c></summary>
+        /// <summary>规则集名称（<c>sf_rule_set.rule_set_name</c>）</summary>
         public string RuleSetName { get; set; }
 
-        /// <summary><c>sf_rule_set.description</c></summary>
+        /// <summary>规则集说明（<c>sf_rule_set.description</c>）</summary>
         public string Description { get; set; }
 
-        /// <summary><c>sf_rule_set.rule_content</c></summary>
+        /// <summary>规则内容（<c>sf_rule_set.rule_content</c>）</summary>
         public string RuleContent { get; set; }
 
-        /// <summary><c>sf_rule_set.mode</c> (see <see cref="RuleSetModeEnum"/>).</summary>
+        /// <summary>规则模式（<c>sf_rule_set.mode</c>，见 <see cref="RuleSetModeEnum"/>）。</summary>
         public string Mode { get; set; }
 
-        /// <summary><c>sf_rule_set.is_enabled</c></summary>
+        /// <summary>是否启用（<c>sf_rule_set.is_enabled</c>）</summary>
         public short? IsEnabled { get; set; }
 
-        /// <summary>True when <see cref="RuleSetCode"/> matched a row in <c>sf_rule_set</c>.</summary>
+        /// <summary><see cref="RuleSetCode"/> 在 <c>sf_rule_set</c> 中命中一行时为 true。</summary>
         public bool RuleSetResolved { get; set; }
 
         /// <summary>
-        /// Copies fields from <paramref name="entity"/>; sets <see cref="RuleSetCode"/> to the canonical code from DB.
+        /// 从 <paramref name="entity"/> 复制字段，并将 <see cref="RuleSetCode"/> 设为库中的规范编码。
         /// </summary>
         public void MergeFrom(RuleSetEntity entity)
         {

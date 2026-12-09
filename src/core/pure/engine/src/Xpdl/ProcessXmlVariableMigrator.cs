@@ -13,6 +13,9 @@ namespace sailflow.xml
     /// </summary>
     public static class ProcessXmlVariableMigrator
     {
+        /// <summary>
+        /// 变量迁移统计：扫描行数、含变量 XML 的流程、已迁移活动、因已有数据或无变量而跳过的次数，以及错误列表。
+        /// </summary>
         public sealed class MigrationResult
         {
             public int ProcessRowsScanned { get; set; }

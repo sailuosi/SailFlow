@@ -10,7 +10,6 @@ using sailflow.xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Convert Base
     /// 转换器基类
     /// </summary>
     public abstract class ConvertorBase : IConvert
@@ -43,7 +42,7 @@ namespace sailflow.xml
         #endregion
 
         /// <summary>
-        /// Convert
+        /// 转换
         /// </summary>
         /// <returns></returns>
         public Activity Convert()

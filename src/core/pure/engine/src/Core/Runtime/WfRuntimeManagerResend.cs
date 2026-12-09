@@ -8,13 +8,11 @@ using sailflow.run;
 using sailflow.factory;
 namespace sailflow.run{
     /// <summary>
-    /// Handling of resend methods
     /// 返送回的处理
     /// </summary>
     internal class WfRuntimeManagerResend : WfRuntimeManager
     {
         /// <summary>
-        /// Resend execution method
         /// 返送操作的处理逻辑
         /// </summary>
         /// <param name="kit"></param>

@@ -27,5 +27,6 @@ namespace sailflow.data;
 /// </summary>
 public interface IProcessVariableResolver
 {
+    /// <summary>检查活动必填变量是否已在条件袋/实例中就绪；未就绪返回 false。</summary>
     bool CheckVariableRequired( SQLBuilder kit, TaskViewEntity taskView, Activity activity, IDictionary<string, string> conditions);
 }

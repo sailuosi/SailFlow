@@ -8,7 +8,7 @@ using sailflow.utils;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Receiver
+    /// 接收人
     /// </summary>
     public class Receiver
     {

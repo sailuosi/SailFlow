@@ -11,7 +11,6 @@ using sailflow.hosting;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Split type, obtain the next node list
     /// 分支类型，获取下一步节点列表
     /// </summary>
     internal class NextActivityScheduleSplit : NextActivityScheduleBase
@@ -31,7 +30,7 @@ namespace sailflow.xml
         #endregion
 
         /// <summary>
-        /// Get next activity list from gateway
+        /// 从网关获取下一步活动列表
         /// </summary>
         internal override NextActivityComponent GetNextActivityListFromGateway(Transition fromTransition,
             Activity currentGatewayActivity, 

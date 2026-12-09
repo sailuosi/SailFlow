@@ -17,7 +17,7 @@ using System.Text.Json;
 
 namespace sailflow.run{
     /// <summary>
-    /// Executes a single workflow activity: service, AI service, script, end.
+    /// 执行单个工作流活动：服务、AI 服务、脚本、结束。
     /// </summary>
     public class WorkflowActivityExecutor : IWorkflowActivityExecutor
     {
@@ -34,7 +34,7 @@ namespace sailflow.run{
         private readonly Action<string, object> _notifyClientCallback;
 
         /// <summary>
-        /// Execute a single activity (service, AI, script, or end node).
+        /// 执行单个活动（服务、AI、脚本或结束节点）。
         /// </summary>
         public void ExecuteActivity(Activity currentActivity, AutoExecutionContext context, WfExecutedResult result)
         {
@@ -71,7 +71,7 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Execute service list (aligned with Engine Core.Pattern.Auto.ServiceExecutor.ExecuteServiceList).
+        /// 执行服务列表（对齐引擎 Core.Pattern.Auto.ServiceExecutor.ExecuteServiceList）。
         /// </summary>
         public void ExecuteServiceNode(Activity activity, List<ServiceDetail> serviceDetail, AutoExecutionContext context)
         {
@@ -180,7 +180,7 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Execute LocalMethod ServiceTask: resolve delegate from registry by key and invoke.
+        /// 执行 LocalMethod 服务任务：按键从注册表解析委托并调用。
         /// </summary>
         public void ExecuteLocalMethodInExecutor(ServiceDetail service, AutoExecutionContext context)
         {
@@ -330,8 +330,8 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Dispatches an AI node through <see cref="IAiNodeExecutor"/> (business implementation).
-        /// Engine only assembles variables and writes results back.
+        /// 经 <see cref="IAiNodeExecutor"/> 分发 AI 节点（由业务实现）。
+        /// 引擎只组装变量并回写结果。
         /// </summary>
         public void ExecuteAiServiceViaContract(Activity currentActivity, AiServiceDetail service, AutoExecutionContext context)
         {
@@ -418,7 +418,7 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// Execute end activity (end node).
+        /// 执行结束活动（结束节点）。
         /// </summary>
         public void ExecuteEndActivity(Activity endActivity, AutoExecutionContext context)
         {

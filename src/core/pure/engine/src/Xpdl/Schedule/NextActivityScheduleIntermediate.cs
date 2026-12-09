@@ -10,7 +10,6 @@ using sailflow.xml;
 namespace sailflow.xml
 {
     /// <summary>
-    /// Next scheduling for intermediate event nodes
     /// 中间事件节点下一步调度
     /// </summary>
     internal class NextActivityScheduleIntermediate : NextActivityScheduleBase
@@ -22,7 +21,6 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// Get Next Activity List from Gateway Node
         /// 获取下一步节点列表
         /// </summary>
         internal override NextActivityComponent GetNextActivityListFromGateway(Transition fromTransition,
