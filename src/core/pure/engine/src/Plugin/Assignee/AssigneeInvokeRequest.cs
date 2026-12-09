@@ -7,13 +7,31 @@ namespace sailflow.assignee
     /// <summary>时刻 A：查找待办人调用入参（engine 不解析 Type）。</summary>
     public class AssigneeInvokeRequest
     {
+        /// <summary>
+        /// 获取或设置 ProcessId。
+        /// </summary>
         public string ProcessId { get; set; }
         /// <summary>流程版本（RoleGroup / 读定义时需要）。</summary>
         public string Version { get; set; }
+        /// <summary>
+        /// 获取或设置 ProcessInstanceId。
+        /// </summary>
         public string ProcessInstanceId { get; set; }
+        /// <summary>
+        /// 获取或设置 ActivityId。
+        /// </summary>
         public string ActivityId { get; set; }
+        /// <summary>
+        /// 获取或设置 ActivityCode。
+        /// </summary>
         public string ActivityCode { get; set; }
+        /// <summary>
+        /// 获取或设置 Context。
+        /// </summary>
         public FlowCommandContext Context { get; set; }
+        /// <summary>
+        /// 获取或设置 NextActivityPerformers。
+        /// </summary>
         public IDictionary<string, PerformerList> NextActivityPerformers { get; set; }
 
         /// <summary>

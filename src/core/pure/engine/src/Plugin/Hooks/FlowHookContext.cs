@@ -9,23 +9,65 @@ namespace sailflow.hooks
     /// <summary>Gate / Hook 统一上下文（Gate 默认只读）。</summary>
     public sealed class FlowHookContext
     {
+        /// <summary>
+        /// 获取或设置 BizChannel。
+        /// </summary>
         public string BizChannel { get; set; }
+        /// <summary>
+        /// 获取或设置 BizPK。
+        /// </summary>
         public string BizPK { get; set; }
+        /// <summary>
+        /// 获取或设置 ProcessId。
+        /// </summary>
         public string ProcessId { get; set; }
+        /// <summary>
+        /// 获取或设置 ProcessCode。
+        /// </summary>
         public string ProcessCode { get; set; }
+        /// <summary>
+        /// 获取或设置 Version。
+        /// </summary>
         public string Version { get; set; }
+        /// <summary>
+        /// 获取或设置 ProcessInstanceId。
+        /// </summary>
         public string ProcessInstanceId { get; set; }
+        /// <summary>
+        /// 获取或设置 ActivityId。
+        /// </summary>
         public string ActivityId { get; set; }
+        /// <summary>
+        /// 获取或设置 ActivityCode。
+        /// </summary>
         public string ActivityCode { get; set; }
+        /// <summary>
+        /// 获取或设置 ActivityInstanceId。
+        /// </summary>
         public string ActivityInstanceId { get; set; }
         /// <summary>当前节点定义 BizState。</summary>
         public int ActivityBizState { get; set; }
         /// <summary>当前节点定义 BizCode。</summary>
         public string ActivityBizCode { get; set; }
+        /// <summary>
+        /// 获取或设置 TaskId。
+        /// </summary>
         public string TaskId { get; set; }
+        /// <summary>
+        /// 获取或设置 SignId。
+        /// </summary>
         public string SignId { get; set; }
+        /// <summary>
+        /// 获取或设置 SignName。
+        /// </summary>
         public string SignName { get; set; }
+        /// <summary>
+        /// 获取或设置 Operation。
+        /// </summary>
         public FlowOperation Operation { get; set; }
+        /// <summary>
+        /// 获取或设置 EventType。
+        /// </summary>
         public EventFireTypeEnum EventType { get; set; }
 
         /// <summary>
@@ -67,45 +109,132 @@ namespace sailflow.hooks
     /// <summary>待办 Notifier 上下文。</summary>
     public sealed class TaskNotifyContext
     {
+        /// <summary>
+        /// 获取或设置 BizChannel。
+        /// </summary>
         public string BizChannel { get; set; }
+        /// <summary>
+        /// 获取或设置 BizPK。
+        /// </summary>
         public string BizPK { get; set; }
+        /// <summary>
+        /// 获取或设置 ProcessId。
+        /// </summary>
         public string ProcessId { get; set; }
+        /// <summary>
+        /// 获取或设置 ProcessCode。
+        /// </summary>
         public string ProcessCode { get; set; }
+        /// <summary>
+        /// 获取或设置 Version。
+        /// </summary>
         public string Version { get; set; }
+        /// <summary>
+        /// 获取或设置 ProcessInstanceId。
+        /// </summary>
         public string ProcessInstanceId { get; set; }
+        /// <summary>
+        /// 获取或设置 ActivityId。
+        /// </summary>
         public string ActivityId { get; set; }
+        /// <summary>
+        /// 获取或设置 ActivityCode。
+        /// </summary>
         public string ActivityCode { get; set; }
+        /// <summary>
+        /// 获取或设置 ActivityInstanceId。
+        /// </summary>
         public string ActivityInstanceId { get; set; }
         /// <summary>当前节点定义 BizState。</summary>
         public int ActivityBizState { get; set; }
         /// <summary>当前节点定义 BizCode。</summary>
         public string ActivityBizCode { get; set; }
+        /// <summary>
+        /// 获取或设置 TaskId。
+        /// </summary>
         public string TaskId { get; set; }
+        /// <summary>
+        /// 获取或设置 SignId。
+        /// </summary>
         public string SignId { get; set; }
+        /// <summary>
+        /// 获取或设置 SignName。
+        /// </summary>
         public string SignName { get; set; }
+        /// <summary>
+        /// 获取或设置 Kind。
+        /// </summary>
         public TaskNotifyKind Kind { get; set; }
     }
 
     /// <summary>抄送 Notifier 上下文（产品抄送箱；禁止与待办 TaskNotify 混用）。</summary>
     public sealed class CopytoNotifyContext
     {
+        /// <summary>
+        /// 获取或设置 ProcessCopytoId。
+        /// </summary>
         public string ProcessCopytoId { get; set; }
+        /// <summary>
+        /// 获取或设置 BizChannel。
+        /// </summary>
         public string BizChannel { get; set; }
+        /// <summary>
+        /// 获取或设置 BizPK。
+        /// </summary>
         public string BizPK { get; set; }
+        /// <summary>
+        /// 获取或设置 ProcessId。
+        /// </summary>
         public string ProcessId { get; set; }
+        /// <summary>
+        /// 获取或设置 ProcessCode。
+        /// </summary>
         public string ProcessCode { get; set; }
+        /// <summary>
+        /// 获取或设置 ProcessName。
+        /// </summary>
         public string ProcessName { get; set; }
+        /// <summary>
+        /// 获取或设置 Version。
+        /// </summary>
         public string Version { get; set; }
+        /// <summary>
+        /// 获取或设置 ProcessInstanceId。
+        /// </summary>
         public string ProcessInstanceId { get; set; }
+        /// <summary>
+        /// 获取或设置 TaskId。
+        /// </summary>
         public string TaskId { get; set; }
+        /// <summary>
+        /// 获取或设置 TaskName。
+        /// </summary>
         public string TaskName { get; set; }
         /// <summary>被抄送人。</summary>
         public string UserId { get; set; }
+        /// <summary>
+        /// 获取或设置 UserName。
+        /// </summary>
         public string UserName { get; set; }
+        /// <summary>
+        /// 获取或设置 StartUserId。
+        /// </summary>
         public string StartUserId { get; set; }
+        /// <summary>
+        /// 获取或设置 CreatorId。
+        /// </summary>
         public string CreatorId { get; set; }
+        /// <summary>
+        /// 获取或设置 CreatorName。
+        /// </summary>
         public string CreatorName { get; set; }
+        /// <summary>
+        /// 获取或设置 Reason。
+        /// </summary>
         public string Reason { get; set; }
+        /// <summary>
+        /// 获取或设置 Kind。
+        /// </summary>
         public CopytoNotifyKind Kind { get; set; }
     }
 }

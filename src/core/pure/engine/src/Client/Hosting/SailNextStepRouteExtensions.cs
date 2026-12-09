@@ -8,9 +8,15 @@ namespace sailflow.hosting;
 /// <summary>下一跳节点计算管道：<c>UseNextStepRoute</c> 唯一门面。</summary>
 public static class SailNextStepRouteExtensions
 {
+    /// <summary>
+    /// FeatureName。
+    /// </summary>
     public const string FeatureName = SailFeatureNames.NextStepRoute;
     const string PendingBuildersKey = "sailflow.engine.nextstep.builders";
 
+    /// <summary>
+    /// UseNextStepRoute。
+    /// </summary>
     public static SailClientBuilder UseNextStepRoute(
         this SailClientBuilder builder,
         Action<NextStepRouteBuilder> configure = null)
@@ -21,6 +27,9 @@ public static class SailNextStepRouteExtensions
         return builder;
     }
 
+    /// <summary>
+    /// UseNextStepRoute。
+    /// </summary>
     public static ISailCollection UseNextStepRoute(
         this ISailCollection services,
         Action<NextStepRouteBuilder> configure = null)

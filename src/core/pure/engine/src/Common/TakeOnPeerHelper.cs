@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using sailflow.data;
@@ -10,9 +10,18 @@ namespace sailflow.utils
     /// </summary>
     public static class TakeOnPeerHelper
     {
+        /// <summary>
+        /// LeaveRace。
+        /// </summary>
         public const string LeaveRace = "Race";
+        /// <summary>
+        /// LeaveGroupRace。
+        /// </summary>
         public const string LeaveGroupRace = "GroupRace";
 
+        /// <summary>
+        /// IsTakeOnLeaveAllowed。
+        /// </summary>
         public static bool IsTakeOnLeaveAllowed(string leaveJudgeType)
         {
             if (string.IsNullOrWhiteSpace(leaveJudgeType))
@@ -21,6 +30,9 @@ namespace sailflow.utils
                 || string.Equals(leaveJudgeType, LeaveGroupRace, StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>
+        /// IsGroupRace。
+        /// </summary>
         public static bool IsGroupRace(string leaveJudgeType) =>
             string.Equals(leaveJudgeType, LeaveGroupRace, StringComparison.OrdinalIgnoreCase);
 
@@ -56,6 +68,9 @@ namespace sailflow.utils
             return false;
         }
 
+        /// <summary>
+        /// IsOwnSeat。
+        /// </summary>
         public static bool IsOwnSeat(TaskEntity task, string claimerSignId, string claimerProxySignId) =>
             task != null
             && IsOwnSeat(task.SignId, task.ProxySignId, claimerSignId, claimerProxySignId);

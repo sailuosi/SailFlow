@@ -17,92 +17,224 @@ namespace sailflow.events
     /// </summary>
     public enum EventFireTypeEnum
     {
+        /// <summary>
+        /// None。
+        /// </summary>
         None = 0,
 
+        /// <summary>
+        /// OnProcessStarting。
+        /// </summary>
         OnProcessStarting = 1,
 
+        /// <summary>
+        /// OnProcessStarted。
+        /// </summary>
         OnProcessStarted = 2,
 
+        /// <summary>
+        /// OnProcessRunning。
+        /// </summary>
         OnProcessRunning = 3,
 
+        /// <summary>
+        /// OnProcessContinued。
+        /// </summary>
         OnProcessContinued = 4,
 
+        /// <summary>
+        /// OnProcessCompleted。
+        /// </summary>
         OnProcessCompleted = 5,
 
+        /// <summary>
+        /// OnProcessWithdrawing。
+        /// </summary>
         OnProcessWithdrawing = 10,
 
+        /// <summary>
+        /// OnProcessWithdrawn。
+        /// </summary>
         OnProcessWithdrawn = 11,
 
+        /// <summary>
+        /// OnProcessSendBacking。
+        /// </summary>
         OnProcessSendBacking = 12,
 
+        /// <summary>
+        /// OnProcessSendBacked。
+        /// </summary>
         OnProcessSendBacked = 13,
 
+        /// <summary>
+        /// OnProcessResending。
+        /// </summary>
         OnProcessResending = 14,
 
+        /// <summary>
+        /// OnProcessResent。
+        /// </summary>
         OnProcessResent = 15,
 
+        /// <summary>
+        /// OnProcessReversing。
+        /// </summary>
         OnProcessReversing = 16,
 
+        /// <summary>
+        /// OnProcessReversed。
+        /// </summary>
         OnProcessReversed = 17,
 
+        /// <summary>
+        /// OnProcessJumping。
+        /// </summary>
         OnProcessJumping = 18,
 
+        /// <summary>
+        /// OnProcessJumped。
+        /// </summary>
         OnProcessJumped = 19,
 
+        /// <summary>
+        /// OnProcessSignForwarding。
+        /// </summary>
         OnProcessSignForwarding = 20,
 
+        /// <summary>
+        /// OnProcessSignForwarded。
+        /// </summary>
         OnProcessSignForwarded = 21,
 
+        /// <summary>
+        /// OnProcessRevising。
+        /// </summary>
         OnProcessRevising = 22,
 
+        /// <summary>
+        /// OnProcessRevised。
+        /// </summary>
         OnProcessRevised = 23,
 
+        /// <summary>
+        /// OnProcessRejecting。
+        /// </summary>
         OnProcessRejecting = 24,
 
+        /// <summary>
+        /// OnProcessRejected。
+        /// </summary>
         OnProcessRejected = 25,
 
+        /// <summary>
+        /// OnProcessClosing。
+        /// </summary>
         OnProcessClosing = 26,
 
+        /// <summary>
+        /// OnProcessClosed。
+        /// </summary>
         OnProcessClosed = 27,
 
+        /// <summary>
+        /// OnProcessTransferring。
+        /// </summary>
         OnProcessTransferring = 28,
 
+        /// <summary>
+        /// OnProcessTransferred。
+        /// </summary>
         OnProcessTransferred = 29,
 
+        /// <summary>
+        /// OnProcessSuspending。
+        /// </summary>
         OnProcessSuspending = 30,
 
+        /// <summary>
+        /// OnProcessSuspended。
+        /// </summary>
         OnProcessSuspended = 31,
 
+        /// <summary>
+        /// OnProcessResuming。
+        /// </summary>
         OnProcessResuming = 32,
 
+        /// <summary>
+        /// OnProcessResumed。
+        /// </summary>
         OnProcessResumed = 33,
 
+        /// <summary>
+        /// OnProcessCanceling。
+        /// </summary>
         OnProcessCanceling = 34,
 
+        /// <summary>
+        /// OnProcessCanceled。
+        /// </summary>
         OnProcessCanceled = 35,
 
+        /// <summary>
+        /// OnProcessDiscarding。
+        /// </summary>
         OnProcessDiscarding = 36,
 
+        /// <summary>
+        /// OnProcessDiscarded。
+        /// </summary>
         OnProcessDiscarded = 37,
 
+        /// <summary>
+        /// OnProcessTerminating。
+        /// </summary>
         OnProcessTerminating = 38,
 
+        /// <summary>
+        /// OnProcessTerminated。
+        /// </summary>
         OnProcessTerminated = 39,
 
+        /// <summary>
+        /// OnAssigneeRemoving。
+        /// </summary>
         OnAssigneeRemoving = 104,
 
+        /// <summary>
+        /// OnAssigneeRemoved。
+        /// </summary>
         OnAssigneeRemoved = 105,
 
+        /// <summary>
+        /// OnAssigneeTakingOn。
+        /// </summary>
         OnAssigneeTakingOn = 120,
 
+        /// <summary>
+        /// OnAssigneeTakeOn。
+        /// </summary>
         OnAssigneeTakeOn = 121,
 
+        /// <summary>
+        /// OnAssigneeChanging。
+        /// </summary>
         OnAssigneeChanging = 106,
 
+        /// <summary>
+        /// OnAssigneeChanged。
+        /// </summary>
         OnAssigneeChanged = 107,
 
+        /// <summary>
+        /// OnAssigneeAdding。
+        /// </summary>
         OnAssigneeAdding = 118,
 
+        /// <summary>
+        /// OnAssigneeAdded。
+        /// </summary>
         OnAssigneeAdded = 119,
 
         /// <summary>办理中追加协办席成功。</summary>
@@ -111,32 +243,74 @@ namespace sailflow.events
         /// <summary>办理中追加知会席成功。</summary>
         OnInformAdded = 123,
 
+        /// <summary>
+        /// OnProcessUrging。
+        /// </summary>
         OnProcessUrging = 108,
 
+        /// <summary>
+        /// OnProcessUrged。
+        /// </summary>
         OnProcessUrged = 109,
 
+        /// <summary>
+        /// OnProcessDelegating。
+        /// </summary>
         OnProcessDelegating = 110,
 
+        /// <summary>
+        /// OnProcessDelegated。
+        /// </summary>
         OnProcessDelegated = 111,
 
+        /// <summary>
+        /// OnProcessConsulting。
+        /// </summary>
         OnProcessConsulting = 112,
 
+        /// <summary>
+        /// OnProcessConsulted。
+        /// </summary>
         OnProcessConsulted = 113,
 
+        /// <summary>
+        /// OnTaskAcknowledging。
+        /// </summary>
         OnTaskAcknowledging = 114,
 
+        /// <summary>
+        /// OnTaskAcknowledged。
+        /// </summary>
         OnTaskAcknowledged = 115,
 
+        /// <summary>
+        /// OnConsultRecalling。
+        /// </summary>
         OnConsultRecalling = 116,
 
+        /// <summary>
+        /// OnConsultRecalled。
+        /// </summary>
         OnConsultRecalled = 117,
 
+        /// <summary>
+        /// OnActivityCreated。
+        /// </summary>
         OnActivityCreated = 40,
 
+        /// <summary>
+        /// OnActivityExecuting。
+        /// </summary>
         OnActivityExecuting = 41,
 
+        /// <summary>
+        /// OnActivityExecuted。
+        /// </summary>
         OnActivityExecuted = 42,
 
+        /// <summary>
+        /// OnActivityCompleted。
+        /// </summary>
         OnActivityCompleted = 43,
 
         /// <summary>活动变为 Ready（可办）；串行会签下一人就绪时触发。</summary>
@@ -145,10 +319,19 @@ namespace sailflow.events
         /// <summary>发送/Run 等推进落库前；仅 Gate。</summary>
         OnValidating = 50,
 
+        /// <summary>
+        /// OnTaskCreated。
+        /// </summary>
         OnTaskCreated = 60,
 
+        /// <summary>
+        /// OnTaskCompleted。
+        /// </summary>
         OnTaskCompleted = 61,
 
+        /// <summary>
+        /// OnTaskUrged。
+        /// </summary>
         OnTaskUrged = 62,
 
         /// <summary>抄送创建（产品通道；与待办 Notifier 分离）。</summary>
@@ -166,10 +349,19 @@ namespace sailflow.events
         /// </summary>
         OnTransactionFailed = 81,
 
+        /// <summary>
+        /// OnSuccess。
+        /// </summary>
         OnSuccess = 100,
 
+        /// <summary>
+        /// OnError。
+        /// </summary>
         OnError = 101,
 
+        /// <summary>
+        /// OnWarning。
+        /// </summary>
         OnWarning = 102
     }
 }

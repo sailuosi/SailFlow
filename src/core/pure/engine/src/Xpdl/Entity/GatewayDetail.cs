@@ -12,10 +12,19 @@ namespace sailflow.xml
     /// </summary>
     public class GatewayDetail
     {
+        /// <summary>
+        /// 获取或设置 SplitJoinType。
+        /// </summary>
         public GatewaySplitJoinTypeEnum SplitJoinType { get; set; }
 
+        /// <summary>
+        /// 获取或设置 DirectionType。
+        /// </summary>
         public GatewayDirectionEnum DirectionType { get; set; }
 
+        /// <summary>
+        /// 获取或设置 JoinPassType。
+        /// </summary>
         public GatewayJoinPassEnum JoinPassType { get; set; }
 
     }

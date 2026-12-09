@@ -9,6 +9,9 @@ namespace sailflow.assignee
     /// <summary>将 Task / 子 AI 投影为 <see cref="LeaveSeatSnapshot"/>（只读窄字段）。</summary>
     public static class LeaveSeatProjector
     {
+        /// <summary>
+        /// FromTasks。
+        /// </summary>
         public static List<LeaveSeatSnapshot> FromTasks(
             IEnumerable<TaskEntity> tasks,
             IReadOnlyDictionary<string, ActivityInstanceEntity> activityById = null)

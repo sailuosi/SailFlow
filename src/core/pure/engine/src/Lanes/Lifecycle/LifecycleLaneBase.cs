@@ -14,15 +14,27 @@ namespace sailflow.lanes
     /// </summary>
     public abstract class LifecycleLaneBase : FlowLaneBase
     {
+        /// <summary>
+        /// 初始化 LifecycleLaneBase 的新实例。
+        /// </summary>
         protected LifecycleLaneBase(SailClient sail, SQLBuilder kit, FlowCommandContext context)
             : base(sail, kit, context)
         {
         }
 
+        /// <summary>
+        /// 获取或设置 SuccessEvent。
+        /// </summary>
         protected abstract EventFireTypeEnum SuccessEvent { get; }
 
+        /// <summary>
+        /// 获取或设置 ErrorLogName。
+        /// </summary>
         protected virtual string ErrorLogName => "WF_LIFECYCLE_ACTION_ERROR";
 
+        /// <summary>
+        /// Execute。
+        /// </summary>
         public WfExecutedResult Execute()
         {
             var result = WfExecutedResult.Default();
@@ -68,16 +80,28 @@ namespace sailflow.lanes
             return result;
         }
 
+        /// <summary>
+        /// TryLoadContext。
+        /// </summary>
         protected abstract bool TryLoadContext(out LifecycleLaneContext ctx, WfExecutedResult result);
 
+        /// <summary>
+        /// ExecuteCore。
+        /// </summary>
         protected abstract void ExecuteCore(LifecycleLaneContext ctx, WfExecutedResult result);
 
+        /// <summary>
+        /// FormatFailedMessage。
+        /// </summary>
         protected virtual string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;
             return GetType().Name + " error: " + error;
         }
 
+        /// <summary>
+        /// ApplyFailedExceptionType。
+        /// </summary>
         protected virtual void ApplyFailedExceptionType(WfExecutedResult result, Exception e)
         {
         }

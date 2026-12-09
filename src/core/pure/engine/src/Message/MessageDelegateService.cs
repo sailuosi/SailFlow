@@ -16,11 +16,17 @@ namespace sailflow.signal
     /// </summary>
     public class MessageDelegateService
     {
+        /// <summary>
+        /// 初始化 MessageDelegateService 的新实例。
+        /// </summary>
         public MessageDelegateService(SailClient client)
         {
             Sail = client ?? throw new System.ArgumentNullException(nameof(client));
         }
 
+        /// <summary>
+        /// 获取或设置 Sail。
+        /// </summary>
         protected SailClient Sail { get; }
 
         #region Message Publish

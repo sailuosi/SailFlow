@@ -8,16 +8,25 @@ namespace sailflow.log
     /// </summary>
     public sealed class ConsoleSailLogger : SailLoggerBase
     {
+        /// <summary>
+        /// 初始化 ConsoleSailLogger 的新实例。
+        /// </summary>
         public ConsoleSailLogger(Func<SailLogOptions> options)
             : base(options)
         {
         }
 
+        /// <summary>
+        /// 初始化 ConsoleSailLogger 的新实例。
+        /// </summary>
         public ConsoleSailLogger(SailLogOptions options)
             : base(options)
         {
         }
 
+        /// <summary>
+        /// Emit。
+        /// </summary>
         protected override void Emit(
             SailLogLevel level,
             string category,

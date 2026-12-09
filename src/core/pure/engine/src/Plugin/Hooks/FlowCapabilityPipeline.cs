@@ -10,6 +10,9 @@ namespace sailflow.hooks
     /// <summary>Gate / 成功 Hook 的公共编排（避免 WorkflowService 重复）。</summary>
     public static class FlowCapabilityPipeline
     {
+        /// <summary>
+        /// BuildGateContext。
+        /// </summary>
         public static FlowHookContext BuildGateContext(
             SailClient sail,
             SQLBuilder kit,
@@ -28,6 +31,9 @@ namespace sailflow.hooks
                 EventFireTypeEnum.OnValidating,
                 operation);
 
+        /// <summary>
+        /// BuildHookContext。
+        /// </summary>
         public static FlowHookContext BuildHookContext(
             SailClient sail,
             SQLBuilder kit,
@@ -81,6 +87,9 @@ namespace sailflow.hooks
             return true;
         }
 
+        /// <summary>
+        /// AfterSuccess。
+        /// </summary>
         public static void AfterSuccess(
             SailClient sail,
             SQLBuilder kit,

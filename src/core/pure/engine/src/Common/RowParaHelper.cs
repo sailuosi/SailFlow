@@ -10,9 +10,18 @@ namespace sailflow.utils
     /// </summary>
     public static class RowParaHelper
     {
+        /// <summary>
+        /// MaxLength。
+        /// </summary>
         public const int MaxLength = 1000;
+        /// <summary>
+        /// RemindWayKey。
+        /// </summary>
         public const string RemindWayKey = "remindWay";
 
+        /// <summary>
+        /// Parse。
+        /// </summary>
         public static IDictionary<string, string> Parse(string rowPara)
         {
             var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -33,6 +42,9 @@ namespace sailflow.utils
             return map;
         }
 
+        /// <summary>
+        /// Format。
+        /// </summary>
         public static string Format(IDictionary<string, string> map)
         {
             if (map == null || map.Count == 0)
@@ -59,6 +71,9 @@ namespace sailflow.utils
             return Format(map);
         }
 
+        /// <summary>
+        /// Merge。
+        /// </summary>
         public static string Merge(string baseRowPara, IDictionary<string, string> overlay)
         {
             var map = Parse(baseRowPara);
@@ -74,6 +89,9 @@ namespace sailflow.utils
             return Format(map);
         }
 
+        /// <summary>
+        /// SetKey。
+        /// </summary>
         public static string SetKey(string rowPara, string key, string value)
         {
             if (string.IsNullOrWhiteSpace(key))
@@ -86,6 +104,9 @@ namespace sailflow.utils
             return Format(map);
         }
 
+        /// <summary>
+        /// Truncate。
+        /// </summary>
         public static string Truncate(string s, int max)
         {
             if (string.IsNullOrEmpty(s) || s.Length <= max)
@@ -93,6 +114,9 @@ namespace sailflow.utils
             return s[..max];
         }
 
+        /// <summary>
+        /// TruncateTips。
+        /// </summary>
         public static string TruncateTips(string tips) => Truncate(tips, 500);
     }
 }

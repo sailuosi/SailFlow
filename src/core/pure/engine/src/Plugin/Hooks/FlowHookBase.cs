@@ -10,6 +10,9 @@ namespace sailflow.hooks
     /// </remarks>
     public abstract class FlowHookBase : IFlowHook
     {
+        /// <summary>
+        /// 获取或设置 Name。
+        /// </summary>
         public abstract string Name { get; }
 
         /// <summary>中文显示名（日志用）；子类宜覆盖。</summary>
@@ -21,6 +24,9 @@ namespace sailflow.hooks
         /// </summary>
         public virtual int TimeoutMs { get; set; } = 30_000;
 
+        /// <summary>
+        /// Handle。
+        /// </summary>
         public abstract void Handle(FlowHookContext ctx);
     }
 }

@@ -9,8 +9,17 @@ namespace sailflow.lanes
     /// </summary>
     public sealed class TransitionLaneContext
     {
+        /// <summary>
+        /// 获取或设置 ProcessInstanceId。
+        /// </summary>
         public string ProcessInstanceId { get; init; }
+        /// <summary>
+        /// 获取或设置 RunningActivityInstance。
+        /// </summary>
         public ActivityInstanceEntity RunningActivityInstance { get; init; }
+        /// <summary>
+        /// 获取或设置 TaskId。
+        /// </summary>
         public string TaskId { get; init; }
 
         /// <summary>本命令 Runtime（<see cref="IWfRuntime"/>；仅 Transition 族可见用法）。</summary>

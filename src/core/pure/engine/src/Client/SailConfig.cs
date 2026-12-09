@@ -12,6 +12,9 @@ public class SailConfig
 {
     private readonly SailClient _client;
 
+    /// <summary>
+    /// 初始化 SailConfig 的新实例。
+    /// </summary>
     public SailConfig(SailClient client)
     {
         _client = client ?? throw new ArgumentNullException(nameof(client));
@@ -20,6 +23,9 @@ public class SailConfig
         ExternalServiceFilePath = WfConfig.EXTERNAL_SERVICE_FILE_PATH;
     }
 
+    /// <summary>
+    /// 获取或设置 Client。
+    /// </summary>
     public SailClient Client => _client;
 
     /// <summary>BPMN 缓存过期天数。</summary>

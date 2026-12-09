@@ -26,6 +26,9 @@ namespace sailflow.rules
             return this;
         }
 
+        /// <summary>
+        /// TryGet。
+        /// </summary>
         public bool TryGet(string mode, out IRuleEngine engine)
         {
             engine = null;
@@ -34,6 +37,9 @@ namespace sailflow.rules
             return _engines.TryGetValue(mode.Trim(), out engine);
         }
 
+        /// <summary>
+        /// GetRequired。
+        /// </summary>
         public IRuleEngine GetRequired(string mode)
         {
             if (TryGet(mode, out var engine))

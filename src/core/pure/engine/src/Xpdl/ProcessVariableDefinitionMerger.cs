@@ -12,6 +12,9 @@ namespace sailflow.xml
     /// </summary>
     public static class ProcessVariableDefinitionMerger
     {
+        /// <summary>
+        /// ApplyFromDatabase。
+        /// </summary>
         public static void ApplyFromDatabase(SailClient client, Process process, string processId, string version)
         {
             if (process == null || string.IsNullOrEmpty(processId))

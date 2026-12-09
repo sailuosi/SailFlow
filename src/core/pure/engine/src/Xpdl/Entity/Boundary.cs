@@ -12,7 +12,13 @@ namespace sailflow.xml
     /// </summary>
     public class Boundary
     {
+        /// <summary>
+        /// 获取或设置 EventTriggerType。
+        /// </summary>
         public EventTriggerEnum EventTriggerType { get; set; }
+        /// <summary>
+        /// 获取或设置 Expression。
+        /// </summary>
         public string Expression { get; set; }
     }
 }

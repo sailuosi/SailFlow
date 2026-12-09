@@ -10,7 +10,13 @@ namespace sailflow.xml
     /// </summary>
     public class NextActivityListViewResult
     {
+        /// <summary>
+        /// 获取或设置 Message。
+        /// </summary>
         public string Message { get; set; }
+        /// <summary>
+        /// 获取或设置 StepList。
+        /// </summary>
         public IList<NodeView> StepList { get; set; }
     }
 }

@@ -3,14 +3,35 @@ namespace sailflow.log
     /// <summary>运行时日志 category 约定（便于过滤）。</summary>
     public static class SailLogCategories
     {
+        /// <summary>
+        /// SyncHook。
+        /// </summary>
         public const string SyncHook = "sync-hook";
+        /// <summary>
+        /// AsyncHook。
+        /// </summary>
         public const string AsyncHook = "async-hook";
         /// <summary>事务信封外：Committed / Failed 生命周期钩子（BestEffort）。</summary>
         public const string TxLifecycle = "tx-lifecycle";
+        /// <summary>
+        /// Gate。
+        /// </summary>
         public const string Gate = "gate";
+        /// <summary>
+        /// Notifier。
+        /// </summary>
         public const string Notifier = "notifier";
+        /// <summary>
+        /// CreateHook。
+        /// </summary>
         public const string CreateHook = "create-hook";
+        /// <summary>
+        /// Assignee。
+        /// </summary>
         public const string Assignee = "assignee";
+        /// <summary>
+        /// Outbox。
+        /// </summary>
         public const string Outbox = "outbox";
 
         /// <summary>流转族动作（Start/Run/Reject…）。</summary>

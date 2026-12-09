@@ -12,6 +12,9 @@ namespace sailflow.utils
     /// </summary>
     public class XMLHelper
     {
+        /// <summary>
+        /// 初始化 XMLHelper 的新实例。
+        /// </summary>
         public XMLHelper()
         {
         }

@@ -5,17 +5,50 @@ namespace sailflow.hooks
     /// <summary>Outbox Worker 运行参数（Phase 2+3）+ TTL 清理。</summary>
     public sealed class HookOutboxOptions
     {
+        /// <summary>
+        /// DefaultMaxAttempts。
+        /// </summary>
         public const int DefaultMaxAttempts = 5;
+        /// <summary>
+        /// DefaultBatchSize。
+        /// </summary>
         public const int DefaultBatchSize = 50;
+        /// <summary>
+        /// DefaultProcessingStaleSeconds。
+        /// </summary>
         public const int DefaultProcessingStaleSeconds = 300;
+        /// <summary>
+        /// DefaultLeaseSeconds。
+        /// </summary>
         public const int DefaultLeaseSeconds = 120;
+        /// <summary>
+        /// DefaultSucceededRetentionDays。
+        /// </summary>
         public const int DefaultSucceededRetentionDays = 7;
+        /// <summary>
+        /// DefaultDeadRetentionDays。
+        /// </summary>
         public const int DefaultDeadRetentionDays = 30;
+        /// <summary>
+        /// DefaultPurgeBatchSize。
+        /// </summary>
         public const int DefaultPurgeBatchSize = 200;
+        /// <summary>
+        /// DefaultPurgeEveryDrainCycles。
+        /// </summary>
         public const int DefaultPurgeEveryDrainCycles = 12;
+        /// <summary>
+        /// DefaultPollInterval。
+        /// </summary>
         public static readonly TimeSpan DefaultPollInterval = TimeSpan.FromSeconds(5);
 
+        /// <summary>
+        /// 获取或设置 MaxAttempts。
+        /// </summary>
         public int MaxAttempts { get; set; } = DefaultMaxAttempts;
+        /// <summary>
+        /// 获取或设置 BatchSize。
+        /// </summary>
         public int BatchSize { get; set; } = DefaultBatchSize;
 
         /// <summary>Processing 行无有效 lease 时，UpdatedAt 早于此秒数则回收为 Pending。</summary>

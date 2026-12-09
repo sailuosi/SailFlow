@@ -20,12 +20,18 @@ namespace sailflow.xml
             set;
         }
 
+        /// <summary>
+        /// 获取或设置 ActivityInstance。
+        /// </summary>
         public ActivityInstanceEntity ActivityInstance
         {
             get;
             set;
         }
         
+        /// <summary>
+        /// 初始化 NodeBase 的新实例。
+        /// </summary>
         public NodeBase(Activity currentActivity)
         {
             Activity = currentActivity;

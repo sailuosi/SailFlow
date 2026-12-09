@@ -18,7 +18,13 @@ namespace sailflow.utils
     /// <summary>内置 mode 与 <c>sf_rule_set.mode</c> 字符串约定。</summary>
     public static class RuleSetModeHelper
     {
+        /// <summary>
+        /// PersistedRuleTypes。
+        /// </summary>
         public const string PersistedRuleTypes = "ruleTypes";
+        /// <summary>
+        /// PersistedBindingsJson。
+        /// </summary>
         public const string PersistedBindingsJson = "bindingsJson";
 
         /// <summary>空或空白视为 <see cref="RuleSetModeEnum.RuleTypes"/>。</summary>
@@ -44,6 +50,9 @@ namespace sailflow.utils
             return false;
         }
 
+        /// <summary>
+        /// ToPersistedString。
+        /// </summary>
         public static string ToPersistedString(RuleSetModeEnum mode) =>
             mode == RuleSetModeEnum.BindingsJson ? PersistedBindingsJson : PersistedRuleTypes;
     }

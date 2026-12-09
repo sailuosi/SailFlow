@@ -11,28 +11,46 @@ namespace sailflow.xml
     public abstract class NextActivityComponent
     {
         #region Property
+        /// <summary>
+        /// 获取或设置 Name。
+        /// </summary>
         public string Name
         {
             get;
             set;
         }
+        /// <summary>
+        /// 获取或设置 Description。
+        /// </summary>
         public string Description
         {
             get;
             set;
         }
+        /// <summary>
+        /// 获取或设置 Transition。
+        /// </summary>
         public Transition Transition
         {
             get;
             set;
         }
+        /// <summary>
+        /// 获取或设置 Activity。
+        /// </summary>
         public Activity Activity
         {
             get;
             set;
         }
 
+        /// <summary>
+        /// 获取或设置 hasChildren。
+        /// </summary>
         protected bool hasChildren = false;
+        /// <summary>
+        /// 获取或设置 HasChildren。
+        /// </summary>
         public bool HasChildren
         {
             get

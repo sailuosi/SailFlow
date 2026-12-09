@@ -9,6 +9,9 @@ namespace sailflow.hooks
     /// <summary>Outbox 后台 drain 循环（宿主自行 StartBackground / RunAsync，无 MS Hosting 硬依赖）。</summary>
     public static class HookOutboxDrainLoop
     {
+        /// <summary>
+        /// RunAsync。
+        /// </summary>
         public static async Task RunAsync(SailClient client, HookOutboxOptions options, CancellationToken cancellationToken = default)
         {
             if (client == null)

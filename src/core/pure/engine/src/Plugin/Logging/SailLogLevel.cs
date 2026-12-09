@@ -5,7 +5,13 @@ namespace sailflow.log
     /// </summary>
     public enum SailLogLevel
     {
+        /// <summary>
+        /// Trace。
+        /// </summary>
         Trace = 0,
+        /// <summary>
+        /// Debug。
+        /// </summary>
         Debug = 1,
         /// <summary>消息（正常进度）。</summary>
         Message = 2,

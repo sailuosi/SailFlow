@@ -5,11 +5,29 @@ namespace sailflow.hooks
     /// <summary>Gate / Hook / Notifier 注册过滤与模式选项。</summary>
     public sealed class HookRegistrationOptions
     {
+        /// <summary>
+        /// 获取或设置 Match。
+        /// </summary>
         public HookMatch Match { get; set; } = HookMatch.Whitelist;
+        /// <summary>
+        /// 获取或设置 ProcessCodes。
+        /// </summary>
         public string[] ProcessCodes { get; set; }
+        /// <summary>
+        /// 获取或设置 ProcessIds。
+        /// </summary>
         public string[] ProcessIds { get; set; }
+        /// <summary>
+        /// 获取或设置 ActivityCodes。
+        /// </summary>
         public string[] ActivityCodes { get; set; }
+        /// <summary>
+        /// 获取或设置 Events。
+        /// </summary>
         public EventFireTypeEnum[] Events { get; set; }
+        /// <summary>
+        /// 获取或设置 TaskKinds。
+        /// </summary>
         public TaskNotifyKind[] TaskKinds { get; set; }
         /// <summary>抄送 Notifier 专用；未配则不推送。</summary>
         public CopytoNotifyKind[] CopytoKinds { get; set; }
@@ -19,6 +37,9 @@ namespace sailflow.hooks
         /// <c>OnTransactionCommitted</c> / <c>OnTransactionFailed</c> 必须 Sync（BestEffort）；配 AsyncOutbox 会被跳过。
         /// </summary>
         public HookMode Mode { get; set; } = HookMode.AsyncOutbox;
+        /// <summary>
+        /// 获取或设置 Order。
+        /// </summary>
         public int Order { get; set; }
 
         /// <summary>创建 Hook 扩展：按实例 BizChannel 过滤；空=不限。</summary>

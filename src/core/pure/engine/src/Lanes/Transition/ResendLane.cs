@@ -14,15 +14,30 @@ namespace sailflow.lanes
     /// </summary>
     public sealed class ResendLane : TransitionLaneBase
     {
+        /// <summary>
+        /// 初始化 ResendLane 的新实例。
+        /// </summary>
         public ResendLane(SailClient sail, SQLBuilder kit, FlowCommandContext context)
             : base(sail, kit, context)
         {
         }
 
+        /// <summary>
+        /// 获取或设置 Operation。
+        /// </summary>
         public override FlowOperation Operation => FlowOperation.Resend;
+        /// <summary>
+        /// 获取或设置 SuccessEvent。
+        /// </summary>
         protected override EventFireTypeEnum SuccessEvent => EventFireTypeEnum.OnProcessResent;
+        /// <summary>
+        /// 获取或设置 ErrorLogName。
+        /// </summary>
         protected override string ErrorLogName => WfDefine.WF_PROCESS_RESEND_ERROR;
 
+        /// <summary>
+        /// TryLoadContext。
+        /// </summary>
         protected override bool TryLoadContext(out TransitionLaneContext ctx, ref WfExecutedResult result)
         {
             ctx = null!;
@@ -33,9 +48,15 @@ namespace sailflow.lanes
             return true;
         }
 
+        /// <summary>
+        /// ExecuteCore。
+        /// </summary>
         protected override void ExecuteCore(TransitionLaneContext ctx, WfExecutedResult result)
             => ExecuteRuntimeAndCopyResult(ctx, result);
 
+        /// <summary>
+        /// FormatFailedMessage。
+        /// </summary>
         protected override string FormatFailedMessage(Exception e)
         {
             var frame = FlattenExceptionFrames(e);

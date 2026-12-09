@@ -15,15 +15,30 @@ namespace sailflow.lanes
     /// </summary>
     public sealed class StartLane : TransitionLaneBase
     {
+        /// <summary>
+        /// 初始化 StartLane 的新实例。
+        /// </summary>
         public StartLane(SailClient sail, SQLBuilder kit, FlowCommandContext context)
             : base(sail, kit, context)
         {
         }
 
+        /// <summary>
+        /// 获取或设置 Operation。
+        /// </summary>
         public override FlowOperation Operation => FlowOperation.Start;
+        /// <summary>
+        /// 获取或设置 SuccessEvent。
+        /// </summary>
         protected override EventFireTypeEnum SuccessEvent => EventFireTypeEnum.OnProcessStarted;
+        /// <summary>
+        /// 获取或设置 ErrorLogName。
+        /// </summary>
         protected override string ErrorLogName => WfDefine.WF_PROCESS_START_ERROR;
 
+        /// <summary>
+        /// TryLoadContext。
+        /// </summary>
         protected override bool TryLoadContext(out TransitionLaneContext ctx, ref WfExecutedResult result)
         {
             ctx = null!;
@@ -34,6 +49,9 @@ namespace sailflow.lanes
             return true;
         }
 
+        /// <summary>
+        /// EnrichGateContext。
+        /// </summary>
         protected override void EnrichGateContext(FlowHookContext gateCtx, TransitionLaneContext ctx)
         {
             var startActivity = ctx.Runtime?.ProcessModel?.GetStartActivity();
@@ -43,14 +61,23 @@ namespace sailflow.lanes
             gateCtx.ActivityCode = startActivity.ActivityCode;
         }
 
+        /// <summary>
+        /// ResolveHookProcessInstanceId。
+        /// </summary>
         protected override string ResolveHookProcessInstanceId(TransitionLaneContext ctx, WfExecutedResult result)
             => !string.IsNullOrWhiteSpace(result.ProcessInstanceIdStarted)
                 ? result.ProcessInstanceIdStarted
                 : ctx.ProcessInstanceId;
 
+        /// <summary>
+        /// ExecuteCore。
+        /// </summary>
         protected override void ExecuteCore(TransitionLaneContext ctx, WfExecutedResult result)
             => ExecuteRuntimeAndCopyResult(ctx, result);
 
+        /// <summary>
+        /// FormatFailedMessage。
+        /// </summary>
         protected override string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;

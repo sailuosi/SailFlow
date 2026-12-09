@@ -11,9 +11,15 @@ public sealed class NextStepRoutePipeline : INextStepRoutePipeline
     readonly List<(IConditionEvaluator Evaluator, NextStepRouteOptions Opts, int Seq)> _evaluators = new();
     int _seq;
 
+    /// <summary>
+    /// Evaluators。
+    /// </summary>
     public IReadOnlyList<(IConditionEvaluator Evaluator, NextStepRouteOptions Options)> Evaluators =>
         OrderedEvaluators().Select(x => (x.Evaluator, x.Opts)).ToList();
 
+    /// <summary>
+    /// AddPrepare。
+    /// </summary>
     public void AddPrepare(INextStepPrepare prepare, NextStepRouteOptions options)
     {
         if (prepare == null)
@@ -21,6 +27,9 @@ public sealed class NextStepRoutePipeline : INextStepRoutePipeline
         _prepares.Add((prepare, CloneOptions(options), _seq++));
     }
 
+    /// <summary>
+    /// AddFilter。
+    /// </summary>
     public void AddFilter(INextStepFilter filter, NextStepRouteOptions options)
     {
         if (filter == null)
@@ -28,6 +37,9 @@ public sealed class NextStepRoutePipeline : INextStepRoutePipeline
         _filters.Add((filter, CloneOptions(options), _seq++));
     }
 
+    /// <summary>
+    /// AddConditionEvaluator。
+    /// </summary>
     public void AddConditionEvaluator(IConditionEvaluator evaluator, NextStepRouteOptions options)
     {
         if (evaluator == null)
@@ -35,6 +47,9 @@ public sealed class NextStepRoutePipeline : INextStepRoutePipeline
         _evaluators.Add((evaluator, CloneOptions(options), _seq++));
     }
 
+    /// <summary>
+    /// Prepare。
+    /// </summary>
     public void Prepare(NextStepRouteContext ctx)
     {
         if (ctx == null)
@@ -60,6 +75,9 @@ public sealed class NextStepRoutePipeline : INextStepRoutePipeline
         }
     }
 
+    /// <summary>
+    /// Evaluate。
+    /// </summary>
     public bool Evaluate(ConditionEvaluateContext ctx)
     {
         if (ctx == null)
@@ -100,6 +118,9 @@ public sealed class NextStepRoutePipeline : INextStepRoutePipeline
         return false;
     }
 
+    /// <summary>
+    /// Filter。
+    /// </summary>
     public void Filter(NextStepRouteContext ctx, NextStepCandidateList candidates)
     {
         if (ctx == null || candidates == null)

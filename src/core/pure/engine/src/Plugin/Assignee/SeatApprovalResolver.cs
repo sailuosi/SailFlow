@@ -12,9 +12,21 @@ namespace sailflow.assignee
     /// </summary>
     public static class SeatApprovalResolver
     {
+        /// <summary>
+        /// AttitudeModelVote。
+        /// </summary>
         public const string AttitudeModelVote = "Vote";
+        /// <summary>
+        /// VoteYes。
+        /// </summary>
         public const string VoteYes = "Yes";
+        /// <summary>
+        /// VoteNo。
+        /// </summary>
         public const string VoteNo = "No";
+        /// <summary>
+        /// VoteNone。
+        /// </summary>
         public const string VoteNone = "None";
 
         /// <summary>
@@ -50,6 +62,9 @@ namespace sailflow.assignee
             return ApprovalStatusEnum.Agreed;
         }
 
+        /// <summary>
+        /// ReadAttitudeCode。
+        /// </summary>
         public static string? ReadAttitudeCode(ActivityResource? resource)
         {
             if (resource == null)

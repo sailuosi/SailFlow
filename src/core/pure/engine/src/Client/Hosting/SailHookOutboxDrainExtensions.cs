@@ -7,6 +7,9 @@ namespace sailflow.hosting;
 /// <summary>Outbox drain 宿主扩展（配置落 <see cref="SailClient.HookOutboxOptions"/>；<c>autoStart</c> 为 opt-in）。</summary>
 public static class SailHookOutboxDrainExtensions
 {
+    /// <summary>
+    /// UseHookOutboxDrain。
+    /// </summary>
     public static ISailCollection UseHookOutboxDrain(
         this ISailCollection services,
         Action<HookOutboxOptions> configure = null,
@@ -41,6 +44,9 @@ public static class SailHookOutboxDrainExtensions
         return services;
     }
 
+    /// <summary>
+    /// UseHookOutboxDrain。
+    /// </summary>
     public static SailClientBuilder UseHookOutboxDrain(
         this SailClientBuilder builder,
         Action<HookOutboxOptions> configure = null,

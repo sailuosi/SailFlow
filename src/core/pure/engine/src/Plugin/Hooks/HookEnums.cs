@@ -3,9 +3,21 @@ namespace sailflow.hooks
     /// <summary>待办通知生命周期种类。</summary>
     public enum TaskNotifyKind
     {
+        /// <summary>
+        /// Created。
+        /// </summary>
         Created,
+        /// <summary>
+        /// Completed。
+        /// </summary>
         Completed,
+        /// <summary>
+        /// Cancelled。
+        /// </summary>
         Cancelled,
+        /// <summary>
+        /// Entrusted。
+        /// </summary>
         Entrusted,
         /// <summary>催办：不改待办状态，仅旁路通知当前办理人。</summary>
         Urged,
@@ -21,7 +33,13 @@ namespace sailflow.hooks
     /// <summary>注册白名单匹配策略。</summary>
     public enum HookMatch
     {
+        /// <summary>
+        /// Whitelist。
+        /// </summary>
         Whitelist,
+        /// <summary>
+        /// All。
+        /// </summary>
         All,
     }
 
@@ -48,16 +66,49 @@ namespace sailflow.hooks
     /// <summary>流程 API 操作类型，供 Gate 区分场景。</summary>
     public enum FlowOperation
     {
+        /// <summary>
+        /// Run。
+        /// </summary>
         Run,
+        /// <summary>
+        /// Start。
+        /// </summary>
         Start,
+        /// <summary>
+        /// Withdraw。
+        /// </summary>
         Withdraw,
+        /// <summary>
+        /// SendBack。
+        /// </summary>
         SendBack,
+        /// <summary>
+        /// Resend。
+        /// </summary>
         Resend,
+        /// <summary>
+        /// Revise。
+        /// </summary>
         Revise,
+        /// <summary>
+        /// Reverse。
+        /// </summary>
         Reverse,
+        /// <summary>
+        /// Reject。
+        /// </summary>
         Reject,
+        /// <summary>
+        /// Close。
+        /// </summary>
         Close,
+        /// <summary>
+        /// Jump。
+        /// </summary>
         Jump,
+        /// <summary>
+        /// SignForward。
+        /// </summary>
         SignForward,
         /// <summary>转办：结束本人待办并在本节点交给他人，不推进下一节点。</summary>
         Transfer,

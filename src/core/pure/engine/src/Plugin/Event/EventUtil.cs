@@ -8,6 +8,9 @@ namespace sailflow.events
     /// </summary>
     public static class EventUtil
     {
+        /// <summary>
+        /// CompositeJsonValue。
+        /// </summary>
         public static string CompositeJsonValue(string arguments, IEventService eventService)
         {
             var jsonValue = string.Empty;
@@ -31,6 +34,9 @@ namespace sailflow.events
             return jsonValue;
         }
 
+        /// <summary>
+        /// FormatJsonStringIfSimple。
+        /// </summary>
         public static string FormatJsonStringIfSimple(string jsonValue)
         {
             jsonValue = jsonValue.TrimStart().TrimEnd();
@@ -45,6 +51,9 @@ namespace sailflow.events
             }
         }
 
+        /// <summary>
+        /// CompositeSqlParametersValue。
+        /// </summary>
         public static IDictionary<string, object> CompositeSqlParametersValue(string arguments, IEventService eventService)
         {
             var parameters = new Dictionary<string, object>();
@@ -59,6 +68,9 @@ namespace sailflow.events
             return parameters;
         }
 
+        /// <summary>
+        /// CompositeKeyValue。
+        /// </summary>
         public static IDictionary<string, string> CompositeKeyValue(string arguments, IEventService eventService)
         {
             var dictionary = new Dictionary<string, string>();
@@ -72,6 +84,9 @@ namespace sailflow.events
             return dictionary;
         }
 
+        /// <summary>
+        /// CompositeParameterValues。
+        /// </summary>
         public static object[] CompositeParameterValues(string arguments, IEventService eventService)
         {
             var arguList = arguments.Split(',');

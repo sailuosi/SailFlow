@@ -10,12 +10,18 @@ namespace sailflow.signal
     /// </summary>
     public class WfMessageDelegationException : ApplicationException
     {
+        /// <summary>
+        /// 初始化 WfMessageDelegationException 的新实例。
+        /// </summary>
         public WfMessageDelegationException(string message)
             : base(message)
         {
 
         }
 
+        /// <summary>
+        /// 初始化 WfMessageDelegationException 的新实例。
+        /// </summary>
         public WfMessageDelegationException(string message, Exception ex)
             : base(message, ex)
         {

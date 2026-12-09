@@ -15,6 +15,9 @@ namespace sailflow.lanes
     /// </summary>
     public abstract class AssigneeLaneBase : FlowLaneBase
     {
+        /// <summary>
+        /// 初始化 AssigneeLaneBase 的新实例。
+        /// </summary>
         protected AssigneeLaneBase(SailClient sail, SQLBuilder kit, FlowCommandContext context)
             : base(sail, kit, context)
         {
@@ -32,6 +35,9 @@ namespace sailflow.lanes
         /// <summary>日志用错误事件名（可选）。</summary>
         protected virtual string ErrorLogName => "WF_ASSIGNEE_ACTION_ERROR";
 
+        /// <summary>
+        /// Execute。
+        /// </summary>
         public WfExecutedResult Execute()
         {
             var result = WfExecutedResult.Default();
@@ -103,12 +109,18 @@ namespace sailflow.lanes
         {
         }
 
+        /// <summary>
+        /// FormatFailedMessage。
+        /// </summary>
         protected virtual string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;
             return GetType().Name + " error: " + error;
         }
 
+        /// <summary>
+        /// ApplyFailedExceptionType。
+        /// </summary>
         protected virtual void ApplyFailedExceptionType(WfExecutedResult result, Exception e)
         {
         }

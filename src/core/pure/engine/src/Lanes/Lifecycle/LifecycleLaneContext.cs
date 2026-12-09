@@ -8,9 +8,21 @@ namespace sailflow.lanes
     /// </summary>
     public sealed class LifecycleLaneContext
     {
+        /// <summary>
+        /// 获取或设置 ProcessInstanceId。
+        /// </summary>
         public string ProcessInstanceId { get; init; }
+        /// <summary>
+        /// 获取或设置 ProcessInstance。
+        /// </summary>
         public ProcessInstanceEntity ProcessInstance { get; init; }
+        /// <summary>
+        /// 获取或设置 TaskId。
+        /// </summary>
         public string TaskId { get; init; }
+        /// <summary>
+        /// 获取或设置 ActivityInstance。
+        /// </summary>
         public ActivityInstanceEntity ActivityInstance { get; init; }
     }
 }

@@ -59,22 +59,70 @@ namespace sailflow.hooks
         private long _notifierDispatch;
         private long _syncHookTimeout;
 
+        /// <summary>
+        /// 获取或设置 GateReject。
+        /// </summary>
         public long GateReject => _gateReject;
+        /// <summary>
+        /// 获取或设置 SyncHook。
+        /// </summary>
         public long SyncHook => _syncHook;
+        /// <summary>
+        /// 获取或设置 OutboxEnqueue。
+        /// </summary>
         public long OutboxEnqueue => _outboxEnqueue;
+        /// <summary>
+        /// 获取或设置 OutboxSucceeded。
+        /// </summary>
         public long OutboxSucceeded => _outboxSucceeded;
+        /// <summary>
+        /// 获取或设置 OutboxFailed。
+        /// </summary>
         public long OutboxFailed => _outboxFailed;
+        /// <summary>
+        /// 获取或设置 OutboxDead。
+        /// </summary>
         public long OutboxDead => _outboxDead;
+        /// <summary>
+        /// 获取或设置 NotifierDispatch。
+        /// </summary>
         public long NotifierDispatch => _notifierDispatch;
+        /// <summary>
+        /// 获取或设置 SyncHookTimeout。
+        /// </summary>
         public long SyncHookTimeout => _syncHookTimeout;
 
+        /// <summary>
+        /// IncrementGateReject。
+        /// </summary>
         public void IncrementGateReject() => System.Threading.Interlocked.Increment(ref _gateReject);
+        /// <summary>
+        /// IncrementSyncHook。
+        /// </summary>
         public void IncrementSyncHook() => System.Threading.Interlocked.Increment(ref _syncHook);
+        /// <summary>
+        /// IncrementOutboxEnqueue。
+        /// </summary>
         public void IncrementOutboxEnqueue() => System.Threading.Interlocked.Increment(ref _outboxEnqueue);
+        /// <summary>
+        /// IncrementOutboxSucceeded。
+        /// </summary>
         public void IncrementOutboxSucceeded() => System.Threading.Interlocked.Increment(ref _outboxSucceeded);
+        /// <summary>
+        /// IncrementOutboxFailed。
+        /// </summary>
         public void IncrementOutboxFailed() => System.Threading.Interlocked.Increment(ref _outboxFailed);
+        /// <summary>
+        /// IncrementOutboxDead。
+        /// </summary>
         public void IncrementOutboxDead() => System.Threading.Interlocked.Increment(ref _outboxDead);
+        /// <summary>
+        /// IncrementNotifierDispatch。
+        /// </summary>
         public void IncrementNotifierDispatch() => System.Threading.Interlocked.Increment(ref _notifierDispatch);
+        /// <summary>
+        /// IncrementSyncHookTimeout。
+        /// </summary>
         public void IncrementSyncHookTimeout() => System.Threading.Interlocked.Increment(ref _syncHookTimeout);
     }
 }

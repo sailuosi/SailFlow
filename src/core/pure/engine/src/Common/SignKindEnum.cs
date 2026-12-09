@@ -29,6 +29,9 @@ namespace sailflow.utils
         public static bool IsPerson(int? kind) =>
             kind == null || kind == (int)SignKindEnum.User;
 
+        /// <summary>
+        /// IsPerson。
+        /// </summary>
         public static bool IsPerson(short? kind) =>
             kind == null || kind == (short)SignKindEnum.User;
     }

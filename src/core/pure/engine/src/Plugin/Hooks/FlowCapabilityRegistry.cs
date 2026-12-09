@@ -18,27 +18,54 @@ namespace sailflow.hooks
         private readonly Dictionary<string, ProcessInstanceCreateHookRegistration> _createHooks =
             new(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>
+        /// 获取或设置 Client。
+        /// </summary>
         public SailClient Client { get; }
 
+        /// <summary>
+        /// 初始化 FlowCapabilityRegistry 的新实例。
+        /// </summary>
         public FlowCapabilityRegistry(SailClient client)
         {
             Client = client ?? throw new ArgumentNullException(nameof(client));
         }
 
+        /// <summary>
+        /// Gates。
+        /// </summary>
         public IReadOnlyCollection<GateRegistration> Gates => _gates.Values.OrderBy(g => g.Order).ToList();
+        /// <summary>
+        /// Hooks。
+        /// </summary>
         public IReadOnlyCollection<HookRegistration> Hooks => _hooks.Values.OrderBy(h => h.Order).ToList();
+        /// <summary>
+        /// Notifiers。
+        /// </summary>
         public IReadOnlyCollection<NotifierRegistration> Notifiers => _notifiers.Values.OrderBy(n => n.Order).ToList();
+        /// <summary>
+        /// 获取或设置 CopytoNotifiers。
+        /// </summary>
         public IReadOnlyCollection<CopytoNotifierRegistration> CopytoNotifiers =>
             _copytoNotifiers.Values.OrderBy(n => n.Order).ToList();
+        /// <summary>
+        /// 获取或设置 ProcessInstanceCreateHooks。
+        /// </summary>
         public IReadOnlyCollection<ProcessInstanceCreateHookRegistration> ProcessInstanceCreateHooks =>
             _createHooks.Values.OrderBy(h => h.Order).ToList();
 
+        /// <summary>
+        /// RegisterGate。
+        /// </summary>
         public void RegisterGate(IFlowGate gate, HookRegistrationOptions options = null)
         {
             ArgumentNullException.ThrowIfNull(gate);
             RegisterGate(BuildGateRegistration(gate, options ?? new HookRegistrationOptions()));
         }
 
+        /// <summary>
+        /// RegisterGate。
+        /// </summary>
         public void RegisterGate(GateRegistration registration)
         {
             ArgumentNullException.ThrowIfNull(registration);
@@ -51,12 +78,18 @@ namespace sailflow.hooks
             _gates[registration.Name] = registration;
         }
 
+        /// <summary>
+        /// RegisterHook。
+        /// </summary>
         public void RegisterHook(IFlowHook hook, HookRegistrationOptions options = null)
         {
             ArgumentNullException.ThrowIfNull(hook);
             RegisterHook(BuildHookRegistration(hook, options ?? new HookRegistrationOptions()));
         }
 
+        /// <summary>
+        /// RegisterHook。
+        /// </summary>
         public void RegisterHook(HookRegistration registration)
         {
             ArgumentNullException.ThrowIfNull(registration);
@@ -69,12 +102,18 @@ namespace sailflow.hooks
             _hooks[registration.Name] = registration;
         }
 
+        /// <summary>
+        /// RegisterNotifier。
+        /// </summary>
         public void RegisterNotifier(ITaskNotifier notifier, HookRegistrationOptions options = null)
         {
             ArgumentNullException.ThrowIfNull(notifier);
             RegisterNotifier(BuildNotifierRegistration(notifier, options ?? new HookRegistrationOptions()));
         }
 
+        /// <summary>
+        /// RegisterNotifier。
+        /// </summary>
         public void RegisterNotifier(NotifierRegistration registration)
         {
             ArgumentNullException.ThrowIfNull(registration);
@@ -87,12 +126,18 @@ namespace sailflow.hooks
             _notifiers[registration.Name] = registration;
         }
 
+        /// <summary>
+        /// RegisterCopytoNotifier。
+        /// </summary>
         public void RegisterCopytoNotifier(ICopytoNotifier notifier, HookRegistrationOptions options = null)
         {
             ArgumentNullException.ThrowIfNull(notifier);
             RegisterCopytoNotifier(BuildCopytoNotifierRegistration(notifier, options ?? new HookRegistrationOptions()));
         }
 
+        /// <summary>
+        /// RegisterCopytoNotifier。
+        /// </summary>
         public void RegisterCopytoNotifier(CopytoNotifierRegistration registration)
         {
             ArgumentNullException.ThrowIfNull(registration);
@@ -105,6 +150,9 @@ namespace sailflow.hooks
             _copytoNotifiers[registration.Name] = registration;
         }
 
+        /// <summary>
+        /// RegisterProcessInstanceCreateHook。
+        /// </summary>
         public void RegisterProcessInstanceCreateHook(
             IProcessInstanceCreateHook hook,
             HookRegistrationOptions options = null)
@@ -114,6 +162,9 @@ namespace sailflow.hooks
                 BuildCreateHookRegistration(hook, options ?? new HookRegistrationOptions()));
         }
 
+        /// <summary>
+        /// RegisterProcessInstanceCreateHook。
+        /// </summary>
         public void RegisterProcessInstanceCreateHook(ProcessInstanceCreateHookRegistration registration)
         {
             ArgumentNullException.ThrowIfNull(registration);

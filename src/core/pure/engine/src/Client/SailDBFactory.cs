@@ -33,19 +33,31 @@ public sealed class DelegateSailDBFactory : SailDBFactory
     private readonly Func<int, DBInstance> _getDb;
     private readonly int _mainPosition;
 
+    /// <summary>
+    /// 初始化 DelegateSailDBFactory 的新实例。
+    /// </summary>
     public DelegateSailDBFactory(Func<int, DBInstance> getDb, int mainPosition = 0)
     {
         _getDb = getDb ?? throw new ArgumentNullException(nameof(getDb));
         _mainPosition = mainPosition;
     }
 
+    /// <summary>
+    /// 初始化 DelegateSailDBFactory 的新实例。
+    /// </summary>
     public DelegateSailDBFactory(DBInstance db, int mainPosition = 0)
         : this(_ => db ?? throw new ArgumentNullException(nameof(db)), mainPosition)
     {
     }
 
+    /// <summary>
+    /// getMainPosition。
+    /// </summary>
     public override int getMainPosition() => _mainPosition;
 
+    /// <summary>
+    /// GetDB。
+    /// </summary>
     public override DBInstance GetDB(int position) => _getDb(position)
         ?? throw new InvalidOperationException($"DBInstance for position {position} is null.");
 }

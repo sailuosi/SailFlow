@@ -58,6 +58,9 @@ namespace sailflow.xml
             }
         }
 
+        /// <summary>
+        /// 是否为可自动穿越并继续前进的组件节点（AI/服务/脚本）。
+        /// </summary>
         public static Boolean IsCrossOverComponentNodeContinueGoing(ActivityTypeEnum activityType)
         {
             if (activityType == ActivityTypeEnum.AIServiceNode

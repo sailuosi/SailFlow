@@ -15,19 +15,37 @@ namespace sailflow.lanes
     {
         PerformerList _targets;
 
+        /// <summary>
+        /// 初始化 ConsultLane 的新实例。
+        /// </summary>
         public ConsultLane(SailClient sail, SQLBuilder kit, FlowCommandContext context)
             : base(sail, kit, context)
         {
         }
 
+        /// <summary>
+        /// 获取或设置 Operation。
+        /// </summary>
         public override FlowOperation Operation => FlowOperation.Consult;
 
+        /// <summary>
+        /// 获取或设置 SuccessEvent。
+        /// </summary>
         protected override EventFireTypeEnum SuccessEvent => EventFireTypeEnum.OnProcessConsulted;
 
+        /// <summary>
+        /// 获取或设置 FireTaskLifecycleAfterCore。
+        /// </summary>
         protected override bool FireTaskLifecycleAfterCore => false;
 
+        /// <summary>
+        /// 获取或设置 ErrorLogName。
+        /// </summary>
         protected override string ErrorLogName => "WF_PROCESS_CONSULT_ERROR";
 
+        /// <summary>
+        /// TryLoadContext。
+        /// </summary>
         protected override bool TryLoadContext(out AssigneeLaneContext ctx, WfExecutedResult result)
         {
             ctx = null!;
@@ -69,6 +87,9 @@ namespace sailflow.lanes
             return true;
         }
 
+        /// <summary>
+        /// ExecuteCore。
+        /// </summary>
         protected override void ExecuteCore(AssigneeLaneContext ctx, WfExecutedResult result)
         {
             var managed = Sail.ManagerFactory.Tasks.Consult(Kit, ctx.TaskId, Context, _targets);
@@ -84,12 +105,18 @@ namespace sailflow.lanes
             result.Message = "Consult succeeded.";
         }
 
+        /// <summary>
+        /// FormatFailedMessage。
+        /// </summary>
         protected override string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;
             return "ConsultProcess error: " + error;
         }
 
+        /// <summary>
+        /// ApplyFailedExceptionType。
+        /// </summary>
         protected override void ApplyFailedExceptionType(WfExecutedResult result, Exception e)
         {
             result.ExceptionType = WfExceptionType.Consult_RuntimeError;

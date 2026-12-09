@@ -10,6 +10,9 @@ namespace sailflow.hosting
         internal ISailBpmnIdCodec Codec { get; private set; }
         internal bool? GuidCompatibleColumns { get; private set; }
 
+        /// <summary>
+        /// UseSource。
+        /// </summary>
         public SailIdBuilder UseSource(ISailIdSource source)
         {
             Source = source ?? throw new ArgumentNullException(nameof(source));
@@ -23,6 +26,9 @@ namespace sailflow.hosting
             return this;
         }
 
+        /// <summary>
+        /// UseBpmnCodec。
+        /// </summary>
         public SailIdBuilder UseBpmnCodec(ISailBpmnIdCodec codec)
         {
             Codec = codec ?? throw new ArgumentNullException(nameof(codec));

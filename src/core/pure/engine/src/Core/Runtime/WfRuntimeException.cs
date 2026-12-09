@@ -10,12 +10,18 @@ namespace sailflow.run{
     /// </summary>
     public class WfRuntimeException : System.ApplicationException
     {
+        /// <summary>
+        /// 初始化 WfRuntimeException 的新实例。
+        /// </summary>
         public WfRuntimeException(string message)
             : base(message)
         {
 
         }
 
+        /// <summary>
+        /// 初始化 WfRuntimeException 的新实例。
+        /// </summary>
         public WfRuntimeException(string message, System.Exception ex)
             : base(message, ex)
         {

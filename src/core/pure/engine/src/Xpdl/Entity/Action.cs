@@ -14,13 +14,37 @@ namespace sailflow.xml
     public class Action
     {
         #region Property
+        /// <summary>
+        /// 获取或设置 ActionType。
+        /// </summary>
         public ActionTypeEnum ActionType { get; set; }
+        /// <summary>
+        /// 获取或设置 FireType。
+        /// </summary>
         public FireTypeEnum FireType { get; set; }
+        /// <summary>
+        /// 获取或设置 ActionMethod。
+        /// </summary>
         public ActionMethodEnum ActionMethod { get; set; }
+        /// <summary>
+        /// 获取或设置 SubMethod。
+        /// </summary>
         public SubMethodEnum SubMethod { get; set; }
+        /// <summary>
+        /// 获取或设置 Arguments。
+        /// </summary>
         public string Arguments { get; set; }
+        /// <summary>
+        /// 获取或设置 Expression。
+        /// </summary>
         public string Expression { get; set; }
+        /// <summary>
+        /// 获取或设置 MethodInfo。
+        /// </summary>
         public MethodInfo MethodInfo { get; set; }
+        /// <summary>
+        /// 获取或设置 CodeInfo。
+        /// </summary>
         public CodeInfo CodeInfo { get; set; }
         #endregion
     }

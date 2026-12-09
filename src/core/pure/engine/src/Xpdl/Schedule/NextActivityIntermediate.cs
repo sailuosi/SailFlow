@@ -13,6 +13,9 @@ namespace sailflow.xml
     {
         #region Property and Constructor
         private IList<NextActivityComponent> childActivityList = new List<NextActivityComponent>();
+        /// <summary>
+        /// 初始化 NextActivityIntermediate 的新实例。
+        /// </summary>
         public NextActivityIntermediate(string name,
             Transition transition,
             Activity activity)

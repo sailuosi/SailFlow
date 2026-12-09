@@ -32,6 +32,9 @@ public sealed class SailClientBuilder
     /// <summary>可选：对默认 Config 的就地修改。</summary>
     public Action<SailConfig>? ConfigAction { get; set; }
 
+    /// <summary>
+    /// UseDatabase。
+    /// </summary>
     public SailClientBuilder UseDatabase(SailDBFactory factory)
     {
         ArgumentNullException.ThrowIfNull(factory);
@@ -40,6 +43,9 @@ public sealed class SailClientBuilder
         return this;
     }
 
+    /// <summary>
+    /// UseDatabase。
+    /// </summary>
     public SailClientBuilder UseDatabase(mooSQL.data.DBInstance db, int mainPosition = 0)
     {
         ArgumentNullException.ThrowIfNull(db);
@@ -139,6 +145,9 @@ public sealed class SailClientBuilder
         return this;
     }
 
+    /// <summary>
+    /// ConfigureServices。
+    /// </summary>
     public SailClientBuilder ConfigureServices(Action<ISailCollection> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);

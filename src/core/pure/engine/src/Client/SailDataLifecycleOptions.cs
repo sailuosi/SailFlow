@@ -9,9 +9,21 @@ namespace sailflow.hosting;
 /// </summary>
 public sealed class SailDataLifecycleOptions
 {
+    /// <summary>
+    /// DefaultArchiveRetentionDays。
+    /// </summary>
     public const int DefaultArchiveRetentionDays = 90;
+    /// <summary>
+    /// DefaultArchiveBatchSize。
+    /// </summary>
     public const int DefaultArchiveBatchSize = 100;
+    /// <summary>
+    /// DefaultLogRetentionDays。
+    /// </summary>
     public const int DefaultLogRetentionDays = 90;
+    /// <summary>
+    /// DefaultHotShardSuffixMaxLength。
+    /// </summary>
     public const int DefaultHotShardSuffixMaxLength = 64;
 
     // --- 流程实例归档 / 冷表 ---

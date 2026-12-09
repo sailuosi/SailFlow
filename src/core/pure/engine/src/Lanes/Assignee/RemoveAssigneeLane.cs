@@ -16,20 +16,35 @@ namespace sailflow.lanes
     {
         PerformerList _targets;
 
+        /// <summary>
+        /// 初始化 RemoveAssigneeLane 的新实例。
+        /// </summary>
         public RemoveAssigneeLane(SailClient sail, SQLBuilder kit, FlowCommandContext context)
             : base(sail, kit, context)
         {
         }
 
+        /// <summary>
+        /// 获取或设置 Operation。
+        /// </summary>
         public override FlowOperation Operation => FlowOperation.RemoveAssignee;
 
+        /// <summary>
+        /// 获取或设置 SuccessEvent。
+        /// </summary>
         protected override EventFireTypeEnum SuccessEvent => EventFireTypeEnum.OnAssigneeRemoved;
 
         /// <summary><see cref="Manager.ITaskManager.RemoveAssignees"/> 内已 FireTaskLifecycle(Cancelled)。</summary>
         protected override bool FireTaskLifecycleAfterCore => false;
 
+        /// <summary>
+        /// 获取或设置 ErrorLogName。
+        /// </summary>
         protected override string ErrorLogName => "WF_PROCESS_REMOVE_ASSIGNEE_ERROR";
 
+        /// <summary>
+        /// TryLoadContext。
+        /// </summary>
         protected override bool TryLoadContext(out AssigneeLaneContext ctx, WfExecutedResult result)
         {
             ctx = null!;
@@ -71,6 +86,9 @@ namespace sailflow.lanes
             return true;
         }
 
+        /// <summary>
+        /// ExecuteCore。
+        /// </summary>
         protected override void ExecuteCore(AssigneeLaneContext ctx, WfExecutedResult result)
         {
             var managed = Sail.ManagerFactory.Tasks.RemoveAssignees(Kit, ctx.TaskId, Context, _targets);
@@ -86,12 +104,18 @@ namespace sailflow.lanes
             result.Message = "RemoveAssignee succeeded.";
         }
 
+        /// <summary>
+        /// FormatFailedMessage。
+        /// </summary>
         protected override string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;
             return "RemoveAssigneeProcess error: " + error;
         }
 
+        /// <summary>
+        /// ApplyFailedExceptionType。
+        /// </summary>
         protected override void ApplyFailedExceptionType(WfExecutedResult result, Exception e)
         {
             result.ExceptionType = WfExceptionType.RemoveAssignee_RuntimeError;

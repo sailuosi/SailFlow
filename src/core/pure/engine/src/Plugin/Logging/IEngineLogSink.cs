@@ -19,10 +19,19 @@ namespace sailflow.log
     /// <summary>无操作 Sink（测试或显式关闭落库时）。</summary>
     public sealed class NullEngineLogSink : IEngineLogSink
     {
+        /// <summary>
+        /// Instance。
+        /// </summary>
         public static readonly NullEngineLogSink Instance = new NullEngineLogSink();
 
+        /// <summary>
+        /// Write。
+        /// </summary>
         public void Write(LogEntity entry) { }
 
+        /// <summary>
+        /// WriteJob。
+        /// </summary>
         public void WriteJob(JobLogEntity entry) { }
     }
 }

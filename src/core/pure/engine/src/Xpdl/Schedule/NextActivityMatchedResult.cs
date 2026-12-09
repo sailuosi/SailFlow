@@ -12,18 +12,27 @@ namespace sailflow.xml
     public class NextActivityMatchedResult
     {
         #region Property and Constructor
+        /// <summary>
+        /// 获取或设置 Message。
+        /// </summary>
         public string Message
         {
             get;
             set;
         }
 
+        /// <summary>
+        /// 获取或设置 MatchedType。
+        /// </summary>
         public NextActivityMatchedType MatchedType
         {
             get;
             set;
         }
 
+        /// <summary>
+        /// 获取或设置 Root。
+        /// </summary>
         public NextActivityComponent Root
         {
             get;

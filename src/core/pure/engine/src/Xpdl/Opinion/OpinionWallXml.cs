@@ -11,8 +11,14 @@ namespace sailflow.xml
     /// </summary>
     public static class OpinionWallXml
     {
+        /// <summary>
+        /// DefaultAttitudeVarKey。
+        /// </summary>
         public const string DefaultAttitudeVarKey = "opinionAttitude";
 
+        /// <summary>
+        /// ParseWall。
+        /// </summary>
         public static OpinionWallDefinition ParseWall(XmlDocument xmlDoc)
         {
             if (xmlDoc == null)
@@ -26,6 +32,9 @@ namespace sailflow.xml
             return ParseWallNode(wall);
         }
 
+        /// <summary>
+        /// ParseWallNode。
+        /// </summary>
         public static OpinionWallDefinition ParseWallNode(XmlNode wallNode)
         {
             if (wallNode == null)
@@ -60,6 +69,9 @@ namespace sailflow.xml
             return def;
         }
 
+        /// <summary>
+        /// ParsePolicy。
+        /// </summary>
         public static OpinionPolicyDefinition ParsePolicy(XmlNode activityNode)
         {
             if (activityNode == null)
@@ -69,6 +81,9 @@ namespace sailflow.xml
             return ParsePolicyNode(policy);
         }
 
+        /// <summary>
+        /// ParsePolicyNode。
+        /// </summary>
         public static OpinionPolicyDefinition ParsePolicyNode(XmlNode policyNode)
         {
             if (policyNode == null)

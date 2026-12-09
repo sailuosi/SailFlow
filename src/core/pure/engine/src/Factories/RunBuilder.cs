@@ -26,12 +26,18 @@ public sealed class RunBuilder
 
     WorkflowService Service() => new WorkflowService(_sail);
 
+    /// <summary>
+    /// UseBiz。
+    /// </summary>
     public RunBuilder UseBiz(BizDataDto biz)
     {
         _context.ApplyBizData(biz);
         return this;
     }
 
+    /// <summary>
+    /// UseBiz。
+    /// </summary>
     public RunBuilder UseBiz(
         string bizPK,
         string bizChannel,
@@ -49,6 +55,9 @@ public sealed class RunBuilder
         });
     }
 
+    /// <summary>
+    /// UseProcess。
+    /// </summary>
     public RunBuilder UseProcess(string processId, string version = null)
     {
         if (string.IsNullOrEmpty(version)) version = "1";
@@ -68,12 +77,18 @@ public sealed class RunBuilder
         return this;
     }
 
+    /// <summary>
+    /// OnTask。
+    /// </summary>
     public RunBuilder OnTask(string taskId)
     {
         _context.TaskId = taskId;
         return this;
     }
 
+    /// <summary>
+    /// NextStep。
+    /// </summary>
     public RunBuilder NextStep(IDictionary<string, PerformerList> nextActivityPerformers)
     {
         if (nextActivityPerformers == null || nextActivityPerformers.Count == 0)
@@ -82,6 +97,9 @@ public sealed class RunBuilder
         return this;
     }
 
+    /// <summary>
+    /// NextStep。
+    /// </summary>
     public RunBuilder NextStep(string activityId, PerformerList performerList)
     {
         if (performerList == null || performerList.Count == 0)
@@ -91,24 +109,36 @@ public sealed class RunBuilder
         return this;
     }
 
+    /// <summary>
+    /// PrevStepInt。
+    /// </summary>
     public RunBuilder PrevStepInt()
     {
         _context.NextPerformerType = NextPerformerIntTypeEnum.Traced;
         return this;
     }
 
+    /// <summary>
+    /// IfCondition。
+    /// </summary>
     public RunBuilder IfCondition(IDictionary<string, string> variables)
     {
         _context.Conditions = variables;
         return this;
     }
 
+    /// <summary>
+    /// IfCondition。
+    /// </summary>
     public RunBuilder IfCondition(string name, string value)
     {
         _context.Conditions.Add(name, value);
         return this;
     }
 
+    /// <summary>
+    /// SetVariable。
+    /// </summary>
     public RunBuilder SetVariable(string name, string value)
     {
         if (_context.DynamicVariables == null)
@@ -117,12 +147,18 @@ public sealed class RunBuilder
         return this;
     }
 
+    /// <summary>
+    /// SetVariable。
+    /// </summary>
     public RunBuilder SetVariable(IDictionary<string, string> variables)
     {
         _context.DynamicVariables = variables;
         return this;
     }
 
+    /// <summary>
+    /// UseMessageTopic。
+    /// </summary>
     public RunBuilder UseMessageTopic(string topic)
     {
         _context.MessageTopic = topic;
@@ -132,39 +168,87 @@ public sealed class RunBuilder
     /// <summary>建成命令入参袋 <see cref="FlowCommandContext"/>。</summary>
     public FlowCommandContext Build() => _context;
 
+    /// <summary>
+    /// Start。
+    /// </summary>
     public WfExecutedResult Start() => Service().StartProcess(Build());
 
+    /// <summary>
+    /// StartAsync。
+    /// </summary>
     public Task<WfExecutedResult> StartAsync(CancellationToken cancellationToken = default)
         => Service().StartProcessAsync(Build(), cancellationToken);
 
+    /// <summary>
+    /// StartByMessage。
+    /// </summary>
     public WfExecutedResult StartByMessage() => Service().StartProcessByMessage(Build());
 
+    /// <summary>
+    /// Run。
+    /// </summary>
     public WfExecutedResult Run() => Service().RunProcess(Build());
 
+    /// <summary>
+    /// RunAsync。
+    /// </summary>
     public Task<WfExecutedResult> RunAsync(CancellationToken cancellationToken = default)
         => Service().RunProcessAsync(Build(), cancellationToken);
 
+    /// <summary>
+    /// RunAuto。
+    /// </summary>
     public WfExecutedResult RunAuto() => Service().RunProcessAuto(Build());
 
+    /// <summary>
+    /// Withdraw。
+    /// </summary>
     public WfExecutedResult Withdraw() => Service().WithdrawProcess(Build());
 
+    /// <summary>
+    /// SendBack。
+    /// </summary>
     public WfExecutedResult SendBack() => Service().SendBackProcess(Build());
 
+    /// <summary>
+    /// Resend。
+    /// </summary>
     public WfExecutedResult Resend() => Service().ResendProcess(Build());
 
+    /// <summary>
+    /// Revise。
+    /// </summary>
     public WfExecutedResult Revise() => Service().ReviseProcess(Build());
 
+    /// <summary>
+    /// Reverse。
+    /// </summary>
     public WfExecutedResult Reverse() => Service().ReverseProcess(Build());
 
+    /// <summary>
+    /// Reject。
+    /// </summary>
     public WfExecutedResult Reject() => Service().RejectProcess(Build());
 
+    /// <summary>
+    /// Close。
+    /// </summary>
     public WfExecutedResult Close() => Service().CloseProcess(Build());
 
+    /// <summary>
+    /// Jump。
+    /// </summary>
     public WfExecutedResult Jump(JumpOptionEnum jumpOption = JumpOptionEnum.Default)
         => Service().JumpProcess(Build(), jumpOption);
 
+    /// <summary>
+    /// SignForward。
+    /// </summary>
     public WfExecutedResult SignForward() => Service().SignForwardProcess(Build());
 
+    /// <summary>
+    /// Transfer。
+    /// </summary>
     public WfExecutedResult Transfer() => Service().TransferProcess(Build());
 
     /// <summary>减签：需 TaskId + NextActivityPerformers（待移除办理人）。</summary>

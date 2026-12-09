@@ -37,8 +37,17 @@ namespace sailflow.utils
         /// <summary>签名图 URL（DynamicVariables 前缀风格）。</summary>
         public const string SailSignPicUrl = "sail.signPicUrl";
 
+        /// <summary>
+        /// UnitId。
+        /// </summary>
         public const string UnitId = "unitId";
+        /// <summary>
+        /// UnitCode。
+        /// </summary>
         public const string UnitCode = "unitCode";
+        /// <summary>
+        /// UnitName。
+        /// </summary>
         public const string UnitName = "unitName";
 
         /// <summary>回复目标轨迹 Id → ReplyToTrackId。</summary>

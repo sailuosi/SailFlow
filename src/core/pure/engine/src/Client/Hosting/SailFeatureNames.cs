@@ -5,31 +5,100 @@ namespace sailflow.hosting;
 /// </summary>
 public static class SailFeatureNames
 {
+    /// <summary>
+    /// Database。
+    /// </summary>
     public const string Database = "database";
+    /// <summary>
+    /// Json。
+    /// </summary>
     public const string Json = "json";
+    /// <summary>
+    /// MessageQueue。
+    /// </summary>
     public const string MessageQueue = "message-queue";
+    /// <summary>
+    /// Assignee。
+    /// </summary>
     public const string Assignee = "assignee";
+    /// <summary>
+    /// JoinPolicies。
+    /// </summary>
     public const string JoinPolicies = "join-policies";
+    /// <summary>
+    /// NextStepRoute。
+    /// </summary>
     public const string NextStepRoute = "next-step-route";
     /// <summary>pure 默认扩展总包（sailflow.runtime · UseSailRuntimeDefaults）。</summary>
     public const string SailRuntimeDefaults = "sail.runtime.defaults";
+    /// <summary>
+    /// FlowGate。
+    /// </summary>
     public const string FlowGate = "flow-gate";
+    /// <summary>
+    /// FlowHook。
+    /// </summary>
     public const string FlowHook = "flow-hook";
+    /// <summary>
+    /// ProcessInstanceCreateHook。
+    /// </summary>
     public const string ProcessInstanceCreateHook = "process-instance-create-hook";
+    /// <summary>
+    /// TaskNotifier。
+    /// </summary>
     public const string TaskNotifier = "task-notifier";
+    /// <summary>
+    /// CopytoNotifier。
+    /// </summary>
     public const string CopytoNotifier = "copyto-notifier";
+    /// <summary>
+    /// HookOutboxDrain。
+    /// </summary>
     public const string HookOutboxDrain = "HookOutboxDrain";
+    /// <summary>
+    /// HookOutboxDrainAutoStart。
+    /// </summary>
     public const string HookOutboxDrainAutoStart = "HookOutboxDrain.AutoStart";
+    /// <summary>
+    /// InstanceLockCleaner。
+    /// </summary>
     public const string InstanceLockCleaner = "InstanceLockCleaner";
+    /// <summary>
+    /// Form。
+    /// </summary>
     public const string Form = "Form";
+    /// <summary>
+    /// Resource。
+    /// </summary>
     public const string Resource = "Resource";
+    /// <summary>
+    /// Localize。
+    /// </summary>
     public const string Localize = "Localize";
+    /// <summary>
+    /// Schema。
+    /// </summary>
     public const string Schema = "Schema";
+    /// <summary>
+    /// SailData。
+    /// </summary>
     public const string SailData = "sail.data";
+    /// <summary>
+    /// ImmediateArchive。
+    /// </summary>
     public const string ImmediateArchive = "sail.lifecycle.archive.immediate";
+    /// <summary>
+    /// RabbitMq。
+    /// </summary>
     public const string RabbitMq = "sailflow.msg.RabbitMq";
+    /// <summary>
+    /// DefaultTaskMail。
+    /// </summary>
     public const string DefaultTaskMail = "sailflow.msg.DefaultMail";
     /// <summary>ext/msg 控制台运行时日志（ISailLogger）。</summary>
     public const string ConsoleSailLog = "sailflow.msg.ConsoleSailLog";
+    /// <summary>
+    /// BizAssigneeSamples。
+    /// </summary>
     public const string BizAssigneeSamples = "biz-assignee-samples";
 }

@@ -76,71 +76,74 @@ namespace System.Linq.Dynamic
         public bool Ascending;
     }
 
+    /// <summary>
+    /// 动态表达式解析工具：将字符串表达式编译为 LINQ Expression / Lambda。
+    /// </summary>
     public static class DynamicExpression
     {
         /// <summary>
-        /// 
+        /// 解析表达式为指定结果类型的 Expression。
         /// </summary>
-        /// <param name="resultType"></param>
-        /// <param name="expression"></param>
-        /// <param name="values"></param>
-        /// <returns></returns>
+        /// <param name="resultType">结果类型。</param>
+        /// <param name="expression">表达式文本。</param>
+        /// <param name="values">外部参数值。</param>
+        /// <returns>解析后的表达式树。</returns>
         public static Expression Parse(Type resultType, string expression, params object[] values)
         {
             ExpressionParser parser = new ExpressionParser(null, expression, values);
             return parser.Parse(resultType);
         }
         /// <summary>
-        /// 
+        /// 按输入类型与结果类型解析为 Lambda 表达式。
         /// </summary>
-        /// <param name="itType"></param>
-        /// <param name="resultType"></param>
-        /// <param name="expression"></param>
-        /// <param name="values"></param>
-        /// <returns></returns>
+        /// <param name="itType">隐式参数（it）类型。</param>
+        /// <param name="resultType">Lambda 返回类型。</param>
+        /// <param name="expression">表达式文本。</param>
+        /// <param name="values">外部参数值。</param>
+        /// <returns>解析后的 Lambda。</returns>
         public static LambdaExpression ParseLambda(Type itType, Type resultType, string expression, params object[] values)
         {
             return ParseLambda(new ParameterExpression[] { Expression.Parameter(itType, "") }, resultType, expression, values);
         }
         /// <summary>
-        /// 
+        /// 按显式参数列表解析为 Lambda 表达式。
         /// </summary>
-        /// <param name="parameters"></param>
-        /// <param name="resultType"></param>
-        /// <param name="expression"></param>
-        /// <param name="values"></param>
-        /// <returns></returns>
+        /// <param name="parameters">参数表达式数组。</param>
+        /// <param name="resultType">Lambda 返回类型。</param>
+        /// <param name="expression">表达式文本。</param>
+        /// <param name="values">外部参数值。</param>
+        /// <returns>解析后的 Lambda。</returns>
         public static LambdaExpression ParseLambda(ParameterExpression[] parameters, Type resultType, string expression, params object[] values)
         {
             ExpressionParser parser = new ExpressionParser(parameters, expression, values);
             return Expression.Lambda(parser.Parse(resultType), parameters);
         }
         /// <summary>
-        /// 
+        /// 泛型解析：得到 <c>Expression&lt;Func&lt;T, S&gt;&gt;</c>。
         /// </summary>
-        /// <typeparam name="T"></typeparam>
-        /// <typeparam name="S"></typeparam>
-        /// <param name="expression"></param>
-        /// <param name="values"></param>
-        /// <returns></returns>
+        /// <typeparam name="T">输入类型。</typeparam>
+        /// <typeparam name="S">返回类型。</typeparam>
+        /// <param name="expression">表达式文本。</param>
+        /// <param name="values">外部参数值。</param>
+        /// <returns>强类型 Lambda。</returns>
         public static Expression<Func<T, S>> ParseLambda<T, S>(string expression, params object[] values)
         {
             return (Expression<Func<T, S>>)ParseLambda(typeof(T), typeof(S), expression, values);
         }
         /// <summary>
-        /// 
+        /// 按属性定义创建动态类型。
         /// </summary>
-        /// <param name="properties"></param>
-        /// <returns></returns>
+        /// <param name="properties">动态属性定义。</param>
+        /// <returns>生成的运行时类型。</returns>
         public static Type CreateClass(params DynamicProperty[] properties)
         {
             return ClassFactory.Instance.GetDynamicClass(properties);
         }
         /// <summary>
-        /// 
+        /// 按属性集合创建动态类型。
         /// </summary>
-        /// <param name="properties"></param>
-        /// <returns></returns>
+        /// <param name="properties">动态属性定义集合。</param>
+        /// <returns>生成的运行时类型。</returns>
         public static Type CreateClass(IEnumerable<DynamicProperty> properties)
         {
             return ClassFactory.Instance.GetDynamicClass(properties);

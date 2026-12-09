@@ -14,8 +14,17 @@ namespace sailflow.utils
     /// </summary>
     public static class AssigneeRoleGuard
     {
+        /// <summary>
+        /// RoleCannotAdvance。
+        /// </summary>
         public const string RoleCannotAdvance = "RoleCannotAdvance";
+        /// <summary>
+        /// RoleCannotComment。
+        /// </summary>
         public const string RoleCannotComment = "RoleCannotComment";
+        /// <summary>
+        /// RoleAcknowledgeDenied。
+        /// </summary>
         public const string RoleAcknowledgeDenied = "RoleAcknowledgeDenied";
 
         static readonly HashSet<FlowOperation> AdvanceOperations = new()
@@ -40,6 +49,9 @@ namespace sailflow.utils
             FlowOperation.Withdraw,
         };
 
+        /// <summary>
+        /// TryAllow。
+        /// </summary>
         public static bool TryAllow(
             SailClient sail,
             SQLBuilder kit,

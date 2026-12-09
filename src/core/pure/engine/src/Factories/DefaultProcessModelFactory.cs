@@ -16,11 +16,17 @@ public sealed class DefaultProcessModelFactory : IProcessModelFactory
     private readonly SailClient _sail;
     private readonly ConcurrentDictionary<string, IProcessModel> _modelCache = new();
 
+    /// <summary>
+    /// 初始化 DefaultProcessModelFactory 的新实例。
+    /// </summary>
     public DefaultProcessModelFactory(SailClient sail)
     {
         _sail = sail ?? throw new ArgumentNullException(nameof(sail));
     }
 
+    /// <summary>
+    /// CreateXpdlStorage。
+    /// </summary>
     public IXPDLStorage CreateXpdlStorage()
     {
         var config = _sail.Config;
@@ -52,15 +58,24 @@ public sealed class DefaultProcessModelFactory : IProcessModelFactory
     internal static NextActivityScheduleBase CreateActivityScheduleIntermediate(IProcessModel processModel)
         => new NextActivityScheduleIntermediate(processModel);
 
+    /// <summary>
+    /// CreateByProcess。
+    /// </summary>
     public IProcessModel CreateByProcess(ProcessEntity entity)
         => new ProcessModelBPMN(_sail, entity);
 
+    /// <summary>
+    /// CreateByProcess。
+    /// </summary>
     public IProcessModel CreateByProcess(string processId, string version)
     {
         var kit = _sail.UseRunSQL();
         return CreateByProcess(kit, processId, version);
     }
 
+    /// <summary>
+    /// CreateByProcess。
+    /// </summary>
     public IProcessModel CreateByProcess(SQLBuilder kit, string processId, string version)
     {
         if (string.IsNullOrEmpty(processId) || string.IsNullOrEmpty(version))
@@ -79,12 +94,18 @@ public sealed class DefaultProcessModelFactory : IProcessModelFactory
         return processModel;
     }
 
+    /// <summary>
+    /// CreateByProcessInstance。
+    /// </summary>
     public IProcessModel CreateByProcessInstance(ProcessInstanceEntity processInstance)
     {
         var kit = _sail.UseRunSQL();
         return CreateByProcessInstance(kit, processInstance);
     }
 
+    /// <summary>
+    /// CreateByProcessInstance。
+    /// </summary>
     public IProcessModel CreateByProcessInstance(SQLBuilder kit, ProcessInstanceEntity processInstance)
     {
         if (processInstance.SubProcessType == null)
@@ -96,12 +117,18 @@ public sealed class DefaultProcessModelFactory : IProcessModelFactory
         return null;
     }
 
+    /// <summary>
+    /// CreateByTask。
+    /// </summary>
     public IProcessModel CreateByTask(TaskViewEntity taskView)
     {
         var kit = _sail.UseRunSQL();
         return CreateByTask(kit, taskView);
     }
 
+    /// <summary>
+    /// CreateByTask。
+    /// </summary>
     public IProcessModel CreateByTask(SQLBuilder kit, TaskViewEntity taskView)
     {
         if (taskView.SubProcessType == null)
@@ -113,6 +140,9 @@ public sealed class DefaultProcessModelFactory : IProcessModelFactory
         return null;
     }
 
+    /// <summary>
+    /// CreateSubByNode。
+    /// </summary>
     public IProcessModel CreateSubByNode(SQLBuilder kit, SubProcessNode subProcessNode)
     {
         ProcessEntity entity = null;
@@ -134,11 +164,20 @@ public sealed class DefaultProcessModelFactory : IProcessModelFactory
         return new ProcessModelBPMN(_sail, entity);
     }
 
+    /// <summary>
+    /// ClearCache。
+    /// </summary>
     public void ClearCache(string processId, string version)
         => _modelCache.TryRemove($"{processId}:{version}", out _);
 
+    /// <summary>
+    /// ClearAllCache。
+    /// </summary>
     public void ClearAllCache() => _modelCache.Clear();
 
+    /// <summary>
+    /// Invalidate。
+    /// </summary>
     public void Invalidate(string processId, string version)
     {
         if (!string.IsNullOrEmpty(processId) && !string.IsNullOrEmpty(version))

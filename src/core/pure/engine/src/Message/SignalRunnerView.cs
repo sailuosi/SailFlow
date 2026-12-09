@@ -12,8 +12,17 @@ namespace sailflow.signal
     /// </summary>
     public class SignalRunnerView
     {
+        /// <summary>
+        /// 获取或设置 ProcessEntity。
+        /// </summary>
         public ProcessEntity ProcessEntity { get; set; }
+        /// <summary>
+        /// 获取或设置 ActivityEntity。
+        /// </summary>
         public Activity ActivityEntity { get; set; }
+        /// <summary>
+        /// 获取或设置 CommandContext。
+        /// </summary>
         public FlowCommandContext CommandContext { get; set; }
     }
 }

@@ -9,14 +9,29 @@ namespace sailflow.xml
     /// </summary>
     public enum ServiceMethodEnum
     {
+        /// <summary>
+        /// None。
+        /// </summary>
         None = 0,
 
+        /// <summary>
+        /// WebApi。
+        /// </summary>
         WebApi = 1,
 
+        /// <summary>
+        /// LocalService。
+        /// </summary>
         LocalService = 2,
 
+        /// <summary>
+        /// CSharpLibrary。
+        /// </summary>
         CSharpLibrary = 3,
 
+        /// <summary>
+        /// StoreProcedure。
+        /// </summary>
         StoreProcedure = 4,
 
         /// <summary>

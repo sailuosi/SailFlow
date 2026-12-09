@@ -14,15 +14,24 @@ namespace sailflow.xml
     /// </summary>
     public class ConvertorBuilder
     {
+        /// <summary>
+        /// 初始化 ConvertorBuilder 的新实例。
+        /// </summary>
         public ConvertorBuilder(SailClient client)
         {
             Sail = client ?? throw new System.ArgumentNullException(nameof(client));
         }
 
+        /// <summary>
+        /// 获取或设置 Sail。
+        /// </summary>
         protected SailClient Sail { get; }
 
         #region Property and Constructor
         private XmlNode xmlNode;
+        /// <summary>
+        /// 获取或设置 XMLNode。
+        /// </summary>
         public XmlNode XMLNode
         {
             get
@@ -32,6 +41,9 @@ namespace sailflow.xml
         }
 
         private XmlNamespaceManager xmlNamespaceManager;
+        /// <summary>
+        /// 获取或设置 XMLNamespaceManager。
+        /// </summary>
         public XmlNamespaceManager XMLNamespaceManager
         {
             get
@@ -41,6 +53,9 @@ namespace sailflow.xml
         }
 
         private Activity mActivityEntity;
+        /// <summary>
+        /// 获取或设置 ActivityEntity。
+        /// </summary>
         public Activity ActivityEntity
         {
             get
@@ -49,6 +64,9 @@ namespace sailflow.xml
             }
         }
 
+        /// <summary>
+        /// 初始化 ConvertorBuilder 的新实例。
+        /// </summary>
         public ConvertorBuilder(XmlNode node, XmlNamespaceManager mgr, Activity entity)
         {
             xmlNode = node;
@@ -78,6 +96,9 @@ namespace sailflow.xml
             return actionsNode;
         }
 
+        /// <summary>
+        /// GetVariablesNode。
+        /// </summary>
         protected XmlNode GetVariablesNode()
         {
             var variablesNode = XMLNode.SelectSingleNode(XPDLDefinition.Sf_StrXmlPath_Variables, XMLNamespaceManager);
@@ -144,6 +165,9 @@ namespace sailflow.xml
             return scriptsNode;
         }
 
+        /// <summary>
+        /// GetRuleConfigsNode。
+        /// </summary>
         protected XmlNode GetRuleConfigsNode()
         {
             return XMLNode.SelectSingleNode(XPDLDefinition.Sf_StrXmlPath_RuleConfigs, XMLNamespaceManager);

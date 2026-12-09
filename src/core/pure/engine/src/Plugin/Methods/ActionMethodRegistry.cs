@@ -10,8 +10,14 @@ namespace sailflow.lanes
     {
         private readonly Dictionary<ActionMethodEnum, IActionMethodHandler> _handlers = new();
 
+        /// <summary>
+        /// Methods。
+        /// </summary>
         public IReadOnlyCollection<ActionMethodEnum> Methods => _handlers.Keys.ToList();
 
+        /// <summary>
+        /// Register。
+        /// </summary>
         public ActionMethodRegistry Register(IActionMethodHandler handler)
         {
             if (handler == null) throw new ArgumentNullException(nameof(handler));
@@ -21,9 +27,15 @@ namespace sailflow.lanes
             return this;
         }
 
+        /// <summary>
+        /// TryGet。
+        /// </summary>
         public bool TryGet(ActionMethodEnum method, out IActionMethodHandler handler)
             => _handlers.TryGetValue(method, out handler);
 
+        /// <summary>
+        /// GetRequired。
+        /// </summary>
         public IActionMethodHandler GetRequired(ActionMethodEnum method)
         {
             if (TryGet(method, out var handler))

@@ -148,6 +148,9 @@ namespace sailflow.service
         public WfExecutedResult StartProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new StartLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// StartProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> StartProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new StartLane(Sail, kit, r).Execute());
 
@@ -173,6 +176,9 @@ namespace sailflow.service
                 return new StartLane(Sail, kit, r).Execute();
             });
 
+        /// <summary>
+        /// StartProcessByMessageAsync。
+        /// </summary>
         public Task<WfExecutedResult> StartProcessByMessageAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) =>
             {
@@ -210,6 +216,9 @@ namespace sailflow.service
         public WfExecutedResult RunProcessApp(FlowCommandContext context)
             => RunAction(context, (kit, r) => new RunLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// RunProcess。
+        /// </summary>
         public WfExecutedResult RunProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new RunLane(Sail, kit, r).Execute());
 
@@ -241,6 +250,9 @@ namespace sailflow.service
                 return new RunAutoLane(Sail, kit, context).Execute();
         }
 
+        /// <summary>
+        /// RunProcessAuto。
+        /// </summary>
         public WfExecutedResult RunProcessAuto(FlowCommandContext context)
             => RunAction(context, (kit, r) => new RunAutoLane(Sail, kit, r).Execute());
 
@@ -303,90 +315,144 @@ namespace sailflow.service
         #endregion
 
         #region Process Resend
+        /// <summary>
+        /// Resend。
+        /// </summary>
         public WfExecutedResult Resend(SQLBuilder kit, FlowCommandContext context)
         {
             using (InstanceExecutionLock.Acquire(ResolveInstanceLockKey(context)))
                 return new ResendLane(Sail, kit, context).Execute();
         }
 
+        /// <summary>
+        /// ResendProcess。
+        /// </summary>
         public WfExecutedResult ResendProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new ResendLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// ResendProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> ResendProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new ResendLane(Sail, kit, r).Execute());
 
         #endregion
 
         #region Process Revise
+        /// <summary>
+        /// Revise。
+        /// </summary>
         public WfExecutedResult Revise(SQLBuilder kit, FlowCommandContext context)
         {
             using (InstanceExecutionLock.Acquire(ResolveInstanceLockKey(context)))
                 return new ReviseLane(Sail, kit, context).Execute();
         }
 
+        /// <summary>
+        /// ReviseProcess。
+        /// </summary>
         public WfExecutedResult ReviseProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new ReviseLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// ReviseProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> ReviseProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new ReviseLane(Sail, kit, r).Execute());
 
         #endregion
 
         #region Process Reverse
+        /// <summary>
+        /// Reverse。
+        /// </summary>
         public WfExecutedResult Reverse(SQLBuilder kit, FlowCommandContext context)
         {
             using (InstanceExecutionLock.Acquire(ResolveInstanceLockKey(context)))
                 return new ReverseLane(Sail, kit, context).Execute();
         }
 
+        /// <summary>
+        /// ReverseProcess。
+        /// </summary>
         public WfExecutedResult ReverseProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new ReverseLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// ReverseProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> ReverseProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new ReverseLane(Sail, kit, r).Execute());
 
         #endregion
 
         #region Process Reject
+        /// <summary>
+        /// Reject。
+        /// </summary>
         public WfExecutedResult Reject(SQLBuilder kit, FlowCommandContext context)
         {
             using (InstanceExecutionLock.Acquire(ResolveInstanceLockKey(context)))
                 return new RejectLane(Sail, kit, context).Execute();
         }
 
+        /// <summary>
+        /// RejectProcess。
+        /// </summary>
         public WfExecutedResult RejectProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new RejectLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// RejectProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> RejectProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new RejectLane(Sail, kit, r).Execute());
 
         #endregion
 
         #region Process Close
+        /// <summary>
+        /// Close。
+        /// </summary>
         public WfExecutedResult Close(SQLBuilder kit, FlowCommandContext context)
         {
             using (InstanceExecutionLock.Acquire(ResolveInstanceLockKey(context)))
                 return new CloseLane(Sail, kit, context).Execute();
         }
 
+        /// <summary>
+        /// CloseProcess。
+        /// </summary>
         public WfExecutedResult CloseProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new CloseLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// CloseProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> CloseProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new CloseLane(Sail, kit, r).Execute());
 
         #endregion
 
         #region Process Jump
+        /// <summary>
+        /// Jump。
+        /// </summary>
         public WfExecutedResult Jump(SQLBuilder kit, JumpOptionEnum jumpOption, FlowCommandContext context)
         {
             using (InstanceExecutionLock.Acquire(ResolveInstanceLockKey(context)))
                 return new JumpLane(Sail, kit, context, jumpOption).Execute();
         }
 
+        /// <summary>
+        /// JumpProcess。
+        /// </summary>
         public WfExecutedResult JumpProcess(FlowCommandContext context, JumpOptionEnum jumpOption = JumpOptionEnum.Default)
             => RunAction(context, (kit, r) => new JumpLane(Sail, kit, r, jumpOption).Execute());
 
+        /// <summary>
+        /// JumpProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> JumpProcessAsync(
             FlowCommandContext context,
             JumpOptionEnum jumpOption = JumpOptionEnum.Default,
@@ -396,15 +462,24 @@ namespace sailflow.service
         #endregion
 
         #region Process Signforward
+        /// <summary>
+        /// SignForward。
+        /// </summary>
         public WfExecutedResult SignForward(SQLBuilder kit, FlowCommandContext context)
         {
             using (InstanceExecutionLock.Acquire(ResolveInstanceLockKey(context)))
                 return new SignForwardLane(Sail, kit, context).Execute();
         }
 
+        /// <summary>
+        /// SignForwardProcess。
+        /// </summary>
         public WfExecutedResult SignForwardProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new SignForwardLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// SignForwardProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> SignForwardProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new SignForwardLane(Sail, kit, r).Execute());
 
@@ -435,6 +510,9 @@ namespace sailflow.service
         public WfExecutedResult RemoveAssigneeProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new RemoveAssigneeLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// RemoveAssigneeProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> RemoveAssigneeProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new RemoveAssigneeLane(Sail, kit, r).Execute());
 
@@ -442,6 +520,9 @@ namespace sailflow.service
         public WfExecutedResult TakeOnProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new TakeOnLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// TakeOnProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> TakeOnProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new TakeOnLane(Sail, kit, r).Execute());
 
@@ -449,6 +530,9 @@ namespace sailflow.service
         public WfExecutedResult ChangeAssigneeProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new ChangeAssigneeLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// ChangeAssigneeProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> ChangeAssigneeProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new ChangeAssigneeLane(Sail, kit, r).Execute());
 
@@ -456,6 +540,9 @@ namespace sailflow.service
         public WfExecutedResult AddAssigneeProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new AddAssigneeLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// AddAssigneeProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> AddAssigneeProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new AddAssigneeLane(Sail, kit, r).Execute());
 
@@ -463,6 +550,9 @@ namespace sailflow.service
         public WfExecutedResult AddAssistProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new AddAssistLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// AddAssistProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> AddAssistProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new AddAssistLane(Sail, kit, r).Execute());
 
@@ -470,6 +560,9 @@ namespace sailflow.service
         public WfExecutedResult AddInformProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new AddInformLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// AddInformProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> AddInformProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new AddInformLane(Sail, kit, r).Execute());
 
@@ -477,6 +570,9 @@ namespace sailflow.service
         public WfExecutedResult UrgeProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new UrgeLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// UrgeProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> UrgeProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new UrgeLane(Sail, kit, r).Execute());
 
@@ -484,6 +580,9 @@ namespace sailflow.service
         public WfExecutedResult DelegateProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new DelegateLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// DelegateProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> DelegateProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new DelegateLane(Sail, kit, r).Execute());
 
@@ -491,6 +590,9 @@ namespace sailflow.service
         public WfExecutedResult ConsultProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new ConsultLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// ConsultProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> ConsultProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new ConsultLane(Sail, kit, r).Execute());
 
@@ -498,6 +600,9 @@ namespace sailflow.service
         public WfExecutedResult AcknowledgeProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new AcknowledgeLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// AcknowledgeProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> AcknowledgeProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new AcknowledgeLane(Sail, kit, r).Execute());
 
@@ -505,6 +610,9 @@ namespace sailflow.service
         public WfExecutedResult RecallConsultProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new RecallConsultLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// RecallConsultProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> RecallConsultProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new RecallConsultLane(Sail, kit, r).Execute());
 
@@ -515,6 +623,9 @@ namespace sailflow.service
         public WfExecutedResult SuspendProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new SuspendLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// SuspendProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> SuspendProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new SuspendLane(Sail, kit, r).Execute());
 
@@ -522,6 +633,9 @@ namespace sailflow.service
         public WfExecutedResult ResumeProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new ResumeLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// ResumeProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> ResumeProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new ResumeLane(Sail, kit, r).Execute());
 
@@ -543,6 +657,9 @@ namespace sailflow.service
         public WfExecutedResult CancelProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new CancelLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// CancelProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> CancelProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new CancelLane(Sail, kit, r).Execute());
 
@@ -550,6 +667,9 @@ namespace sailflow.service
         public WfExecutedResult DiscardProcess(FlowCommandContext context)
             => RunAction(context, (kit, r) => new DiscardLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// DiscardProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> DiscardProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
             => RunActionAsync(context, cancellationToken, (kit, r) => new DiscardLane(Sail, kit, r).Execute());
 
@@ -557,6 +677,9 @@ namespace sailflow.service
         public WfExecutedResult TerminateProcess(FlowCommandContext terminator)
             => RunAction(terminator, (kit, r) => new TerminateLane(Sail, kit, r).Execute());
 
+        /// <summary>
+        /// TerminateProcessAsync。
+        /// </summary>
         public Task<WfExecutedResult> TerminateProcessAsync(FlowCommandContext terminator, CancellationToken cancellationToken = default)
             => RunActionAsync(terminator, cancellationToken, (kit, r) => new TerminateLane(Sail, kit, r).Execute());
 

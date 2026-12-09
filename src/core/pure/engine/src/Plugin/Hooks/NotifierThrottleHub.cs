@@ -17,6 +17,9 @@ namespace sailflow.hooks
 
         private int _disposed;
 
+        /// <summary>
+        /// RunAsync。
+        /// </summary>
         public Task RunAsync(
             string notifierName,
             NotifyThrottleOptions options,
@@ -40,6 +43,9 @@ namespace sailflow.hooks
             return lane.RunAsync(action, cancellationToken);
         }
 
+        /// <summary>
+        /// Dispose。
+        /// </summary>
         public void Dispose()
         {
             if (Interlocked.Exchange(ref _disposed, 1) == 1)

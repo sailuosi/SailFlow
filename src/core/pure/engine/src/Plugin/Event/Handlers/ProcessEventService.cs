@@ -17,6 +17,9 @@ namespace sailflow.events
     public class ProcessEventService : EventServiceBase, IEventService
     {
 #region Property and Constructor
+        /// <summary>
+        /// 初始化 ProcessEventService 的新实例。
+        /// </summary>
         public ProcessEventService(SQLBuilder kit, EventContext context, SailClient client) : base(kit, context, client)
         {
             

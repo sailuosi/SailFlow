@@ -15,18 +15,33 @@ namespace sailflow.lanes
     {
         readonly string _taskId;
 
+        /// <summary>
+        /// 初始化 SuspendLane 的新实例。
+        /// </summary>
         public SuspendLane(SailClient sail, SQLBuilder kit, FlowCommandContext context, string taskId = null)
             : base(sail, kit, context)
         {
             _taskId = !string.IsNullOrWhiteSpace(taskId) ? taskId : context?.TaskId;
         }
 
+        /// <summary>
+        /// 获取或设置 Operation。
+        /// </summary>
         public override FlowOperation Operation => FlowOperation.Suspend;
 
+        /// <summary>
+        /// 获取或设置 SuccessEvent。
+        /// </summary>
         protected override EventFireTypeEnum SuccessEvent => EventFireTypeEnum.OnProcessSuspended;
 
+        /// <summary>
+        /// 获取或设置 ErrorLogName。
+        /// </summary>
         protected override string ErrorLogName => "WF_PROCESS_SUSPEND_ERROR";
 
+        /// <summary>
+        /// TryLoadContext。
+        /// </summary>
         protected override bool TryLoadContext(out LifecycleLaneContext ctx, WfExecutedResult result)
         {
             ctx = null!;
@@ -63,6 +78,9 @@ namespace sailflow.lanes
             return true;
         }
 
+        /// <summary>
+        /// ExecuteCore。
+        /// </summary>
         protected override void ExecuteCore(LifecycleLaneContext ctx, WfExecutedResult result)
         {
             Sail.ManagerFactory.ProcessInstances.Suspend(Kit, ctx.ProcessInstanceId, Context);
@@ -71,12 +89,18 @@ namespace sailflow.lanes
             result.ProcessInstanceIdStarted = ctx.ProcessInstanceId;
         }
 
+        /// <summary>
+        /// FormatFailedMessage。
+        /// </summary>
         protected override string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;
             return "SuspendProcess error: " + error;
         }
 
+        /// <summary>
+        /// ApplyFailedExceptionType。
+        /// </summary>
         protected override void ApplyFailedExceptionType(WfExecutedResult result, Exception e)
         {
             result.ExceptionType = WfExceptionType.Suspend_RuntimeError;

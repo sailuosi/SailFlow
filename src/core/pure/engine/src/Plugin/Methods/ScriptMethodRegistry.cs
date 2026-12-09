@@ -10,8 +10,14 @@ namespace sailflow.lanes
     {
         private readonly Dictionary<ScriptMethodEnum, IScriptMethodHandler> _handlers = new();
 
+        /// <summary>
+        /// Methods。
+        /// </summary>
         public IReadOnlyCollection<ScriptMethodEnum> Methods => _handlers.Keys.ToList();
 
+        /// <summary>
+        /// Register。
+        /// </summary>
         public ScriptMethodRegistry Register(IScriptMethodHandler handler)
         {
             if (handler == null) throw new ArgumentNullException(nameof(handler));
@@ -21,9 +27,15 @@ namespace sailflow.lanes
             return this;
         }
 
+        /// <summary>
+        /// TryGet。
+        /// </summary>
         public bool TryGet(ScriptMethodEnum method, out IScriptMethodHandler handler)
             => _handlers.TryGetValue(method, out handler);
 
+        /// <summary>
+        /// GetRequired。
+        /// </summary>
         public IScriptMethodHandler GetRequired(ScriptMethodEnum method)
         {
             if (TryGet(method, out var handler))

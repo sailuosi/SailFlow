@@ -13,13 +13,22 @@ namespace sailflow.run{
     /// </summary>
     public class WorkflowExecutor : IWorkflowExecutor
     {
+        /// <summary>
+        /// 初始化 WorkflowExecutor 的新实例。
+        /// </summary>
         public WorkflowExecutor(SailClient client)
         {
             Sail = client ?? throw new ArgumentNullException(nameof(client));
         }
 
+        /// <summary>
+        /// 获取或设置 Sail。
+        /// </summary>
         protected SailClient Sail { get; }
 
+        /// <summary>
+        /// Run。
+        /// </summary>
         public Task<WfExecutedResult> Run(
             FlowCommandContext context,
             IProcessModel processModel,

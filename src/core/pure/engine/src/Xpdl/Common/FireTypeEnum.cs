@@ -9,10 +9,19 @@ namespace sailflow.xml
     /// </summary>
     public enum FireTypeEnum
     {
+        /// <summary>
+        /// None。
+        /// </summary>
         None = 0,
 
+        /// <summary>
+        /// Before。
+        /// </summary>
         Before = 1,
 
+        /// <summary>
+        /// After。
+        /// </summary>
         After = 2
     }
 }

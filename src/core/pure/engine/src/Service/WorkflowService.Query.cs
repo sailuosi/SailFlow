@@ -565,6 +565,9 @@ namespace sailflow.service
             return tm.Entrust(entrusted, cancalOriginalTask);
         }
 
+        /// <summary>
+        /// CancelEntrustedTask。
+        /// </summary>
         public void CancelEntrustedTask(string id)
         {
             var tm = Sail.ManagerFactory.Tasks;

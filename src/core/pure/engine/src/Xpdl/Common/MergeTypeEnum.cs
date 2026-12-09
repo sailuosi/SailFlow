@@ -11,8 +11,14 @@ namespace sailflow.xml
     /// </summary>
     public enum MergeTypeEnum
     {
+        /// <summary>
+        /// Sequence。
+        /// </summary>
         Sequence = 1,
 
+        /// <summary>
+        /// Parallel。
+        /// </summary>
         Parallel = 2
     }
 }

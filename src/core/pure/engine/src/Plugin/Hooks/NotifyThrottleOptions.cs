@@ -9,7 +9,13 @@ namespace sailflow.hooks
     /// </summary>
     public sealed class NotifyThrottleOptions
     {
+        /// <summary>
+        /// DefaultCapacity。
+        /// </summary>
         public const int DefaultCapacity = 256;
+        /// <summary>
+        /// DefaultMaxDegree。
+        /// </summary>
         public const int DefaultMaxDegree = 1;
 
         /// <summary>有界 Channel 容量；满时 Drain 写入阻塞（背压），不丢 Outbox 行。</summary>

@@ -26,8 +26,14 @@ public sealed class SailFeatureDescriptor
     /// <summary>能力名；同 Name+Phase 再次注册时幂等替换。</summary>
     public string Name { get; init; } = string.Empty;
 
+    /// <summary>
+    /// 获取或设置 Phase。
+    /// </summary>
     public SailFeaturePhase Phase { get; init; }
 
+    /// <summary>
+    /// 获取或设置 Order。
+    /// </summary>
     public int Order { get; init; }
 
     /// <summary>

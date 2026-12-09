@@ -20,24 +20,36 @@ namespace sailflow.xml
             set;
         }
 
+        /// <summary>
+        /// 获取或设置 Assembly。
+        /// </summary>
         public string Assembly
         {
             get;
             set;
         }
 
+        /// <summary>
+        /// 定义 Interface 契约。
+        /// </summary>
         public string Interface
         {
             get;
             set;
         }
 
+        /// <summary>
+        /// 获取或设置 Method。
+        /// </summary>
         public string Method
         {
             get;
             set;
         }
 
+        /// <summary>
+        /// 获取或设置 Content。
+        /// </summary>
         public string Content
         {
             get;

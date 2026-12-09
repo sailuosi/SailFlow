@@ -21,6 +21,9 @@ namespace sailflow.run{
     /// </summary>
     public class WorkflowActivityExecutor : IWorkflowActivityExecutor
     {
+        /// <summary>
+        /// 初始化 WorkflowActivityExecutor 的新实例。
+        /// </summary>
         public WorkflowActivityExecutor(SailClient client, string notifyClientSessionId = null, Action<string, object> notifyClientCallback = null)
         {
             Sail = client ?? throw new System.ArgumentNullException(nameof(client));
@@ -28,6 +31,9 @@ namespace sailflow.run{
             _notifyClientCallback = notifyClientCallback;
         }
 
+        /// <summary>
+        /// 获取或设置 Sail。
+        /// </summary>
         protected SailClient Sail { get; }
 
         private readonly string _notifyClientSessionId;
@@ -86,6 +92,9 @@ namespace sailflow.run{
             }
         }
 
+        /// <summary>
+        /// ExecuteService。
+        /// </summary>
         public void ExecuteService(ServiceDetail service, AutoExecutionContext context)
         {
             if (service.Method == ServiceMethodEnum.LocalService)
@@ -102,6 +111,9 @@ namespace sailflow.run{
                 throw new WorkflowException(Sail.Messages.GetEngineMessage("actionexecutor.Execute.exception", service.Method.ToString()));
         }
 
+        /// <summary>
+        /// GetVariableFromContext。
+        /// </summary>
         public string GetVariableFromContext(AutoExecutionContext context, string name)
         {
             if (context?.Variables == null || string.IsNullOrWhiteSpace(name))
@@ -109,6 +121,9 @@ namespace sailflow.run{
             return context.Variables.TryGetValue(name.Trim(), out var v) ? (v ?? string.Empty) : string.Empty;
         }
 
+        /// <summary>
+        /// CompositeJsonValueFromContext。
+        /// </summary>
         public string CompositeJsonValueFromContext(string arguments, AutoExecutionContext context)
         {
             if (string.IsNullOrWhiteSpace(arguments))
@@ -127,6 +142,9 @@ namespace sailflow.run{
             return sb.Length > 0 ? "{" + sb + "}" : "{}";
         }
 
+        /// <summary>
+        /// FormatJsonStringIfSimple。
+        /// </summary>
         public string FormatJsonStringIfSimple(string jsonValue)
         {
             if (string.IsNullOrEmpty(jsonValue)) return "\"\"";
@@ -136,6 +154,9 @@ namespace sailflow.run{
             return "\"" + jsonValue + "\"";
         }
 
+        /// <summary>
+        /// CompositeParameterValuesFromContext。
+        /// </summary>
         public object[] CompositeParameterValuesFromContext(string arguments, AutoExecutionContext context)
         {
             if (string.IsNullOrWhiteSpace(arguments))
@@ -147,6 +168,9 @@ namespace sailflow.run{
             return valueArray;
         }
 
+        /// <summary>
+        /// CompositeSqlParametersValueFromContext。
+        /// </summary>
         public IDictionary<string, object> CompositeSqlParametersValueFromContext(string arguments, AutoExecutionContext context)
         {
             var parameters = new Dictionary<string, object>();
@@ -163,6 +187,9 @@ namespace sailflow.run{
             return parameters;
         }
 
+        /// <summary>
+        /// ExecuteLocalServiceInExecutor。
+        /// </summary>
         public void ExecuteLocalServiceInExecutor(ServiceDetail service, AutoExecutionContext context)
         {
             try
@@ -224,6 +251,9 @@ namespace sailflow.run{
             }
         }
 
+        /// <summary>
+        /// ExecuteWebApiInExecutor。
+        /// </summary>
         public void ExecuteWebApiInExecutor(ServiceDetail service, AutoExecutionContext context)
         {
             try
@@ -263,6 +293,9 @@ namespace sailflow.run{
             }
         }
 
+        /// <summary>
+        /// ExecuteCSharpLibraryInExecutor。
+        /// </summary>
         public void ExecuteCSharpLibraryInExecutor(ServiceDetail service, AutoExecutionContext context)
         {
             try
@@ -291,6 +324,9 @@ namespace sailflow.run{
             }
         }
 
+        /// <summary>
+        /// ExecuteStoreProcedureInExecutor。
+        /// </summary>
         public void ExecuteStoreProcedureInExecutor(ServiceDetail service, AutoExecutionContext context)
         {
             try
@@ -306,6 +342,9 @@ namespace sailflow.run{
             }
         }
 
+        /// <summary>
+        /// ExecuteAIServiceNode。
+        /// </summary>
         public void ExecuteAIServiceNode(Activity currentActivity, List<AiServiceDetail> aiServiceList, AutoExecutionContext context)
         {
             if (aiServiceList == null || aiServiceList.Count == 0)
@@ -395,6 +434,9 @@ namespace sailflow.run{
             }
         }
 
+        /// <summary>
+        /// IsNotifyClientEnabled。
+        /// </summary>
         public bool IsNotifyClientEnabled(Activity activity)
         {
             try
@@ -412,6 +454,9 @@ namespace sailflow.run{
             }
         }
 
+        /// <summary>
+        /// ExecuteScriptNode。
+        /// </summary>
         public void ExecuteScriptNode(Activity activity, List<ScriptDetail> scriptDetail, AutoExecutionContext context)
         {
             // Execute script logic here

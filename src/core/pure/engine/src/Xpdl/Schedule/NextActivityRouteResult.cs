@@ -49,6 +49,9 @@ namespace sailflow.xml
             set;
         }
 
+        /// <summary>
+        /// 初始化 NextActivityRouteResult 的新实例。
+        /// </summary>
         public NextActivityRouteResult(NextActivityRouteChoiceEnum routeChoiceType)
         {
             RouteChoiceType = routeChoiceType;

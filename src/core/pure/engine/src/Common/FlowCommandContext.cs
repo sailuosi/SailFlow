@@ -87,8 +87,14 @@ namespace sailflow.utils
         /// <summary>发起单位（写入流程实例 StartUnit*；可空）。未填时可用 CompanyId 回落为 StartUnitId。</summary>
         public string StartUnitId { get; set; }
 
+        /// <summary>
+        /// 获取或设置 StartUnitCode。
+        /// </summary>
         public string StartUnitCode { get; set; }
 
+        /// <summary>
+        /// 获取或设置 StartUnitName。
+        /// </summary>
         public string StartUnitName { get; set; }
 
         /// <summary>

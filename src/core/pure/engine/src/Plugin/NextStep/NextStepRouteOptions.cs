@@ -4,6 +4,9 @@ namespace sailflow.nextStep;
 /// </summary>
 public sealed class NextStepRouteOptions
 {
+    /// <summary>
+    /// 获取或设置 Match。
+    /// </summary>
     public NextStepMatch Match { get; set; } = NextStepMatch.Whitelist;
 
     /// <summary>流程定义编码（精确，忽略大小写）。</summary>

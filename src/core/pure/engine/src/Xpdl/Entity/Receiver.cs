@@ -12,12 +12,18 @@ namespace sailflow.xml
     /// </summary>
     public class Receiver
     {
+        /// <summary>
+        /// 获取或设置 ReceiverType。
+        /// </summary>
         public ReceiverTypeEnum ReceiverType
         {
             get;
             set;
         }
 
+        /// <summary>
+        /// 获取或设置 Candidates。
+        /// </summary>
         public int Candidates
         {
             get;

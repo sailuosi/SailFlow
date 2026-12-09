@@ -10,6 +10,9 @@ namespace sailflow.hosting
     /// </summary>
     public static class SailIdExtensions
     {
+        /// <summary>
+        /// UseSailIds。
+        /// </summary>
         public static SailClientBuilder UseSailIds(
             this SailClientBuilder builder,
             Action<SailIdBuilder> configure)
@@ -19,6 +22,9 @@ namespace sailflow.hosting
             return builder;
         }
 
+        /// <summary>
+        /// UseSailIds。
+        /// </summary>
         public static ISailCollection UseSailIds(
             this ISailCollection services,
             Action<SailIdBuilder> configure)

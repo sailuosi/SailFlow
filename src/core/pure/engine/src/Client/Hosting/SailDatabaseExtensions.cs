@@ -3,8 +3,14 @@ using mooSQL.data;
 using sailflow.hosting;
 
 namespace sailflow.hosting;
+/// <summary>
+/// 表示 SailDatabaseExtensions。
+/// </summary>
 public static class SailDatabaseExtensions
 {
+    /// <summary>
+    /// UseDatabase。
+    /// </summary>
     public static ISailCollection UseDatabase(this ISailCollection services, SailDBFactory dbFactory)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -14,6 +20,9 @@ public static class SailDatabaseExtensions
         return services;
     }
 
+    /// <summary>
+    /// UseDatabase。
+    /// </summary>
     public static ISailCollection UseDatabase(
         this ISailCollection services,
         DBInstance db,
@@ -23,6 +32,9 @@ public static class SailDatabaseExtensions
         return services.UseDatabase(new DelegateSailDBFactory(db, mainPosition));
     }
 
+    /// <summary>
+    /// UseDatabase。
+    /// </summary>
     public static ISailCollection UseDatabase(
         this ISailCollection services,
         Func<int, DBInstance> getDb,

@@ -12,8 +12,17 @@ namespace sailflow.xml
     /// </summary>
     public class PreviousActivityMatchedResult
     {
+        /// <summary>
+        /// 获取或设置 PreviousCount。
+        /// </summary>
         public Int32 PreviousCount { get; set; }
+        /// <summary>
+        /// 获取或设置 HasGatewayPassed。
+        /// </summary>
         public Boolean HasGatewayPassed { get; set; }
+        /// <summary>
+        /// 获取或设置 PreviousActivityList。
+        /// </summary>
         public IList<NodeView> PreviousActivityList { get; set; }
     }
 }

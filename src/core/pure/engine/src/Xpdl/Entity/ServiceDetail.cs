@@ -14,9 +14,21 @@ namespace sailflow.xml
     /// </summary>
     public class ServiceDetail
     {
+        /// <summary>
+        /// 获取或设置 Method。
+        /// </summary>
         public ServiceMethodEnum Method { get; set; }
+        /// <summary>
+        /// 获取或设置 SubMethod。
+        /// </summary>
         public SubMethodEnum SubMethod { get; set; }
+        /// <summary>
+        /// 获取或设置 Arguments。
+        /// </summary>
         public string Arguments { get; set; }
+        /// <summary>
+        /// 获取或设置 Expression。
+        /// </summary>
         public string Expression { get; set; }
         /// <summary>
         /// 反射方法配置信息

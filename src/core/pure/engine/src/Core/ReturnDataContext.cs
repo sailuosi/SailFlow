@@ -6,7 +6,13 @@ namespace sailflow.run{
     /// </summary>
     public class ReturnDataContext
     {
+        /// <summary>
+        /// 获取或设置 ActivityInstanceId。
+        /// </summary>
         public string ActivityInstanceId { get; set; }
+        /// <summary>
+        /// 获取或设置 ProcessInstanceId。
+        /// </summary>
         public string ProcessInstanceId { get; set; }
     }
 }

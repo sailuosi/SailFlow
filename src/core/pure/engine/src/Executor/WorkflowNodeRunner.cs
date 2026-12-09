@@ -14,6 +14,9 @@ namespace sailflow.run{
         private readonly IProcessModel _processModel;
         private readonly IWorkflowActivityExecutor _activityExecutor;
 
+        /// <summary>
+        /// 初始化 WorkflowNodeRunner 的新实例。
+        /// </summary>
         public WorkflowNodeRunner(IProcessModel processModel, IWorkflowActivityExecutor activityExecutor)
         {
             _processModel = processModel ?? throw new ArgumentNullException(nameof(processModel));
@@ -197,6 +200,9 @@ namespace sailflow.run{
             }
         }
 
+        /// <summary>
+        /// HandleAndGatewayNode。
+        /// </summary>
         public void HandleAndGatewayNode(IList<Activity> nextActivities,
             AutoExecutionContext context,
             WfExecutedResult result)
@@ -209,6 +215,9 @@ namespace sailflow.run{
             }
         }
 
+        /// <summary>
+        /// HandleXOrGatewayNode。
+        /// </summary>
         public void HandleXOrGatewayNode(Activity gatewayNode,
             IList<Activity> nextActivities,
             AutoExecutionContext context,
@@ -245,6 +254,9 @@ namespace sailflow.run{
             }
         }
 
+        /// <summary>
+        /// HandleOrGatewayNode。
+        /// </summary>
         public void HandleOrGatewayNode(Activity gatewayNode,
             IList<Activity> nextActivities,
             AutoExecutionContext context,
@@ -281,6 +293,9 @@ namespace sailflow.run{
             }
         }
 
+        /// <summary>
+        /// EvaluateCondition。
+        /// </summary>
         public bool EvaluateCondition(Transition transition, IDictionary<string, string> variables)
         {
             if (transition == null || transition.Condition == null)
@@ -300,6 +315,9 @@ namespace sailflow.run{
             }
         }
 
+        /// <summary>
+        /// IsGatewayNode。
+        /// </summary>
         public static bool IsGatewayNode(Activity activity)
         {
             return activity.ActivityType == ActivityTypeEnum.GatewayNode;

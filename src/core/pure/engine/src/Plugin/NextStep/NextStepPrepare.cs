@@ -7,8 +7,14 @@ public abstract class NextStepPrepare : INextStepPrepare
     private readonly Dictionary<string, string> _literals =
         new(System.StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// IsMatch。
+    /// </summary>
     public virtual bool IsMatch(NextStepRouteContext ctx) => true;
 
+    /// <summary>
+    /// Prepare。
+    /// </summary>
     public virtual void Prepare(NextStepRouteContext ctx)
     {
         if (ctx?.Conditions == null)

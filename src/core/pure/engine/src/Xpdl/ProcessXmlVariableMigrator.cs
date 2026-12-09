@@ -18,13 +18,34 @@ namespace sailflow.xml
         /// </summary>
         public sealed class MigrationResult
         {
+            /// <summary>
+            /// 获取或设置 MigrationResult.ProcessRowsScanned。
+            /// </summary>
             public int ProcessRowsScanned { get; set; }
+            /// <summary>
+            /// 获取或设置 MigrationResult.ProcessRowsWithVariableXml。
+            /// </summary>
             public int ProcessRowsWithVariableXml { get; set; }
+            /// <summary>
+            /// 获取或设置 MigrationResult.ActivitiesMigrated。
+            /// </summary>
             public int ActivitiesMigrated { get; set; }
+            /// <summary>
+            /// 获取或设置 MigrationResult.ActivitiesSkippedExistingDb。
+            /// </summary>
             public int ActivitiesSkippedExistingDb { get; set; }
+            /// <summary>
+            /// 获取或设置 MigrationResult.ActivitiesSkippedNoVariables。
+            /// </summary>
             public int ActivitiesSkippedNoVariables { get; set; }
+            /// <summary>
+            /// 获取或设置 MigrationResult.Errors。
+            /// </summary>
             public IList<string> Errors { get; } = new List<string>();
 
+            /// <summary>
+            /// MigrationResult.ToString。
+            /// </summary>
             public override string ToString()
             {
                 return

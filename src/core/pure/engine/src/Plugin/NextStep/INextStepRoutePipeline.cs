@@ -28,5 +28,8 @@ public interface INextStepRoutePipeline
     /// <summary>R1：按序 Filter 候选（S2 接线；S0 可调用为空操作若无 Filter）。</summary>
     void Filter(NextStepRouteContext ctx, NextStepCandidateList candidates);
 
+    /// <summary>
+    /// 获取或设置 Evaluators。
+    /// </summary>
     IReadOnlyList<(IConditionEvaluator Evaluator, NextStepRouteOptions Options)> Evaluators { get; }
 }

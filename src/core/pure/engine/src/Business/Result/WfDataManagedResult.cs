@@ -17,6 +17,9 @@ namespace sailflow.result
         /// <summary>结果状态。</summary>
         public WfDataManagedStatusEnum Status { get; set; }
 
+        /// <summary>
+        /// 初始化 WfDataManagedResult 的新实例。
+        /// </summary>
         public WfDataManagedResult()
         {
             Status = WfDataManagedStatusEnum.Default;

@@ -15,8 +15,14 @@ namespace sailflow.xml
     public abstract class ConvertorBase : IConvert
     {
         #region Property and Constructor
+        /// <summary>
+        /// ConvertElementDetail。
+        /// </summary>
         abstract public Activity ConvertElementDetail(Activity entity);
         private XmlNode xmlNode;
+        /// <summary>
+        /// 获取或设置 XMLNode。
+        /// </summary>
         public XmlNode XMLNode
         {
             get
@@ -26,6 +32,9 @@ namespace sailflow.xml
         }
 
         private XmlNamespaceManager xmlNamespaceManager;
+        /// <summary>
+        /// 获取或设置 XMLNamespaceManager。
+        /// </summary>
         public XmlNamespaceManager XMLNamespaceManager
         {
             get
@@ -34,6 +43,9 @@ namespace sailflow.xml
             }
         }
 
+        /// <summary>
+        /// 初始化 ConvertorBase 的新实例。
+        /// </summary>
         public ConvertorBase(XmlNode node, XmlNamespaceManager xnmgr)
         {
             xmlNode = node;

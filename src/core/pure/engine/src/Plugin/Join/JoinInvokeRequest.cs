@@ -7,6 +7,9 @@ namespace sailflow.join;
 /// <summary>汇聚管道调用入参（引擎组装；策略只读）。</summary>
 public class JoinInvokeRequest
 {
+    /// <summary>
+    /// 获取或设置 ProcessInstanceId。
+    /// </summary>
     public string ProcessInstanceId { get; set; }
 
     /// <summary>汇聚网关设计活动。</summary>
@@ -21,6 +24,9 @@ public class JoinInvokeRequest
     /// <summary>分母：And=入边数 / Or=已发支数；XOr 可忽略。</summary>
     public int Denominator { get; set; }
 
+    /// <summary>
+    /// 获取或设置 GatewayDirection。
+    /// </summary>
     public GatewayDirectionEnum GatewayDirection { get; set; }
 
     /// <summary><see cref="JoinPhase"/> Activate 或 Depart。</summary>

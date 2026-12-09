@@ -14,11 +14,17 @@ namespace sailflow.run{
         static InstanceLockCleanerOptions _options = new();
         static int _tickRunning;
 
+        /// <summary>
+        /// 获取或设置 IsRunning。
+        /// </summary>
         public static bool IsRunning
         {
             get { lock (Gate) return _timer != null; }
         }
 
+        /// <summary>
+        /// Start。
+        /// </summary>
         public static void Start(InstanceLockCleanerOptions options = null)
         {
             options ??= new InstanceLockCleanerOptions();
@@ -42,6 +48,9 @@ namespace sailflow.run{
             }
         }
 
+        /// <summary>
+        /// Stop。
+        /// </summary>
         public static void Stop()
         {
             Timer timer;

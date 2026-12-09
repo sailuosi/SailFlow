@@ -545,12 +545,18 @@ public static class SailFlowCapabilityExtensions
         }, configure);
     }
 
+    /// <summary>
+    /// AddProcessInstanceCreateHook<THook>。
+    /// </summary>
     public static ISailCollection AddProcessInstanceCreateHook<THook>(
         this ISailCollection services,
         Action<HookRegistrationOptions> configure = null)
         where THook : class, IProcessInstanceCreateHook, new()
         => services.AddProcessInstanceCreateHook(new THook(), configure);
 
+    /// <summary>
+    /// AddProcessInstanceCreateHook。
+    /// </summary>
     public static SailClientBuilder AddProcessInstanceCreateHook(
         this SailClientBuilder builder,
         IProcessInstanceCreateHook hook,
@@ -560,6 +566,9 @@ public static class SailFlowCapabilityExtensions
         return builder;
     }
 
+    /// <summary>
+    /// AddProcessInstanceCreateHook。
+    /// </summary>
     public static SailClientBuilder AddProcessInstanceCreateHook(
         this SailClientBuilder builder,
         string name,
@@ -570,6 +579,9 @@ public static class SailFlowCapabilityExtensions
         return builder;
     }
 
+    /// <summary>
+    /// AddProcessInstanceTitleRule。
+    /// </summary>
     public static SailClientBuilder AddProcessInstanceTitleRule(
         this SailClientBuilder builder,
         string name,
@@ -580,6 +592,9 @@ public static class SailFlowCapabilityExtensions
         return builder;
     }
 
+    /// <summary>
+    /// AddProcessInstanceCreateHook<THook>。
+    /// </summary>
     public static SailClientBuilder AddProcessInstanceCreateHook<THook>(
         this SailClientBuilder builder,
         Action<HookRegistrationOptions> configure = null)
@@ -589,6 +604,9 @@ public static class SailFlowCapabilityExtensions
         return builder;
     }
 
+    /// <summary>
+    /// addProcessInstanceCreateHook。
+    /// </summary>
     public static SailClient addProcessInstanceCreateHook(
         this SailClient client,
         IProcessInstanceCreateHook hook,
@@ -599,6 +617,9 @@ public static class SailFlowCapabilityExtensions
         return client;
     }
 
+    /// <summary>
+    /// addProcessInstanceCreateHook。
+    /// </summary>
     public static SailClient addProcessInstanceCreateHook(
         this SailClient client,
         string name,
@@ -612,6 +633,9 @@ public static class SailFlowCapabilityExtensions
         return client;
     }
 
+    /// <summary>
+    /// addProcessInstanceTitleRule。
+    /// </summary>
     public static SailClient addProcessInstanceTitleRule(
         this SailClient client,
         string name,

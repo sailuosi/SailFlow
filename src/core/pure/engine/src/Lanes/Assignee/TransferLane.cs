@@ -13,20 +13,35 @@ namespace sailflow.lanes
     /// </summary>
     public sealed class TransferLane : AssigneeLaneBase
     {
+        /// <summary>
+        /// 初始化 TransferLane 的新实例。
+        /// </summary>
         public TransferLane(SailClient sail, SQLBuilder kit, FlowCommandContext context)
             : base(sail, kit, context)
         {
         }
 
+        /// <summary>
+        /// 获取或设置 Operation。
+        /// </summary>
         public override FlowOperation Operation => FlowOperation.Transfer;
 
+        /// <summary>
+        /// 获取或设置 SuccessEvent。
+        /// </summary>
         protected override EventFireTypeEnum SuccessEvent => EventFireTypeEnum.OnProcessTransferred;
 
         /// <summary><see cref="Manager.ITaskManager.Transfer"/> 内已 FireTaskLifecycle(Entrusted/Created)。</summary>
         protected override bool FireTaskLifecycleAfterCore => false;
 
+        /// <summary>
+        /// 获取或设置 ErrorLogName。
+        /// </summary>
         protected override string ErrorLogName => "WF_PROCESS_TRANSFER_ERROR";
 
+        /// <summary>
+        /// TryLoadContext。
+        /// </summary>
         protected override bool TryLoadContext(out AssigneeLaneContext ctx, WfExecutedResult result)
         {
             ctx = null!;
@@ -72,6 +87,9 @@ namespace sailflow.lanes
 
         PerformerList _targets;
 
+        /// <summary>
+        /// ExecuteCore。
+        /// </summary>
         protected override void ExecuteCore(AssigneeLaneContext ctx, WfExecutedResult result)
         {
             var managed = Sail.ManagerFactory.Tasks.Transfer(Kit, ctx.TaskId, Context, _targets);
@@ -87,12 +105,18 @@ namespace sailflow.lanes
             result.Message = Sail.Messages.GetEngineMessage("taskmanager.transfer.success");
         }
 
+        /// <summary>
+        /// FormatFailedMessage。
+        /// </summary>
         protected override string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;
             return Sail.Messages.GetEngineMessage("workflowservice.transferprocess.error", error);
         }
 
+        /// <summary>
+        /// ApplyFailedExceptionType。
+        /// </summary>
         protected override void ApplyFailedExceptionType(WfExecutedResult result, Exception e)
         {
             result.ExceptionType = WfExceptionType.Transfer_RuntimeError;

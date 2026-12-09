@@ -17,18 +17,30 @@ namespace sailflow.lanes
     /// </summary>
     public abstract class TransitionLaneBase : FlowLaneBase
     {
+        /// <summary>
+        /// 初始化 TransitionLaneBase 的新实例。
+        /// </summary>
         protected TransitionLaneBase(SailClient sail, SQLBuilder kit, FlowCommandContext context)
             : base(sail, kit, context)
         {
         }
 
+        /// <summary>
+        /// 获取或设置 SuccessEvent。
+        /// </summary>
         protected abstract EventFireTypeEnum SuccessEvent { get; }
 
+        /// <summary>
+        /// 获取或设置 ErrorLogName。
+        /// </summary>
         protected virtual string ErrorLogName => "WF_TRANSITION_ACTION_ERROR";
 
         /// <summary>RunAuto 等内部推进可跳过 Gate；默认 false。</summary>
         protected virtual bool SkipGate => false;
 
+        /// <summary>
+        /// Execute。
+        /// </summary>
         public WfExecutedResult Execute()
         {
             var result = WfExecutedResult.Default();
@@ -143,10 +155,19 @@ namespace sailflow.lanes
             return result;
         }
 
+        /// <summary>
+        /// TryLoadContext。
+        /// </summary>
         protected abstract bool TryLoadContext(out TransitionLaneContext ctx, ref WfExecutedResult result);
 
+        /// <summary>
+        /// ExecuteCore。
+        /// </summary>
         protected abstract void ExecuteCore(TransitionLaneContext ctx, WfExecutedResult result);
 
+        /// <summary>
+        /// ExecuteRuntimeAndCopyResult。
+        /// </summary>
         protected void ExecuteRuntimeAndCopyResult(TransitionLaneContext ctx, WfExecutedResult result)
         {
             ctx.Runtime.Execute(Kit);
@@ -166,12 +187,18 @@ namespace sailflow.lanes
             result.AiResponse = executed.AiResponse;
         }
 
+        /// <summary>
+        /// FormatFailedMessage。
+        /// </summary>
         protected virtual string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;
             return GetType().Name + " error: " + error;
         }
 
+        /// <summary>
+        /// ApplyFailedExceptionType。
+        /// </summary>
         protected virtual void ApplyFailedExceptionType(WfExecutedResult result, Exception e)
         {
         }

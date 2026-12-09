@@ -10,6 +10,9 @@ namespace sailflow.nextStep;
 /// <summary>下一跳管道运行时入口（Prepare / Filter）。</summary>
 public static class NextStepRouteRuntime
 {
+    /// <summary>
+    /// ReasonAndSplitGuard。
+    /// </summary>
     public const string ReasonAndSplitGuard = "AndSplitGuard";
 
     /// <summary>

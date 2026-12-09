@@ -11,24 +11,36 @@ namespace sailflow.xml
     /// </summary>
     public class Transition
     {
+        /// <summary>
+        /// 获取或设置 TransitionId。
+        /// </summary>
         public String TransitionId
         {
             get;
             set;
         }
 
+        /// <summary>
+        /// 获取或设置 Description。
+        /// </summary>
         public String Description
         {
             get;
             set;
         }
 
+        /// <summary>
+        /// 获取或设置 FromActivityId。
+        /// </summary>
         public String FromActivityId
         {
             get;
             set;
         }
 
+        /// <summary>
+        /// 获取或设置 ToActivityId。
+        /// </summary>
         public String ToActivityId
         {
             get;
@@ -53,6 +65,9 @@ namespace sailflow.xml
             set;
         }
 
+        /// <summary>
+        /// 获取或设置 Condition。
+        /// </summary>
         public ConditionDetail Condition
         {
             get;
@@ -68,12 +83,18 @@ namespace sailflow.xml
             set;
         }
 
+        /// <summary>
+        /// 获取或设置 FromActivity。
+        /// </summary>
         public Activity FromActivity
         {
             get;
             set;
         }
 
+        /// <summary>
+        /// 获取或设置 ToActivity。
+        /// </summary>
         public Activity ToActivity
         {
             get;

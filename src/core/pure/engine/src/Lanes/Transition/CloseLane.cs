@@ -12,17 +12,32 @@ namespace sailflow.lanes
     /// <summary>关闭：填 End 办理人 → CreateRuntimeInstanceClose → Execute。</summary>
     public sealed class CloseLane : TransitionLaneBase
     {
+        /// <summary>
+        /// 初始化 CloseLane 的新实例。
+        /// </summary>
         public CloseLane(SailClient sail, SQLBuilder kit, FlowCommandContext context)
             : base(sail, kit, context)
         {
         }
 
+        /// <summary>
+        /// 获取或设置 Operation。
+        /// </summary>
         public override FlowOperation Operation => FlowOperation.Close;
 
+        /// <summary>
+        /// 获取或设置 SuccessEvent。
+        /// </summary>
         protected override EventFireTypeEnum SuccessEvent => EventFireTypeEnum.OnProcessClosed;
 
+        /// <summary>
+        /// 获取或设置 ErrorLogName。
+        /// </summary>
         protected override string ErrorLogName => WfDefine.WF_PROCESS_CLOSE_ERROR;
 
+        /// <summary>
+        /// TryLoadContext。
+        /// </summary>
         protected override bool TryLoadContext(out TransitionLaneContext ctx, ref WfExecutedResult result)
         {
             ctx = null!;
@@ -35,9 +50,15 @@ namespace sailflow.lanes
             return true;
         }
 
+        /// <summary>
+        /// ExecuteCore。
+        /// </summary>
         protected override void ExecuteCore(TransitionLaneContext ctx, WfExecutedResult result)
             => ExecuteRuntimeAndCopyResult(ctx, result);
 
+        /// <summary>
+        /// FormatFailedMessage。
+        /// </summary>
         protected override string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;

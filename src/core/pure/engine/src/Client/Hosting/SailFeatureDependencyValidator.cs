@@ -10,6 +10,9 @@ namespace sailflow.hosting;
 /// </summary>
 public static class SailFeatureDependencyValidator
 {
+    /// <summary>
+    /// Validate。
+    /// </summary>
     public static void Validate(IEnumerable<SailFeatureDescriptor> features)
     {
         ArgumentNullException.ThrowIfNull(features);

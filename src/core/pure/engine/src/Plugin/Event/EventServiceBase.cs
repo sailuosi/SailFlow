@@ -14,12 +14,27 @@ namespace sailflow.events
     public abstract class EventServiceBase
     {
         #region Property, Abstract and Constructor
+        /// <summary>
+        /// 获取或设置 EventContext。
+        /// </summary>
         public EventContext EventContext { get; set; }
+        /// <summary>
+        /// 获取或设置 Kit。
+        /// </summary>
         public SQLBuilder Kit { get; set; }
+        /// <summary>
+        /// 获取或设置 Sail。
+        /// </summary>
         public SailClient Sail { get; }
 
+        /// <summary>
+        /// 表示 GetInstance<T>。
+        /// </summary>
         public abstract T GetInstance<T>(string id) where T : class;
 
+        /// <summary>
+        /// 初始化 EventServiceBase 的新实例。
+        /// </summary>
         public EventServiceBase(SQLBuilder kit,
             EventContext context,
             SailClient client)

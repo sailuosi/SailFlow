@@ -11,11 +11,17 @@ namespace sailflow.log
     {
         private readonly Func<SailLogOptions> _options;
 
+        /// <summary>
+        /// 初始化 SailLoggerBase 的新实例。
+        /// </summary>
         protected SailLoggerBase(Func<SailLogOptions> options)
         {
             _options = options ?? throw new ArgumentNullException(nameof(options));
         }
 
+        /// <summary>
+        /// 初始化 SailLoggerBase 的新实例。
+        /// </summary>
         protected SailLoggerBase(SailLogOptions options)
             : this(() => options ?? new SailLogOptions())
         {
@@ -24,36 +30,69 @@ namespace sailflow.log
         /// <summary>当前生效的日志选项（每次读取，便于运行期改 MinimumLevel）。</summary>
         protected SailLogOptions Options => _options() ?? new SailLogOptions();
 
+        /// <summary>
+        /// IsEnabled。
+        /// </summary>
         public virtual bool IsEnabled(SailLogLevel level) =>
             level >= Options.MinimumLevel;
 
+        /// <summary>
+        /// Trace。
+        /// </summary>
         public void Trace(string category, string message) =>
             Write(SailLogLevel.Trace, category, message, null);
 
+        /// <summary>
+        /// Debug。
+        /// </summary>
         public void Debug(string category, string message) =>
             Write(SailLogLevel.Debug, category, message, null);
 
+        /// <summary>
+        /// Message。
+        /// </summary>
         public void Message(string category, string message) =>
             Write(SailLogLevel.Message, category, message, null);
 
+        /// <summary>
+        /// Warning。
+        /// </summary>
         public void Warning(string category, string message) =>
             Write(SailLogLevel.Warning, category, message, null);
 
+        /// <summary>
+        /// Error。
+        /// </summary>
         public void Error(string category, string message) =>
             Write(SailLogLevel.Error, category, message, null);
 
+        /// <summary>
+        /// Error。
+        /// </summary>
         public void Error(string category, string message, Exception ex) =>
             Write(SailLogLevel.Error, category, message, ex);
 
+        /// <summary>
+        /// Debug。
+        /// </summary>
         public void Debug(string category, string format, params object[] args) =>
             Debug(category, FormatArgs(format, args));
 
+        /// <summary>
+        /// Message。
+        /// </summary>
         public void Message(string category, string format, params object[] args) =>
             Message(category, FormatArgs(format, args));
 
+        /// <summary>
+        /// Warning。
+        /// </summary>
         public void Warning(string category, string format, params object[] args) =>
             Warning(category, FormatArgs(format, args));
 
+        /// <summary>
+        /// Error。
+        /// </summary>
         public void Error(string category, Exception ex, string format, params object[] args) =>
             Error(category, FormatArgs(format, args), ex);
 

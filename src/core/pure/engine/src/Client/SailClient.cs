@@ -25,10 +25,19 @@ namespace sailflow.hosting;
 /// </summary>
 public partial class SailClient
 {
+    /// <summary>
+    /// 获取或设置 DBFactory。
+    /// </summary>
     public SailDBFactory DBFactory { get; set; } = null!;
 
+    /// <summary>
+    /// 获取或设置 Dialect。
+    /// </summary>
     public SailDialect Dialect { get; set; } = null!;
 
+    /// <summary>
+    /// 获取或设置 Config。
+    /// </summary>
     public SailConfig Config { get; set; } = null!;
 
     /// <summary>
@@ -88,7 +97,13 @@ public partial class SailClient
 
     /// <summary>运行库 SQLBuilder（每请求独立实例；无事务即取即用，有事务则 begin 后向下传递）。</summary>
     public SQLBuilder UseRunSQL() => DBFactory.useRunSQL();
+    /// <summary>
+    /// useClip。
+    /// </summary>
     public SQLClip useClip() => DBFactory.GetDB().useClip();
+    /// <summary>
+    /// useRunClip。
+    /// </summary>
     public SQLClip useRunClip() => DBFactory.GetDB().useClip();
     /// <summary>
     /// 注册缓存实例（对齐 mooSQL <c>MooClient.useCache</c>）。可换 Redis 等自定义 <see cref="ISooCache"/>。
@@ -261,6 +276,9 @@ public partial class SailClient
         set => _hotShard = value;
     }
 
+    /// <summary>
+    /// useHotShard。
+    /// </summary>
     public SailClient useHotShard(sailflow.data.HotShard.ISailHotShardRouter router)
     {
         _hotShard = router ?? throw new ArgumentNullException(nameof(router));

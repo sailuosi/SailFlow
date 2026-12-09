@@ -79,6 +79,9 @@ namespace sailflow.utils
     /// </summary>
     public class PerformerList : List<Performer>
     {
+        /// <summary>
+        /// 初始化 PerformerList 的新实例。
+        /// </summary>
         public PerformerList()
         {
         }

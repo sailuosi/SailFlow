@@ -30,44 +30,74 @@ namespace sailflow.utils
         public static bool IsHost(short? role) =>
             role == null || role == (short)AssigneeRoleEnum.Host;
 
+        /// <summary>
+        /// IsHost。
+        /// </summary>
         public static bool IsHost(int? role) =>
             role == null || role == (int)AssigneeRoleEnum.Host;
 
         /// <summary>兼容旧名：等同 <see cref="IsHost(short?)"/>。</summary>
         public static bool IsApprover(short? role) => IsHost(role);
 
+        /// <summary>
+        /// IsApprover。
+        /// </summary>
         public static bool IsApprover(int? role) => IsHost(role);
 
+        /// <summary>
+        /// IsAssist。
+        /// </summary>
         public static bool IsAssist(short? role) =>
             role == (short)AssigneeRoleEnum.Assist;
 
+        /// <summary>
+        /// IsAssist。
+        /// </summary>
         public static bool IsAssist(int? role) =>
             role == (int)AssigneeRoleEnum.Assist;
 
         /// <summary>兼容旧名：等同 <see cref="IsAssist(short?)"/>。</summary>
         public static bool IsParticipant(short? role) => IsAssist(role);
 
+        /// <summary>
+        /// IsParticipant。
+        /// </summary>
         public static bool IsParticipant(int? role) => IsAssist(role);
 
+        /// <summary>
+        /// IsInform。
+        /// </summary>
         public static bool IsInform(short? role) =>
             role == (short)AssigneeRoleEnum.Inform;
 
+        /// <summary>
+        /// IsInform。
+        /// </summary>
         public static bool IsInform(int? role) =>
             role == (int)AssigneeRoleEnum.Inform;
 
         /// <summary>是否可推进节点（通过/驳回/退回等）；仅主办。</summary>
         public static bool CanAdvance(short? role) => IsHost(role);
 
+        /// <summary>
+        /// CanAdvance。
+        /// </summary>
         public static bool CanAdvance(int? role) => IsHost(role);
 
         /// <summary>是否可发表意见；主办与协办。</summary>
         public static bool CanComment(short? role) => IsHost(role) || IsAssist(role);
 
+        /// <summary>
+        /// CanComment。
+        /// </summary>
         public static bool CanComment(int? role) => IsHost(role) || IsAssist(role);
 
         /// <summary>是否进入 Leave / Seat 投影；仅主办。</summary>
         public static bool EntersLeaveSeats(short? role) => IsHost(role);
 
+        /// <summary>
+        /// EntersLeaveSeats。
+        /// </summary>
         public static bool EntersLeaveSeats(int? role) => IsHost(role);
     }
 }

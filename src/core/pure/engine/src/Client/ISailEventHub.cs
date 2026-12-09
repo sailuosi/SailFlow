@@ -16,13 +16,22 @@ public class SailEventHubStub : ISailEventHub
 {
     private readonly SailClient _client;
 
+    /// <summary>
+    /// 初始化 SailEventHubStub 的新实例。
+    /// </summary>
     public SailEventHubStub(SailClient client)
     {
         _client = client ?? throw new ArgumentNullException(nameof(client));
     }
 
+    /// <summary>
+    /// 获取或设置 Client。
+    /// </summary>
     public SailClient Client => _client;
 
+    /// <summary>
+    /// Emit。
+    /// </summary>
     public void Emit(string eventName, object payload = null)
     {
         // stub：任务 0 仅占位；后续替换为真实事件分发

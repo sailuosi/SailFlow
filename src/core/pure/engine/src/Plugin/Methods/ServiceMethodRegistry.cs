@@ -10,8 +10,14 @@ namespace sailflow.lanes
     {
         private readonly Dictionary<ServiceMethodEnum, IServiceMethodHandler> _handlers = new();
 
+        /// <summary>
+        /// Methods。
+        /// </summary>
         public IReadOnlyCollection<ServiceMethodEnum> Methods => _handlers.Keys.ToList();
 
+        /// <summary>
+        /// Register。
+        /// </summary>
         public ServiceMethodRegistry Register(IServiceMethodHandler handler)
         {
             if (handler == null) throw new ArgumentNullException(nameof(handler));
@@ -21,9 +27,15 @@ namespace sailflow.lanes
             return this;
         }
 
+        /// <summary>
+        /// TryGet。
+        /// </summary>
         public bool TryGet(ServiceMethodEnum method, out IServiceMethodHandler handler)
             => _handlers.TryGetValue(method, out handler);
 
+        /// <summary>
+        /// GetRequired。
+        /// </summary>
         public IServiceMethodHandler GetRequired(ServiceMethodEnum method)
         {
             if (TryGet(method, out var handler))

@@ -14,6 +14,9 @@ namespace sailflow.lanes
     /// </summary>
     public abstract class FlowLaneBase
     {
+        /// <summary>
+        /// 初始化 FlowLaneBase 的新实例。
+        /// </summary>
         protected FlowLaneBase(SailClient sail, SQLBuilder kit, FlowCommandContext context)
         {
             Sail = sail ?? throw new System.ArgumentNullException(nameof(sail));
@@ -21,13 +24,25 @@ namespace sailflow.lanes
             Context = context;
         }
 
+        /// <summary>
+        /// 获取或设置 Sail。
+        /// </summary>
         protected SailClient Sail { get; }
+        /// <summary>
+        /// 获取或设置 Kit。
+        /// </summary>
         protected SQLBuilder Kit { get; }
+        /// <summary>
+        /// 获取或设置 Context。
+        /// </summary>
         protected FlowCommandContext Context { get; }
 
         /// <summary>Gate / Hook / 审计身份。</summary>
         public abstract FlowOperation Operation { get; }
 
+        /// <summary>
+        /// BuildGateContext。
+        /// </summary>
         protected FlowHookContext BuildGateContext(
             string processInstanceId,
             ActivityInstanceEntity activityInstance,
@@ -35,6 +50,9 @@ namespace sailflow.lanes
             FlowCapabilityPipeline.BuildGateContext(
                 Sail, Kit, Context, processInstanceId, activityInstance, taskId, Operation);
 
+        /// <summary>
+        /// BuildHookContext。
+        /// </summary>
         protected FlowHookContext BuildHookContext(
             string processInstanceId,
             ActivityInstanceEntity activityInstance,

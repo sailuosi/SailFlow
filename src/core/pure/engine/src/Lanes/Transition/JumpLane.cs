@@ -14,18 +14,33 @@ namespace sailflow.lanes
     {
         readonly JumpOptionEnum _jumpOption;
 
+        /// <summary>
+        /// 初始化 JumpLane 的新实例。
+        /// </summary>
         public JumpLane(SailClient sail, SQLBuilder kit, FlowCommandContext context, JumpOptionEnum jumpOption = JumpOptionEnum.Default)
             : base(sail, kit, context)
         {
             _jumpOption = jumpOption;
         }
 
+        /// <summary>
+        /// 获取或设置 Operation。
+        /// </summary>
         public override FlowOperation Operation => FlowOperation.Jump;
 
+        /// <summary>
+        /// 获取或设置 SuccessEvent。
+        /// </summary>
         protected override EventFireTypeEnum SuccessEvent => EventFireTypeEnum.OnProcessJumped;
 
+        /// <summary>
+        /// 获取或设置 ErrorLogName。
+        /// </summary>
         protected override string ErrorLogName => WfDefine.WF_PROCESS_JUMP_ERROR;
 
+        /// <summary>
+        /// TryLoadContext。
+        /// </summary>
         protected override bool TryLoadContext(out TransitionLaneContext ctx, ref WfExecutedResult result)
         {
             ctx = null!;
@@ -38,9 +53,15 @@ namespace sailflow.lanes
             return true;
         }
 
+        /// <summary>
+        /// ExecuteCore。
+        /// </summary>
         protected override void ExecuteCore(TransitionLaneContext ctx, WfExecutedResult result)
             => ExecuteRuntimeAndCopyResult(ctx, result);
 
+        /// <summary>
+        /// FormatFailedMessage。
+        /// </summary>
         protected override string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;

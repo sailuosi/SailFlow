@@ -9,8 +9,14 @@ namespace sailflow.xml
     /// </summary>
     public enum ActionTypeEnum
     {
+        /// <summary>
+        /// None。
+        /// </summary>
         None = 0,
 
+        /// <summary>
+        /// Event。
+        /// </summary>
         Event = 1
     }
 }

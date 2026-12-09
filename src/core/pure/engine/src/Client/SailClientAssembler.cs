@@ -54,6 +54,9 @@ public static class SailClientAssembler
         return Assemble(new DelegateSailDBFactory(getDb, mainPosition), configure);
     }
 
+    /// <summary>
+    /// AssertSkeletonReady。
+    /// </summary>
     public static void AssertSkeletonReady(SailClient client)
     {
         ArgumentNullException.ThrowIfNull(client);

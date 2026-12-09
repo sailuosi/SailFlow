@@ -11,8 +11,14 @@ namespace sailflow.xml
     /// </summary>
     public enum CompareTypeEnum
     {
+        /// <summary>
+        /// Count。
+        /// </summary>
         Count = 1,
 
+        /// <summary>
+        /// Percentage。
+        /// </summary>
         Percentage = 2
     }
 }

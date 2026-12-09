@@ -31,6 +31,9 @@ namespace sailflow.hooks
         void OnCreating(ProcessInstanceCreateContext ctx);
     }
 
+    /// <summary>
+    /// 表示 ProcessInstanceCreateContext。
+    /// </summary>
     public sealed class ProcessInstanceCreateContext
     {
         /// <summary>发起命令上下文。</summary>

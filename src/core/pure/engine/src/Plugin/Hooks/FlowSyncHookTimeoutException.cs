@@ -9,11 +9,17 @@ namespace sailflow.hooks
     /// </summary>
     public sealed class FlowSyncHookTimeoutException : Exception
     {
+        /// <summary>
+        /// 初始化 FlowSyncHookTimeoutException 的新实例。
+        /// </summary>
         public FlowSyncHookTimeoutException(string hookName, int timeoutMs)
             : this(hookName, default, timeoutMs, timeoutMs, kitPresent: false)
         {
         }
 
+        /// <summary>
+        /// 初始化 FlowSyncHookTimeoutException 的新实例。
+        /// </summary>
         public FlowSyncHookTimeoutException(
             string hookName,
             EventFireTypeEnum eventType,
@@ -32,10 +38,25 @@ namespace sailflow.hooks
             KitPresent = kitPresent;
         }
 
+        /// <summary>
+        /// 获取或设置 HookName。
+        /// </summary>
         public string HookName { get; }
+        /// <summary>
+        /// 获取或设置 EventType。
+        /// </summary>
         public EventFireTypeEnum EventType { get; }
+        /// <summary>
+        /// 获取或设置 TimeoutMs。
+        /// </summary>
         public int TimeoutMs { get; }
+        /// <summary>
+        /// 获取或设置 ElapsedMs。
+        /// </summary>
         public long ElapsedMs { get; }
+        /// <summary>
+        /// 获取或设置 KitPresent。
+        /// </summary>
         public bool KitPresent { get; }
     }
 }

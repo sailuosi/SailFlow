@@ -16,19 +16,37 @@ namespace sailflow.lanes
     {
         PerformerList _targets;
 
+        /// <summary>
+        /// 初始化 DelegateLane 的新实例。
+        /// </summary>
         public DelegateLane(SailClient sail, SQLBuilder kit, FlowCommandContext context)
             : base(sail, kit, context)
         {
         }
 
+        /// <summary>
+        /// Operation 委托。
+        /// </summary>
         public override FlowOperation Operation => FlowOperation.Delegate;
 
+        /// <summary>
+        /// 获取或设置 SuccessEvent。
+        /// </summary>
         protected override EventFireTypeEnum SuccessEvent => EventFireTypeEnum.OnProcessDelegated;
 
+        /// <summary>
+        /// 获取或设置 FireTaskLifecycleAfterCore。
+        /// </summary>
         protected override bool FireTaskLifecycleAfterCore => false;
 
+        /// <summary>
+        /// 获取或设置 ErrorLogName。
+        /// </summary>
         protected override string ErrorLogName => "WF_PROCESS_DELEGATE_ERROR";
 
+        /// <summary>
+        /// TryLoadContext。
+        /// </summary>
         protected override bool TryLoadContext(out AssigneeLaneContext ctx, WfExecutedResult result)
         {
             ctx = null!;
@@ -70,6 +88,9 @@ namespace sailflow.lanes
             return true;
         }
 
+        /// <summary>
+        /// ExecuteCore。
+        /// </summary>
         protected override void ExecuteCore(AssigneeLaneContext ctx, WfExecutedResult result)
         {
             var managed = Sail.ManagerFactory.Tasks.Delegate(Kit, ctx.TaskId, Context, _targets);
@@ -85,12 +106,18 @@ namespace sailflow.lanes
             result.Message = "Delegate succeeded.";
         }
 
+        /// <summary>
+        /// FormatFailedMessage。
+        /// </summary>
         protected override string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;
             return "DelegateProcess error: " + error;
         }
 
+        /// <summary>
+        /// ApplyFailedExceptionType。
+        /// </summary>
         protected override void ApplyFailedExceptionType(WfExecutedResult result, Exception e)
         {
             result.ExceptionType = WfExceptionType.Delegate_RuntimeError;

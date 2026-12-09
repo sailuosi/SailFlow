@@ -8,11 +8,17 @@ namespace sailflow.xml
     /// </summary>
     public class OpinionWallDefinition
     {
+        /// <summary>
+        /// 获取或设置 Enable。
+        /// </summary>
         public bool Enable { get; set; }
 
         /// <summary>排序方式：TimeAsc / TimeDesc / GroupOrderThenTimeAsc</summary>
         public string SortMode { get; set; }
 
+        /// <summary>
+        /// 获取或设置 Groups。
+        /// </summary>
         public IList<OpinionGroupDefinition> Groups { get; set; } = new List<OpinionGroupDefinition>();
 
         /// <summary>有效开启 = enable ∧ 至少一组。</summary>
@@ -37,14 +43,41 @@ namespace sailflow.xml
     /// <summary>节点级批示策略（对应 <c>sf:opinionPolicy</c>）。</summary>
     public class OpinionPolicyDefinition
     {
+        /// <summary>
+        /// 获取或设置 GroupKey。
+        /// </summary>
         public string GroupKey { get; set; }
+        /// <summary>
+        /// 获取或设置 AllowReply。
+        /// </summary>
         public bool AllowReply { get; set; }
+        /// <summary>
+        /// 获取或设置 AllowAttachment。
+        /// </summary>
         public bool AllowAttachment { get; set; }
+        /// <summary>
+        /// 获取或设置 RequireAuth。
+        /// </summary>
         public bool RequireAuth { get; set; }
+        /// <summary>
+        /// 获取或设置 SameUserMode。
+        /// </summary>
         public string SameUserMode { get; set; } = "ShowAll";
+        /// <summary>
+        /// 获取或设置 SortMode。
+        /// </summary>
         public string SortMode { get; set; }
+        /// <summary>
+        /// 获取或设置 DefaultComment。
+        /// </summary>
         public string DefaultComment { get; set; }
+        /// <summary>
+        /// 获取或设置 ShowAttitude。
+        /// </summary>
         public bool ShowAttitude { get; set; } = true;
+        /// <summary>
+        /// 获取或设置 SignFields。
+        /// </summary>
         public string SignFields { get; set; } = "name,date,time";
         /// <summary>
         /// 批示墙上显示哪些动词轨迹（逗号分隔 VerbId；含 <c>Opinion</c> 表示纯批示）。
@@ -53,6 +86,9 @@ namespace sailflow.xml
         public string WallVerbs { get; set; }
         /// <summary>Custom（缺省）或 Vote（固定 Yes/No/None，禁 bindVerb）。</summary>
         public string AttitudeModel { get; set; }
+        /// <summary>
+        /// 获取或设置 Attitudes。
+        /// </summary>
         public IList<OpinionAttitudeDefinition> Attitudes { get; set; } = new List<OpinionAttitudeDefinition>();
     }
 

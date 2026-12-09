@@ -58,6 +58,9 @@ namespace sailflow.xml
         /// 流程实体
         /// </summary>
         public ProcessEntity ProcessEntity { get; set; }
+        /// <summary>
+        /// 获取或设置 Sail。
+        /// </summary>
         public SailClient Sail { get; }
        
         /// <summary>

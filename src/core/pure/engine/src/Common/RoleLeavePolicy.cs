@@ -23,14 +23,32 @@ namespace sailflow.utils
     /// </summary>
     public sealed class RoleLeavePolicy
     {
+        /// <summary>
+        /// ActionCancel。
+        /// </summary>
         public const string ActionCancel = "Cancel";
+        /// <summary>
+        /// ActionComplete。
+        /// </summary>
         public const string ActionComplete = "Complete";
+        /// <summary>
+        /// ActionKeep。
+        /// </summary>
         public const string ActionKeep = "Keep";
 
+        /// <summary>
+        /// 获取或设置 Assist。
+        /// </summary>
         public RoleLeaveAction Assist { get; init; } = RoleLeaveAction.Cancel;
 
+        /// <summary>
+        /// 获取或设置 Inform。
+        /// </summary>
         public RoleLeaveAction Inform { get; init; } = RoleLeaveAction.Keep;
 
+        /// <summary>
+        /// 获取或设置 Default。
+        /// </summary>
         public static RoleLeavePolicy Default { get; } = new();
 
         /// <summary>
@@ -67,10 +85,19 @@ namespace sailflow.utils
             return null;
         }
 
+        /// <summary>
+        /// ForAssist。
+        /// </summary>
         public RoleLeaveAction ForAssist() => Assist;
 
+        /// <summary>
+        /// ForInform。
+        /// </summary>
         public RoleLeaveAction ForInform() => Inform;
 
+        /// <summary>
+        /// TryParseActionToken。
+        /// </summary>
         public static bool TryParseActionToken(string raw, out RoleLeaveAction action)
         {
             action = default;
@@ -95,6 +122,9 @@ namespace sailflow.utils
             return false;
         }
 
+        /// <summary>
+        /// ToToken。
+        /// </summary>
         public static string ToToken(RoleLeaveAction action) =>
             action switch
             {

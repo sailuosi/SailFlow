@@ -12,6 +12,9 @@ namespace sailflow.storage
     {
         readonly Dictionary<Type, object> _map = new();
 
+        /// <summary>
+        /// Register<TStorage>。
+        /// </summary>
         public void Register<TStorage>(TStorage implementation)
             where TStorage : class
         {
@@ -30,6 +33,9 @@ namespace sailflow.storage
             _map[key] = implementation;
         }
 
+        /// <summary>
+        /// TryGet<TStorage>。
+        /// </summary>
         public bool TryGet<TStorage>(out TStorage? storage)
             where TStorage : class
         {
@@ -43,6 +49,9 @@ namespace sailflow.storage
             return false;
         }
 
+        /// <summary>
+        /// GetRequired<TStorage>。
+        /// </summary>
         public TStorage GetRequired<TStorage>()
             where TStorage : class
         {
@@ -56,6 +65,9 @@ namespace sailflow.storage
                 + ">(...).");
         }
 
+        /// <summary>
+        /// 获取或设置 RegisteredKeys。
+        /// </summary>
         public IReadOnlyCollection<Type> RegisteredKeys => _map.Keys;
     }
 }

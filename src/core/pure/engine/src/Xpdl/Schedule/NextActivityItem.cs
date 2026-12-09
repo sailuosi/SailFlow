@@ -11,6 +11,9 @@ namespace sailflow.xml
     public class NextActivityItem : NextActivityComponent
     {
         #region Constructor
+        /// <summary>
+        /// 初始化 NextActivityItem 的新实例。
+        /// </summary>
         public NextActivityItem(string name, 
             Transition transition,
             Activity activity)

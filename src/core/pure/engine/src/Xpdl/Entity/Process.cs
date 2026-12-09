@@ -12,13 +12,31 @@ namespace sailflow.xml
     /// </summary>
     public class Process
     {
+        /// <summary>
+        /// 获取或设置 Id。
+        /// </summary>
         public string Id { get; set; }
+        /// <summary>
+        /// 获取或设置 ProcessId。
+        /// </summary>
         public string ProcessId { get; set; }
+        /// <summary>
+        /// 获取或设置 Name。
+        /// </summary>
         public string Name { get; set; }
+        /// <summary>
+        /// 获取或设置 Code。
+        /// </summary>
         public string Code { get; set; }
+        /// <summary>
+        /// 获取或设置 XmlContent。
+        /// </summary>
         public string XmlContent { get; set; }
 
         private IList<Activity> activityList = new List<Activity>();
+        /// <summary>
+        /// 获取或设置 ActivityList。
+        /// </summary>
         public IList<Activity> ActivityList { 
             get
             {
@@ -26,6 +44,9 @@ namespace sailflow.xml
             }
         }
         private IList<Transition> transitionList = new List<Transition>();
+        /// <summary>
+        /// 获取或设置 TransitionList。
+        /// </summary>
         public IList<Transition> TransitionList { 
             get 
             {
@@ -34,6 +55,9 @@ namespace sailflow.xml
         }
 
         private IList<FormOuter> formList = new List<FormOuter>();
+        /// <summary>
+        /// 获取或设置 FormList。
+        /// </summary>
         public IList<FormOuter> FormList
         {
             get

@@ -13,6 +13,9 @@ namespace sailflow.xml
     {
         private IList<NextActivityComponent> childActivityList = new List<NextActivityComponent>();
 
+        /// <summary>
+        /// 初始化 NextActivityRouter 的新实例。
+        /// </summary>
         public NextActivityRouter(string name, 
             Transition transition,
             Activity activity)

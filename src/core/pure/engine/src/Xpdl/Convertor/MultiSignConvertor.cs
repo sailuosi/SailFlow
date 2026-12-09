@@ -15,10 +15,16 @@ namespace sailflow.xml
     /// </summary>
     public class MultiSignConvertor : ConvertorBase, IConvert
     {
+        /// <summary>
+        /// 初始化 MultiSignConvertor 的新实例。
+        /// </summary>
         public MultiSignConvertor(XmlNode node, XmlNamespaceManager xnpmgr) : base(node, xnpmgr)
         {
         }
 
+        /// <summary>
+        /// ConvertElementDetail。
+        /// </summary>
         public override Activity ConvertElementDetail(Activity entity)
         {
             var multiSignDetail = new MultiSignDetail();

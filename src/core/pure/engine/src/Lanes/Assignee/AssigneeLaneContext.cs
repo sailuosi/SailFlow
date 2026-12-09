@@ -8,9 +8,21 @@ namespace sailflow.lanes
     /// </summary>
     public sealed class AssigneeLaneContext
     {
+        /// <summary>
+        /// 获取或设置 TaskView。
+        /// </summary>
         public TaskViewEntity TaskView { get; init; }
+        /// <summary>
+        /// 获取或设置 ActivityInstance。
+        /// </summary>
         public ActivityInstanceEntity ActivityInstance { get; init; }
+        /// <summary>
+        /// 获取或设置 ProcessInstanceId。
+        /// </summary>
         public string ProcessInstanceId { get; init; }
+        /// <summary>
+        /// 获取或设置 TaskId。
+        /// </summary>
         public string TaskId { get; init; }
     }
 }

@@ -10,9 +10,21 @@ namespace sailflow.run{
     /// </summary>
     public class AutoExecutionContext
     {
+        /// <summary>
+        /// 获取或设置 Sail。
+        /// </summary>
         public SailClient Sail { get; set; }
+        /// <summary>
+        /// 获取或设置 ProcessModel。
+        /// </summary>
         public IProcessModel ProcessModel { get; set; }
+        /// <summary>
+        /// 获取或设置 Variables。
+        /// </summary>
         public IDictionary<string, string> Variables { get; set; }
+        /// <summary>
+        /// 获取或设置 Context。
+        /// </summary>
         public FlowCommandContext Context { get; set; }
 
         /// <summary>
@@ -31,6 +43,9 @@ namespace sailflow.run{
         /// </summary>
         public IServiceTaskDelegateRegistry DelegateRegistry { get; set; }
 
+        /// <summary>
+        /// 初始化 AutoExecutionContext 的新实例。
+        /// </summary>
         public AutoExecutionContext()
         {
             Variables = new Dictionary<string, string>();

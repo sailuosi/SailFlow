@@ -8,6 +8,9 @@ namespace sailflow.hosting;
 /// </summary>
 public static class SailInstanceLockCleanerExtensions
 {
+    /// <summary>
+    /// UseInstanceLockCleaner。
+    /// </summary>
     public static ISailCollection UseInstanceLockCleaner(
         this ISailCollection services,
         Action<InstanceLockCleanerOptions> configure = null)
@@ -34,6 +37,9 @@ public static class SailInstanceLockCleanerExtensions
         return services;
     }
 
+    /// <summary>
+    /// UseInstanceLockCleaner。
+    /// </summary>
     public static SailClientBuilder UseInstanceLockCleaner(
         this SailClientBuilder builder,
         Action<InstanceLockCleanerOptions> configure = null)

@@ -12,6 +12,9 @@ namespace sailflow.hooks
     /// <summary>Outbox 消费：认领与逐条短事务隔离（Phase 2）。</summary>
     public sealed class HookOutboxWorker
     {
+        /// <summary>
+        /// 初始化 HookOutboxWorker 的新实例。
+        /// </summary>
         public HookOutboxWorker(SailClient client, HookOutboxOptions options = null)
         {
             Sail = client ?? throw new ArgumentNullException(nameof(client));
@@ -19,14 +22,26 @@ namespace sailflow.hooks
             Dispatcher = new FlowCapabilityDispatcher(client);
         }
 
+        /// <summary>
+        /// 获取或设置 Sail。
+        /// </summary>
         public SailClient Sail { get; }
+        /// <summary>
+        /// 获取或设置 Options。
+        /// </summary>
         public HookOutboxOptions Options { get; }
+        /// <summary>
+        /// 获取或设置 Dispatcher。
+        /// </summary>
         public FlowCapabilityDispatcher Dispatcher { get; }
 
         /// <summary>认领一批 Pending，逐条 dispatch + 标记（各自短事务）。</summary>
         public int ProcessPending(int? limit = null, CancellationToken cancellationToken = default) =>
             ProcessPendingAsync(limit, cancellationToken).GetAwaiter().GetResult();
 
+        /// <summary>
+        /// ProcessPendingAsync。
+        /// </summary>
         public async Task<int> ProcessPendingAsync(int? limit = null, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -95,6 +110,9 @@ namespace sailflow.hooks
         public int ProcessPending(SQLBuilder kit, int limit = 50) =>
             ProcessPending(kit, limit, Options.MaxAttempts);
 
+        /// <summary>
+        /// ProcessPending。
+        /// </summary>
         public int ProcessPending(SQLBuilder kit, int limit, int maxAttempts)
         {
             var om = Sail.ManagerFactory.HookOutbox;

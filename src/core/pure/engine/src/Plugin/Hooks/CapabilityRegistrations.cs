@@ -8,30 +8,78 @@ namespace sailflow.hooks
     /// <summary>发送前 Gate 的一条注册（匹配范围与处理器）。</summary>
     public sealed class GateRegistration
     {
+        /// <summary>
+        /// 获取或设置 Name。
+        /// </summary>
         public string Name { get; init; }
         /// <summary>中文显示名（日志）。</summary>
         public string Title { get; init; }
+        /// <summary>
+        /// 获取或设置 Order。
+        /// </summary>
         public int Order { get; init; }
+        /// <summary>
+        /// 获取或设置 Match。
+        /// </summary>
         public HookMatch Match { get; init; }
+        /// <summary>
+        /// 获取或设置 ProcessCodes。
+        /// </summary>
         public string[] ProcessCodes { get; init; }
+        /// <summary>
+        /// 获取或设置 ProcessIds。
+        /// </summary>
         public string[] ProcessIds { get; init; }
+        /// <summary>
+        /// 获取或设置 ActivityCodes。
+        /// </summary>
         public string[] ActivityCodes { get; init; }
+        /// <summary>
+        /// 获取或设置 Handler。
+        /// </summary>
         public IFlowGate Handler { get; init; }
     }
 
     /// <summary>流转 Hook 的一条注册（事件、模式与处理器）。</summary>
     public sealed class HookRegistration
     {
+        /// <summary>
+        /// 获取或设置 Name。
+        /// </summary>
         public string Name { get; init; }
         /// <summary>中文显示名（日志）。</summary>
         public string Title { get; init; }
+        /// <summary>
+        /// 获取或设置 Order。
+        /// </summary>
         public int Order { get; init; }
+        /// <summary>
+        /// 获取或设置 Match。
+        /// </summary>
         public HookMatch Match { get; init; }
+        /// <summary>
+        /// 获取或设置 ProcessCodes。
+        /// </summary>
         public string[] ProcessCodes { get; init; }
+        /// <summary>
+        /// 获取或设置 ProcessIds。
+        /// </summary>
         public string[] ProcessIds { get; init; }
+        /// <summary>
+        /// 获取或设置 ActivityCodes。
+        /// </summary>
         public string[] ActivityCodes { get; init; }
+        /// <summary>
+        /// 获取或设置 Events。
+        /// </summary>
         public EventFireTypeEnum[] Events { get; init; }
+        /// <summary>
+        /// 获取或设置 Mode。
+        /// </summary>
         public HookMode Mode { get; init; }
+        /// <summary>
+        /// 获取或设置 Handler。
+        /// </summary>
         public IFlowHook Handler { get; init; }
 
         /// <summary>注册级超时覆盖；null 则走 Handler/<see cref="FlowCapabilityOptions"/>。</summary>
@@ -41,16 +89,43 @@ namespace sailflow.hooks
     /// <summary>待办 Notifier 的一条注册（任务种类、模式与处理器）。</summary>
     public sealed class NotifierRegistration
     {
+        /// <summary>
+        /// 获取或设置 Name。
+        /// </summary>
         public string Name { get; init; }
         /// <summary>中文显示名（日志）。</summary>
         public string Title { get; init; }
+        /// <summary>
+        /// 获取或设置 Order。
+        /// </summary>
         public int Order { get; init; }
+        /// <summary>
+        /// 获取或设置 Match。
+        /// </summary>
         public HookMatch Match { get; init; }
+        /// <summary>
+        /// 获取或设置 ProcessCodes。
+        /// </summary>
         public string[] ProcessCodes { get; init; }
+        /// <summary>
+        /// 获取或设置 ProcessIds。
+        /// </summary>
         public string[] ProcessIds { get; init; }
+        /// <summary>
+        /// 获取或设置 ActivityCodes。
+        /// </summary>
         public string[] ActivityCodes { get; init; }
+        /// <summary>
+        /// 获取或设置 TaskKinds。
+        /// </summary>
         public TaskNotifyKind[] TaskKinds { get; init; }
+        /// <summary>
+        /// 获取或设置 Mode。
+        /// </summary>
         public HookMode Mode { get; init; }
+        /// <summary>
+        /// 获取或设置 Handler。
+        /// </summary>
         public ITaskNotifier Handler { get; init; }
 
         /// <summary>Outbox 消费侧进程内限流；null 则 Drain 直调 Handler。</summary>
@@ -60,30 +135,78 @@ namespace sailflow.hooks
     /// <summary>抄送 Notifier 的一条注册（抄送种类、模式与处理器）。</summary>
     public sealed class CopytoNotifierRegistration
     {
+        /// <summary>
+        /// 获取或设置 Name。
+        /// </summary>
         public string Name { get; init; }
         /// <summary>中文显示名（日志）。</summary>
         public string Title { get; init; }
+        /// <summary>
+        /// 获取或设置 Order。
+        /// </summary>
         public int Order { get; init; }
+        /// <summary>
+        /// 获取或设置 Match。
+        /// </summary>
         public HookMatch Match { get; init; }
+        /// <summary>
+        /// 获取或设置 ProcessCodes。
+        /// </summary>
         public string[] ProcessCodes { get; init; }
+        /// <summary>
+        /// 获取或设置 ProcessIds。
+        /// </summary>
         public string[] ProcessIds { get; init; }
+        /// <summary>
+        /// 获取或设置 CopytoKinds。
+        /// </summary>
         public CopytoNotifyKind[] CopytoKinds { get; init; }
+        /// <summary>
+        /// 获取或设置 Mode。
+        /// </summary>
         public HookMode Mode { get; init; }
+        /// <summary>
+        /// 获取或设置 Handler。
+        /// </summary>
         public ICopytoNotifier Handler { get; init; }
     }
 
     /// <summary>流程实例创建 Hook 的一条注册（业务通道、类型与处理器）。</summary>
     public sealed class ProcessInstanceCreateHookRegistration
     {
+        /// <summary>
+        /// 获取或设置 Name。
+        /// </summary>
         public string Name { get; init; }
         /// <summary>中文显示名（日志）。</summary>
         public string Title { get; init; }
+        /// <summary>
+        /// 获取或设置 Order。
+        /// </summary>
         public int Order { get; init; }
+        /// <summary>
+        /// 获取或设置 Match。
+        /// </summary>
         public HookMatch Match { get; init; }
+        /// <summary>
+        /// 获取或设置 ProcessCodes。
+        /// </summary>
         public string[] ProcessCodes { get; init; }
+        /// <summary>
+        /// 获取或设置 ProcessIds。
+        /// </summary>
         public string[] ProcessIds { get; init; }
+        /// <summary>
+        /// 获取或设置 BizChannels。
+        /// </summary>
         public string[] BizChannels { get; init; }
+        /// <summary>
+        /// 获取或设置 BizTypes。
+        /// </summary>
         public string[] BizTypes { get; init; }
+        /// <summary>
+        /// 获取或设置 Handler。
+        /// </summary>
         public IProcessInstanceCreateHook Handler { get; init; }
 
         /// <summary>注册级超时覆盖；null 则走 Handler/<see cref="FlowCapabilityOptions"/>。</summary>

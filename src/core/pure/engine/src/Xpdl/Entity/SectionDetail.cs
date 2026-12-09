@@ -11,7 +11,13 @@ namespace sailflow.xml
     /// </summary>
     public class SectionDetail
     {
+        /// <summary>
+        /// 获取或设置 Name。
+        /// </summary>
         public String Name { get; set; }
+        /// <summary>
+        /// 获取或设置 Value。
+        /// </summary>
         public String Value { get; set; }
     }
 }

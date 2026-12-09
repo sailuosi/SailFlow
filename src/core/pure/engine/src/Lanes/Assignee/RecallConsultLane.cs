@@ -11,19 +11,37 @@ namespace sailflow.lanes
     /// <summary>收回沟通：取消源 Task 下仍打开的参与者待办。</summary>
     public sealed class RecallConsultLane : AssigneeLaneBase
     {
+        /// <summary>
+        /// 初始化 RecallConsultLane 的新实例。
+        /// </summary>
         public RecallConsultLane(SailClient sail, SQLBuilder kit, FlowCommandContext context)
             : base(sail, kit, context)
         {
         }
 
+        /// <summary>
+        /// 获取或设置 Operation。
+        /// </summary>
         public override FlowOperation Operation => FlowOperation.RecallConsult;
 
+        /// <summary>
+        /// 获取或设置 SuccessEvent。
+        /// </summary>
         protected override EventFireTypeEnum SuccessEvent => EventFireTypeEnum.OnConsultRecalled;
 
+        /// <summary>
+        /// 获取或设置 FireTaskLifecycleAfterCore。
+        /// </summary>
         protected override bool FireTaskLifecycleAfterCore => false;
 
+        /// <summary>
+        /// 获取或设置 ErrorLogName。
+        /// </summary>
         protected override string ErrorLogName => "WF_PROCESS_RECALL_CONSULT_ERROR";
 
+        /// <summary>
+        /// TryLoadContext。
+        /// </summary>
         protected override bool TryLoadContext(out AssigneeLaneContext ctx, WfExecutedResult result)
         {
             ctx = null!;
@@ -56,6 +74,9 @@ namespace sailflow.lanes
             return true;
         }
 
+        /// <summary>
+        /// ExecuteCore。
+        /// </summary>
         protected override void ExecuteCore(AssigneeLaneContext ctx, WfExecutedResult result)
         {
             var managed = Sail.ManagerFactory.Tasks.RecallConsult(Kit, ctx.TaskId, Context);
@@ -71,12 +92,18 @@ namespace sailflow.lanes
             result.Message = "RecallConsult succeeded.";
         }
 
+        /// <summary>
+        /// FormatFailedMessage。
+        /// </summary>
         protected override string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;
             return "RecallConsultProcess error: " + error;
         }
 
+        /// <summary>
+        /// ApplyFailedExceptionType。
+        /// </summary>
         protected override void ApplyFailedExceptionType(WfExecutedResult result, Exception e)
         {
             result.ExceptionType = WfExceptionType.RecallConsult_RuntimeError;

@@ -24,6 +24,9 @@ public sealed class NextStepRouteBuilder
 
     #region IfCondition (Prepare)
 
+    /// <summary>
+    /// IfCondition<TPrepare>。
+    /// </summary>
     public NextStepRouteBuilder IfCondition<TPrepare>(
         Action<NextStepRouteOptions> configure = null)
         where TPrepare : class, INextStepPrepare, new()
@@ -33,6 +36,9 @@ public sealed class NextStepRouteBuilder
         return this;
     }
 
+    /// <summary>
+    /// IfCondition。
+    /// </summary>
     public NextStepRouteBuilder IfCondition(
         INextStepPrepare prepare,
         Action<NextStepRouteOptions> configure = null)
@@ -82,6 +88,9 @@ public sealed class NextStepRouteBuilder
 
     #region Evaluator
 
+    /// <summary>
+    /// AddConditionEvaluator<TEvaluator>。
+    /// </summary>
     public NextStepRouteBuilder AddConditionEvaluator<TEvaluator>(
         Action<NextStepRouteOptions> configure = null)
         where TEvaluator : class, IConditionEvaluator, new()
@@ -91,6 +100,9 @@ public sealed class NextStepRouteBuilder
         return this;
     }
 
+    /// <summary>
+    /// AddConditionEvaluator。
+    /// </summary>
     public NextStepRouteBuilder AddConditionEvaluator(
         IConditionEvaluator evaluator,
         Action<NextStepRouteOptions> configure = null)
@@ -108,6 +120,9 @@ public sealed class NextStepRouteBuilder
         where TEvaluator : class, IConditionEvaluator, new()
         => AddConditionEvaluator<TEvaluator>(configure);
 
+    /// <summary>
+    /// UseConditionEvaluator。
+    /// </summary>
     public NextStepRouteBuilder UseConditionEvaluator(
         IConditionEvaluator evaluator,
         Action<NextStepRouteOptions> configure = null)
@@ -117,6 +132,9 @@ public sealed class NextStepRouteBuilder
 
     #region Filter
 
+    /// <summary>
+    /// AddFilter<TFilter>。
+    /// </summary>
     public NextStepRouteBuilder AddFilter<TFilter>(
         Action<NextStepRouteOptions> configure = null)
         where TFilter : class, INextStepFilter, new()
@@ -126,6 +144,9 @@ public sealed class NextStepRouteBuilder
         return this;
     }
 
+    /// <summary>
+    /// AddFilter。
+    /// </summary>
     public NextStepRouteBuilder AddFilter(
         INextStepFilter filter,
         Action<NextStepRouteOptions> configure = null)
@@ -188,6 +209,9 @@ public sealed class NextStepConditionChain
 
     internal NextStepConditionChain(NextStepRouteBuilder owner) => _owner = owner;
 
+    /// <summary>
+    /// ForProcess。
+    /// </summary>
     public NextStepConditionChain ForProcess(params string[] processCodes)
     {
         if (processCodes != null)
@@ -195,6 +219,9 @@ public sealed class NextStepConditionChain
         return this;
     }
 
+    /// <summary>
+    /// ForActivity。
+    /// </summary>
     public NextStepConditionChain ForActivity(params string[] activityCodes)
     {
         if (activityCodes != null)
@@ -202,6 +229,9 @@ public sealed class NextStepConditionChain
         return this;
     }
 
+    /// <summary>
+    /// Matching。
+    /// </summary>
     public NextStepConditionChain Matching(params string[] processCodePatterns)
     {
         if (processCodePatterns != null)
@@ -209,18 +239,27 @@ public sealed class NextStepConditionChain
         return this;
     }
 
+    /// <summary>
+    /// WithOrder。
+    /// </summary>
     public NextStepConditionChain WithOrder(int order)
     {
         _opts.Order = order;
         return this;
     }
 
+    /// <summary>
+    /// MatchAll。
+    /// </summary>
     public NextStepConditionChain MatchAll()
     {
         _opts.Match = NextStepMatch.All;
         return this;
     }
 
+    /// <summary>
+    /// IfCondition。
+    /// </summary>
     public NextStepConditionChain IfCondition(string name, string value)
     {
         if (!string.IsNullOrEmpty(name))

@@ -19,13 +19,22 @@ namespace sailflow.hooks
     {
         private const string ProcessCodeCachePrefix = "wf:processCode:";
 
+        /// <summary>
+        /// 初始化 FlowCapabilityDispatcher 的新实例。
+        /// </summary>
         public FlowCapabilityDispatcher(SailClient client)
         {
             Sail = client ?? throw new ArgumentNullException(nameof(client));
             Registry = client.Capabilities;
         }
 
+        /// <summary>
+        /// 获取或设置 Sail。
+        /// </summary>
         public SailClient Sail { get; }
+        /// <summary>
+        /// 获取或设置 Registry。
+        /// </summary>
         public FlowCapabilityRegistry Registry { get; }
 
         /// <summary>由流程定义 Id+Version 解析 <see cref="ProcessEntity.ProcessCode"/> 并缓存。</summary>
@@ -588,6 +597,9 @@ namespace sailflow.hooks
             CancellationToken cancellationToken = default) =>
             DispatchClaimedOutboxAsync(rows, maxAttempts, cancellationToken).GetAwaiter().GetResult();
 
+        /// <summary>
+        /// DispatchClaimedOutboxAsync。
+        /// </summary>
         public async Task<int> DispatchClaimedOutboxAsync(
             IList<HookOutboxEntity> rows,
             int maxAttempts = HookOutboxOptions.DefaultMaxAttempts,
@@ -745,6 +757,9 @@ namespace sailflow.hooks
             }
         }
 
+        /// <summary>
+        /// BuildHookContextFromRuntime。
+        /// </summary>
         public FlowHookContext BuildHookContextFromRuntime(
             FlowCommandContext context,
             string processInstanceId,

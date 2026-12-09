@@ -11,12 +11,18 @@ namespace sailflow.xml
     /// </summary>
     public class ConditionDetail
     {
+        /// <summary>
+        /// 获取或设置 ConditionType。
+        /// </summary>
         public ConditionTypeEnum ConditionType
         {
             get;
             set;
         }
 
+        /// <summary>
+        /// 获取或设置 ConditionText。
+        /// </summary>
         public string ConditionText
         {
             get;

@@ -9,6 +9,9 @@ namespace sailflow.hosting;
 /// </summary>
 public static class SailEngineFactoryExtensions
 {
+    /// <summary>
+    /// UseRuntimeFactory。
+    /// </summary>
     public static SailClientBuilder UseRuntimeFactory(
         this SailClientBuilder builder, Func<SailClient, IRuntimeFactory> factory)
     {
@@ -18,6 +21,9 @@ public static class SailEngineFactoryExtensions
         return builder;
     }
 
+    /// <summary>
+    /// UseMediatorFactory。
+    /// </summary>
     public static SailClientBuilder UseMediatorFactory(
         this SailClientBuilder builder, Func<SailClient, IMediatorFactory> factory)
     {
@@ -27,6 +33,9 @@ public static class SailEngineFactoryExtensions
         return builder;
     }
 
+    /// <summary>
+    /// UseProcessModelFactory。
+    /// </summary>
     public static SailClientBuilder UseProcessModelFactory(
         this SailClientBuilder builder, Func<SailClient, IProcessModelFactory> factory)
     {
@@ -36,6 +45,9 @@ public static class SailEngineFactoryExtensions
         return builder;
     }
 
+    /// <summary>
+    /// UseManagerFactory。
+    /// </summary>
     public static SailClientBuilder UseManagerFactory(
         this SailClientBuilder builder, Func<SailClient, IManagerFactory> factory)
     {
