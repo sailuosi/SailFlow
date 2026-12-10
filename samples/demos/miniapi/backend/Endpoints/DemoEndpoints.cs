@@ -239,6 +239,7 @@ public static class DemoEndpoints
                 ? wf.GetProcessFile(task.ProcessId, string.IsNullOrWhiteSpace(task.Version) ? "1" : task.Version)
                 : null;
             var buttonsSetting = DemoButtonsCatalog.ParseForActivity(processFile?.XmlContent, task.ActivityId);
+            var nextNodes = ResolveNextNodes(wf, task);
 
             return Results.Ok(new
             {
@@ -246,6 +247,7 @@ public static class DemoEndpoints
                 canHandle,
                 assigneeRole = task.AssigneeRole ?? 0,
                 buttonsSetting,
+                nextNodes,
                 task = ToTaskRow(task),
                 processInstance = pi == null ? null : new
                 {
@@ -363,10 +365,19 @@ public static class DemoEndpoints
         };
         if (!string.IsNullOrWhiteSpace(body.Comment))
             ctx.Conditions["Comment"] = body.Comment.Trim();
+        if (!string.IsNullOrWhiteSpace(body.Attitude))
+            ctx.Conditions["Attitude"] = body.Attitude.Trim();
+
+        ctx.Hurry = body.Hurry ?? 0;
+        if (!string.IsNullOrWhiteSpace(body.Tips))
+            ctx.Tips = body.Tips.Trim();
+        if (body.RemindWays is { Count: > 0 })
+            ctx.RowPara = "remindWay=" + string.Join(",", body.RemindWays.Where(x => !string.IsNullOrWhiteSpace(x)));
 
         var verbKey = (verb ?? "Approve").Trim();
         var activityKey = string.IsNullOrWhiteSpace(body.ActivityId) ? task.ActivityId : body.ActivityId!.Trim();
-        if (NeedsPerformers(verbKey) && body.Performers is { Count: > 0 })
+        if (body.Performers is { Count: > 0 } && !string.IsNullOrWhiteSpace(activityKey)
+            && (NeedsPerformers(verbKey) || IsApproveLike(verbKey)))
         {
             var list = new PerformerList();
             foreach (var p in body.Performers)
@@ -377,6 +388,14 @@ public static class DemoEndpoints
             ctx.NextActivityPerformers = new Dictionary<string, PerformerList>(StringComparer.Ordinal)
             {
                 [activityKey] = list
+            };
+        }
+        else if (IsApproveLike(verbKey) && !string.IsNullOrWhiteSpace(body.ActivityId))
+        {
+            // 结束/网关等：仅占位键
+            ctx.NextActivityPerformers = new Dictionary<string, PerformerList>(StringComparer.Ordinal)
+            {
+                [activityKey] = new PerformerList()
             };
         }
         else
@@ -414,6 +433,11 @@ public static class DemoEndpoints
         return ToExecResult(exec);
     }
 
+    static bool IsApproveLike(string verb) =>
+        verb.Equals("Approve", StringComparison.OrdinalIgnoreCase)
+        || verb.Equals("Run", StringComparison.OrdinalIgnoreCase)
+        || verb.Equals("VoteSubmit", StringComparison.OrdinalIgnoreCase);
+
     static bool NeedsPerformers(string verb) =>
         verb.Equals("SignForward", StringComparison.OrdinalIgnoreCase)
         || verb.Equals("Transfer", StringComparison.OrdinalIgnoreCase)
@@ -424,6 +448,47 @@ public static class DemoEndpoints
         || verb.Equals("AddInform", StringComparison.OrdinalIgnoreCase)
         || verb.Equals("Consult", StringComparison.OrdinalIgnoreCase)
         || verb.Equals("Delegate", StringComparison.OrdinalIgnoreCase);
+
+    static object[] ResolveNextNodes(IWorkflowService wf, TaskViewEntity task)
+    {
+        try
+        {
+            var ctx = new FlowCommandContext
+            {
+                TaskId = task.TaskId,
+                ProcessId = task.ProcessId,
+                Version = string.IsNullOrWhiteSpace(task.Version) ? "1" : task.Version,
+                ProcessInstanceId = task.ProcessInstanceId,
+                ActivityInstanceId = task.ActivityInstanceId,
+                UserId = task.SignId,
+                UserName = task.SignName,
+                BizChannel = task.BizChannel,
+                BizPK = task.BizPK
+            };
+            var next = wf.GetNextActivityTree(ctx, ctx.Conditions);
+            if (next == null) return Array.Empty<object>();
+            return next
+                .Where(n => !string.IsNullOrWhiteSpace(n?.ActivityId))
+                .Select(n =>
+                {
+                    var t = (int)n.ActivityType;
+                    var needs = t is 4 or 5 or 6; // Task / SubProcess / MultiSign
+                    return (object)new
+                    {
+                        activityId = n.ActivityId,
+                        activityName = string.IsNullOrWhiteSpace(n.ActivityName) ? n.ActivityId : n.ActivityName,
+                        activityCode = n.ActivityCode,
+                        activityType = t,
+                        needsPerformer = needs
+                    };
+                })
+                .ToArray();
+        }
+        catch
+        {
+            return Array.Empty<object>();
+        }
+    }
 
     static object ToTaskRow(TaskViewEntity t) => new
     {
@@ -633,6 +698,10 @@ public sealed class RunDemoRequest
     public string? ActivityId { get; set; }
     public string? SignForwardType { get; set; }
     public List<DemoPerformerDto>? Performers { get; set; }
+    public int? Hurry { get; set; }
+    public string? Tips { get; set; }
+    public List<string>? RemindWays { get; set; }
+    public string? Attitude { get; set; }
 }
 
 public sealed class DemoPerformerDto

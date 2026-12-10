@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { computed, ref, watch } from 'vue';
+import { ElMessage } from 'element-plus';
 import {
   bucketByPriority,
   buttonDisplayName,
   buttonFlexOrder,
   buttonMatchesPlat,
   buttonMatchesRole,
+  buttonSettingOf,
   isButtonEnabled,
   isCustomButton,
   mergeButtonsSetting,
@@ -15,7 +16,32 @@ import {
   SAIL_BUTTON_OUTER_PRIORITY_MAX,
   type SailButtonSetting,
 } from '@sail/bpmn/buttonsCatalog';
-import { execCommand, type DemoButtonSetting, type DemoUser } from '../api/demo';
+import {
+  execCommand,
+  type DemoButtonSetting,
+  type DemoNextNode,
+  type DemoUser,
+} from '../api/demo';
+
+const HURRY_OPTIONS = [
+  { value: 0, label: '无' },
+  { value: 1, label: '平急' },
+  { value: 2, label: '加急' },
+  { value: 3, label: '特急' },
+  { value: 4, label: '特提' },
+];
+
+const REMIND_WAY_OPTIONS = [
+  { value: 'sms', label: '短信' },
+  { value: 'mail', label: '邮件' },
+  { value: 'app', label: 'APP' },
+];
+
+const ATTITUDE_OPTIONS = [
+  { code: 'Yes', label: '同意' },
+  { code: 'No', label: '不同意' },
+  { code: 'None', label: '弃权' },
+];
 
 const props = defineProps<{
   taskId: string;
@@ -23,6 +49,7 @@ const props = defineProps<{
   canHandle: boolean;
   assigneeRole?: number;
   buttonsSetting?: DemoButtonSetting[] | null;
+  nextNodes?: DemoNextNode[] | null;
   comment?: string;
   users: DemoUser[];
   currentUser: DemoUser;
@@ -37,6 +64,16 @@ const emit = defineEmits<{
 }>();
 
 const loading = ref(false);
+
+const approveVisible = ref(false);
+const approveComment = ref('');
+const attitude = ref('');
+const approveHurry = ref(0);
+const approveTips = ref('');
+const approveRemindWays = ref<string[]>([]);
+const selectedActivityId = ref('');
+const selectedPerformerIds = ref<string[]>([]);
+
 const signVisible = ref(false);
 const signForwardType = ref('SignForwardParallel');
 const signUserIds = ref<string[]>([]);
@@ -56,6 +93,29 @@ const buttons = computed(() =>
 
 const priorityBuckets = computed(() =>
   bucketByPriority(buttons.value, { assigneeRole: assigneeRoleNum.value }),
+);
+
+const nextNodes = computed(() => props.nextNodes || []);
+
+const selectedNode = computed(() =>
+  nextNodes.value.find((n) => n.activityId === selectedActivityId.value),
+);
+
+const needsNextHopPick = computed(() => nextNodes.value.length > 0);
+const selectedNeedsPerformer = computed(() => !!selectedNode.value?.needsPerformer);
+
+const approveCommentRequire = computed(() => {
+  const hit = buttonSettingOf(buttons.value, 'Approve');
+  return !!hit?.commentRequire;
+});
+
+const approveAttitudeRequire = computed(() => {
+  const hit = buttonSettingOf(buttons.value, 'VoteSubmit') || buttonSettingOf(buttons.value, 'Approve');
+  return !!hit?.attitudeRequire;
+});
+
+const showAttitudePicker = computed(
+  () => approveAttitudeRequire.value || btnOn('VoteSubmit'),
 );
 
 function btnOn(id: string) {
@@ -86,7 +146,6 @@ function btnPlain(id: string) {
   return btnPriority(id) > 1;
 }
 
-/** 办理态可见的流程动词（不含只读门闩） */
 function isVerbVisible(id: string): boolean {
   if (!props.canHandle || props.readonly) {
     return id === 'Refresh' || id === 'Back' || id === 'Print';
@@ -130,20 +189,27 @@ const moreMenuOrder = computed(() => {
   return Math.min(...moreMenuItems.value.map((it) => btnOrder(it.id)));
 });
 
-async function promptComment(title: string, required = false) {
-  try {
-    const { value } = await ElMessageBox.prompt(required ? '办理意见（必填）' : '办理意见（可选）', title, {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      inputValue: props.comment || '',
-      inputPlaceholder: '请输入意见',
-      inputValidator: required ? (v) => (!!String(v || '').trim() ? true : '请填写意见') : undefined,
-    });
-    emit('update:comment', value || '');
-    return value || '';
-  } catch {
-    return null;
-  }
+watch(
+  () => approveVisible.value,
+  (open) => {
+    if (!open) return;
+    approveComment.value = props.comment || '';
+    attitude.value = '';
+    approveHurry.value = 0;
+    approveTips.value = '';
+    approveRemindWays.value = [];
+    selectedPerformerIds.value = [];
+    if (nextNodes.value.length === 1) {
+      selectedActivityId.value = nextNodes.value[0].activityId;
+    } else {
+      selectedActivityId.value = '';
+    }
+  },
+);
+
+function setNextNode(id: string, checked: boolean) {
+  selectedActivityId.value = checked ? id : '';
+  selectedPerformerIds.value = [];
 }
 
 async function runVerb(verb: string, extra?: Record<string, unknown>) {
@@ -154,8 +220,8 @@ async function runVerb(verb: string, extra?: Record<string, unknown>) {
       verb,
       userId: props.currentUser.userId,
       userName: props.currentUser.userName,
-      comment: props.comment || undefined,
-      activityId: props.activityId,
+      comment: (extra?.comment as string) ?? props.comment ?? undefined,
+      activityId: (extra?.activityId as string) ?? props.activityId,
       ...(extra || {}),
     });
     if (!res.ok) {
@@ -173,7 +239,53 @@ async function runVerb(verb: string, extra?: Record<string, unknown>) {
   }
 }
 
+function openApproveDialog() {
+  approveVisible.value = true;
+}
+
+async function onConfirmApprove() {
+  if (approveAttitudeRequire.value && !attitude.value) {
+    ElMessage.warning('请选择批示态度');
+    return;
+  }
+  if (approveCommentRequire.value && !approveComment.value.trim()) {
+    ElMessage.warning('请输入办理意见');
+    return;
+  }
+  if (needsNextHopPick.value && nextNodes.value.length && !selectedActivityId.value) {
+    ElMessage.warning('请选择下一节点');
+    return;
+  }
+  if (selectedNeedsPerformer.value && !selectedPerformerIds.value.length) {
+    ElMessage.warning('请选择下一办理人');
+    return;
+  }
+
+  emit('update:comment', approveComment.value);
+
+  const performers = selectedPerformerIds.value.map((uid) => {
+    const u = props.users.find((x) => x.userId === uid);
+    return { userId: uid, userName: u?.userName || uid };
+  });
+
+  const verb = btnOn('VoteSubmit') && showAttitudePicker.value ? 'VoteSubmit' : 'Approve';
+  const ok = await runVerb(verb, {
+    comment: approveComment.value || undefined,
+    activityId: selectedActivityId.value || undefined,
+    performers: performers.length ? performers : undefined,
+    hurry: approveHurry.value || 0,
+    tips: approveTips.value.trim() || undefined,
+    remindWays: approveRemindWays.value.length ? [...approveRemindWays.value] : undefined,
+    attitude: attitude.value || undefined,
+  });
+  if (ok) approveVisible.value = false;
+}
+
 async function onFlowClick(id: string) {
+  if (id === 'Approve' || id === 'VoteSubmit') {
+    openApproveDialog();
+    return;
+  }
   if (id === 'SignForward' || id === 'AddAssignee') {
     signForwardType.value = id === 'AddAssignee' ? 'AddAssignee' : 'SignForwardParallel';
     signUserIds.value = [];
@@ -185,16 +297,12 @@ async function onFlowClick(id: string) {
     transferVisible.value = true;
     return;
   }
-  if (id === 'Approve' || id === 'VoteSubmit') {
-    const c = await promptComment(btnLabel(id), false);
-    if (c === null) return;
-    await runVerb(id === 'VoteSubmit' ? 'VoteSubmit' : 'Approve');
-    return;
-  }
   if (id === 'Reject' || id === 'SendBack') {
-    const c = await promptComment(btnLabel(id), true);
-    if (c === null) return;
-    await runVerb(id);
+    approveComment.value = props.comment || '';
+    if (!approveComment.value.trim()) {
+      ElMessage.warning('请先在下方填写办理意见，或在通过弹窗中办理');
+    }
+    await runVerb(id, { comment: approveComment.value || props.comment || undefined });
     return;
   }
   await runVerb(id);
@@ -297,6 +405,134 @@ async function onConfirmTransfer() {
       </el-dropdown>
     </div>
 
+    <!-- 通过 / 票签：二级办理弹窗（对齐宿主） -->
+    <el-dialog
+      v-model="approveVisible"
+      :title="btnLabel(btnOn('VoteSubmit') && showAttitudePicker ? 'VoteSubmit' : 'Approve')"
+      width="640px"
+      align-center
+      destroy-on-close
+      :close-on-click-modal="false"
+    >
+      <el-form label-position="top" @submit.prevent>
+        <el-form-item
+          v-if="showAttitudePicker"
+          :label="approveAttitudeRequire ? '批示态度（必选）' : '批示态度'"
+          :required="approveAttitudeRequire"
+        >
+          <el-radio-group v-model="attitude">
+            <el-radio v-for="a in ATTITUDE_OPTIONS" :key="a.code" :value="a.code">
+              {{ a.label }}
+            </el-radio>
+          </el-radio-group>
+        </el-form-item>
+
+        <el-form-item :label="approveCommentRequire ? '办理意见（必填）' : '办理意见'">
+          <el-input
+            v-model="approveComment"
+            type="textarea"
+            :rows="3"
+            :placeholder="approveCommentRequire ? '请输入办理意见' : '请输入办理意见（可选）'"
+          />
+          <div class="demo-opbar__phrases">
+            <el-button
+              v-for="p in ['同意', '拟同意', '请阅', '请悉']"
+              :key="p"
+              size="small"
+              link
+              type="primary"
+              @click="approveComment = approveComment ? `${approveComment}${p}` : p"
+            >
+              {{ p }}
+            </el-button>
+          </div>
+        </el-form-item>
+
+        <div v-if="needsNextHopPick" class="demo-opbar__succ">
+          <div class="demo-opbar__succ-lab">
+            <span class="req">*</span>后继活动
+          </div>
+          <div
+            v-for="n in nextNodes"
+            :key="n.activityId"
+            class="demo-opbar__succ-block"
+          >
+            <el-checkbox
+              :model-value="selectedActivityId === n.activityId"
+              @change="(v: string | number | boolean) => setNextNode(n.activityId, !!v)"
+            >
+              {{ n.activityName || n.activityId }}
+              <el-tag v-if="!n.needsPerformer" size="small" type="info" effect="plain">无需选人</el-tag>
+            </el-checkbox>
+            <div
+              v-if="selectedActivityId === n.activityId && n.needsPerformer"
+              class="demo-opbar__succ-pick"
+            >
+              <el-select
+                v-model="selectedPerformerIds"
+                multiple
+                filterable
+                placeholder="选择下一办理人"
+                style="width: 100%"
+              >
+                <el-option
+                  v-for="u in users"
+                  :key="u.userId"
+                  :label="`${u.userName} (${u.userId})`"
+                  :value="u.userId"
+                />
+              </el-select>
+            </div>
+          </div>
+          <el-empty v-if="!nextNodes.length" description="暂无后继节点（将按引擎默认占位提交）" :image-size="48" />
+        </div>
+
+        <div class="demo-opbar__meta">
+          <el-form-item label="办理缓急">
+            <el-select v-model="approveHurry" style="width: 100%" placeholder="无">
+              <el-option
+                v-for="o in HURRY_OPTIONS"
+                :key="o.value"
+                :label="o.label"
+                :value="o.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="提醒方式">
+            <el-select
+              v-model="approveRemindWays"
+              multiple
+              clearable
+              style="width: 100%"
+              placeholder="可选"
+            >
+              <el-option
+                v-for="o in REMIND_WAY_OPTIONS"
+                :key="o.value"
+                :label="o.label"
+                :value="o.value"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="提醒内容">
+            <el-input
+              v-model="approveTips"
+              maxlength="500"
+              show-word-limit
+              clearable
+              placeholder="下一办理人打开待办时可见"
+            />
+          </el-form-item>
+        </div>
+      </el-form>
+      <template #footer>
+        <el-button @click="approveVisible = false">取消</el-button>
+        <el-button type="success" :loading="loading" @click="onConfirmApprove">
+          {{ btnLabel(btnOn('VoteSubmit') && showAttitudePicker ? 'VoteSubmit' : 'Approve') }}
+        </el-button>
+      </template>
+    </el-dialog>
+
     <el-dialog v-model="signVisible" title="加签" width="480px" destroy-on-close>
       <el-form label-width="88px">
         <el-form-item label="加签类型">
@@ -359,5 +595,45 @@ async function onConfirmTransfer() {
 .demo-opbar__caret {
   margin-left: 0.15rem;
   font-size: 0.75rem;
+}
+.demo-opbar__phrases {
+  margin-top: 0.35rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.demo-opbar__succ {
+  margin: 0.5rem 0 1rem;
+  padding: 0.75rem;
+  background: #f8fafc;
+  border-radius: 8px;
+}
+.demo-opbar__succ-lab {
+  font-size: 0.9rem;
+  color: #374151;
+  margin-bottom: 0.5rem;
+}
+.demo-opbar__succ-lab .req {
+  color: #ef4444;
+  margin-right: 0.2rem;
+}
+.demo-opbar__succ-block {
+  margin-bottom: 0.5rem;
+}
+.demo-opbar__succ-pick {
+  margin: 0.4rem 0 0 1.5rem;
+}
+.demo-opbar__meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 1rem;
+}
+.demo-opbar__meta .el-form-item:last-child {
+  grid-column: 1 / -1;
+}
+@media (max-width: 640px) {
+  .demo-opbar__meta {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

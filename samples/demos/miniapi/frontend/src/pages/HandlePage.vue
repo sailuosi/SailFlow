@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import {
   getTaskDetail,
   type DemoButtonSetting,
+  type DemoNextNode,
   type DemoTaskRow,
 } from '../api/demo';
 import { useDemoSession } from '../composables/useDemoSession';
@@ -23,6 +24,7 @@ const comment = ref('');
 const canHandle = ref(false);
 const assigneeRole = ref(0);
 const buttonsSetting = ref<DemoButtonSetting[]>([]);
+const nextNodes = ref<DemoNextNode[]>([]);
 const task = ref<DemoTaskRow | null>(null);
 const processInstance = ref<Record<string, any> | null>(null);
 const activityInstances = ref<Array<Record<string, any>>>([]);
@@ -96,6 +98,7 @@ async function load() {
     canHandle.value = !!res.canHandle && mode.value !== 'done';
     assigneeRole.value = Number(res.assigneeRole ?? res.task?.assigneeRole ?? 0);
     buttonsSetting.value = res.buttonsSetting || [];
+    nextNodes.value = res.nextNodes || [];
     formHint.value = res.form?.hint || '未绑定动态表单';
   } catch (e: any) {
     error.value = e?.message || String(e);
@@ -143,6 +146,7 @@ onMounted(async () => {
               :can-handle="canHandle"
               :assignee-role="assigneeRole"
               :buttons-setting="buttonsSetting"
+              :next-nodes="nextNodes"
               :comment="comment"
               :users="users"
               :current-user="currentUser()"

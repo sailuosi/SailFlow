@@ -39,10 +39,11 @@ export type DemoTaskRow = {
 };
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(init?.headers || {}) },
-    ...init,
-  });
+  const headers = new Headers(init?.headers || {});
+  if (!headers.has('Content-Type') && init?.body != null) {
+    headers.set('Content-Type', 'application/json');
+  }
+  const res = await fetch(url, { ...init, headers });
   if (!res.ok) {
     const text = await res.text();
     throw new Error(text || `${res.status} ${res.statusText}`);
@@ -169,12 +170,21 @@ export type DemoButtonSetting = {
   attitudeRequire?: boolean | null;
 };
 
+export type DemoNextNode = {
+  activityId: string;
+  activityName: string;
+  activityCode?: string;
+  activityType: number;
+  needsPerformer: boolean;
+};
+
 export function getTaskDetail(taskId: string, userId?: string) {
   return api<{
     ok: boolean;
     canHandle: boolean;
     assigneeRole?: number;
     buttonsSetting: DemoButtonSetting[];
+    nextNodes: DemoNextNode[];
     task: DemoTaskRow;
     processInstance: Record<string, any> | null;
     activityInstances: Array<Record<string, any>>;
@@ -219,6 +229,10 @@ export function execCommand(body: {
   activityId?: string;
   signForwardType?: string;
   performers?: Array<{ userId: string; userName?: string }>;
+  hurry?: number;
+  tips?: string;
+  remindWays?: string[];
+  attitude?: string;
 }) {
   return api<{ ok: boolean; status: string; message?: string }>('/api/demo/runtime/command', {
     method: 'POST',
