@@ -1,5 +1,7 @@
 import { createApp } from 'vue';
 import { createRouter, createWebHashHistory } from 'vue-router';
+import ElementPlus from 'element-plus';
+import 'element-plus/dist/index.css';
 import App from './App.vue';
 import DesignerShell from './pages/DesignerShell.vue';
 import RunShell from './pages/RunShell.vue';
@@ -13,4 +15,4 @@ const router = createRouter({
   ],
 });
 
-createApp(App).use(router).mount('#app');
+createApp(App).use(router).use(ElementPlus).mount('#app');

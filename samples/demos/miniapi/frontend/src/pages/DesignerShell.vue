@@ -2,6 +2,16 @@
 import { nextTick, onMounted, ref, shallowRef } from 'vue';
 import { useRoute } from 'vue-router';
 import { BpmnModeler, EMPTY_BPMN_XML } from '@sailflow/designer-core';
+import { openSailConfig } from '@sail/designer/openSailConfig';
+import { setDesignerProcessMeta } from '@sail/bpmn/ui/designerContext';
+import SailNodeConfigDialog from '@sail/components/designer/nodeConfig/SailNodeConfigDialog.vue';
+import SailTransitionConfigDialog from '@sail/components/designer/transitionConfig/SailTransitionConfigDialog.vue';
+import SailAssigneeParamsDialog from '@sail/components/designer/assignee/SailAssigneeParamsDialog.vue';
+import SailElementConfigDialog from '@sail/components/designer/elementConfig/SailElementConfigDialog.vue';
+import SailBasicPropsDialog from '@sail/components/designer/elementConfig/SailBasicPropsDialog.vue';
+import ExpressionEditorDialog from '@sail/components/designer/ExpressionEditorDialog.vue';
+import FormPickerDialog from '@sail/components/designer/FormPickerDialog.vue';
+import PerformerPickerDialog from '@sail/components/handle/PerformerPickerDialog.vue';
 import { newProcessXml, queryProcessFile, saveProcessFile } from '../api/demo';
 
 const route = useRoute();
@@ -14,6 +24,14 @@ const xml = ref(EMPTY_BPMN_XML);
 const message = ref('');
 const error = ref('');
 const ready = ref(false);
+const selectionIds = ref<string[]>([]);
+
+function syncMeta() {
+  setDesignerProcessMeta({
+    processId: processId.value,
+    version: version.value,
+  });
+}
 
 async function load() {
   error.value = '';
@@ -29,12 +47,14 @@ async function load() {
       processCode.value = entity.processCode || entity.ProcessCode || processCode.value;
       message.value = `loaded ${processId.value}@${version.value}`;
     }
+    syncMeta();
     ready.value = false;
     await nextTick();
     ready.value = true;
   } catch (e: any) {
     error.value = e?.message || String(e);
     xml.value = EMPTY_BPMN_XML;
+    syncMeta();
     ready.value = true;
   }
 }
@@ -46,6 +66,7 @@ async function createNew() {
   processCode.value = res.processCode;
   version.value = res.version;
   xml.value = res.xmlContent;
+  syncMeta();
   ready.value = false;
   await nextTick();
   ready.value = true;
@@ -71,6 +92,26 @@ async function save() {
   }
 }
 
+function onSelectionChanged(ids: string[]) {
+  selectionIds.value = ids || [];
+}
+
+function onConfigure(elementId: string) {
+  const store = modelerRef.value?.getStore?.();
+  if (!store || !elementId) return;
+  openSailConfig(store, elementId);
+}
+
+function openConfigForSelection() {
+  const id = selectionIds.value[0];
+  const store = modelerRef.value?.getStore?.();
+  if (!id || !store) {
+    message.value = '请先选中一个节点或连线';
+    return;
+  }
+  openSailConfig(store, id);
+}
+
 onMounted(load);
 </script>
 
@@ -87,6 +128,7 @@ onMounted(load);
         <input v-model="processName" />
         <button class="secondary" type="button" @click="load">Load</button>
         <button class="secondary" type="button" @click="createNew">New</button>
+        <button class="secondary" type="button" @click="openConfigForSelection">完整配置</button>
         <button type="button" @click="save">Save</button>
       </div>
       <p class="msg">{{ message }}</p>
@@ -98,10 +140,21 @@ onMounted(load);
         v-if="ready"
         ref="modelerRef"
         :xml="xml"
-        :show-properties-panel="true"
+        :show-properties-panel="false"
         style="height: 70vh; min-height: 480px"
+        @selection.changed="onSelectionChanged"
+        @configure="onConfigure"
       />
     </section>
+
+    <PerformerPickerDialog />
+    <FormPickerDialog />
+    <ExpressionEditorDialog />
+    <SailNodeConfigDialog />
+    <SailTransitionConfigDialog />
+    <SailAssigneeParamsDialog />
+    <SailElementConfigDialog />
+    <SailBasicPropsDialog />
   </div>
 </template>
 

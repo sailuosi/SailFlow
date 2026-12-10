@@ -4,9 +4,10 @@
 
 | 含 | 不含 |
 |----|------|
-| `vue-bpmn/` 画布与属性面板 | 产品全屏页 `SailDesigner*Page` / Dialog 壳 |
-| `designer/engine.ts` 等适配类型 | 宿主 `api/`（各 demo 自写） |
-| `bpmn/descriptors` · `utils` · loadSave | `components/handle` 办理条、dialect 组织适配 |
+| `vue-bpmn/` 画布 | 产品全屏页 `SailDesigner*Page` / Dialog 壳 |
+| `designer/` · `openSailConfig` | 宿主业务 API 实现（demo 用 `api/` stub） |
+| `bpmn/` descriptors · loadSave · events | dialect 组织适配、产品菜单壳 |
+| `components/designer` 节点/连线配置弹窗 | 完整办理条 / 运维页 |
 
 ## 上游
 

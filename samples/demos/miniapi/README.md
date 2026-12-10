@@ -57,7 +57,7 @@ curl "http://localhost:5188/api/demo/runtime/tasks?userId=demo-alice"
 |----|---------|------|
 | 外层 API | `backend/Endpoints/` | 否 |
 | 页面容器 | `frontend/` | 否 |
-| 设计器核心 | alias → `shared/designer-core` | 是 |
+| 设计器核心 + 节点弹窗 | alias → `shared/designer-core` | 是 |
 | 演示 BPMN | import fixture | `shared/fixtures` |
 
 正式契约见 `doc/sail/`；布局见 [指南-样例工程布局.md](../../../doc/helps/指南-样例工程布局.md)。
