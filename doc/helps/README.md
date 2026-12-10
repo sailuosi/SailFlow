@@ -12,6 +12,7 @@
 | [教程-分支条件.md](./教程-分支条件.md) | **分支条件**：生效时机、`UseNextStepRoute` 注册、`SetIfAbsent` / Prepare、API 形态代码 |
 | [教程-连线条件与后续节点演算.md](./教程-连线条件与后续节点演算.md) | 连线条件、`IfCondition`、`UseNextStepRoute`、后续演算与网关；与待办人 Filter 边界 |
 | [指南-待办人预选场景.md](./指南-待办人预选场景.md) | **发起时预选后续节点办理人**：预选表 + Resolve 骨架 + 宿主 UX；产品专题见 [OA/专题-超前选人.md](../sail/OA/专题-超前选人.md) |
+| [指南-样例工程布局.md](./指南-样例工程布局.md) | **根目录 `samples/`**：`demos/miniapi`·`aspmvc` + `abouts`；与 `src/samples` 库样例划界 |
 | [解说-办理动词.md](./解说-办理动词.md) | **OA 办理动词全量解说**（通过/驳回/退回/加签三型/转办委派/抄送沟通/撤回重发/管理收口…） |
 | [解说-OA委托动词.md](./解说-OA委托动词.md) | **委托一族专项**：转办 / 委派（现行）/ 委托代批（候选）/ 遗留 Entrust；易混与选型 |
 | [../sail/theme/专题-办理人权重与委托体系.md](../sail/theme/专题-办理人权重与委托体系.md) | **草案**：办理人 Weight / EffectiveWeight；委托代批与 Leave 计权 |
