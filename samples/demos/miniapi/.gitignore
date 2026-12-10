@@ -1,0 +1,10 @@
+backend/App_Data/
+backend/bin/
+backend/obj/
+backend/wwwroot/assets/
+frontend/node_modules/
+frontend/dist/
+web/
+*.user
+*.db
+*.db-*

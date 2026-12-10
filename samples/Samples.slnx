@@ -1,0 +1,27 @@
+<Solution>
+  <Folder Name="/demos/" />
+  <Folder Name="/demos/miniapi/">
+    <Project Path="demos/miniapi/backend/sailflow.demo.miniapi.csproj" />
+  </Folder>
+  <Project Path="../../moo-sqlm/mooSQL2024/ext/mooSQL.Ext.csproj" />
+  <Project Path="../../moo-sqlm/mooSQL2024/pure/mooSQL.Pure.csproj" />
+  <Project Path="../src/biz/AI/sailflow.biz.AI.csproj" />
+  <Project Path="../src/biz/docs/sailflow.biz.docs.csproj" />
+  <Project Path="../src/biz/host/sailflow.biz.csproj" />
+  <Project Path="../src/biz/query/sailflow.biz.query.csproj" />
+  <Project Path="../src/core/ext/action/sailflow.action.csproj" />
+  <Project Path="../src/core/ext/bizRule/sailflow.bizRule.csproj" />
+  <Project Path="../src/core/ext/data/sailflow.data.csproj" />
+  <Project Path="../src/core/ext/form/sailflow.form.csproj" />
+  <Project Path="../src/core/ext/localize/sailflow.localize.csproj" />
+  <Project Path="../src/core/ext/msg/sailflow.msg.csproj" />
+  <Project Path="../src/core/ext/resource/sailflow.resource.csproj" />
+  <Project Path="../src/core/pure/AI/sailflow.AI.csproj" />
+  <Project Path="../src/core/pure/assignee/sailflow.assignee.csproj" />
+  <Project Path="../src/core/pure/baseHub/sailflow.baseHub.csproj" />
+  <Project Path="../src/core/pure/basis/sailflow.basis.csproj" />
+  <Project Path="../src/core/pure/engine/sailflow.engine.csproj" />
+  <Project Path="../src/core/pure/join/sailflow.join.csproj" />
+  <Project Path="../src/core/pure/runtime/sailflow.runtime.csproj" />
+  <Project Path="../src/samples/external/sailflow.external.csproj" />
+</Solution>

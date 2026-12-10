@@ -1,0 +1,20 @@
+{
+  "name": "@sailflow/designer-core",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Shared Sailflow BPMN designer core for samples/demos (vue-bpmn canvas + sf helpers).",
+  "exports": {
+    ".": "./index.ts",
+    "./vue-bpmn/core": "./vue-bpmn/core/index.ts",
+    "./vue-bpmn/vue": "./vue-bpmn/vue/index.ts",
+    "./designer/*": "./designer/*",
+    "./bpmn/*": "./bpmn/*"
+  },
+  "peerDependencies": {
+    "vue": "^3.4.0"
+  },
+  "dependencies": {
+    "@xmldom/xmldom": "^0.9.8"
+  }
+}

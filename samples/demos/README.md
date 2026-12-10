@@ -2,7 +2,7 @@
 
 | 子目录 | 形态 | 状态 |
 |--------|------|------|
-| [miniapi/](./miniapi/) | Minimal API / 极简 Program | 占位 |
+| [miniapi/](./miniapi/) | `backend/` Minimal API + `frontend/` 薄页面壳 | **可运行** |
 | [aspmvc/](./aspmvc/) | ASP.NET MVC（或 Razor Pages） | 占位 |
 
-约定见 [指南-样例工程布局.md](../../doc/helps/指南-样例工程布局.md) §3。
+共用设计器核心与演示 BPMN 在 [`../shared/`](../shared/)；各 demo 的 API 与页面容器自备、不互相引用。约定见 [指南-样例工程布局.md](../../doc/helps/指南-样例工程布局.md) §3。
