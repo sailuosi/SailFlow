@@ -235,10 +235,17 @@ public static class DemoEndpoints
                 : wf.GetActivityInstanceList(task.ProcessInstanceId) ?? Array.Empty<ActivityInstanceEntity>();
 
             var canHandle = task.TaskState is (short)TaskStateEnum.Waiting or (short)TaskStateEnum.Reading;
+            var processFile = !string.IsNullOrWhiteSpace(task.ProcessId)
+                ? wf.GetProcessFile(task.ProcessId, string.IsNullOrWhiteSpace(task.Version) ? "1" : task.Version)
+                : null;
+            var buttonsSetting = DemoButtonsCatalog.ParseForActivity(processFile?.XmlContent, task.ActivityId);
+
             return Results.Ok(new
             {
                 ok = true,
                 canHandle,
+                assigneeRole = task.AssigneeRole ?? 0,
+                buttonsSetting,
                 task = ToTaskRow(task),
                 processInstance = pi == null ? null : new
                 {
@@ -287,13 +294,21 @@ public static class DemoEndpoints
             });
         });
 
+        api.MapPost("/runtime/command", (
+            RunDemoRequest body,
+            HttpRequest request,
+            SailClient client,
+            IWorkflowService wf,
+            IOptions<DemoHostOptions> opts) =>
+            ExecuteTaskVerb(body, request, client, wf, opts.Value, body.Verb ?? "Approve"));
+
         api.MapPost("/runtime/run", (
             RunDemoRequest body,
             HttpRequest request,
             SailClient client,
             IWorkflowService wf,
             IOptions<DemoHostOptions> opts) =>
-            ExecuteTaskVerb(body, request, client, wf, opts.Value, "run"));
+            ExecuteTaskVerb(body, request, client, wf, opts.Value, "Approve"));
 
         api.MapPost("/runtime/reject", (
             RunDemoRequest body,
@@ -301,7 +316,7 @@ public static class DemoEndpoints
             SailClient client,
             IWorkflowService wf,
             IOptions<DemoHostOptions> opts) =>
-            ExecuteTaskVerb(body, request, client, wf, opts.Value, "reject"));
+            ExecuteTaskVerb(body, request, client, wf, opts.Value, "Reject"));
 
         api.MapGet("/users", () => Results.Ok(new
         {
@@ -349,13 +364,66 @@ public static class DemoEndpoints
         if (!string.IsNullOrWhiteSpace(body.Comment))
             ctx.Conditions["Comment"] = body.Comment.Trim();
 
-        ctx.NextActivityPerformers = ResolveNextPerformerPlaceholders(wf, ctx);
+        var verbKey = (verb ?? "Approve").Trim();
+        var activityKey = string.IsNullOrWhiteSpace(body.ActivityId) ? task.ActivityId : body.ActivityId!.Trim();
+        if (NeedsPerformers(verbKey) && body.Performers is { Count: > 0 })
+        {
+            var list = new PerformerList();
+            foreach (var p in body.Performers)
+            {
+                if (string.IsNullOrWhiteSpace(p.UserId)) continue;
+                list.Add(new Performer(p.UserId.Trim(), string.IsNullOrWhiteSpace(p.UserName) ? p.UserId.Trim() : p.UserName.Trim()));
+            }
+            ctx.NextActivityPerformers = new Dictionary<string, PerformerList>(StringComparer.Ordinal)
+            {
+                [activityKey] = list
+            };
+        }
+        else
+        {
+            ctx.NextActivityPerformers = ResolveNextPerformerPlaceholders(wf, ctx);
+        }
+
+        if (string.Equals(verbKey, "SignForward", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.ControlParameterSheet ??= new ControlParameterSheet();
+            ctx.ControlParameterSheet.SignForwardType = string.IsNullOrWhiteSpace(body.SignForwardType)
+                ? "SignForwardParallel"
+                : body.SignForwardType!.Trim();
+        }
+
         var builder = client.CreateRunBuilder(ctx);
-        var exec = string.Equals(verb, "reject", StringComparison.OrdinalIgnoreCase)
-            ? builder.Reject()
-            : builder.Run();
+        var exec = verbKey.ToLowerInvariant() switch
+        {
+            "approve" or "run" or "votesubmit" => builder.Run(),
+            "reject" => builder.Reject(),
+            "sendback" => builder.SendBack(),
+            "signforward" => builder.SignForward(),
+            "transfer" => builder.Transfer(),
+            "withdraw" => builder.Withdraw(),
+            "resend" => builder.Resend(),
+            "close" => builder.Close(),
+            "jump" => builder.Jump(),
+            "removeassignee" => builder.RemoveAssignee(),
+            "changeassignee" => builder.ChangeAssignee(),
+            "addassignee" => builder.AddAssignee(),
+            _ => null
+        };
+        if (exec == null)
+            return Results.BadRequest(new { ok = false, message = $"unsupported verb: {verbKey}" });
         return ToExecResult(exec);
     }
+
+    static bool NeedsPerformers(string verb) =>
+        verb.Equals("SignForward", StringComparison.OrdinalIgnoreCase)
+        || verb.Equals("Transfer", StringComparison.OrdinalIgnoreCase)
+        || verb.Equals("AddAssignee", StringComparison.OrdinalIgnoreCase)
+        || verb.Equals("ChangeAssignee", StringComparison.OrdinalIgnoreCase)
+        || verb.Equals("RemoveAssignee", StringComparison.OrdinalIgnoreCase)
+        || verb.Equals("AddAssist", StringComparison.OrdinalIgnoreCase)
+        || verb.Equals("AddInform", StringComparison.OrdinalIgnoreCase)
+        || verb.Equals("Consult", StringComparison.OrdinalIgnoreCase)
+        || verb.Equals("Delegate", StringComparison.OrdinalIgnoreCase);
 
     static object ToTaskRow(TaskViewEntity t) => new
     {
@@ -373,6 +441,7 @@ public static class DemoEndpoints
         t.BizCode,
         t.SignId,
         t.SignName,
+        t.AssigneeRole,
         t.Hurry,
         t.Tips,
         t.Msg,
@@ -560,4 +629,14 @@ public sealed class RunDemoRequest
     public string? UserId { get; set; }
     public string? UserName { get; set; }
     public string? Comment { get; set; }
+    public string? Verb { get; set; }
+    public string? ActivityId { get; set; }
+    public string? SignForwardType { get; set; }
+    public List<DemoPerformerDto>? Performers { get; set; }
+}
+
+public sealed class DemoPerformerDto
+{
+    public string? UserId { get; set; }
+    public string? UserName { get; set; }
 }

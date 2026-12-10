@@ -149,10 +149,32 @@ export function listDoneTasks(userId: string, pageIndex = 1, pageSize = 20) {
   );
 }
 
+export type DemoButtonSetting = {
+  id: string;
+  type?: string | null;
+  enable: boolean;
+  displayName: string;
+  selectModel?: string | null;
+  scopeType?: string | null;
+  params?: string | null;
+  minSelect?: number | null;
+  maxSelect?: number | null;
+  sort?: number | null;
+  priority?: number | null;
+  icon?: string | null;
+  theme?: string | null;
+  plat?: string | null;
+  roles?: string | null;
+  commentRequire?: boolean | null;
+  attitudeRequire?: boolean | null;
+};
+
 export function getTaskDetail(taskId: string, userId?: string) {
   return api<{
     ok: boolean;
     canHandle: boolean;
+    assigneeRole?: number;
+    buttonsSetting: DemoButtonSetting[];
     task: DemoTaskRow;
     processInstance: Record<string, any> | null;
     activityInstances: Array<Record<string, any>>;
@@ -176,11 +198,7 @@ export function runTask(body: {
   userName?: string;
   comment?: string;
 }) {
-  return api<{ ok: boolean; status: string; message?: string }>('/api/demo/runtime/run', {
-    method: 'POST',
-    headers: withUserHeaders(body.userId, body.userName),
-    body: JSON.stringify(body),
-  });
+  return execCommand({ ...body, verb: 'Approve' });
 }
 
 export function rejectTask(body: {
@@ -189,7 +207,20 @@ export function rejectTask(body: {
   userName?: string;
   comment?: string;
 }) {
-  return api<{ ok: boolean; status: string; message?: string }>('/api/demo/runtime/reject', {
+  return execCommand({ ...body, verb: 'Reject' });
+}
+
+export function execCommand(body: {
+  taskId: string;
+  verb: string;
+  userId?: string;
+  userName?: string;
+  comment?: string;
+  activityId?: string;
+  signForwardType?: string;
+  performers?: Array<{ userId: string; userName?: string }>;
+}) {
+  return api<{ ok: boolean; status: string; message?: string }>('/api/demo/runtime/command', {
     method: 'POST',
     headers: withUserHeaders(body.userId, body.userName),
     body: JSON.stringify(body),

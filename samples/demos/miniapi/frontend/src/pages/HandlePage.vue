@@ -1,28 +1,28 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { ElMessage, ElMessageBox } from 'element-plus';
 import {
   getTaskDetail,
-  rejectTask,
-  runTask,
+  type DemoButtonSetting,
   type DemoTaskRow,
 } from '../api/demo';
 import { useDemoSession } from '../composables/useDemoSession';
 import { formatTime } from '@sail/utils/formatTime';
 import { processStateMeta } from '@sail/utils/processState';
+import DemoOperationBar from '../components/DemoOperationBar.vue';
 
 const route = useRoute();
 const router = useRouter();
-const { ensureUsers, currentUser, userId } = useDemoSession();
+const { ensureUsers, currentUser, userId, users } = useDemoSession();
 
 const loading = ref(false);
-const submitting = ref(false);
 const error = ref('');
 const activeTab = ref('form');
 const comment = ref('');
 
 const canHandle = ref(false);
+const assigneeRole = ref(0);
+const buttonsSetting = ref<DemoButtonSetting[]>([]);
 const task = ref<DemoTaskRow | null>(null);
 const processInstance = ref<Record<string, any> | null>(null);
 const activityInstances = ref<Array<Record<string, any>>>([]);
@@ -30,6 +30,7 @@ const formHint = ref('');
 
 const mode = computed(() => String(route.query.mode || 'todo'));
 const taskId = computed(() => String(route.query.taskId || ''));
+const readonly = computed(() => mode.value === 'done' || !canHandle.value);
 
 const displayTitle = computed(() => {
   const pi = processInstance.value;
@@ -47,8 +48,6 @@ const displayTitle = computed(() => {
 const processStateTag = computed(() =>
   processStateMeta(processInstance.value || task.value || undefined),
 );
-
-const showToolbar = computed(() => canHandle.value && mode.value !== 'done');
 
 const ACTIVITY_STATE: Record<number, { label: string; type: 'primary' | 'success' | 'warning' | 'info' | 'danger' }> = {
   1: { label: '就绪', type: 'info' },
@@ -95,6 +94,8 @@ async function load() {
     processInstance.value = res.processInstance;
     activityInstances.value = res.activityInstances || [];
     canHandle.value = !!res.canHandle && mode.value !== 'done';
+    assigneeRole.value = Number(res.assigneeRole ?? res.task?.assigneeRole ?? 0);
+    buttonsSetting.value = res.buttonsSetting || [];
     formHint.value = res.form?.hint || '未绑定动态表单';
   } catch (e: any) {
     error.value = e?.message || String(e);
@@ -103,81 +104,12 @@ async function load() {
   }
 }
 
-async function onApprove() {
-  if (!task.value?.taskId) return;
-  try {
-    const { value } = await ElMessageBox.prompt('办理意见（可选）', '同意', {
-      confirmButtonText: '同意',
-      cancelButtonText: '取消',
-      inputValue: comment.value,
-      inputPlaceholder: '请输入办理意见',
-    });
-    comment.value = value || '';
-  } catch {
-    return;
-  }
-
-  submitting.value = true;
-  try {
-    const user = currentUser();
-    const res = await runTask({
-      taskId: task.value.taskId,
-      userId: user.userId,
-      userName: user.userName,
-      comment: comment.value || undefined,
-    });
-    if (!res.ok) {
-      ElMessage.error(res.message || res.status || '办理失败');
-      return;
-    }
-    ElMessage.success('已同意');
-    await router.push('/todo');
-  } catch (e: any) {
-    ElMessage.error(e?.message || String(e));
-  } finally {
-    submitting.value = false;
-  }
-}
-
-async function onReject() {
-  if (!task.value?.taskId) return;
-  try {
-    const { value } = await ElMessageBox.prompt('驳回意见', '驳回', {
-      confirmButtonText: '驳回',
-      cancelButtonText: '取消',
-      inputValue: comment.value,
-      inputPlaceholder: '请输入驳回意见',
-      inputValidator: (v) => (!!v?.trim() ? true : '请填写驳回意见'),
-    });
-    comment.value = value || '';
-  } catch {
-    return;
-  }
-
-  submitting.value = true;
-  try {
-    const user = currentUser();
-    const res = await rejectTask({
-      taskId: task.value.taskId,
-      userId: user.userId,
-      userName: user.userName,
-      comment: comment.value || undefined,
-    });
-    if (!res.ok) {
-      ElMessage.error(res.message || res.status || '驳回失败');
-      return;
-    }
-    ElMessage.success('已驳回');
-    await router.push('/todo');
-  } catch (e: any) {
-    ElMessage.error(e?.message || String(e));
-  } finally {
-    submitting.value = false;
-  }
-}
-
 function goBack() {
   router.push(mode.value === 'done' ? '/done' : '/todo');
+}
+
+async function onDone() {
+  await router.push('/todo');
 }
 
 onMounted(async () => {
@@ -204,12 +136,22 @@ onMounted(async () => {
             编号：{{ field(processInstance, 'bizPK', 'BizPK') || field(task, 'bizPK') || '-' }}
           </span>
           <div class="handle__actions">
-            <template v-if="showToolbar">
-              <el-button type="primary" :loading="submitting" @click="onApprove">同意</el-button>
-              <el-button type="danger" plain :loading="submitting" @click="onReject">驳回</el-button>
-            </template>
-            <el-button link :loading="loading" @click="load">刷新</el-button>
-            <el-button link @click="goBack">返回</el-button>
+            <DemoOperationBar
+              v-if="task?.taskId"
+              :task-id="task.taskId"
+              :activity-id="task.activityId"
+              :can-handle="canHandle"
+              :assignee-role="assigneeRole"
+              :buttons-setting="buttonsSetting"
+              :comment="comment"
+              :users="users"
+              :current-user="currentUser()"
+              :readonly="readonly"
+              @update:comment="comment = $event"
+              @done="onDone"
+              @refresh="load"
+              @back="goBack"
+            />
           </div>
         </div>
         <el-divider />
@@ -237,7 +179,7 @@ onMounted(async () => {
           <span v-if="task?.activityName" class="muted">
             当前节点 · {{ task.activityName }}
           </span>
-          <span v-if="!showToolbar" class="muted">（只读查看）</span>
+          <span v-if="readonly" class="muted">（只读查看）</span>
         </div>
       </div>
 
@@ -278,13 +220,13 @@ onMounted(async () => {
               </el-descriptions-item>
             </el-descriptions>
 
-            <div v-if="showToolbar" class="handle__comment">
+            <div v-if="!readonly" class="handle__comment">
               <div class="handle__comment-label">办理意见</div>
               <el-input
                 v-model="comment"
                 type="textarea"
                 :rows="3"
-                placeholder="同意 / 驳回时可填写意见（会写入 Conditions.Comment）"
+                placeholder="同意 / 驳回 / 加签等操作可附带意见"
               />
             </div>
             <div v-else-if="task?.msg" class="handle__comment">
