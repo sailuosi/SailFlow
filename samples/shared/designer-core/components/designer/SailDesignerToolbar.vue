@@ -163,10 +163,18 @@ import xmlLang from 'highlight.js/lib/languages/xml';
 import jsonLang from 'highlight.js/lib/languages/json';
 import 'highlight.js/styles/github.css';
 import { parseXmlString } from 'steady-xml';
-import type { SailBpmnModeler } from '@sail/bpmn/createModeler';
-import { EMPTY_BPMN_XML } from '@sail/bpmn/createModeler';
+import { EMPTY_BPMN_XML } from '@sail/bpmn/emptyBpmn';
 import { downloadSvg, downloadText } from '@sail/bpmn/utils/download';
 import type { ProcessDesignerEngine } from '@sail/designer/engine';
+
+/** Legacy bpmn-js modeler surface（工具栏兼容）；vue-bpmn 走 engine */
+type SailBpmnModeler = {
+  get: (name: string) => unknown;
+  importXML: (xml: string) => Promise<{ warnings?: unknown }>;
+  saveXML: (opts?: object) => Promise<{ xml: string }>;
+  saveSVG: (opts?: object) => Promise<{ svg: string }>;
+  destroy: () => void;
+};
 
 hljs.registerLanguage('xml', xmlLang);
 hljs.registerLanguage('json', jsonLang);

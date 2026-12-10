@@ -12,7 +12,9 @@
     "@element-plus/icons-vue": "^2.3.2",
     "@xmldom/xmldom": "^0.9.12",
     "element-plus": "^2.14.9",
+    "highlight.js": "^11.9.0",
     "mitt": "^3.0.1",
+    "steady-xml": "^0.1.0",
     "vue": "^3.5.13",
     "vue-draggable-plus": "^0.6.1",
     "vue-router": "^4.5.0"

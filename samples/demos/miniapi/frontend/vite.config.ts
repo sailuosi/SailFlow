@@ -38,7 +38,19 @@ export default defineConfig({
         replacement: path.join(designerCore, 'shims/bpmn-js-properties-panel.ts'),
       },
       {
+        find: '@sail/bpmn/createModeler',
+        replacement: path.join(designerCore, 'shims/createModeler-lite.ts'),
+      },
+      {
         find: /^bpmn-js\/(.*)$/,
+        replacement: path.join(designerCore, 'shims/bpmn-js-empty.ts'),
+      },
+      {
+        find: 'bpmn-js',
+        replacement: path.join(designerCore, 'shims/bpmn-js-empty.ts'),
+      },
+      {
+        find: 'bpmn-js-token-simulation',
         replacement: path.join(designerCore, 'shims/bpmn-js-empty.ts'),
       },
 
@@ -51,6 +63,8 @@ export default defineConfig({
       { find: 'mitt', replacement: nm('mitt') },
       { find: 'vue', replacement: nm('vue') },
       { find: 'vue-draggable-plus', replacement: nm('vue-draggable-plus') },
+      { find: 'highlight.js', replacement: nm('highlight.js') },
+      { find: 'steady-xml', replacement: nm('steady-xml') },
     ],
   },
   optimizeDeps: {
@@ -60,6 +74,8 @@ export default defineConfig({
       '@element-plus/icons-vue',
       'mitt',
       'vue-draggable-plus',
+      'highlight.js',
+      'steady-xml',
     ],
   },
 
