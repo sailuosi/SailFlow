@@ -21,3 +21,4 @@ _tmp
 packages
 
 src/.vs
+samples/demos/miniapi/backend/.vs

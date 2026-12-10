@@ -3,7 +3,9 @@
     <header class="bar">
       <strong>sailflow · miniapi</strong>
       <nav>
-        <RouterLink to="/run">发起 / 办理</RouterLink>
+        <RouterLink to="/start">发起</RouterLink>
+        <RouterLink to="/todo">我的待办</RouterLink>
+        <RouterLink to="/done">我的已办</RouterLink>
         <RouterLink to="/designer">设计器</RouterLink>
       </nav>
     </header>

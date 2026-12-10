@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref, shallowRef } from 'vue';
+import { computed, nextTick, onMounted, ref, shallowRef } from 'vue';
 import { useRoute } from 'vue-router';
 import { BpmnModeler, EMPTY_BPMN_XML } from '@sailflow/designer-core';
 import { openSailConfig } from '@sail/designer/openSailConfig';
@@ -12,10 +12,19 @@ import SailBasicPropsDialog from '@sail/components/designer/elementConfig/SailBa
 import ExpressionEditorDialog from '@sail/components/designer/ExpressionEditorDialog.vue';
 import FormPickerDialog from '@sail/components/designer/FormPickerDialog.vue';
 import PerformerPickerDialog from '@sail/components/handle/PerformerPickerDialog.vue';
-import { newProcessXml, queryProcessFile, saveProcessFile } from '../api/demo';
+import {
+  importFixture,
+  listFixtures,
+  newProcessXml,
+  queryProcessFile,
+  saveProcessFile,
+  type DemoFixture,
+} from '../api/demo';
 
 const route = useRoute();
 const modelerRef = shallowRef<InstanceType<typeof BpmnModeler> | null>(null);
+const fixtures = ref<DemoFixture[]>([]);
+const fixtureKey = ref('demo-linear');
 const processId = ref((route.query.processId as string) || 'b1e0e001-5eed-4000-8000-0000000000d1');
 const processName = ref('Demo Linear');
 const processCode = ref('DEMO_LINEAR');
@@ -25,6 +34,16 @@ const message = ref('');
 const error = ref('');
 const ready = ref(false);
 const selectionIds = ref<string[]>([]);
+
+const fixtureGroups = computed(() => {
+  const map = new Map<string, DemoFixture[]>();
+  for (const f of fixtures.value) {
+    const list = map.get(f.group) || [];
+    list.push(f);
+    map.set(f.group, list);
+  }
+  return [...map.entries()];
+});
 
 function syncMeta() {
   setDesignerProcessMeta({
@@ -56,6 +75,21 @@ async function load() {
     xml.value = EMPTY_BPMN_XML;
     syncMeta();
     ready.value = true;
+  }
+}
+
+async function onImportFixture() {
+  error.value = '';
+  try {
+    const res = await importFixture(fixtureKey.value);
+    processId.value = res.processId;
+    processName.value = res.processName || res.title;
+    processCode.value = res.processCode || res.key;
+    version.value = res.version;
+    message.value = `imported [${res.key}] ${res.title}`;
+    await load();
+  } catch (e: any) {
+    error.value = e?.message || String(e);
   }
 }
 
@@ -112,13 +146,36 @@ function openConfigForSelection() {
   openSailConfig(store, id);
 }
 
-onMounted(load);
+onMounted(async () => {
+  fixtures.value = (await listFixtures()).items || [];
+  const fromQuery = route.query.fixture as string | undefined;
+  if (fromQuery && fixtures.value.some((f) => f.key === fromQuery)) {
+    fixtureKey.value = fromQuery;
+  }
+  await load();
+});
 </script>
 
 <template>
   <div>
     <section class="panel">
       <h2>设计器壳（本 demo 独占）</h2>
+      <div class="row">
+        <label>流程样例</label>
+        <select v-model="fixtureKey">
+          <optgroup v-for="[group, items] in fixtureGroups" :key="group" :label="group">
+            <option
+              v-for="f in items"
+              :key="f.key"
+              :value="f.key"
+              :disabled="!f.available"
+            >
+              {{ f.title }} ({{ f.key }})
+            </option>
+          </optgroup>
+        </select>
+        <button class="secondary" type="button" @click="onImportFixture">导入并加载</button>
+      </div>
       <div class="row">
         <label>ProcessId</label>
         <input v-model="processId" style="min-width: 16rem" />

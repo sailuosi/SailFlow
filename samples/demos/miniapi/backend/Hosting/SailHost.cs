@@ -2,7 +2,6 @@ using sailflow.biz.Hosting;
 using sailflow.biz.query;
 using sailflow.hosting;
 using sailflow.hub.Hosting;
-using sailflow.samples.Schema;
 using sailflow.service;
 
 namespace sailflow.demo.miniapi.Hosting;
@@ -22,7 +21,7 @@ public static class SailHost
                 .UseBizAssignees()
                 .ConfigureServices(s =>
                 {
-                    s.UseSampleSchema(seed: true, includeAi: false);
+                    s.UseDemoSchema(seed: true);
                     s.UseForm();
                     s.UseResource(new DemoResourceService());
                 })

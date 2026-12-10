@@ -1,5 +1,43 @@
 export type DemoUser = { userId: string; userName: string };
 
+export type DemoFixture = {
+  key: string;
+  group: string;
+  title: string;
+  relativePath: string;
+  processId: string;
+  dependsOnKey?: string | null;
+  available: boolean;
+};
+
+export type DemoTaskRow = {
+  taskId: string;
+  processId: string;
+  version: string;
+  processInstanceId: string;
+  activityId: string;
+  activityInstanceId?: string;
+  activityName: string;
+  title?: string;
+  processName?: string;
+  bizChannel?: string;
+  bizPK?: string;
+  bizCode?: string;
+  signId?: string;
+  signName?: string;
+  hurry?: number;
+  tips?: string;
+  msg?: string;
+  taskState?: number;
+  activityState?: number;
+  processState?: number;
+  activeAt?: string;
+  completedAt?: string;
+  createdDateTime?: string;
+  endedUserId?: string;
+  endedUserName?: string;
+};
+
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     headers: { 'Content-Type': 'application/json', ...(init?.headers || {}) },
@@ -12,6 +50,13 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T;
 }
 
+function withUserHeaders(userId?: string, userName?: string): HeadersInit {
+  const h: Record<string, string> = {};
+  if (userId) h['X-Demo-User'] = userId;
+  if (userName) h['X-Demo-User-Name'] = userName;
+  return h;
+}
+
 export function listUsers() {
   return api<{ ok: boolean; items: DemoUser[] }>('/api/demo/users');
 }
@@ -22,14 +67,22 @@ export function ensureSchema() {
   });
 }
 
-export function importFixture() {
+export function listFixtures() {
+  return api<{ ok: boolean; root?: string; items: DemoFixture[] }>('/api/demo/fixtures');
+}
+
+export function importFixture(key = 'demo-linear') {
+  const q = encodeURIComponent(key);
   return api<{
     ok: boolean;
+    key: string;
+    group: string;
+    title: string;
     processId: string;
     processName: string;
     processCode: string;
     version: string;
-  }>('/api/demo/process/import-fixture', { method: 'POST' });
+  }>(`/api/demo/process/import-fixture?key=${q}`, { method: 'POST' });
 }
 
 export function newProcessXml() {
@@ -82,26 +135,63 @@ export function startProcess(body: {
   });
 }
 
-export function listTasks(userId: string) {
-  return api<{
-    ok: boolean;
-    total: number;
-    items: Array<{
-      taskId: string;
-      processId: string;
-      version: string;
-      processInstanceId: string;
-      activityId: string;
-      activityName: string;
-      signId: string;
-      signName: string;
-    }>;
-  }>(`/api/demo/runtime/tasks?userId=${encodeURIComponent(userId)}`);
+export function listTasks(userId: string, pageIndex = 1, pageSize = 20) {
+  return api<{ ok: boolean; total: number; items: DemoTaskRow[] }>(
+    `/api/demo/runtime/tasks?userId=${encodeURIComponent(userId)}&pageIndex=${pageIndex}&pageSize=${pageSize}`,
+    { headers: withUserHeaders(userId) },
+  );
 }
 
-export function runTask(body: { taskId: string; userId?: string; userName?: string }) {
+export function listDoneTasks(userId: string, pageIndex = 1, pageSize = 20) {
+  return api<{ ok: boolean; total: number; items: DemoTaskRow[] }>(
+    `/api/demo/runtime/tasks/done?userId=${encodeURIComponent(userId)}&pageIndex=${pageIndex}&pageSize=${pageSize}`,
+    { headers: withUserHeaders(userId) },
+  );
+}
+
+export function getTaskDetail(taskId: string, userId?: string) {
+  return api<{
+    ok: boolean;
+    canHandle: boolean;
+    task: DemoTaskRow;
+    processInstance: Record<string, any> | null;
+    activityInstances: Array<Record<string, any>>;
+    form: {
+      bound: boolean;
+      formId?: string | null;
+      formName?: string | null;
+      conf?: string | null;
+      fieldsJson?: string | null;
+      values?: Record<string, any> | null;
+      hint?: string;
+    };
+  }>(`/api/demo/runtime/task/${encodeURIComponent(taskId)}`, {
+    headers: withUserHeaders(userId),
+  });
+}
+
+export function runTask(body: {
+  taskId: string;
+  userId?: string;
+  userName?: string;
+  comment?: string;
+}) {
   return api<{ ok: boolean; status: string; message?: string }>('/api/demo/runtime/run', {
     method: 'POST',
+    headers: withUserHeaders(body.userId, body.userName),
+    body: JSON.stringify(body),
+  });
+}
+
+export function rejectTask(body: {
+  taskId: string;
+  userId?: string;
+  userName?: string;
+  comment?: string;
+}) {
+  return api<{ ok: boolean; status: string; message?: string }>('/api/demo/runtime/reject', {
+    method: 'POST',
+    headers: withUserHeaders(body.userId, body.userName),
     body: JSON.stringify(body),
   });
 }

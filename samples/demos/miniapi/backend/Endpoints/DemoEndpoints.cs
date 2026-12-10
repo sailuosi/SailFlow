@@ -1,11 +1,11 @@
 using System.Xml;
 using Microsoft.Extensions.Options;
+using mooSQL.data;
 using sailflow.biz.query;
 using sailflow.data;
 using sailflow.demo.miniapi.Hosting;
 using sailflow.hosting;
 using sailflow.result;
-using sailflow.samples.Schema;
 using sailflow.service;
 using sailflow.utils;
 
@@ -45,7 +45,7 @@ public static class DemoEndpoints
 
         api.MapPost("/schema/ensure", (SailClient client) =>
         {
-            var result = SampleSchemaInitializer.InitDb(client, seed: true, includeAi: false, registerAiExecutor: false);
+            var result = DemoSchemaInitializer.InitDb(client, seed: true);
             return Results.Ok(new { ok = true, progress = result.Progress, seeded = result.SeededRows });
         });
 
@@ -100,36 +100,51 @@ public static class DemoEndpoints
             return Results.Ok(new { ok = true, processId = entity.ProcessId, version = entity.Version });
         });
 
-        api.MapPost("/process/import-fixture", (IHostEnvironment env, IWorkflowService wf) =>
+        api.MapGet("/fixtures", (IHostEnvironment env) =>
         {
-            var path = ResolveFixturePath(env);
-            if (!File.Exists(path))
-                return Results.NotFound(new { ok = false, message = $"fixture not found: {path}" });
+            var root = DemoFixtures.ResolveFixturesRoot(env);
+            var items = DemoFixtures.All.Select(x =>
+            {
+                var path = root == null ? null : Path.GetFullPath(Path.Combine(root, x.RelativePath));
+                return new
+                {
+                    key = x.Key,
+                    group = x.Group,
+                    title = x.Title,
+                    relativePath = x.RelativePath,
+                    processId = x.ProcessId,
+                    dependsOnKey = x.DependsOnKey,
+                    available = path != null && File.Exists(path)
+                };
+            }).ToList();
+            return Results.Ok(new { ok = true, root, items });
+        });
 
-            var xml = File.ReadAllText(path);
-            var meta = ReadProcessMeta(xml);
-            // p_process_id 为 Guid；BPMN process@id 可为 Process_{guidN}
-            var processId = DemoLinearProcessId;
-            var entity = new ProcessFileEntity
+        api.MapPost("/process/import-fixture", (
+            IHostEnvironment env,
+            IWorkflowService wf,
+            string? key) =>
+        {
+            var fixture = DemoFixtures.Find(key) ?? DemoFixtures.Find("demo-linear");
+            if (fixture == null)
+                return Results.NotFound(new { ok = false, message = $"unknown fixture key: {key}" });
+
+            // 引用子流程：先导入依赖件
+            if (!string.IsNullOrWhiteSpace(fixture.DependsOnKey))
             {
-                ProcessId = processId,
-                ProcessName = meta.ProcessName,
-                ProcessCode = meta.ProcessCode,
-                Version = meta.Version,
-                Status = 1,
-                XmlContent = xml
-            };
-            wf.SaveProcessFile(entity);
-            wf.UpdateProcessUsingState(entity.ProcessId, entity.Version, 1);
-            return Results.Ok(new
+                var dep = DemoFixtures.Find(fixture.DependsOnKey);
+                if (dep != null)
+                    ImportOne(env, wf, dep);
+            }
+
+            var imported = ImportOne(env, wf, fixture);
+            if (imported == null)
             {
-                ok = true,
-                processId = entity.ProcessId,
-                processName = entity.ProcessName,
-                processCode = entity.ProcessCode,
-                version = entity.Version,
-                path
-            });
+                var expected = DemoFixtures.ResolveFile(env, fixture) ?? fixture.RelativePath;
+                return Results.NotFound(new { ok = false, message = $"fixture not found: {expected}" });
+            }
+
+            return Results.Ok(imported);
         });
 
         api.MapPost("/runtime/start", (
@@ -174,21 +189,102 @@ public static class DemoEndpoints
                 PageSize = pageSize is > 0 ? pageSize.Value : 20
             };
             var (items, total) = query.QueryReadyTasksPaged(q);
-            var rows = items.Select(t => new
+            return Results.Ok(new { ok = true, total, items = items.Select(ToTaskRow) });
+        });
+
+        api.MapGet("/runtime/tasks/done", (
+            string? userId,
+            int? pageIndex,
+            int? pageSize,
+            HttpRequest request,
+            SailClient client,
+            IOptions<DemoHostOptions> opts) =>
+        {
+            // 产品 QueryCompletedTasksPaged 仍要求 ProcessState=运行中，办结实例会被滤掉；
+            // demo 已办放宽为「本人办结任务」，含已结束流程。
+            var user = ResolveUser(request, userId, null, opts.Value);
+            var size = pageSize is > 0 ? pageSize.Value : 20;
+            var index = pageIndex is > 0 ? pageIndex.Value : 1;
+            var clip = client.UseRunSQL().useClip();
+            clip.from<TaskViewEntity>(out var t)
+                .where(() => t.ActivityType == 4 || t.WorkItemType == 1)
+                .where(() => t.TaskState, (short)TaskStateEnum.Completed)
+                .where(() => t.EndedUserId, user.UserId)
+                .orderByDesc(() => t.CompletedAt);
+            var page = clip.select(t).setPage(size, index).queryPage();
+            var items = page.Items?.ToList() ?? new List<TaskViewEntity>();
+            return Results.Ok(new { ok = true, total = page.Total, items = items.Select(ToTaskRow) });
+        });
+
+        api.MapGet("/runtime/task/{taskId}", (
+            string taskId,
+            IWorkflowService wf) =>
+        {
+            if (string.IsNullOrWhiteSpace(taskId))
+                return Results.BadRequest(new { ok = false, message = "TaskId required" });
+
+            var task = wf.GetTaskView(taskId.Trim());
+            if (task == null)
+                return Results.NotFound(new { ok = false, message = $"task not found: {taskId}" });
+
+            var pi = string.IsNullOrWhiteSpace(task.ProcessInstanceId)
+                ? null
+                : wf.GetProcessInstance(task.ProcessInstanceId);
+            var activities = string.IsNullOrWhiteSpace(task.ProcessInstanceId)
+                ? Array.Empty<ActivityInstanceEntity>()
+                : wf.GetActivityInstanceList(task.ProcessInstanceId) ?? Array.Empty<ActivityInstanceEntity>();
+
+            var canHandle = task.TaskState is (short)TaskStateEnum.Waiting or (short)TaskStateEnum.Reading;
+            return Results.Ok(new
             {
-                t.TaskId,
-                t.ProcessId,
-                t.Version,
-                t.ProcessInstanceId,
-                t.ActivityId,
-                t.ActivityName,
-                t.SignId,
-                t.SignName,
-                t.TaskState,
-                t.ActivityState,
-                t.CreatedDateTime
+                ok = true,
+                canHandle,
+                task = ToTaskRow(task),
+                processInstance = pi == null ? null : new
+                {
+                    pi.ProcessInstanceId,
+                    pi.ProcessId,
+                    pi.Version,
+                    pi.ProcessName,
+                    pi.Title,
+                    pi.BizChannel,
+                    pi.BizPK,
+                    pi.BizCode,
+                    pi.BizName,
+                    pi.ProcessState,
+                    pi.CreatedUserId,
+                    pi.CreatedUserName,
+                    pi.CreatedDateTime,
+                    pi.EndedDateTime
+                },
+                activityInstances = activities
+                    .OrderBy(a => a.CreatedDateTime)
+                    .Select(a => new
+                    {
+                        a.ActivityInstanceId,
+                        a.ActivityId,
+                        a.ActivityName,
+                        a.ActivityType,
+                        a.ActivityState,
+                        a.WorkItemType,
+                        a.SignIds,
+                        a.SignNames,
+                        a.CreatedDateTime,
+                        a.EndedDateTime,
+                        a.EndedUserId,
+                        a.EndedUserName
+                    }),
+                form = new
+                {
+                    bound = false,
+                    formId = (string?)null,
+                    formName = (string?)null,
+                    conf = (string?)null,
+                    fieldsJson = (string?)null,
+                    values = (object?)null,
+                    hint = "当前 demo 未绑定动态表单；下方展示流程实例业务字段。"
+                }
             });
-            return Results.Ok(new { ok = true, total, items = rows });
         });
 
         api.MapPost("/runtime/run", (
@@ -197,34 +293,15 @@ public static class DemoEndpoints
             SailClient client,
             IWorkflowService wf,
             IOptions<DemoHostOptions> opts) =>
-        {
-            if (string.IsNullOrWhiteSpace(body.TaskId))
-                return Results.BadRequest(new { ok = false, message = "TaskId required" });
+            ExecuteTaskVerb(body, request, client, wf, opts.Value, "run"));
 
-            var user = ResolveUser(request, body.UserId, body.UserName, opts.Value);
-            var taskId = body.TaskId.Trim();
-            var task = wf.GetTaskView(taskId);
-            if (task == null)
-                return Results.NotFound(new { ok = false, message = $"task not found: {taskId}" });
-
-            // Run 要求 BizChannel + BizPK + ProcessId（见 CreateRuntimeInstanceAppRunning）
-            var ctx = new FlowCommandContext
-            {
-                UserId = user.UserId,
-                UserName = user.UserName,
-                TaskId = taskId,
-                ProcessId = task.ProcessId,
-                Version = string.IsNullOrWhiteSpace(task.Version) ? "1" : task.Version,
-                ProcessInstanceId = task.ProcessInstanceId,
-                ActivityInstanceId = task.ActivityInstanceId,
-                BizChannel = string.IsNullOrWhiteSpace(task.BizChannel) ? "miniapi-demo" : task.BizChannel,
-                BizPK = string.IsNullOrWhiteSpace(task.BizPK) ? task.ProcessInstanceId : task.BizPK
-            };
-            // 引擎用 NextActivityPerformers.ContainsKey 匹配后续；结束节点也须占位键（可空列表）
-            ctx.NextActivityPerformers = ResolveNextPerformerPlaceholders(wf, ctx);
-            var exec = client.CreateRunBuilder(ctx).Run();
-            return ToExecResult(exec);
-        });
+        api.MapPost("/runtime/reject", (
+            RunDemoRequest body,
+            HttpRequest request,
+            SailClient client,
+            IWorkflowService wf,
+            IOptions<DemoHostOptions> opts) =>
+            ExecuteTaskVerb(body, request, client, wf, opts.Value, "reject"));
 
         api.MapGet("/users", () => Results.Ok(new
         {
@@ -239,6 +316,75 @@ public static class DemoEndpoints
 
         return app;
     }
+
+    static IResult ExecuteTaskVerb(
+        RunDemoRequest body,
+        HttpRequest request,
+        SailClient client,
+        IWorkflowService wf,
+        DemoHostOptions opts,
+        string verb)
+    {
+        if (string.IsNullOrWhiteSpace(body.TaskId))
+            return Results.BadRequest(new { ok = false, message = "TaskId required" });
+
+        var user = ResolveUser(request, body.UserId, body.UserName, opts);
+        var taskId = body.TaskId.Trim();
+        var task = wf.GetTaskView(taskId);
+        if (task == null)
+            return Results.NotFound(new { ok = false, message = $"task not found: {taskId}" });
+
+        var ctx = new FlowCommandContext
+        {
+            UserId = user.UserId,
+            UserName = user.UserName,
+            TaskId = taskId,
+            ProcessId = task.ProcessId,
+            Version = string.IsNullOrWhiteSpace(task.Version) ? "1" : task.Version,
+            ProcessInstanceId = task.ProcessInstanceId,
+            ActivityInstanceId = task.ActivityInstanceId,
+            BizChannel = string.IsNullOrWhiteSpace(task.BizChannel) ? "miniapi-demo" : task.BizChannel,
+            BizPK = string.IsNullOrWhiteSpace(task.BizPK) ? task.ProcessInstanceId : task.BizPK
+        };
+        if (!string.IsNullOrWhiteSpace(body.Comment))
+            ctx.Conditions["Comment"] = body.Comment.Trim();
+
+        ctx.NextActivityPerformers = ResolveNextPerformerPlaceholders(wf, ctx);
+        var builder = client.CreateRunBuilder(ctx);
+        var exec = string.Equals(verb, "reject", StringComparison.OrdinalIgnoreCase)
+            ? builder.Reject()
+            : builder.Run();
+        return ToExecResult(exec);
+    }
+
+    static object ToTaskRow(TaskViewEntity t) => new
+    {
+        t.TaskId,
+        t.ProcessId,
+        t.Version,
+        t.ProcessInstanceId,
+        t.ActivityId,
+        t.ActivityInstanceId,
+        t.ActivityName,
+        t.Title,
+        t.ProcessName,
+        t.BizChannel,
+        t.BizPK,
+        t.BizCode,
+        t.SignId,
+        t.SignName,
+        t.Hurry,
+        t.Tips,
+        t.Msg,
+        t.TaskState,
+        t.ActivityState,
+        t.ProcessState,
+        t.ActiveAt,
+        t.CompletedAt,
+        t.CreatedDateTime,
+        t.EndedUserId,
+        t.EndedUserName
+    };
 
     static IResult ToExecResult(WfExecutedResult exec)
     {
@@ -328,15 +474,37 @@ public static class DemoEndpoints
         }
     }
 
-    static string ResolveFixturePath(IHostEnvironment env)
+    static object? ImportOne(IHostEnvironment env, IWorkflowService wf, DemoFixtures.FixtureItem fixture)
     {
-        var candidates = new[]
+        var path = DemoFixtures.ResolveFile(env, fixture);
+        if (path == null || !File.Exists(path))
+            return null;
+
+        var xml = File.ReadAllText(path);
+        var meta = ReadProcessMeta(xml);
+        var entity = new ProcessFileEntity
         {
-            Path.Combine(env.ContentRootPath, "fixtures", "demo-linear.bpmn"),
-            Path.GetFullPath(Path.Combine(env.ContentRootPath, "..", "..", "..", "shared", "fixtures", "demo-linear.bpmn")),
-            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "fixtures", "demo-linear.bpmn"))
+            ProcessId = fixture.ProcessId,
+            ProcessName = meta.ProcessName,
+            ProcessCode = meta.ProcessCode,
+            Version = meta.Version,
+            Status = 1,
+            XmlContent = xml
         };
-        return candidates.FirstOrDefault(File.Exists) ?? candidates[0];
+        wf.SaveProcessFile(entity);
+        wf.UpdateProcessUsingState(entity.ProcessId, entity.Version, 1);
+        return new
+        {
+            ok = true,
+            key = fixture.Key,
+            group = fixture.Group,
+            title = fixture.Title,
+            processId = entity.ProcessId,
+            processName = entity.ProcessName,
+            processCode = entity.ProcessCode,
+            version = entity.Version,
+            path
+        };
     }
 
     static (string ProcessId, string ProcessName, string ProcessCode, string Version) ReadProcessMeta(string xml)
@@ -391,4 +559,5 @@ public sealed class RunDemoRequest
     public string? TaskId { get; set; }
     public string? UserId { get; set; }
     public string? UserName { get; set; }
+    public string? Comment { get; set; }
 }

@@ -10,12 +10,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\..\src\biz\host\sailflow.biz.csproj" />
-    <ProjectReference Include="..\..\..\..\src\samples\external\sailflow.external.csproj" />
+    <!-- 宿主入口聚合包；勿 ProjectReference 本仓 src -->
+    <PackageReference Include="sailflow.biz" Version="1.0.2" />
+    <PackageReference Include="mooSQL.Ext" Version="8.2.1.16" />
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="..\..\..\shared\fixtures\**\*" Link="fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\shared\fixtures\**\*" Link="fixtures\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
