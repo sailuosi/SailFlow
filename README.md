@@ -15,6 +15,8 @@ dotnet add package sailflow.biz --version 1.0.0
 
 仅引擎骨架或可选实现层：`sailflow.pure` / `sailflow.ext`。包说明与打包步骤见 [packfile/readme.md](./packfile/readme.md)；能力基准见 [doc/sail](./doc/sail/README.md)。
 
+**宿主 Agent 接入**：把 [doc/skills](./doc/skills/README.md) 挂到宿主 `.cursor/skills/`（或 AGENTS 指过去）；总入口 [sailflow-host](./doc/skills/sailflow-host/SKILL.md)。
+
 ---
 
 ## 核心能力一览
