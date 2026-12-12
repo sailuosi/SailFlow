@@ -23,6 +23,20 @@ public sealed class BizSaCrmAccountService : BizServiceBase<BizSaCrmAccountRow>
             list.Add(new { id = r["id"]?.ToString(), code = r["code"]?.ToString(), name = r["name"]?.ToString() });
         return list;
     }
+
+    /// <summary>选择器轻量快搜（top N，非分页 qlist）。</summary>
+    public List<BizSaCrmAccountRow> LoadSelector(string? keyword, int top = 50)
+    {
+        if (top <= 0 || top > 50) top = 50;
+        var kit = Db.useSQL();
+        kit.select("mtb.Sa_CrmAccountOID, mtb.AccountName, mtb.Industry, mtb.OwnerName, mtb.InPool")
+            .from("Sa_CrmAccount as mtb")
+            .whereIsOrNull("mtb.SYS_Deleted", 0);
+        if (!string.IsNullOrWhiteSpace(keyword))
+            kit.whereLikes(["mtb.AccountName", "mtb.Industry", "mtb.OwnerName"], keyword.Trim());
+        var dt = kit.orderBy("mtb.AccountName").top(top).query();
+        return Db.toList<BizSaCrmAccountRow>(dt);
+    }
     public BizSaCrmAccountRow? Claim(Guid id, string ownerId, string ownerName)
     {
         var row = LoadRowById(id);

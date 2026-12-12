@@ -11,6 +11,16 @@ public class BizSaCrmAccountListController : BizControllerBase<BizSaCrmAccountRo
     protected override BizServiceBase<BizSaCrmAccountRow> Service => _service;
     public override string BizName => "Biz_Sa_CrmAccountList";
     [HttpPost("crm/account/qlist")] public IActionResult QList([FromBody] BizQueryInput input) => QListCore(input);
+    [HttpPost("sh/account")]
+    public IActionResult Selector([FromBody] JsonElement body)
+    {
+        var keyword = body.TryGetProperty("keyword", out var k) ? k.GetString()
+            : body.TryGetProperty("txt", out var t) ? t.GetString()
+            : body.TryGetProperty("Keyword", out var K) ? K.GetString() : null;
+        var top = 50;
+        if (body.TryGetProperty("top", out var topEl) && topEl.TryGetInt32(out var n)) top = n;
+        return Ok(_service.LoadSelector(keyword, top));
+    }
     [HttpGet("crm/account/qone/{id:guid}")] public IActionResult QOne(Guid id) => QOneCore(id);
     [HttpPost("crm/account/save")] public IActionResult Save([FromBody] List<BizSaCrmAccountRow> rows) => SaveCore(rows);
     [HttpPost("crm/account/rmbyids")] public IActionResult Remove([FromBody] JsonElement para) => RemoveCore(para);

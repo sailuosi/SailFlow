@@ -4,7 +4,7 @@ namespace SleveenAdmin.Business.Crm.DBLayer;
 public class Sa_CrmReceiptPlan
 {
     [SooColumn("Sa_CrmReceiptPlanOID", IsPrimaryKey = true)]
-    public Guid Sa_CrmReceiptPlanOID { get; set; }
+    public Guid? Sa_CrmReceiptPlanOID { get; set; }
     [SooColumn("SYS_Created", CanBeNull = true)]
     public DateTime? SYS_Created { get; set; }
     [SooColumn("SYS_LAST_UPD", CanBeNull = true)]

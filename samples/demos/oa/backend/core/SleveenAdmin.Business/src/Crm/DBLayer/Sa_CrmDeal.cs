@@ -4,7 +4,7 @@ namespace SleveenAdmin.Business.Crm.DBLayer;
 public class Sa_CrmDeal
 {
     [SooColumn("Sa_CrmDealOID", IsPrimaryKey = true)]
-    public Guid Sa_CrmDealOID { get; set; }
+    public Guid? Sa_CrmDealOID { get; set; }
     [SooColumn("SYS_Created", CanBeNull = true)]
     public DateTime? SYS_Created { get; set; }
     [SooColumn("SYS_LAST_UPD", CanBeNull = true)]

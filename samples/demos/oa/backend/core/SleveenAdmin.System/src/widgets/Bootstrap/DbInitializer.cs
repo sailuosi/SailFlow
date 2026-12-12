@@ -187,34 +187,69 @@ public sealed class DbInitializer : IDbInitializer
             work.Commit();
     }
 
-    /// <summary>按 <see cref="MenuSeedCatalog"/> 幂等补种缺失菜单（不覆盖已有行；父先子后）。</summary>
+    /// <summary>
+    /// 按 <see cref="MenuSeedCatalog"/> 幂等补种缺失菜单（父先子后）；
+    /// 已存在且同 Id 的种子行会同步 Path/Component/Title/Redirect（避免演示库旧 Component 长期残留）。
+    /// </summary>
     private static void EnsureMenusFromCatalog(DBInstance db)
     {
         var menuRepo = db.useRepo<SysMenu>();
         var missing = MenuSeedCatalog.All.Where(m => !menuRepo.Exist(m.Id)).ToList();
-        if (missing.Count == 0)
-            return;
+        var work = db.useWork();
+        var dirty = false;
 
-        var byId = missing.ToDictionary(m => m.Id);
-        var ordered = new List<SysMenu>(missing.Count);
-        var visiting = new HashSet<Guid>();
-
-        void Visit(SysMenu menu)
+        if (missing.Count > 0)
         {
-            if (!visiting.Add(menu.Id))
-                return;
-            if (menu.Pid is Guid pid && byId.TryGetValue(pid, out var parent))
-                Visit(parent);
-            ordered.Add(menu);
+            var byId = missing.ToDictionary(m => m.Id);
+            var ordered = new List<SysMenu>(missing.Count);
+            var visiting = new HashSet<Guid>();
+
+            void Visit(SysMenu menu)
+            {
+                if (!visiting.Add(menu.Id))
+                    return;
+                if (menu.Pid is Guid pid && byId.TryGetValue(pid, out var parent))
+                    Visit(parent);
+                ordered.Add(menu);
+            }
+
+            foreach (var menu in missing)
+                Visit(menu);
+
+            foreach (var menu in ordered)
+                work.Insert(menu);
+            dirty = true;
         }
 
-        foreach (var menu in missing)
-            Visit(menu);
+        foreach (var seed in MenuSeedCatalog.All)
+        {
+            if (missing.Any(m => m.Id == seed.Id))
+                continue;
+            var row = menuRepo.GetById(seed.Id);
+            if (row is null)
+                continue;
+            if (row.Path == seed.Path
+                && row.Component == seed.Component
+                && row.Title == seed.Title
+                && row.Redirect == seed.Redirect
+                && row.Name == seed.Name
+                && row.OrderNo == seed.OrderNo)
+                continue;
+            row.Path = seed.Path;
+            row.Component = seed.Component;
+            row.Title = seed.Title;
+            row.Redirect = seed.Redirect;
+            row.Name = seed.Name;
+            row.OrderNo = seed.OrderNo;
+            row.Icon = seed.Icon;
+            row.Pid = seed.Pid;
+            row.Type = seed.Type;
+            work.Update(row);
+            dirty = true;
+        }
 
-        var work = db.useWork();
-        foreach (var menu in ordered)
-            work.Insert(menu);
-        work.Commit();
+        if (dirty)
+            work.Commit();
     }
 
     private static void EnsureDefaultTenant(DBInstance db)
