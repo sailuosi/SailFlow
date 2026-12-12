@@ -120,6 +120,9 @@ namespace sailflow.xml
         /// <summary>BPMN sf:joinLeave@params（JSON；含 threshold 等）。</summary>
         public string JoinLeaveParams { get; set; }
 
+        /// <summary>节点业务阶段标识（BPMN sf:bizStage；引擎不解释）。</summary>
+        public string BizStage { get; set; }
+
         /// <summary>节点业务状态码（BPMN sf:bizState；引擎不解释）。</summary>
         public int BizState { get; set; }
 

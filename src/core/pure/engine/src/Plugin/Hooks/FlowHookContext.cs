@@ -45,6 +45,8 @@ namespace sailflow.hooks
         /// 获取或设置 ActivityInstanceId。
         /// </summary>
         public string ActivityInstanceId { get; set; }
+        /// <summary>当前节点定义 BizStage。</summary>
+        public string ActivityBizStage { get; set; }
         /// <summary>当前节点定义 BizState。</summary>
         public int ActivityBizState { get; set; }
         /// <summary>当前节点定义 BizCode。</summary>
@@ -145,6 +147,8 @@ namespace sailflow.hooks
         /// 获取或设置 ActivityInstanceId。
         /// </summary>
         public string ActivityInstanceId { get; set; }
+        /// <summary>当前节点定义 BizStage。</summary>
+        public string ActivityBizStage { get; set; }
         /// <summary>当前节点定义 BizState。</summary>
         public int ActivityBizState { get; set; }
         /// <summary>当前节点定义 BizCode。</summary>

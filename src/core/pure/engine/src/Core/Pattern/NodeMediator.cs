@@ -249,6 +249,7 @@ namespace sailflow.run{
                 ?? LinkContext?.FromActivity;
             if (def != null)
             {
+                hookCtx.ActivityBizStage = def.BizStage;
                 hookCtx.ActivityBizState = def.BizState;
                 hookCtx.ActivityBizCode = def.BizCode;
             }

@@ -204,6 +204,7 @@ namespace sailflow.xml
             mActivityEntity.ActivityCode = XMLHelper.GetXmlAttribute(XMLNode, "sf:code");
             mActivityEntity.ActivityUrl = XMLHelper.GetXmlAttribute(XMLNode, "sf:url");
 
+            mActivityEntity.BizStage = XMLHelper.GetXmlAttribute(XMLNode, "sf:bizStage");
             var bizStateRaw = XMLHelper.GetXmlAttribute(XMLNode, "sf:bizState");
             if (!string.IsNullOrWhiteSpace(bizStateRaw) && int.TryParse(bizStateRaw, out var bizState))
                 mActivityEntity.BizState = bizState;
