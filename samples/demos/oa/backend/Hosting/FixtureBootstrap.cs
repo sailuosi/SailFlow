@@ -1,0 +1,66 @@
+using Microsoft.Extensions.Options;
+using sailflow.data;
+using sailflow.service;
+
+namespace sailflow.demo.oa.Hosting;
+
+public static class FixtureBootstrap
+{
+    public static void ImportAll(IHostEnvironment env, IWorkflowService wf, DemoHostOptions opts, ILogger? log = null)
+    {
+        ImportOne(env, wf, "timeoff.bpmn", opts.TimeOffProcessId, "请假审批", "TIMEOFF", log);
+        ImportOne(env, wf, "crm-deal.bpmn", opts.CrmDealProcessId, "合同审批", "CRM_DEAL", log);
+        ImportOne(env, wf, "crm-receipt.bpmn", opts.CrmReceiptProcessId, "回款审批", "CRM_RECEIPT", log);
+        ImportOne(env, wf, "erp-bill.bpmn", opts.ErpBillProcessId, "ERP单据审批", "ERP_BILL", log);
+    }
+
+    public static bool ImportOne(
+        IHostEnvironment env,
+        IWorkflowService wf,
+        string fileName,
+        string processId,
+        string processName,
+        string processCode,
+        ILogger? log = null)
+    {
+        var path = Resolve(env, fileName);
+        if (path == null) return false;
+        var xml = File.ReadAllText(path);
+        var needSave = true;
+        try
+        {
+            var existing = wf.GetProcessFile(processId, "1");
+            needSave = existing == null || string.IsNullOrWhiteSpace(existing.XmlContent);
+        }
+        catch
+        {
+            needSave = true;
+        }
+
+        if (!needSave) return true;
+
+        wf.SaveProcessFile(new ProcessFileEntity
+        {
+            ProcessId = processId,
+            ProcessName = processName,
+            ProcessCode = processCode,
+            Version = "1",
+            Status = 1,
+            XmlContent = xml
+        });
+        wf.UpdateProcessUsingState(processId, "1", 1);
+        log?.LogInformation("fixture imported: {File} → {ProcessId}", fileName, processId);
+        return true;
+    }
+
+    static string? Resolve(IHostEnvironment env, string fileName)
+    {
+        var candidates = new[]
+        {
+            Path.Combine(env.ContentRootPath, "fixtures", fileName),
+            Path.Combine(AppContext.BaseDirectory, "fixtures", fileName),
+            Path.GetFullPath(Path.Combine(env.ContentRootPath, "..", "fixtures", fileName))
+        };
+        return candidates.FirstOrDefault(File.Exists);
+    }
+}
