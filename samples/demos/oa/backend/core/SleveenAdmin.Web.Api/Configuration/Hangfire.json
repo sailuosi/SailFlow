@@ -1,0 +1,10 @@
+{
+  "Hangfire": {
+    "Enabled": true,
+    "DashboardPath": "/hangfire",
+    "TablesPrefix": "hf_",
+    "RefreshTokenCleanupCron": "0 3 * * *",
+    "SailProcessArchiveEnabled": true,
+    "SailProcessArchiveCron": "30 3 * * *"
+  }
+}

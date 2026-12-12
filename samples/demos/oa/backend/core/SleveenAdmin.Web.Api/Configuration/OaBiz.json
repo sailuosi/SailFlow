@@ -1,0 +1,8 @@
+{
+  "OaBiz": {
+    "TimeOffProcessId": "c2f1e001-7eed-4000-8000-0000000000a1",
+    "CrmDealProcessId": "d3f2e001-7eed-4000-8000-0000000000b1",
+    "CrmReceiptProcessId": "d3f2e001-7eed-4000-8000-0000000000b2",
+    "ErpBillProcessId": "e4f3e001-7eed-4000-8000-0000000000c1"
+  }
+}
