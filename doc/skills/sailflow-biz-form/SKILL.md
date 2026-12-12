@@ -66,7 +66,7 @@ OnSubmit（落业务单）
 | 通过 / 退回 / 转办… | 办理条 → `*Process` |
 | 业务 Status / 字段 | FormBiz / ApprovalBusiness |
 | 待办推门户 | Notifier（另专题） |
-| BPMN `sf:bizState` | 引擎不解释；宿主自读 |
+| BPMN `sf:bizStage` / `sf:bizState` / `sf:bizCode` | 引擎不解释；宿主自读（见 [特性说明-业务接线](../../sail/特性说明-业务接线.md)） |
 
 ## DIY 检查单
 
@@ -78,6 +78,7 @@ OnSubmit（落业务单）
 
 ## 深链
 
+- `doc/sail/特性说明-业务接线.md`
 - `doc/sail/OA/专题-审批业务门面.md`
 - `doc/sail/OA/专题-业务状态回写.md`
 - 宿主：`sleveen-admin/doc/sailflow-form-biz-handler.md`
