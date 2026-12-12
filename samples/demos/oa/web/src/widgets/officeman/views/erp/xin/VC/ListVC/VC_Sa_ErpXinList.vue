@@ -3,13 +3,22 @@
     <template #header>
       <teleport :to="position" :disabled="!position" v-if="!hideToolbar">
         <div class="vc-top-toolbar">
+          <el-select v-model="docStatus" clearable placeholder="单据状态" style="width:120px;margin-right:8px" @change="getlist">
+            <el-option label="草稿" value="0" />
+            <el-option label="审批中" value="10" />
+            <el-option label="通过" value="20" />
+            <el-option label="驳回" value="30" />
+            <el-option label="撤销" value="40" />
+          </el-select>
           <el-button @click="onBtnAddClick" class="toolbar-action-btn toolbar-btn-add-yellow"><SvgIcon name="fa fa-plus-circle" /> 添加</el-button>
+          <el-button @click="onToolbarSave" class="toolbar-action-btn toolbar-btn-primary"><SvgIcon name="fa fa-save" /> 保存</el-button>
+          <el-button @click="onToolbarSubmit" class="toolbar-action-btn toolbar-btn-primary">提交审批</el-button>
         </div>
       </teleport>
     </template>
     <template #default="p">
       <vclist :list="mlist" :total="total" :para="queryParams" @query="getlist" :height="p.height" :flex="flex" v-loading="loading" query :maxLine="1"
-        v-model:queryConditions="queryRowCondtions" :orderCol="true" :stripe="true">
+        v-model:queryConditions="queryRowCondtions" @update:focusRow="setFocusRow" :orderCol="true" :stripe="true">
         <vccol field="op" caption="操作" width="160px" type="text" disabled align="center" headerAlign="center">
           <template #default="cellp">
             <el-link @click="openRow(cellp.row)" style="margin-right:12px;color:#338fd1">编辑</el-link>
@@ -21,7 +30,9 @@
         <vccol field="Title" caption="标题" width="180px" type="text" align="center" headerAlign="center"></vccol>
         <vccol field="PartnerName" caption="往来" width="140px" type="text" align="center" headerAlign="center"></vccol>
         <vccol field="Amount" caption="金额" width="100px" type="number" align="center" headerAlign="center"></vccol>
-        <vccol field="DocStatus" caption="状态" width="90px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="DocStatus" caption="状态" width="90px" type="text" disabled align="center" headerAlign="center">
+          <template #default="cellp">{{ docLabel(cellp.row.DocStatus) }}</template>
+        </vccol>
         <vccol field="BillDate" caption="单据日" width="120px" type="datetime" align="center" headerAlign="center"></vccol>
       </vclist>
       <el-dialog :title="'其它入库 编辑'" v-model="diaEditOpened" width="80%" append-to-body @close="closeRowEdit">
@@ -46,12 +57,22 @@ const props = defineProps({ page:null, api:null, bus:null, height:null, hideTool
 const loading = ref(false); const mlist = ref([]); const total = ref(0)
 const queryParams = ref({ pageSize: props.pageSize, pageNum: 1 })
 const queryRowCondtions = ref([]); const diaEditOpened = ref(false); const editingRow = ref({}); const editRef = ref(null)
+const docStatus = ref('')
+const focusRow = ref({})
+function setFocusRow(row) { focusRow.value = row || {} }
+function docLabel(s) { const map = { 0: '草稿', 10: '审批中', 20: '通过', 30: '驳回', 40: '撤销' }; return map[Number(s)] ?? (s ?? '') }
+function onToolbarSave() {
+  if (!diaEditOpened.value) { swal({ text: '请先打开单据', icon: 'info', button: '关闭' }); return }
+  onDialogSave()
+}
+function onToolbarSubmit() { submitRow(diaEditOpened.value ? editingRow.value : focusRow.value) }
 const oidField = 'Sa_ErpXinOID'
 const FORM_CODE = 'ErpXin'
 function canSubmit(row) { const s = Number(row?.DocStatus ?? 0); return s === 0 || s === 30 }
 const getlist = () => {
   loading.value = true
   const para = { conditions: [].concat(queryRowCondtions.value||[]), pageSize: queryParams.value.pageSize, pageNum: queryParams.value.pageNum, page: queryParams.value.pageNum }
+  if (docStatus.value !== '' && docStatus.value != null) para.filters = { DocStatus: String(docStatus.value) }
   props.api.queryBizSaErpXinlist(para).then(res => {
     mlist.value = res.Items || res.records || res.Records || []; total.value = res.Total ?? res.total ?? 0; loading.value = false
   }).catch(err => { swal({ text: err.message, icon:'error', button:'关闭' }); loading.value = false })

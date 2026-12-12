@@ -31,8 +31,17 @@ public class BizSaErpSoListController : BizControllerBase<BizSaErpSoRow>
     public IActionResult Remove([FromBody] JsonElement para) => RemoveCore(para);
 
     [HttpGet("erp/so/qlines/{id:guid}")]
+    [HttpGet("qlines/{id:guid}")]
     public IActionResult QLines(Guid id) => Ok(_service.LoadLines(id));
 
+    [HttpPost("qlines")]
+    public IActionResult QLinesPost([FromBody] JsonElement body)
+    {
+        var id = ReadHeaderId(body);
+        return id == Guid.Empty ? Ok(Array.Empty<BizSaErpSoLineRow>()) : Ok(_service.LoadLines(id));
+    }
+
+    [HttpPost("savefull")]
     [HttpPost("erp/so/savefull")]
     public IActionResult SaveFull([FromBody] JsonElement body)
     {
@@ -45,6 +54,21 @@ public class BizSaErpSoListController : BizControllerBase<BizSaErpSoRow>
         return Ok(_service.SaveFull(header, lines));
     }
 
+    [HttpPost("enableout")]
     [HttpPost("erp/so/enableout")]
-    public IActionResult EnableLines([FromBody] BizQueryInput input) => Ok(_service.EnableLines(input ?? new BizQueryInput()));
+    public IActionResult EnableOut([FromBody] BizQueryInput input) => Ok(_service.EnableOut(input ?? new BizQueryInput()));
+
+    [HttpPost("enablereturn")]
+    public IActionResult EnableReturn([FromBody] BizQueryInput input) => Ok(_service.EnableReturn(input ?? new BizQueryInput()));
+
+    static Guid ReadHeaderId(JsonElement body)
+    {
+        foreach (var name in new[] { "headerOID", "HeaderOID", "id", "billId" })
+        {
+            if (body.ValueKind == JsonValueKind.Object && body.TryGetProperty(name, out var el)
+                && Guid.TryParse(el.ToString(), out var g))
+                return g;
+        }
+        return Guid.Empty;
+    }
 }

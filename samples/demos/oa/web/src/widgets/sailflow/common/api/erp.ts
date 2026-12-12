@@ -8,14 +8,14 @@ export const ERP_MASTERS_PATH = '/erp/masters';
 export const ERP_KINDS: { Kind: string; Title: string; FormCode: string }[] = [
   { Kind: 'po', Title: '采购订单', FormCode: 'ErpPo' },
   { Kind: 'pin', Title: '采购入库', FormCode: 'ErpPin' },
-  { Kind: 'prt', Title: '采购退货', FormCode: 'ErpPrt' },
+  { Kind: 'pr', Title: '采购退货', FormCode: 'ErpPr' },
   { Kind: 'so', Title: '销售订单', FormCode: 'ErpSo' },
   { Kind: 'sout', Title: '销售出库', FormCode: 'ErpSout' },
-  { Kind: 'srt', Title: '销售退货', FormCode: 'ErpSrt' },
+  { Kind: 'sr', Title: '销售退货', FormCode: 'ErpSr' },
   { Kind: 'xin', Title: '其它入库', FormCode: 'ErpXin' },
   { Kind: 'xout', Title: '其它出库', FormCode: 'ErpXout' },
-  { Kind: 'xmove', Title: '调拨', FormCode: 'ErpXmove' },
-  { Kind: 'xcheck', Title: '盘点', FormCode: 'ErpXcheck' },
+  { Kind: 'move', Title: '调拨', FormCode: 'ErpMove' },
+  { Kind: 'check', Title: '盘点', FormCode: 'ErpCheck' },
   { Kind: 'pay', Title: '付款单', FormCode: 'ErpPay' },
   { Kind: 'collect', Title: '收款单', FormCode: 'ErpCollect' }
 ];

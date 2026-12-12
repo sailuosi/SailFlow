@@ -52,7 +52,13 @@ public sealed class BizSaErpSoService : BizServiceBase<BizSaErpSoRow>
         return saved;
     }
 
-    public PagedResult<BizSaErpSoLineRow> EnableLines(BizQueryInput input)
+    public PagedResult<BizSaErpSoLineRow> EnableOut(BizQueryInput input)
+        => EnableWhere(input, "ifnull(mtb.OutCount,0) < ifnull(mtb.Count,0)");
+
+    public PagedResult<BizSaErpSoLineRow> EnableReturn(BizQueryInput input)
+        => EnableWhere(input, "ifnull(mtb.ReturnCount,0) < ifnull(mtb.OutCount,0)");
+
+    PagedResult<BizSaErpSoLineRow> EnableWhere(BizQueryInput input, string remainSql)
     {
         var page = input.ResolvePage();
         var size = input.ResolvePageSize();
@@ -62,8 +68,8 @@ public sealed class BizSaErpSoService : BizServiceBase<BizSaErpSoRow>
             .join("Sa_ErpSo as h on h.Sa_ErpSoOID = mtb.HeaderOID")
             .whereIsOrNull("mtb.SYS_Deleted", 0)
             .whereIsOrNull("h.SYS_Deleted", 0)
-            .where("h.DocStatus", 20);
-        kit.where("isnull(mtb.OutCount,0) < isnull(mtb.Count,0)");
+            .where("h.DocStatus", 20)
+            .where(remainSql);
         var total = kit.count();
         var dt = kit.setPage(size, page).orderBy("mtb.LineNo").query();
         return PagedResult<BizSaErpSoLineRow>.Create(Db.toList<BizSaErpSoLineRow>(dt), page, size, total);

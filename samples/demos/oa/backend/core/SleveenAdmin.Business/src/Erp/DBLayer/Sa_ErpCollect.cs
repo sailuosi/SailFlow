@@ -65,6 +65,12 @@ public class Sa_ErpCollect
     [SooColumn("Amount", CanBeNull = true)]
     public decimal? Amount { get; set; }
 
+    [SooColumn("TotalAmount", CanBeNull = true, Caption = "应收合计")]
+    public decimal? TotalAmount { get; set; }
+
+    [SooColumn("CollectedAmount", CanBeNull = true, Caption = "本次收款")]
+    public decimal? CollectedAmount { get; set; }
+
     [SooColumn("PaidAmount", CanBeNull = true)]
     public decimal? PaidAmount { get; set; }
 

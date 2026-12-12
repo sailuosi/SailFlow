@@ -19,6 +19,6 @@ import vccol from '@/ui/common/vclist/vccol.vue'
 import * as api from './Biz_Sa_ErpStockRecordListapi.js'
 const mlist=ref([]); const total=ref(0); const loading=ref(false)
 const queryParams=ref({ pageSize:30, pageNum:1 })
-const getlist=()=>{ loading.value=true; api.queryBizSaErpStockRecordlist({ ...queryParams.value, page: queryParams.value.pageNum }).then(res=>{ mlist.value=res.Items||[]; total.value=res.Total??0; loading.value=false }) }
+const getlist=()=>{ loading.value=true; api.queryBizSaErpStockRecordlist({ ...queryParams.value, page: queryParams.value.pageNum }).then(res=>{ mlist.value=res.Items||res.Records||res.records||[]; total.value=res.Total??0; loading.value=false }) }
 onMounted(getlist)
 </script>

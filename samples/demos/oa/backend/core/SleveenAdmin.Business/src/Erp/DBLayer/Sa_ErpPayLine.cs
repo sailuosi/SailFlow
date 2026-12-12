@@ -59,6 +59,12 @@ public class Sa_ErpPayLine
     [SooColumn("SourceLineOID", CanBeNull = true)]
     public Guid? SourceLineOID { get; set; }
 
+    [SooColumn("SourceBillOID", CanBeNull = true, Caption = "来源入库单")]
+    public Guid? SourceBillOID { get; set; }
+
+    [SooColumn("SourceBillNo", Length = 40, CanBeNull = true)]
+    public string? SourceBillNo { get; set; }
+
     [SooColumn("InCount", CanBeNull = true)]
     public decimal? InCount { get; set; }
 

@@ -59,6 +59,9 @@ public class Sa_ErpSoutLine
     [SooColumn("SourceLineOID", CanBeNull = true)]
     public Guid? SourceLineOID { get; set; }
 
+    [SooColumn("OrderLineOID", CanBeNull = true, Caption = "销售订单行")]
+    public Guid? OrderLineOID { get; set; }
+
     [SooColumn("InCount", CanBeNull = true)]
     public decimal? InCount { get; set; }
 

@@ -68,6 +68,9 @@ public class Sa_ErpSout
     [SooColumn("PaidAmount", CanBeNull = true)]
     public decimal? PaidAmount { get; set; }
 
+    [SooColumn("CollectedAmount", CanBeNull = true, Caption = "已收金额")]
+    public decimal? CollectedAmount { get; set; }
+
     [SooColumn("Remark", Length = 500, CanBeNull = true)]
     public string? Remark { get; set; }
 

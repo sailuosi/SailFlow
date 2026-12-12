@@ -6,7 +6,7 @@
       <div style="font-size:28px;margin-top:8px">{{ stats[c.k] ?? '-' }}</div>
     </div>
   </div>
-  <p style="padding:0 16px;color:#6b7280">链路：采购订单审批 → 入库过账(库存+) → 付款回写；销售对称。办理走待办，禁止业务页一键审核。</p>
+  <p style="padding:0 16px;color:#6b7280">订单→入库过账→付款。链路：采购订单审批 → 入库过账(库存+) → 付款回写；销售对称。办理走待办，禁止业务页一键审核。</p>
 </formcard>
 </template>
 <script setup>

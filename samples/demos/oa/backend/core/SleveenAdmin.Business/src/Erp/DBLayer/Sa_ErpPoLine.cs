@@ -60,11 +60,11 @@ public class Sa_ErpPoLine
     public Guid? SourceLineOID { get; set; }
 
     [SooColumn("InCount", CanBeNull = true)]
-    public decimal? InCount { get; set; }
+    public decimal? InCount { get; set; } = 0;
 
     [SooColumn("OutCount", CanBeNull = true)]
-    public decimal? OutCount { get; set; }
+    public decimal? OutCount { get; set; } = 0;
 
     [SooColumn("ReturnCount", CanBeNull = true)]
-    public decimal? ReturnCount { get; set; }
+    public decimal? ReturnCount { get; set; } = 0;
 }

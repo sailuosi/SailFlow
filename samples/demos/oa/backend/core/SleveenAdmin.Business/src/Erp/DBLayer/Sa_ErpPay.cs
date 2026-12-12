@@ -65,7 +65,10 @@ public class Sa_ErpPay
     [SooColumn("Amount", CanBeNull = true)]
     public decimal? Amount { get; set; }
 
-    [SooColumn("PaidAmount", CanBeNull = true)]
+    [SooColumn("TotalAmount", CanBeNull = true, Caption = "应付合计")]
+    public decimal? TotalAmount { get; set; }
+
+    [SooColumn("PaidAmount", CanBeNull = true, Caption = "本次付款")]
     public decimal? PaidAmount { get; set; }
 
     [SooColumn("Remark", Length = 500, CanBeNull = true)]

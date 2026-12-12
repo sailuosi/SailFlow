@@ -56,6 +56,12 @@ public class Sa_ErpMove
     [SooColumn("WarehouseName", Length = 128, CanBeNull = true)]
     public string? WarehouseName { get; set; }
 
+    [SooColumn("ToWarehouseOID", CanBeNull = true, Caption = "调入仓库")]
+    public Guid? ToWarehouseOID { get; set; }
+
+    [SooColumn("ToWarehouseName", Length = 128, CanBeNull = true, Caption = "调入仓库名称")]
+    public string? ToWarehouseName { get; set; }
+
     [SooColumn("AccountOID", CanBeNull = true)]
     public Guid? AccountOID { get; set; }
 

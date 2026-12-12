@@ -65,7 +65,7 @@ public class Sa_ErpPin
     [SooColumn("Amount", CanBeNull = true)]
     public decimal? Amount { get; set; }
 
-    [SooColumn("PaidAmount", CanBeNull = true)]
+    [SooColumn("PaidAmount", CanBeNull = true, Caption = "已付金额")]
     public decimal? PaidAmount { get; set; }
 
     [SooColumn("Remark", Length = 500, CanBeNull = true)]

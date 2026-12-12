@@ -10,3 +10,12 @@ export function saveBizSaErpSoutFull(para) { return request({ url: base + '/erp/
 export function submitErpBill(formCode, billId) {
   return request({ url: '/api/ErpForm/submit', method: 'post', data: { formCode, billId } });
 }
+
+export function init(para) { return loadPageInit(para); }
+export function qlist(para) { return queryBizSaErpSoutlist(para); }
+export function qone(id) { return queryBizSaErpSoutById(id); }
+export function save(para) { return saveBizSaErpSoutList(para); }
+export function rmbyids(para) { return removeBizSaErpSoutByIds(para); }
+export function submit(para) { return submitErpBill(para && para.formCode, para && para.billId); }
+export function qlines(id) { return queryBizSaErpSoutLines(id); }
+export function savefull(para) { return saveBizSaErpSoutFull(para); }
