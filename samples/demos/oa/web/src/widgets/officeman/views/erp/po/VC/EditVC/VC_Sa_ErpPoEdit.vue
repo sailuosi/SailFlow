@@ -36,7 +36,7 @@ function load() {
   const id = focusRow.value[oidField]
   if (!id) { lines.value = []; return }
   loading.value = true
-  props.api.queryBizSaErpPoLines(id).then(res => { lines.value = Array.isArray(res) ? res : (res?.Items || []); loading.value = false })
+  props.api.queryBizSaErpPoLines(id).then(res => { lines.value = (Array.isArray(res)?res:(res?.Records||res?.Items||res?.records||[])); loading.value = false })
     .catch(() => { loading.value = false })
 }
 function addLine() { lines.value.push({ LineNo: lines.value.length + 1, Count: 1, Price: 0, Amount: 0 }) }

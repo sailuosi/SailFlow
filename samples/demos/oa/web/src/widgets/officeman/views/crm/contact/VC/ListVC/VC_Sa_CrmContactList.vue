@@ -46,7 +46,7 @@ const oidField='Sa_CrmContactOID'
 const getlist=()=>{
   loading.value=true
   const para={ conditions:[].concat(queryRowCondtions.value||[]), pageSize:queryParams.value.pageSize, pageNum:queryParams.value.pageNum, page:queryParams.value.pageNum, filters: props.listFilters||undefined }
-  props.api.queryBizSaCrmContactlist(para).then(res=>{ mlist.value=res.Items||res.records||[]; total.value=res.Total??res.total??0; loading.value=false })
+  props.api.queryBizSaCrmContactlist(para).then(res=>{ mlist.value=res.Records||res.Items||res.records||[]; total.value=res.Total??res.total??0; loading.value=false })
     .catch(err=>{ swal({text:err.message,icon:'error',button:'关闭'}); loading.value=false })
 }
 function openRow(row){ editingRow.value=row||{}; diaEditOpened.value=true }

@@ -1,0 +1,36 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "jsx": "preserve",
+    "jsxImportSource": "vue",
+    "lib": ["DOM", "ESNext"],
+    "baseUrl": ".",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "paths": {
+      "@/*": ["./src/*"],
+      "~/*": ["./*"],
+      "@s": ["./src/widgets/sysext"],
+      "@s/*": ["./src/widgets/sysext/*"],
+      "@p": ["./src/widgets/portaldesign"],
+      "@p/*": ["./src/widgets/portaldesign/*"],
+      "@sail": ["./src/widgets/sailflow/common"],
+      "@sail/*": ["./src/widgets/sailflow/common/*"],
+      "@sail-dialect": ["./src/widgets/sailflow/dialect"],
+      "@sail-dialect/*": ["./src/widgets/sailflow/dialect/*"],
+      "@vue-bpmn/core": ["./src/widgets/sailflow/common/vue-bpmn/core/index.ts"],
+      "@vue-bpmn/vue": ["./src/widgets/sailflow/common/vue-bpmn/vue/index.ts"]
+    },
+    "resolveJsonModule": true,
+    "types": ["vite/client", "node", "unplugin-icons/types/vue"],
+    "strict": true,
+    "strictNullChecks": true,
+    "noUnusedLocals": false,
+    "allowSyntheticDefaultImports": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true
+  },
+  "include": ["./**/*.ts", "./**/*.tsx", "./**/*.vue", "./**/*.d.ts"],
+  "exclude": ["node_modules", "dist"]
+}

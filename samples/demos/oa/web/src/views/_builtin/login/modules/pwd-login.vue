@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { loginModuleRecord } from '@/constants/app';
 import { fetchCaptcha } from '@/service/api';
+import { normalizeCaptcha } from '@/utils/apiCase';
 import { useAuthStore } from '@/store/modules/auth';
 import { useRouterPush } from '@/hooks/common/router';
 import { useFormRules, useAppForm } from '@/hooks/common/form';
@@ -43,8 +44,9 @@ const rules = computed<Record<keyof FormModel, App.Global.FormRule[]>>(() => {
 async function loadCaptcha() {
   const { data, error } = await fetchCaptcha();
   if (!error && data) {
-    captchaId.value = data.captchaId;
-    captchaImage.value = data.captchaImage;
+    const row = normalizeCaptcha(data);
+    captchaId.value = row.captchaId;
+    captchaImage.value = row.captchaImage;
     model.captchaCode = '';
   }
 }

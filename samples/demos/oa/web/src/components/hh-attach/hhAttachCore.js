@@ -64,10 +64,15 @@ export function buildAttachPreviewUrl(fjPath) {
 export function extractAttachmentList(res) {
     if (res == null) return []
     if (Array.isArray(res)) return res
+    if (Array.isArray(res.Records)) return res.Records
     if (Array.isArray(res.Items)) return res.Items
+    if (Array.isArray(res.records)) return res.records
     if (Array.isArray(res.items)) return res.items
     if (Array.isArray(res.data)) return res.data
+    if (Array.isArray(res.Data)) return res.Data
     if (res.data && Array.isArray(res.data.data)) return res.data.data
+    if (res.Data && Array.isArray(res.Data.Data)) return res.Data.Data
+    if (Array.isArray(res.data?.Records)) return res.data.Records
     if (Array.isArray(res.data?.Items)) return res.data.Items
     if (Array.isArray(res.data?.items)) return res.data.items
     if (Array.isArray(res.rows)) return res.rows

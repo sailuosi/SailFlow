@@ -60,8 +60,10 @@ declare module "@elegant-router/types" {
     "_widgets_oa_views_plan_OaPlanHubPage": "/widgets/oa/views/plan/OaPlanHubPage";
     "_widgets_oa_views_task_OaTaskHubPage": "/widgets/oa/views/task/OaTaskHubPage";
     "_widgets_officeman_views_crm_account_Page_Biz_Sa_CrmAccountList": "/widgets/officeman/views/crm/account/Page/Biz_Sa_CrmAccountList";
+    "_widgets_officeman_views_crm_account_Page_Biz_Sa_CrmAccountSelect": "/widgets/officeman/views/crm/account/Page/Biz_Sa_CrmAccountSelect";
     "_widgets_officeman_views_crm_contact_Page_Biz_Sa_CrmContactList": "/widgets/officeman/views/crm/contact/Page/Biz_Sa_CrmContactList";
     "_widgets_officeman_views_crm_deal_Page_Biz_Sa_CrmDealList": "/widgets/officeman/views/crm/deal/Page/Biz_Sa_CrmDealList";
+    "_widgets_officeman_views_crm_deal_Page_Biz_Sa_CrmDealSelect": "/widgets/officeman/views/crm/deal/Page/Biz_Sa_CrmDealSelect";
     "_widgets_officeman_views_crm_follow_Page_Biz_Sa_CrmFollowList": "/widgets/officeman/views/crm/follow/Page/Biz_Sa_CrmFollowList";
     "_widgets_officeman_views_crm_lead_Page_Biz_Sa_CrmLeadList": "/widgets/officeman/views/crm/lead/Page/Biz_Sa_CrmLeadList";
     "_widgets_officeman_views_crm_opp_Page_Biz_Sa_CrmOppList": "/widgets/officeman/views/crm/opp/Page/Biz_Sa_CrmOppList";

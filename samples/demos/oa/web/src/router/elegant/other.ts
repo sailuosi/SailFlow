@@ -189,6 +189,33 @@ function travelMenuTree(menulist: any, res: any[]) {
 
 //超前对接口返回的菜单进行格式处理，处理组件格式、布局
 
+/** Meta 字段：PropertyNamingPolicy=null 后后端为 PascalCase，侧栏读 camelCase */
+function normalizeMenuMeta(raw: any): Record<string, any> {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const meta: Record<string, any> = { ...src };
+    const set = (camel: string, ...keys: string[]) => {
+        if (meta[camel] != null && meta[camel] !== '') return;
+        for (const k of keys) {
+            if (src[k] != null && src[k] !== '') {
+                meta[camel] = src[k];
+                return;
+            }
+        }
+    };
+    set('title', 'Title', 'title');
+    set('i18nKey', 'I18nKey', 'i18nKey');
+    set('icon', 'Icon', 'icon');
+    set('order', 'Order', 'order');
+    set('hideInMenu', 'HideInMenu', 'hideInMenu');
+    set('keepAlive', 'KeepAlive', 'keepAlive');
+    set('affix', 'Affix', 'affix');
+    set('isLink', 'IsLink', 'isLink');
+    set('menuType', 'MenuType', 'menuType');
+    set('localIcon', 'LocalIcon', 'localIcon');
+    set('href', 'Href', 'href');
+    return meta;
+}
+
 /** 规范化后端菜单树字段，供侧栏与路由共用 */
 export function normalizeMenuRoutes(list: any[]): any[] {
     if (!Array.isArray(list)) return [];
@@ -198,15 +225,18 @@ export function normalizeMenuRoutes(list: any[]): any[] {
         if (!item.component && item.Component) item.component = item.Component;
         // Sm_Type：1目录 2菜单 3按钮（勿与 meta.menuType 页面形态混淆）
         if (item.type == null && item.Type != null) item.type = item.Type;
-        item.meta = item.meta || item.Meta || {};
-        if (item.Meta && item.meta !== item.Meta) {
-            item.meta = { ...item.Meta, ...item.meta };
-        }
+        const mergedMeta = {
+            ...(item.Meta && typeof item.Meta === 'object' ? item.Meta : {}),
+            ...(item.meta && typeof item.meta === 'object' ? item.meta : {})
+        };
+        item.meta = normalizeMenuMeta(mergedMeta);
+        // 顶层 Title 兜底
         if (!item.meta.title && (item.Title || item.title)) item.meta.title = item.Title || item.title;
-        if (item.meta.menuType == null && item.meta.MenuType != null) item.meta.menuType = item.meta.MenuType;
         const kids = item.children ?? item.Children;
         if (Array.isArray(kids) && kids.length) {
             item.children = normalizeMenuRoutes(kids);
+        } else {
+            item.children = [];
         }
         return item;
     });

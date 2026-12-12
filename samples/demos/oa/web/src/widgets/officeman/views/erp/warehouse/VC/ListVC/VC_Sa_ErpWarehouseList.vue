@@ -87,7 +87,7 @@ const getlist = () => {
     if (Array.isArray(queryRowCondtions.value)) para.conditions = para.conditions.concat(queryRowCondtions.value)
     loading.value = true
     props.api.queryBizSaErpWarehouselist(para).then((res) => {
-        mlist.value = res.Items || res.records || res.Records || []
+        mlist.value = res.Records||res.Items||res.records || []
         total.value = res.Total ?? res.total ?? 0
         listHolder.init(mlist.value, oidField)
         props.bus?.setList?.(VCName, mlist)

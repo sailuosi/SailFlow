@@ -87,7 +87,7 @@ function setFocusRow(row) { focusRow.value = row; emit('update:focusRow', row) }
 const getlist = () => {
     loading.value = true
     props.api.queryBizSysTenantlist(listpara.value).then((res) => {
-        mlist.value = res.Items || res.records || res.Records || []
+        mlist.value = res.Records||res.Items||res.records || []
         total.value = res.Total ?? res.total ?? 0
         listHolder.init(mlist.value, oidField)
         loading.value = false

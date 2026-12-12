@@ -131,6 +131,10 @@ builder.Services.AddControllers(options =>
     })
     .AddJsonOptions(options =>
     {
+        // 保持实体属性名原样（Sa_Crm*OID / SYS_*），避免 CamelCase 变成 sa_Crm* / syS_*
+        options.JsonSerializerOptions.PropertyNamingPolicy = null;
+        // 入参仍按大小写不敏感绑定，兼容前端 camelCase / PascalCase
+        options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
         // Biz 前端新增常传 id: null；非空 Guid 默认无法反序列化
         options.JsonSerializerOptions.Converters.Add(new NullableGuidJsonConverter());
     })

@@ -78,16 +78,19 @@ async function handleHttp401(error) {
 service.interceptors.response.use(
   response => {
     const data = response.data;
+    const code = data?.code ?? data?.Code;
+    const msg = data?.msg ?? data?.Msg ?? data?.message ?? data?.Message;
+    const payload = data?.data ?? data?.Data;
     // 业务码登出（HTTP 仍 200）
-    if (data && isLogoutCode(data.code)) {
+    if (data && isLogoutCode(code)) {
       void forceLogout();
-      return Promise.reject(new Error(data?.msg || data?.message || '登录已失效'));
+      return Promise.reject(new Error(msg || '登录已失效'));
     }
-    if (data && (data.code === '0000' || data.code === 0)) {
-      return data.data ?? data;
+    if (data && (code === '0000' || code === 0)) {
+      return payload ?? data;
     }
     // minehub AjaxResult / HTTP 风格门户
-    if (data && (data.status === 'success' || data.status === 200)) {
+    if (data && (data.status === 'success' || data.status === 200 || data.Status === 'success' || data.Status === 200)) {
       return data;
     }
     // Sailflow ResponseResult：Status=1 成功，-1 失败（JSON 多为 camelCase）
@@ -96,9 +99,9 @@ service.interceptors.response.use(
       return data;
     }
     if (data && (sailStatus === -1 || sailStatus === '-1')) {
-      return Promise.reject(new Error(data?.message || data?.Message || '请求失败'));
+      return Promise.reject(new Error(msg || '请求失败'));
     }
-    return Promise.reject(new Error(data?.msg || data?.message || '请求失败'));
+    return Promise.reject(new Error(msg || '请求失败'));
   },
   error => {
     const status = error?.response?.status;

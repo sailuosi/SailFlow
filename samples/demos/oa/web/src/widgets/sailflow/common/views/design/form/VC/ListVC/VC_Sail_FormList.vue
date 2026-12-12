@@ -114,7 +114,7 @@ function field(row, ...keys) {
 const getlist = () => {
     loading.value = true
     props.api.querySailFormlist(listpara.value).then((res) => {
-        mlist.value = res.Items || res.records || res.Records || []
+        mlist.value = res.Records||res.Items||res.records || []
         total.value = res.Total ?? res.total ?? 0
         listHolder.init(mlist.value, oidField)
         loading.value = false

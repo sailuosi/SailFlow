@@ -11,6 +11,7 @@ import { useRouteStore } from '../route';
 import { useTabStore } from '../tab';
 import { clearAuthStorage, getToken } from './shared';
 import { applyServerRelease } from '@/utils/appReleaseCheck';
+import { normalizeLoginToken, normalizeUserInfo } from '@/utils/apiCase';
 
 export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
   const route = useRoute();
@@ -143,14 +144,15 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
 
   async function loginByToken(loginToken: Api.Auth.LoginToken) {
     // 1. stored in the localStorage, the later requests need it in headers
-    localStg.set('token', loginToken.token);
-    localStg.set('refreshToken', loginToken.refreshToken);
+    const normalized = normalizeLoginToken(loginToken);
+    localStg.set('token', normalized.token);
+    localStg.set('refreshToken', normalized.refreshToken);
 
     // 2. get user info
     const pass = await getUserInfo();
 
     if (pass) {
-      token.value = loginToken.token;
+      token.value = normalized.token;
 
       return true;
     }
@@ -162,14 +164,12 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     const { data: info, error } = await fetchGetUserInfo();
 
     if (!error) {
-      // update store（兼容 PascalCase / camelCase）
-      Object.assign(userInfo, info);
-      userInfo.avatar = info?.avatar ?? (info as any)?.Avatar ?? userInfo.avatar ?? '';
-      userInfo.signature = info?.signature ?? (info as any)?.Signature ?? userInfo.signature ?? '';
+      const normalized = normalizeUserInfo(info);
+      Object.assign(userInfo, normalized);
       applyServerRelease({
-        appVersion: info?.appVersion ?? info?.AppVersion,
-        updateNotes: info?.updateNotes ?? info?.UpdateNotes,
-        updateTip: info?.updateTip ?? info?.UpdateTip
+        appVersion: normalized.appVersion,
+        updateNotes: normalized.updateNotes,
+        updateTip: normalized.updateTip
       });
 
       return true;

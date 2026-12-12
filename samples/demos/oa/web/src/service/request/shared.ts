@@ -3,6 +3,7 @@ import { localStg } from '@/utils/storage';
 import { clearDebugTokens, getToken, isDebugSession } from '@/store/modules/auth/shared';
 import { fetchRefreshToken } from '../api';
 import type { RequestInstanceState } from './type';
+import { normalizeLoginToken } from '@/utils/apiCase';
 
 /** @param forceMain 枢纽等运维接口强制主 token */
 export function getAuthorization(forceMain = false) {
@@ -21,9 +22,10 @@ async function handleRefreshToken() {
 
   const rToken = localStg.get('refreshToken') || '';
   const { error, data } = await fetchRefreshToken(rToken);
-  if (!error) {
-    localStg.set('token', data.token);
-    localStg.set('refreshToken', data.refreshToken);
+  if (!error && data) {
+    const row = normalizeLoginToken(data);
+    localStg.set('token', row.token);
+    localStg.set('refreshToken', row.refreshToken);
     return true;
   }
 

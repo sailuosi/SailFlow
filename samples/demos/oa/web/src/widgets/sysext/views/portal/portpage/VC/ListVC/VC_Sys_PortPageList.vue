@@ -100,7 +100,7 @@ const getlist = () => {
     if (typeof props.beforeLoad == "function") para = props.beforeLoad(para)
     loading.value = true
     props.api.queryBizSysPortPagelist(para).then((res) => {
-        mlist.value = res.Items || res.records || res.Records || []
+        mlist.value = res.Records||res.Items||res.records || []
         total.value = res.Total ?? res.total ?? 0
         listHolder.init(mlist.value, oidField)
         props.bus?.setList?.(VCName, mlist)

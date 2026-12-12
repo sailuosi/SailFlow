@@ -21,7 +21,8 @@ export const request = createFlatRequest(
       refreshTokenPromise: null
     } as RequestInstanceState,
     transform(response: AxiosResponse<App.Service.Response<any>>) {
-      return response.data.data;
+      const body = response.data as App.Service.Response<any> & { Data?: unknown; Code?: string; Msg?: string };
+      return (body.data ?? body.Data) as any;
     },
     async onRequest(config) {
       if (config.headers?.['X-Skip-Token'] === 'true') {
@@ -45,11 +46,14 @@ export const request = createFlatRequest(
     isBackendSuccess(response) {
       // when the backend response code is "0000"(default), it means the request is success
       // to change this logic by yourself, you can modify the `VITE_SERVICE_SUCCESS_CODE` in `.env` file
-      return String(response.data.code) === import.meta.env.VITE_SERVICE_SUCCESS_CODE;
+      const body = response.data as App.Service.Response<any> & { Code?: string };
+      return String(body.code ?? body.Code) === import.meta.env.VITE_SERVICE_SUCCESS_CODE;
     },
     async onBackendFail(response, instance) {
       const authStore = useAuthStore();
-      const responseCode = String(response.data.code);
+      const body = response.data as App.Service.Response<any> & { Code?: string; Msg?: string };
+      const responseCode = String(body.code ?? body.Code);
+      const responseMsg = body.msg ?? body.Msg ?? '';
 
       function handleLogout() {
         authStore.resetStore();
@@ -59,7 +63,7 @@ export const request = createFlatRequest(
         handleLogout();
         window.removeEventListener('beforeunload', handleLogout);
 
-        request.state.errMsgStack = request.state.errMsgStack.filter(msg => msg !== response.data.msg);
+        request.state.errMsgStack = request.state.errMsgStack.filter(msg => msg !== responseMsg);
       }
 
       // when the backend response code is in `logoutCodes`, it means the user will be logged out and redirected to login page
@@ -71,15 +75,15 @@ export const request = createFlatRequest(
 
       // when the backend response code is in `modalLogoutCodes`, it means the user will be logged out by displaying a modal
       const modalLogoutCodes = import.meta.env.VITE_SERVICE_MODAL_LOGOUT_CODES?.split(',') || [];
-      if (modalLogoutCodes.includes(responseCode) && !request.state.errMsgStack?.includes(response.data.msg)) {
-        request.state.errMsgStack = [...(request.state.errMsgStack || []), response.data.msg];
+      if (modalLogoutCodes.includes(responseCode) && !request.state.errMsgStack?.includes(responseMsg)) {
+        request.state.errMsgStack = [...(request.state.errMsgStack || []), responseMsg];
 
         // prevent the user from refreshing the page
         window.addEventListener('beforeunload', handleLogout);
 
         window.$dialog?.error({
           title: $t('common.error'),
-          content: response.data.msg,
+          content: responseMsg,
           positiveText: $t('common.confirm'),
           maskClosable: false,
           closeOnEsc: false,
@@ -117,8 +121,9 @@ export const request = createFlatRequest(
 
       // get backend error message and code
       if (error.code === BACKEND_ERROR_CODE) {
-        message = error.response?.data?.msg || message;
-        backendErrorCode = String(error.response?.data?.code || '');
+        const errBody = error.response?.data as { msg?: string; Msg?: string; code?: string; Code?: string } | undefined;
+        message = errBody?.msg ?? errBody?.Msg ?? message;
+        backendErrorCode = String(errBody?.code ?? errBody?.Code ?? '');
       }
 
       // the error message is displayed in the modal

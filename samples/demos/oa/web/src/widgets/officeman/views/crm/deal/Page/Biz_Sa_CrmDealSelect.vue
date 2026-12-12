@@ -28,7 +28,7 @@ function getlist() {
   loading.value = true
   queryBizSaCrmDeallist({ pageSize: 30, pageNum: 1, page: 1, keyword: keyword.value || undefined })
     .then(res => {
-      const raw = res.Items || res.records || []
+      const raw = res.Records || res.Items || res.records || []
       mlist.value = raw.map(normalizeCrmDealRow)
       loading.value = false
     })

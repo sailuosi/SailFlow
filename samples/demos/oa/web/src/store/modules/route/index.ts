@@ -222,7 +222,8 @@ export const useRouteStore = defineStore(SetupStoreId.Route, () => {
             const { data, error } = await fetchGetUserRoutes();
 
             if (!error && data) {
-                const { routes, home } = data;
+                const routes = (data as any).routes ?? (data as any).Routes;
+                const home = (data as any).home ?? (data as any).Home;
                 const safeRoutes = normalizeMenuRoutes(Array.isArray(routes) ? routes : []);
                 addAuthRoutes(safeRoutes);
 

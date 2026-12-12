@@ -219,6 +219,12 @@ export const routes: AutoRouterRoute[] = [
     component: '_widgets_officeman_views_crm_account_Page_Biz_Sa_CrmAccountList',
   },
   {
+    name: '_widgets_officeman_views_crm_account_Page_Biz_Sa_CrmAccountSelect',
+    path: '/widgets/officeman/views/crm/account/Page/Biz_Sa_CrmAccountSelect',
+    layout: 'base',
+    component: '_widgets_officeman_views_crm_account_Page_Biz_Sa_CrmAccountSelect',
+  },
+  {
     name: '_widgets_officeman_views_crm_contact_Page_Biz_Sa_CrmContactList',
     path: '/widgets/officeman/views/crm/contact/Page/Biz_Sa_CrmContactList',
     layout: 'base',
@@ -229,6 +235,12 @@ export const routes: AutoRouterRoute[] = [
     path: '/widgets/officeman/views/crm/deal/Page/Biz_Sa_CrmDealList',
     layout: 'base',
     component: '_widgets_officeman_views_crm_deal_Page_Biz_Sa_CrmDealList',
+  },
+  {
+    name: '_widgets_officeman_views_crm_deal_Page_Biz_Sa_CrmDealSelect',
+    path: '/widgets/officeman/views/crm/deal/Page/Biz_Sa_CrmDealSelect',
+    layout: 'base',
+    component: '_widgets_officeman_views_crm_deal_Page_Biz_Sa_CrmDealSelect',
   },
   {
     name: '_widgets_officeman_views_crm_follow_Page_Biz_Sa_CrmFollowList',

@@ -48,7 +48,7 @@ function canSubmit(row){ const s=Number(row?.DocStatus??0); return s===0||s===30
 const getlist=()=>{
   loading.value=true
   const para={ conditions:[].concat(queryRowCondtions.value||[]), pageSize:queryParams.value.pageSize, pageNum:queryParams.value.pageNum, page:queryParams.value.pageNum }
-  props.api.queryBizSaCrmReceiptlist(para).then(res=>{ mlist.value=res.Items||[]; total.value=res.Total??0; loading.value=false })
+  props.api.queryBizSaCrmReceiptlist(para).then(res=>{ mlist.value=res.Records||res.Items||res.records||[]; total.value=res.Total??res.total??0; loading.value=false })
     .catch(err=>{ swal({text:err.message,icon:'error',button:'关闭'}); loading.value=false })
 }
 function openRow(row){ editingRow.value=row||{ DocStatus:0, PayWay:2 }; diaEditOpened.value=true }

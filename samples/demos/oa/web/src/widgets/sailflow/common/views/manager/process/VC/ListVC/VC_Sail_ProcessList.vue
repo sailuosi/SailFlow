@@ -210,7 +210,7 @@ const getlist = () => {
           })
         : props.api.querySailProcesslist(listpara.value)
     loader.then((res) => {
-        let items = res.Items || res.records || res.Records || []
+        let items = res.Records||res.Items||res.records || []
         const uid = props.filterUnitId
         if (uid) {
             items = items.filter((row) => {

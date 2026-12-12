@@ -34,7 +34,7 @@ export function loadCrmDealSelector(para) {
     method: 'post',
     data: { keyword: para?.keyword ?? para?.txt ?? '', top: para?.top ?? 50 }
   }).then(res => {
-    const list = Array.isArray(res) ? res : (res?.data || []);
+    const list = Array.isArray(res) ? res : (res?.data || res?.Data || []);
     return list.map(normalizeCrmDealRow);
   });
 }
@@ -46,7 +46,7 @@ export function loadCrmAccountSelector(para) {
     method: 'post',
     data: { keyword: para?.keyword ?? para?.txt ?? '', top: para?.top ?? 50 }
   }).then(res => {
-    const list = Array.isArray(res) ? res : (res?.data || []);
+    const list = Array.isArray(res) ? res : (res?.data || res?.Data || []);
     return list.map(normalizeCrmAccountRow);
   });
 }
