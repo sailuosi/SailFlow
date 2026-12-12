@@ -1,0 +1,123 @@
+{
+  "assignee": [
+    {
+      "name": "AssigneeResolve",
+      "superClass": ["Element"],
+      "properties": [
+        {
+          "name": "type",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "selectModel",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "params",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "assist",
+          "type": "Assist"
+        },
+        {
+          "name": "inform",
+          "type": "Inform"
+        }
+      ]
+    },
+    {
+      "name": "Assist",
+      "superClass": ["Element"],
+      "properties": [
+        {
+          "name": "type",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "selectModel",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "params",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "Inform",
+      "superClass": ["Element"],
+      "properties": [
+        {
+          "name": "type",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "selectModel",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "params",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "LeaveJudge",
+      "superClass": ["Element"],
+      "properties": [
+        {
+          "name": "type",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "params",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "RoleLeave",
+      "superClass": ["Element"],
+      "properties": [
+        {
+          "name": "assist",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "inform",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    },
+    {
+      "name": "CandidateSelector",
+      "superClass": ["Element"],
+      "properties": [
+        {
+          "name": "type",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "params",
+          "isAttr": true,
+          "type": "String"
+        }
+      ]
+    }
+  ]
+}
