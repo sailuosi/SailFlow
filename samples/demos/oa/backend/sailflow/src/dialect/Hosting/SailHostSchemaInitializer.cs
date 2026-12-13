@@ -166,6 +166,7 @@ public static class SailHostSchemaInitializer
         var wk = UseSailColumnTypes(kit)
             .createTable<SailLeaveEntity>()
             .createTable<SleveenAdmin.Sailflow.Biz.TimeOff.TimeOffEntity>()
+            .createTable<SleveenAdmin.Sailflow.Biz.PermRequest.PermRequestEntity>()
             .createTable<SleveenAdmin.Sailflow.Biz.Crm.CrmDealEntity>()
             .createTable<SleveenAdmin.Sailflow.Biz.Crm.CrmDealLineEntity>()
             .createTable<SleveenAdmin.Sailflow.Biz.Crm.CrmReceiptEntity>()

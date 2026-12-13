@@ -1,8 +1,11 @@
 using System.Data;
+using Microsoft.Extensions.DependencyInjection;
 using mooSQL.data;
 using mooSQL.utils;
+using SleveenAdmin.Foundation.Access;
 using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Foundation.DI;
+using SleveenAdmin.System.Access.Constraint;
 using SleveenAdmin.System.Author;
 using SleveenAdmin.System.Author.AuthBag;
 using SleveenAdmin.System.SysPost.DBLayer;
@@ -11,9 +14,12 @@ namespace SleveenAdmin.System.SysPost.Service;
 
 /// <summary>人员岗位权限分配：组织卡片 + 岗位类别挂接 + 二次分配校验。</summary>
 [Scoped]
-public sealed class SysPostAuthService
+public sealed class SysPostAuthService(
+    OaConstraintEnforcer constraints,
+    IServiceProvider services)
 {
     DBInstance Db => DBCash.GetDBInstance(MooSqlSetup.DefaultPosition);
+    IOaPermRequestStarter? PermStarter => services.GetService(typeof(IOaPermRequestStarter)) as IOaPermRequestStarter;
 
     public object LoadUserAuth(Guid userId)
     {
@@ -43,6 +49,21 @@ public sealed class SysPostAuthService
         if (posts == null) throw new ArgumentNullException(nameof(posts));
         var repo = Db.useRepo<SysPostEntity>();
         var now = DateTime.Now;
+
+        // 约束：按岗位类别 Id 作为持有目标
+        var existing = Db.useSQL()
+            .select("s.Ps_PostTypeId")
+            .from("Sys_PostScope s")
+            .join("inner join Sys_Post p on p.P_Id=s.Ps_PostId")
+            .whereGuid("p.P_UserId", userId)
+            .whereIsOrNull("p.P_Deleted", 0)
+            .query();
+        var held = existing.getFieldValues("Ps_PostTypeId")
+            .Select(x => x?.ToString() ?? "")
+            .Where(x => x.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
         foreach (var row in posts)
         {
             if (row.Id == Guid.Empty) row.Id = Guid.NewGuid();
@@ -63,6 +84,39 @@ public sealed class SysPostAuthService
             }
 
             EnforceSingleMain(userId, row.OrgSrc!, row.Id, row.IsMain == true);
+        }
+
+        // 基数：用户持有岗位数
+        var postCount = Db.useSQL()
+            .from("Sys_Post")
+            .whereGuid("P_UserId", userId)
+            .whereIsOrNull("P_Deleted", 0)
+            .count();
+        try
+        {
+            constraints.EnsureAllowed(new OaConstraintCheckRequest
+            {
+                UserId = userId,
+                TargetKind = "PostType",
+                TargetCode = "user-posts",
+                HeldTargets = held,
+                MemberCountAfter = postCount
+            });
+        }
+        catch (OaConstraintRequireApprovalException ex)
+        {
+            if (PermStarter == null)
+                throw new InvalidOperationException(ex.Message);
+            PermStarter.StartForConstraint(
+                userId.ToString("D"),
+                operatorName ?? userId.ToString("D"),
+                operatorName ?? "admin",
+                "PostType",
+                "user-posts",
+                null,
+                ex.RuleCode,
+                ex.Message);
+            throw new InvalidOperationException($"已转授权申请审批: {ex.RuleCode}");
         }
 
         ClearUserDutyCache(userId);
@@ -89,6 +143,42 @@ public sealed class SysPostAuthService
     {
         if (scopes == null) throw new ArgumentNullException(nameof(scopes));
         ValidateScopeAssign(userId, scopes, actorUserId);
+
+        var heldAfter = scopes
+            .Where(s => s.PostTypeId != null)
+            .Select(s => s.PostTypeId!.Value.ToString("D"))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        foreach (var typeId in heldAfter)
+        {
+            try
+            {
+                constraints.EnsureAllowed(new OaConstraintCheckRequest
+                {
+                    UserId = userId,
+                    TargetKind = "PostType",
+                    TargetId = Guid.Parse(typeId),
+                    HeldTargets = heldAfter,
+                    MemberCountAfter = heldAfter.Count
+                });
+            }
+            catch (OaConstraintRequireApprovalException ex)
+            {
+                if (PermStarter == null)
+                    throw new InvalidOperationException(ex.Message);
+                PermStarter.StartForConstraint(
+                    userId.ToString("D"),
+                    userId.ToString("D"),
+                    actorUserId?.ToString("D") ?? "admin",
+                    "PostType",
+                    null,
+                    Guid.Parse(typeId),
+                    ex.RuleCode,
+                    ex.Message);
+                throw new InvalidOperationException($"已转授权申请审批: {ex.RuleCode}");
+            }
+        }
+
         var repo = Db.useRepo<SysPostScope>();
         foreach (var row in scopes)
         {

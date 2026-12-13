@@ -26,6 +26,7 @@ public class SysPostAuthController : ControllerBase
     }
 
     [HttpPost("init")]
+    [Permission("sysPostAuth:view")]
     public IActionResult Init() => Ok(new
     {
         codeTable = new Dictionary<string, object>
@@ -39,17 +40,21 @@ public class SysPostAuthController : ControllerBase
     });
 
     [HttpGet("load/{userId:guid}")]
+    [Permission("sysPostAuth:view")]
     public IActionResult Load(Guid userId) => Ok(_auth.LoadUserAuth(userId));
 
     [HttpPost("posts/save/{userId:guid}")]
+    [Permission("sysPostAuth:edit")]
     public IActionResult SavePosts(Guid userId, [FromBody] List<BizSysPostRow> posts) =>
         Ok(_auth.SavePosts(userId, posts ?? [], _user.RealName ?? _user.Account));
 
     [HttpPost("posts/rmbyids")]
+    [Permission("sysPostAuth:edit")]
     public IActionResult RemovePosts([FromBody] List<Guid> ids) =>
         Ok(new { affected = _auth.RemovePosts(ids ?? []) });
 
     [HttpPost("scopes/save/{userId:guid}")]
+    [Permission("sysPostAuth:edit")]
     public IActionResult SaveScopes(Guid userId, [FromBody] List<BizSysPostScopeRow> scopes)
     {
         Guid? actor = _user.IsSuperAdmin ? null : _user.UserId;
@@ -57,6 +62,7 @@ public class SysPostAuthController : ControllerBase
     }
 
     [HttpPost("scopes/rmbyids")]
+    [Permission("sysPostAuth:edit")]
     public IActionResult RemoveScopes([FromBody] JsonElement body)
     {
         var ids = new List<Guid>();

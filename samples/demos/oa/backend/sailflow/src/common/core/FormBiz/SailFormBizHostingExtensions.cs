@@ -1,8 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
 using sailflow.biz.Hosting;
 using sailflow.hosting;
+using SleveenAdmin.Foundation.Access;
 using SleveenAdmin.Sailflow.Biz.Crm;
 using SleveenAdmin.Sailflow.Biz.Erp;
+using SleveenAdmin.Sailflow.Biz.PermRequest;
 using SleveenAdmin.Sailflow.Biz.TimeOff;
 using SleveenAdmin.Sailflow.FormBiz.Handlers;
 using SleveenAdmin.Sailflow.Service;
@@ -19,6 +21,8 @@ public static class SailFormBizHostingExtensions
         services.AddScoped<CrmSaDocStore>();
 
         services.AddScoped<ISailFormBizHandler, TimeOffApproval>();
+        services.AddScoped<ISailFormBizHandler, PermRequestApproval>();
+        services.AddScoped<IOaPermRequestStarter, PermRequestStarter>();
         services.AddScoped<ISailFormBizHandler, CrmDealApproval>();
         services.AddScoped<ISailFormBizHandler, CrmReceiptApproval>();
 
@@ -51,6 +55,7 @@ public static class SailFormBizHostingExtensions
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.AddApprovalBusiness(c => new TimeOffApproval(new TimeOffService(c)));
+        builder.AddApprovalBusiness(c => new PermRequestApproval(new PermRequestService(c)));
         builder.AddApprovalBusiness(_ => new CrmDealApproval(new CrmSaDocStore()));
         builder.AddApprovalBusiness(_ => new CrmReceiptApproval(new CrmSaDocStore()));
         builder.AddApprovalBusiness(c => ErpHandlers.Po(c));

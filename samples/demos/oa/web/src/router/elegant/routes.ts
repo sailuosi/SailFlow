@@ -789,6 +789,36 @@ export const routes: AutoRouterRoute[] = [
     component: '_widgets_sailflow_common_views_mine_task_SailTaskTodoPage',
   },
   {
+    name: '_widgets_sysext_views_Access_constraints_AccessConstraintsPage',
+    path: '/widgets/sysext/views/Access/constraints/AccessConstraintsPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_Access_constraints_AccessConstraintsPage',
+  },
+  {
+    name: '_widgets_sysext_views_Access_fields_AccessFieldsPage',
+    path: '/widgets/sysext/views/Access/fields/AccessFieldsPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_Access_fields_AccessFieldsPage',
+  },
+  {
+    name: '_widgets_sysext_views_Access_permissions_AccessPermissionsPage',
+    path: '/widgets/sysext/views/Access/permissions/AccessPermissionsPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_Access_permissions_AccessPermissionsPage',
+  },
+  {
+    name: '_widgets_sysext_views_Access_permRequests_AccessPermRequestsPage',
+    path: '/widgets/sysext/views/Access/permRequests/AccessPermRequestsPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_Access_permRequests_AccessPermRequestsPage',
+  },
+  {
+    name: '_widgets_sysext_views_Access_policies_AccessPoliciesPage',
+    path: '/widgets/sysext/views/Access/policies/AccessPoliciesPage',
+    layout: 'base',
+    component: '_widgets_sysext_views_Access_policies_AccessPoliciesPage',
+  },
+  {
     name: '_widgets_sysext_views_AuthBag_pages_authitemlistPage',
     path: '/widgets/sysext/views/AuthBag/pages/authitemlistPage',
     layout: 'base',

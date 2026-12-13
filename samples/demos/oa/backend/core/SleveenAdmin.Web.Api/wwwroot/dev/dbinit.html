@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DbInit · sleveen-oa</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --border: #2d3a4d;
+      --text: #e7ecf3;
+      --muted: #8b9bb4;
+      --accent: #3d8bfd;
+      --ok: #3ecf8e;
+      --err: #f07178;
+      --warn: #e6b450;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.45;
+    }
+    header {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; justify-content: space-between;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; font-weight: 600; }
+    .badge {
+      font-size: 0.75rem; color: var(--warn); border: 1px solid var(--warn);
+      padding: 2px 8px; border-radius: 999px;
+    }
+    main { max-width: 960px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; }
+    section {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px;
+    }
+    section h2 { margin: 0 0 8px; font-size: 1rem; }
+    .hint { color: var(--muted); font-size: 0.85rem; margin-bottom: 12px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-bottom: 12px; align-items: center; }
+    label.chk { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; user-select: none; }
+    button {
+      background: var(--accent); color: #fff; border: 0; border-radius: 8px;
+      padding: 8px 14px; cursor: pointer; font-weight: 600;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    button.danger { background: #c44; }
+    pre#log {
+      margin: 0; max-height: 420px; overflow: auto; background: #0b0f14;
+      border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+      font-size: 0.8rem; white-space: pre-wrap; word-break: break-word;
+    }
+    .status-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+    .pill {
+      background: #121a24; border: 1px solid var(--border); border-radius: 8px; padding: 8px;
+      font-size: 0.8rem;
+    }
+    .pill strong { display: block; color: var(--muted); font-weight: 500; font-size: 0.7rem; }
+    .ok { color: var(--ok); }
+    .err { color: var(--err); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>数据库初始化</h1>
+      <div class="hint" style="margin:4px 0 0">应用侧六域 + 流程侧 Probe · 仅 Development</div>
+    </div>
+    <span class="badge">DEV ONLY · 无鉴权</span>
+  </header>
+  <main>
+    <section>
+      <h2>当前状态</h2>
+      <div class="hint">来自 GET /api/dev/dbinit/status</div>
+      <div id="status" class="status-grid"><div class="pill">加载中…</div></div>
+      <div class="row" style="margin-top:12px">
+        <button type="button" class="ghost" id="btnRefresh">刷新状态</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>应用侧 · AppDbInit</h2>
+      <div class="hint">POST /api/dev/dbinit · 域：system / portal / ebook / erp / crm / oa</div>
+      <div class="row" id="domains">
+        <label class="chk"><input type="checkbox" value="system" checked /> system</label>
+        <label class="chk"><input type="checkbox" value="portal" /> portal</label>
+        <label class="chk"><input type="checkbox" value="ebook" /> ebook</label>
+        <label class="chk"><input type="checkbox" value="erp" /> erp</label>
+        <label class="chk"><input type="checkbox" value="crm" /> crm</label>
+        <label class="chk"><input type="checkbox" value="oa" /> oa</label>
+      </div>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="incremental" checked /> Incremental</label>
+        <label class="chk"><input type="checkbox" id="seed" checked /> Seed</label>
+        <label class="chk"><input type="checkbox" id="force" checked /> Force</label>
+      </div>
+      <div class="row">
+        <button type="button" class="ghost" data-quick="all">全选域</button>
+        <button type="button" class="ghost" data-quick="system">仅 system</button>
+        <button type="button" class="ghost" data-quick="biz">仅业务 crm+erp+oa</button>
+        <button type="button" id="btnApp">执行应用侧</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>流程侧 · Sail Probe</h2>
+      <div class="hint">POST /api/sail/Probe/init-db · seed 时含产品种子 + OA BPMN fixture（含 perm-request）</div>
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="sailSeed" checked /> Seed fixtures</label>
+        <button type="button" id="btnSail">执行流程侧</button>
+        <button type="button" class="ghost" id="btnPing">Ping</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>一键</h2>
+      <div class="row">
+        <button type="button" class="danger" id="btnBoth">应用 + 流程（当前勾选）</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>结果</h2>
+      <pre id="log">等待操作…</pre>
+    </section>
+  </main>
+  <script>
+    const logEl = document.getElementById('log');
+    const statusEl = document.getElementById('status');
+
+    function log(title, data, ok) {
+      const ts = new Date().toLocaleTimeString();
+      const body = typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+      const line = `[${ts}] ${title}\n${body}\n\n`;
+      logEl.textContent = line + logEl.textContent;
+      logEl.className = ok === false ? 'err' : ok === true ? 'ok' : '';
+    }
+
+    function selectedDomains() {
+      return [...document.querySelectorAll('#domains input:checked')].map(i => i.value);
+    }
+
+    function setDomains(list) {
+      document.querySelectorAll('#domains input').forEach(i => {
+        i.checked = list.includes(i.value);
+      });
+    }
+
+    async function readJson(res) {
+      const text = await res.text();
+      try { return { ok: res.ok, status: res.status, data: JSON.parse(text) }; }
+      catch { return { ok: res.ok, status: res.status, data: text }; }
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch('/api/dev/dbinit/status');
+        const { ok, status, data } = await readJson(res);
+        if (!ok) {
+          statusEl.innerHTML = `<div class="pill err">status ${status}<br/>${typeof data === 'string' ? data : (data.error || JSON.stringify(data))}</div>`;
+          return;
+        }
+        const d = data;
+        const domains = d.dbInit?.domains || {};
+        const pills = [
+          ['environment', d.environment],
+          ['appInitDone', String(d.appInitDone)],
+          ['DbInit.Enabled', String(d.dbInit?.enabled)]
+        ].map(([k, v]) => `<div class="pill"><strong>${k}</strong>${v}</div>`).join('');
+        const domainPills = Object.keys(domains).map(k => {
+          const x = domains[k];
+          return `<div class="pill"><strong>${k}</strong>E=${x.enabled} I=${x.incremental} S=${x.seed}</div>`;
+        }).join('');
+        statusEl.innerHTML = pills + domainPills;
+      } catch (e) {
+        statusEl.innerHTML = `<div class="pill err">${e.message}</div>`;
+      }
+    }
+
+    async function runApp() {
+      const domains = selectedDomains();
+      if (!domains.length) {
+        log('应用侧', '请至少选择一个域', false);
+        return;
+      }
+      const q = new URLSearchParams({
+        domains: domains.join(','),
+        incremental: document.getElementById('incremental').checked,
+        seed: document.getElementById('seed').checked,
+        force: document.getElementById('force').checked
+      });
+      log('应用侧请求', Object.fromEntries(q));
+      const res = await fetch('/api/dev/dbinit?' + q.toString(), { method: 'POST' });
+      const { ok, status, data } = await readJson(res);
+      log(`应用侧 HTTP ${status}`, data, ok);
+      await refreshStatus();
+      return ok;
+    }
+
+    async function runSail() {
+      const seed = document.getElementById('sailSeed').checked;
+      log('流程侧请求', { seed });
+      const res = await fetch('/api/sail/Probe/init-db?seed=' + seed, { method: 'POST' });
+      const { ok, status, data } = await readJson(res);
+      log(`流程侧 HTTP ${status}`, data, ok);
+      return ok;
+    }
+
+    async function pingSail() {
+      const res = await fetch('/api/sail/Probe/ping');
+      const { ok, status, data } = await readJson(res);
+      log(`Ping HTTP ${status}`, data, ok);
+    }
+
+    document.getElementById('btnRefresh').onclick = () => refreshStatus();
+    document.getElementById('btnApp').onclick = () => runApp();
+    document.getElementById('btnSail').onclick = () => runSail();
+    document.getElementById('btnPing').onclick = () => pingSail();
+    document.getElementById('btnBoth').onclick = async () => {
+      const a = await runApp();
+      const b = await runSail();
+      log('一键结束', { appOk: a, sailOk: b }, a && b);
+    };
+    document.querySelectorAll('[data-quick]').forEach(btn => {
+      btn.onclick = () => {
+        const k = btn.getAttribute('data-quick');
+        if (k === 'all') setDomains(['system','portal','ebook','erp','crm','oa']);
+        if (k === 'system') setDomains(['system']);
+        if (k === 'biz') setDomains(['crm','erp','oa']);
+      };
+    });
+
+    refreshStatus();
+  </script>
+</body>
+</html>

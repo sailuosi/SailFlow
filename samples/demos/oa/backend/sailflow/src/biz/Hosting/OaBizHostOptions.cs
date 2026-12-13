@@ -9,4 +9,5 @@ public sealed class OaBizHostOptions
     public string CrmDealProcessId { get; set; } = "d3f2e001-7eed-4000-8000-0000000000b1";
     public string CrmReceiptProcessId { get; set; } = "d3f2e001-7eed-4000-8000-0000000000b2";
     public string ErpBillProcessId { get; set; } = "e4f3e001-7eed-4000-8000-0000000000c1";
+    public string PermRequestProcessId { get; set; } = "perm-request";
 }

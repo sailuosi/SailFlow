@@ -104,4 +104,12 @@ public static class SeedIds
     public static readonly Guid MenuErpMastersId = Guid.Parse("00000000-0000-0000-0000-0000000000D5");
     public static readonly Guid MenuErpBillsId = Guid.Parse("00000000-0000-0000-0000-0000000000D6");
     public static readonly Guid MenuErpRootId = Guid.Parse("00000000-0000-0000-0000-0000000000F0");
+
+    /// <summary>Access 五能力管理菜单（挂在「设置」Manage 下）</summary>
+    public static readonly Guid MenuAccessDirId = Guid.Parse("00000000-0000-0000-0000-00000000AC10");
+    public static readonly Guid MenuAccessPermissionsId = Guid.Parse("00000000-0000-0000-0000-00000000AC11");
+    public static readonly Guid MenuAccessPoliciesId = Guid.Parse("00000000-0000-0000-0000-00000000AC12");
+    public static readonly Guid MenuAccessConstraintsId = Guid.Parse("00000000-0000-0000-0000-00000000AC13");
+    public static readonly Guid MenuAccessFieldsId = Guid.Parse("00000000-0000-0000-0000-00000000AC14");
+    public static readonly Guid MenuAccessPermRequestsId = Guid.Parse("00000000-0000-0000-0000-00000000AC15");
 }

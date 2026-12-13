@@ -121,10 +121,11 @@ builder.Services.AddAuthorization(options =>
         policy.RequireAssertion(ctx => AuthPrincipalHelper.BypassesPermissionCheck(ctx.User)));
 });
 
+builder.Services.AddScoped<OaFieldSecurityResultFilter>();
 builder.Services.AddControllers(options =>
     {
         options.Filters.Add<GlobalExceptionFilter>();
-
+        options.Filters.AddService<OaFieldSecurityResultFilter>();
     })
     .AddJsonOptions(options =>
     {
@@ -222,6 +223,19 @@ if (app.Environment.IsDevelopment())
     app.UseCors("DevCors");
 }
 
+// /dev/* 静态运维页：非 Development 一律 404（须在 SPA / YARP 之前）
+app.Use(async (ctx, next) =>
+{
+    if (ctx.Request.Path.StartsWithSegments("/dev") && !app.Environment.IsDevelopment())
+    {
+        ctx.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+
+    await next();
+});
+app.UseStaticFiles(); // wwwroot（含 /dev/dbinit.html）
+
 app.UseSleveenAdminStaticFrontend();
 
 var fileStorage = app.Services.GetRequiredService<LocalFileStorage>();
@@ -233,6 +247,7 @@ app.UseStaticFiles(new StaticFileOptions
 });
 
 app.UseAuthentication();
+app.UseMiddleware<OaAccessPolicyMiddleware>();
 app.UseAuthorization();
 app.UseSleveenAdminHangfire();
 //app.UseMiddleware<VisitLogMiddleware>();

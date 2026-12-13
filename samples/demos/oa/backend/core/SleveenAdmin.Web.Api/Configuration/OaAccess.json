@@ -1,0 +1,9 @@
+{
+  "OaAccess": {
+    "AccessPolicyEnabled": true,
+    "ConstraintEnabled": true,
+    "FieldSecurityEnabled": true,
+    "PermissionRequestEnabled": true,
+    "ConditionTimeZone": "Asia/Shanghai"
+  }
+}

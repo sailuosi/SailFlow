@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using SleveenAdmin.Foundation.Options;
 
 namespace SleveenAdmin.Web.Api.Bootstrap;
@@ -12,16 +13,55 @@ public sealed class DevDbInitController : ControllerBase
 {
     readonly IHostEnvironment _env;
     readonly AppDbInitOrchestrator _orchestrator;
+    readonly IOptions<DbInitOptions> _dbInit;
     readonly ILogger<DevDbInitController> _log;
 
     public DevDbInitController(
         IHostEnvironment env,
         AppDbInitOrchestrator orchestrator,
+        IOptions<DbInitOptions> dbInit,
         ILogger<DevDbInitController> log)
     {
         _env = env;
         _orchestrator = orchestrator;
+        _dbInit = dbInit;
         _log = log;
+    }
+
+    /// <summary>GET /api/dev/dbinit/status — 配置摘要与进程内完成标记。</summary>
+    [HttpGet("status")]
+    public IActionResult Status()
+    {
+        if (!_env.IsDevelopment())
+            return NotFound();
+
+        var cfg = _dbInit.Value;
+        var domains = AppDbInitOrchestrator.AllDomainKeys.ToDictionary(
+            key => key,
+            key =>
+            {
+                cfg.Domains.TryGetValue(key, out var d);
+                d ??= new DbInitDomainOptions();
+                return new
+                {
+                    enabled = d.Enabled,
+                    incremental = d.Incremental,
+                    seed = d.Seed
+                };
+            },
+            StringComparer.OrdinalIgnoreCase);
+
+        return Ok(new
+        {
+            environment = _env.EnvironmentName,
+            appInitDone = AppDbInitOrchestrator.IsDone,
+            domains = AppDbInitOrchestrator.AllDomainKeys,
+            dbInit = new
+            {
+                enabled = cfg.Enabled,
+                domains
+            }
+        });
     }
 
     /// <summary>

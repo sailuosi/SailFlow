@@ -13,6 +13,9 @@ using SleveenAdmin.System.Menu.DBLayer;
 using SleveenAdmin.System.Notice.DBLayer;
 using SleveenAdmin.System.Hr.DBLayer;
 using SleveenAdmin.System.Org.DBLayer;
+using SleveenAdmin.System.Access.Constraint;
+using SleveenAdmin.System.Access.Field;
+using SleveenAdmin.System.Access.Policy;
 using SleveenAdmin.System.SysPost.DBLayer;
 using SleveenAdmin.System.Tenant.DBLayer;
 using SleveenAdmin.System.User.DBLayer;
@@ -50,7 +53,11 @@ public sealed class DbInitializer : IDbInitializer
         typeof(SysPostType),
         typeof(SysPostScope),
         typeof(SysPostTypeRole),
-        typeof(SysPostTypeChild)
+        typeof(SysPostTypeChild),
+        typeof(OaAccessPolicyEntity),
+        typeof(OaConstraintRuleEntity),
+        typeof(OaConstraintRuleItemEntity),
+        typeof(OaFieldSecurityRuleEntity)
     ];
 
     private readonly DBInsCash _cash;
@@ -75,8 +82,48 @@ public sealed class DbInitializer : IDbInitializer
             EnsureHrOrganizeFromCatalog(db);
             EnsureMenusFromCatalog(db);
             EnsureDefaultTenant(db);
+            EnsureAccessPolicySeeds(db);
         }
         return Task.CompletedTask;
+    }
+
+    /// <summary>幂等补种访问策略 LogOnly 模板（编码已存在则跳过）。</summary>
+    static void EnsureAccessPolicySeeds(DBInstance db)
+    {
+        var repo = db.useRepo<OaAccessPolicyEntity>();
+        void AddIfMissing(OaAccessPolicyEntity row)
+        {
+            if (repo.GetList(x => x.Code == row.Code).Count > 0) return;
+            repo.Insert(row);
+        }
+
+        var now = DateTime.Now;
+        AddIfMissing(new OaAccessPolicyEntity
+        {
+            Id = Guid.Parse("00000000-0000-0000-0000-00000000A001"),
+            Code = "preset.off-hours",
+            Name = "非工作时段（只记录）",
+            Priority = 100,
+            Action = OaAccessPolicyActions.LogOnly,
+            Status = OaAccessPolicyStatuses.Active,
+            ConditionGroupsJson =
+                """[{"conditions":[{"attr":"environment.weekday","op":"in","value":"6,7"}]},{"conditions":[{"attr":"environment.hour","op":"not_in","value":"8,9,10,11,12,13,14,15,16,17,18,19"}]}]""",
+            Remark = "周末或非 8–19 点；种子 LogOnly",
+            CreateTime = now
+        });
+        AddIfMissing(new OaAccessPolicyEntity
+        {
+            Id = Guid.Parse("00000000-0000-0000-0000-00000000A002"),
+            Code = "preset.ip-blacklist-doc",
+            Name = "文档保留网段黑名单（停用）",
+            Priority = 10,
+            Action = OaAccessPolicyActions.Deny,
+            Status = OaAccessPolicyStatuses.Disabled,
+            ConditionGroupsJson =
+                """[{"conditions":[{"attr":"environment.ip","op":"in_cidr","value":"203.0.113.0/24"}]}]""",
+            Remark = "占位网段，启用前请替换",
+            CreateTime = now
+        });
     }
 
     private static void SeedIfEmpty(DBInstance db)

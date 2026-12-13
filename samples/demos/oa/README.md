@@ -33,6 +33,7 @@ cd samples/demos/oa/web && npm install && npm run dev
 |----|------|----------|----------|
 | **应用侧**（system / portal / ebook / erp / crm / oa） | `Configuration/dbinit.json` → `DbInit` | 启动时若 `DbInit.Enabled=true` | Dev only：`POST /api/dev/dbinit` |
 | **流程侧**（引擎 + 产品表 + FormBiz 薄表） | `Configuration/SailHost.json` → `Sail:Host` | `SailCash.EnsureSchemaOnce`（`InitSchema`） | `POST /api/sail/Probe/init-db?seed=` |
+| **面板**（六域 + Probe，仅 Development） | — | — | `http://localhost:5000/dev/dbinit.html`（`GET /api/dev/dbinit/status`） |
 
 域对象字段：`Enabled` / `Incremental`（缺列补齐） / `Seed`。`Sa_Erp*` 只建在 master（erp 域），不进 sailflow 库。  
 `Sail:Host:Seed=true` 时额外导入 OA BPMN fixture（`FixtureBootstrap`）。业务请求路径与 Health **不会**改表结构。

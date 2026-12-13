@@ -4,6 +4,7 @@ using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Foundation.Models;
 using SleveenAdmin.Foundation.Tenant;
 using SleveenAdmin.Foundation.Utils;
+using SleveenAdmin.System.Access.Constraint;
 using SleveenAdmin.System.AuthBag.DBLayer;
 using SleveenAdmin.System.AuthBag.Dtos;
 using SleveenAdmin.System.Author;
@@ -16,6 +17,7 @@ namespace SleveenAdmin.System.AuthBag.Service;
 
 [Scoped]
 public sealed class AuthBagService {
+    private readonly OaConstraintEnforcer _constraints;
     private readonly MooRepository<AuthDutyItem> _dutyItems;
     private readonly MooRepository<AuthGoodsBag> _goodsBags;
     private readonly MooRepository<AuthGoodsItem> _goodsItems;
@@ -29,6 +31,7 @@ public sealed class AuthBagService {
     private readonly ITenantContext _tenant;
 
     public AuthBagService(
+        OaConstraintEnforcer constraints,
         MooRepository<AuthDutyItem> dutyItems,
         MooRepository<AuthGoodsBag> goodsBags,
         MooRepository<AuthGoodsItem> goodsItems,
@@ -41,6 +44,7 @@ public sealed class AuthBagService {
         AuthCacheService cache,
         ITenantContext tenant)
     {
+        _constraints = constraints;
         _dutyItems = dutyItems;
         _goodsBags = goodsBags;
         _goodsItems = goodsItems;
@@ -86,6 +90,24 @@ public sealed class AuthBagService {
     public Guid SaveDuty(AuthDutyItemDto input, IAuthUserContext user)
     {
         var now = DateTime.Now;
+        var held = _dutyItems.Repo.GetList(d => !d.IsDeleted)
+            .Select(d => d.Code ?? d.Id.ToString("D"))
+            .Where(c => !string.IsNullOrWhiteSpace(c))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (!string.IsNullOrWhiteSpace(input.Code) &&
+            !held.Contains(input.Code, StringComparer.OrdinalIgnoreCase))
+            held.Add(input.Code);
+
+        _constraints.EnsureAllowed(new OaConstraintCheckRequest
+        {
+            UserId = user.UserId,
+            TargetKind = "Duty",
+            TargetCode = input.Code,
+            HeldTargets = held,
+            MemberCountAfter = held.Count
+        });
+
         if (input.Id == Guid.Empty)
         {
             var entity = new AuthDutyItem

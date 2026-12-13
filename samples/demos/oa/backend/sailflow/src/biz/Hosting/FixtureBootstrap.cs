@@ -13,6 +13,7 @@ public static class FixtureBootstrap
         ImportOne(env, wf, "crm-deal.bpmn", opts.CrmDealProcessId, "合同审批", "CRM_DEAL", log);
         ImportOne(env, wf, "crm-receipt.bpmn", opts.CrmReceiptProcessId, "回款审批", "CRM_RECEIPT", log);
         ImportOne(env, wf, "erp-bill.bpmn", opts.ErpBillProcessId, "ERP单据审批", "ERP_BILL", log);
+        ImportOne(env, wf, "perm-request.bpmn", opts.PermRequestProcessId, "授权申请审批", "PERM_REQUEST", log);
     }
 
     public static bool ImportOne(
