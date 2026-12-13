@@ -1,6 +1,10 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using sailflow.hosting;
+using sailflow.service;
+using SleveenAdmin.Sailflow.Biz.Hosting;
 using SleveenAdmin.Sailflow.Hosting;
 
 namespace SleveenAdmin.Sailflow.Controller;
@@ -12,10 +16,20 @@ namespace SleveenAdmin.Sailflow.Controller;
 public class ProbeController : ControllerBase
 {
     private readonly SailClient _client;
+    private readonly IHostEnvironment _env;
+    private readonly IWorkflowService _wf;
+    private readonly OaBizHostOptions _bizOpts;
 
-    public ProbeController(SailClient client)
+    public ProbeController(
+        SailClient client,
+        IHostEnvironment env,
+        IWorkflowService wf,
+        IOptions<OaBizHostOptions> bizOpts)
     {
         _client = client;
+        _env = env;
+        _wf = wf;
+        _bizOpts = bizOpts.Value;
     }
 
     [HttpGet("ping")]
@@ -41,22 +55,25 @@ public class ProbeController : ControllerBase
         }
     }
 
-    /// <summary>POST/GET api/sail/Probe/init-db?seed=true</summary>
+    /// <summary>POST api/sail/Probe/init-db?seed=true — 流程库建表；seed 时含产品种子 + OA BPMN fixture。</summary>
     [HttpPost("init-db")]
     public IActionResult InitDb([FromQuery] bool seed = true)
     {
         try
         {
-            // 建表仅在宿主业务侧（不在 sailflow 包内）
             var result = SailHostSchemaInitializer.InitDb(_client, seed);
             SailCash.MarkSchemaDone();
+            if (seed)
+                SailFixtureSeed.ImportForced(_env, _wf, _bizOpts);
+
             return Ok(new
             {
                 ok = true,
                 seededRows = result.SeededRows,
                 progress = result.Progress,
                 position = SailflowDefaults.DbPosition,
-                schemaDone = SailCash.IsSchemaDone
+                schemaDone = SailCash.IsSchemaDone,
+                fixtures = seed
             });
         }
         catch (Exception ex)

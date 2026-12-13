@@ -6,8 +6,6 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using SleveenAdmin.Business.Ai;
 using SleveenAdmin.Business.Ai.Controller;
-using SleveenAdmin.Business.Crm;
-using SleveenAdmin.Business.Erp;
 using SleveenAdmin.Business.Portal;
 using SleveenAdmin.Business.Portal.Controller;
 using SleveenAdmin.Officeman.Ebook;
@@ -25,7 +23,6 @@ using SleveenAdmin.Foundation.Options;
 using SleveenAdmin.Foundation.Storage;
 using SleveenAdmin.System;
 using SleveenAdmin.System.Author;
-using SleveenAdmin.System.Bootstrap;
 using SleveenAdmin.System.User.Controller;
 using SleveenAdmin.System.Online.Hubs;
 using SleveenAdmin.System.Tenant.Controller;
@@ -33,12 +30,12 @@ using SleveenAdmin.Sailflow.Controller;
 using SleveenAdmin.Sailflow.Biz.Hosting;
 using SleveenAdmin.Sailflow.Hosting;
 using SleveenAdmin.Web.Api;
-using sailflow.hosting;
-using sailflow.service;
 using SleveenAdmin.Web.Api.Auth;
+using SleveenAdmin.Web.Api.Bootstrap;
 using SleveenAdmin.Web.Api.Scheduling;
 using SleveenAdmin.Web.Api.Swagger;
 using SleveenAdmin.Web.Api.Spa;
+using sailflow.hosting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -185,36 +182,25 @@ using (var scope = app.Services.CreateScope())
     var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DbInitializer");
     try
     {
-        var initializer = scope.ServiceProvider.GetRequiredService<IDbInitializer>();
-        await initializer.InitializeAsync();
-        var portalDb = scope.ServiceProvider.GetRequiredService<PortalDbInitializer>();
-        await portalDb.InitializeAsync();
-        var ebookDb = scope.ServiceProvider.GetRequiredService<EbookDbInitializer>();
-        await ebookDb.InitializeAsync();
-        var erpDb = scope.ServiceProvider.GetRequiredService<ErpDbInitializer>();
-        await erpDb.InitializeAsync();
-        var crmDb = scope.ServiceProvider.GetRequiredService<CrmDbInitializer>();
-        await crmDb.InitializeAsync();
-        var oaDb = scope.ServiceProvider.GetRequiredService<OaDbInitializer>();
-        await oaDb.InitializeAsync();
-        AuthorServices.Configure(scope.ServiceProvider.GetRequiredService<AuthCacheService>());
-        logger.LogInformation("Database connection verified and seed completed.");
+        // 应用侧：仅经 AppDbInitOrchestrator（DbInit.Enabled / Dev API）
+        var appDb = scope.ServiceProvider.GetRequiredService<AppDbInitOrchestrator>();
+        var appResult = await appDb.RunAutoAsync();
+        if (appResult.Skipped)
+            logger.LogInformation("App DbInit skipped: {Reason}", appResult.Reason);
+        else
+            logger.LogInformation("App DbInit domains: {Domains}", string.Join(',', appResult.Domains));
 
+        AuthorServices.Configure(scope.ServiceProvider.GetRequiredService<AuthCacheService>());
+
+        // 流程侧：SailCash.EnsureSchemaOnce（Sail:Host:InitSchema）；Seed 时含 FixtureBootstrap
         try
         {
-            var sail = scope.ServiceProvider.GetService<SailClient>();
-            var wf = scope.ServiceProvider.GetService<IWorkflowService>();
-            var bizOpts = scope.ServiceProvider.GetService<Microsoft.Extensions.Options.IOptions<OaBizHostOptions>>();
-            if (sail != null && wf != null && bizOpts != null)
-            {
-                // 触发 Schema（含 oa_timeoff / crm_* / erp_* 表）
-                SailHostSchemaInitializer.EnsureHostTables(sail);
-                FixtureBootstrap.ImportAll(app.Environment, wf, bizOpts.Value, logger);
-            }
+            _ = scope.ServiceProvider.GetService<SailClient>();
+            SailFixtureSeed.TryImport(scope.ServiceProvider, app.Environment, logger);
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "OaBiz FormBiz fixture bootstrap skipped.");
+            logger.LogWarning(ex, "Sail host schema/seed skipped.");
         }
     }
     catch (Exception ex)

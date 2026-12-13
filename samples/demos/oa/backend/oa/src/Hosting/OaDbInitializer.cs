@@ -1,7 +1,7 @@
 using mooSQL.data;
-using mooSQL.data.model;
 using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Foundation.DI;
+using SleveenAdmin.Foundation.Options;
 using SleveenAdmin.Oa.ExternalMail.DBLayer;
 using SleveenAdmin.Oa.Mail.DBLayer;
 using SleveenAdmin.Oa.Meeting.DBLayer;
@@ -41,10 +41,14 @@ public sealed class OaDbInitializer
 
     public OaDbInitializer(DBInsCash cash) => _cash = cash;
 
-    public Task InitializeAsync(CancellationToken cancellationToken = default)
+    public Task InitializeAsync(DbInitDomainOptions options, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(options);
+        if (!options.Enabled)
+            return Task.CompletedTask;
+
         var db = _cash.getInstance(MooSqlSetup.DefaultPosition);
-        db.useDDL().doInitTable(new DMLOption(), EntityTypes);
+        DbTableInit.EnsureEntities(db, EntityTypes, options.Incremental);
         return Task.CompletedTask;
     }
 }

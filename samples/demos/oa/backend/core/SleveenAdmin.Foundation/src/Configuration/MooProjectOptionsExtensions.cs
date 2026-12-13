@@ -23,6 +23,7 @@ public static class MooProjectOptionsExtensions
         services.Configure<FileStorageOptions>(configuration.GetSection(FileStorageOptions.SectionName));
         services.Configure<RedisOptions>(configuration.GetSection(RedisOptions.SectionName));
         services.Configure<FrontendOptions>(configuration.GetSection(FrontendOptions.SectionName));
+        services.Configure<DbInitOptions>(configuration.GetSection(DbInitOptions.SectionName));
         return services;
     }
 }

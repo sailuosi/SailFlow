@@ -1,6 +1,8 @@
+using SleveenAdmin.Foundation.Options;
+
 namespace SleveenAdmin.System.Bootstrap;
 
 public interface IDbInitializer
 {
-    Task InitializeAsync(CancellationToken cancellationToken = default);
+    Task InitializeAsync(DbInitDomainOptions options, CancellationToken cancellationToken = default);
 }

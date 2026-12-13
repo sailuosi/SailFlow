@@ -1,0 +1,13 @@
+{
+  "DbInit": {
+    "Enabled": true,
+    "Domains": {
+      "system": { "Enabled": true, "Incremental": true, "Seed": true },
+      "portal": { "Enabled": true, "Incremental": true, "Seed": true },
+      "ebook":  { "Enabled": true, "Incremental": true, "Seed": true },
+      "erp":    { "Enabled": true, "Incremental": true, "Seed": false },
+      "crm":    { "Enabled": true, "Incremental": true, "Seed": false },
+      "oa":     { "Enabled": true, "Incremental": true, "Seed": false }
+    }
+  }
+}

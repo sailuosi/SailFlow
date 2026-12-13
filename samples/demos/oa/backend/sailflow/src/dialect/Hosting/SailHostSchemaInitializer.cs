@@ -7,7 +7,6 @@ using sailflow.hosting;
 using sailflow.data;
 using sailflow.hub.Form;
 using sailflow.hub.Logging;
-using SleveenAdmin.Business.Erp.DBLayer;
 using SleveenAdmin.Sailflow.Entity;
 using SleveenAdmin.Sailflow.Integration.UnifiedReport;
 
@@ -54,13 +53,17 @@ public static class SailHostSchemaInitializer
         if (includeAi)
             progress += EnsureAiTables(kit);
         progress += EnsureProductTables(kit);
-        progress += EnsureErpSaTables(kit);
         return progress;
     }
 
-    public static string EnsureHostTables(SailClient client) => EnsureAllTables(client, includeAi: true);
+    /// <summary>
+    /// 旁路禁止 DDL。表结构仅允许 <see cref="InitDb"/> / <see cref="SailCash.EnsureSchemaOnce"/>。
+    /// 保留方法签名以免大量调用点编译失败；调用方应依赖启动或 Probe 初始化。
+    /// </summary>
+    public static string EnsureHostTables(SailClient client) => string.Empty;
 
-    public static string EnsureHostTables(SQLBuilder kit) => EnsureAllTables(kit, includeAi: true);
+    /// <inheritdoc cref="EnsureHostTables(SailClient)"/>
+    public static string EnsureHostTables(SQLBuilder kit) => string.Empty;
 
     /// <summary>
     /// sail.id / sail.text 运行时登记。
@@ -231,44 +234,4 @@ public static class SailHostSchemaInitializer
 
     /// <summary>兼容旧调用：等价于 <see cref="SailProductSeed.EnsureAll"/>。</summary>
     public static int EnsureMinimalSeed(SQLBuilder kit) => SailProductSeed.EnsureAll(kit);
-
-    /// <summary>Sa_Erp* 主数据、单据、库存。upsert，与 Business ErpDbInitializer 同一批实体。</summary>
-    static string EnsureErpSaTables(SQLBuilder kit)
-    {
-        var wk = UseSailColumnTypes(kit)
-            .createTable<Sa_ErpCategory>()
-            .createTable<Sa_ErpUnit>()
-            .createTable<Sa_ErpProduct>()
-            .createTable<Sa_ErpVendor>()
-            .createTable<Sa_ErpCustomer>()
-            .createTable<Sa_ErpWarehouse>()
-            .createTable<Sa_ErpAccount>()
-            .createTable<Sa_ErpPo>()
-            .createTable<Sa_ErpPoLine>()
-            .createTable<Sa_ErpPin>()
-            .createTable<Sa_ErpPinLine>()
-            .createTable<Sa_ErpPr>()
-            .createTable<Sa_ErpPrLine>()
-            .createTable<Sa_ErpSo>()
-            .createTable<Sa_ErpSoLine>()
-            .createTable<Sa_ErpSout>()
-            .createTable<Sa_ErpSoutLine>()
-            .createTable<Sa_ErpSr>()
-            .createTable<Sa_ErpSrLine>()
-            .createTable<Sa_ErpXin>()
-            .createTable<Sa_ErpXinLine>()
-            .createTable<Sa_ErpXout>()
-            .createTable<Sa_ErpXoutLine>()
-            .createTable<Sa_ErpMove>()
-            .createTable<Sa_ErpMoveLine>()
-            .createTable<Sa_ErpCheck>()
-            .createTable<Sa_ErpCheckLine>()
-            .createTable<Sa_ErpPay>()
-            .createTable<Sa_ErpPayLine>()
-            .createTable<Sa_ErpCollect>()
-            .createTable<Sa_ErpCollectLine>()
-            .createTable<Sa_ErpStock>()
-            .createTable<Sa_ErpStockRecord>();
-        return wk.WorkingProgress?.ToString() ?? string.Empty;
-    }
 }

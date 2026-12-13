@@ -1,5 +1,6 @@
 using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Foundation.DI;
+using SleveenAdmin.Foundation.Options;
 using SleveenAdmin.Foundation.Security;
 using SleveenAdmin.System.Bootstrap.Constants;
 using SleveenAdmin.System.Bootstrap.Seed;
@@ -56,18 +57,25 @@ public sealed class DbInitializer : IDbInitializer
 
     public DbInitializer(DBInsCash cash) => _cash = cash;
 
-    public Task InitializeAsync(CancellationToken cancellationToken = default)
+    public Task InitializeAsync(DbInitDomainOptions options, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(options);
+        if (!options.Enabled)
+            return Task.CompletedTask;
+
         var db = _cash.getInstance(MooSqlSetup.DefaultPosition);
         var executor = new DBExecutor(db);
         executor.ExeQueryScalar<int>(new SQLCmd(db.dialect.sentence.getPingSQL(), new Paras()));
 
-        db.useDDL().doInitTable(new DMLOption(), EntityTypes);
-        SeedIfEmpty(db);
-        EnsureOrgAndUsersFromCatalog(db);
-        EnsureHrOrganizeFromCatalog(db);
-        EnsureMenusFromCatalog(db);
-        EnsureDefaultTenant(db);
+        DbTableInit.EnsureEntities(db, EntityTypes, options.Incremental);
+        if (options.Seed)
+        {
+            SeedIfEmpty(db);
+            EnsureOrgAndUsersFromCatalog(db);
+            EnsureHrOrganizeFromCatalog(db);
+            EnsureMenusFromCatalog(db);
+            EnsureDefaultTenant(db);
+        }
         return Task.CompletedTask;
     }
 

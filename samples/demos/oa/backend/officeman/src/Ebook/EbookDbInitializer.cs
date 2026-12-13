@@ -1,7 +1,7 @@
 using mooSQL.data;
-using mooSQL.data.model;
 using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Foundation.DI;
+using SleveenAdmin.Foundation.Options;
 using SleveenAdmin.Officeman.Ebook.DBLayer;
 
 namespace SleveenAdmin.Officeman.Ebook;
@@ -21,11 +21,16 @@ public sealed class EbookDbInitializer {
 
     public EbookDbInitializer(DBInsCash cash) => _cash = cash;
 
-    public Task InitializeAsync(CancellationToken cancellationToken = default)
+    public Task InitializeAsync(DbInitDomainOptions options, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(options);
+        if (!options.Enabled)
+            return Task.CompletedTask;
+
         var db = _cash.getInstance(MooSqlSetup.DefaultPosition);
-        db.useDDL().doInitTable(new DMLOption(), EntityTypes);
-        EnsureDicts(db);
+        DbTableInit.EnsureEntities(db, EntityTypes, options.Incremental);
+        if (options.Seed)
+            EnsureDicts(db);
         return Task.CompletedTask;
     }
 

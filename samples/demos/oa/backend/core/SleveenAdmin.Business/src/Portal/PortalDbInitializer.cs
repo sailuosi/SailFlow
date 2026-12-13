@@ -1,8 +1,8 @@
 using SleveenAdmin.Business.Portal.DBLayer;
 using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Foundation.DI;
+using SleveenAdmin.Foundation.Options;
 using mooSQL.data;
-using mooSQL.data.model;
 
 namespace SleveenAdmin.Business.Portal;
 
@@ -27,15 +27,22 @@ public sealed class PortalDbInitializer {
 
     public PortalDbInitializer(DBInsCash cash) => _cash = cash;
 
-    public Task InitializeAsync(CancellationToken cancellationToken = default)
+    public Task InitializeAsync(DbInitDomainOptions options, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(options);
+        if (!options.Enabled)
+            return Task.CompletedTask;
+
         var db = _cash.getInstance(MooSqlSetup.DefaultPosition);
-        db.useDDL().doInitTable(new DMLOption(), EntityTypes);
-        // 门户菜单已并入 MenuSeedCatalog（DbInitializer），此处不再重复插菜单
-        EnsurePortalDicts(db);
-        EnsureHomePortPage(db);
-        EnsureEbookHomeApplets(db);
-        EnsureEbookHomePortal(db);
+        DbTableInit.EnsureEntities(db, EntityTypes, options.Incremental);
+        if (options.Seed)
+        {
+            // 门户菜单已并入 MenuSeedCatalog（DbInitializer），此处不再重复插菜单
+            EnsurePortalDicts(db);
+            EnsureHomePortPage(db);
+            EnsureEbookHomeApplets(db);
+            EnsureEbookHomePortal(db);
+        }
         return Task.CompletedTask;
     }
 

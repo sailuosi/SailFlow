@@ -1,8 +1,8 @@
 using mooSQL.data;
-using mooSQL.data.model;
 using SleveenAdmin.Business.Erp.DBLayer;
 using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Foundation.DI;
+using SleveenAdmin.Foundation.Options;
 
 namespace SleveenAdmin.Business.Erp;
 
@@ -28,10 +28,15 @@ public sealed class ErpDbInitializer(DBInsCash cash)
         typeof(Sa_ErpStock), typeof(Sa_ErpStockRecord),
     ];
 
-    public Task InitializeAsync(CancellationToken cancellationToken = default)
+    public Task InitializeAsync(DbInitDomainOptions options, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(options);
+        if (!options.Enabled)
+            return Task.CompletedTask;
+
         var db = cash.getInstance(MooSqlSetup.DefaultPosition);
-        db.useDDL().doInitTable(new DMLOption(), EntityTypes);
+        DbTableInit.EnsureEntities(db, EntityTypes, options.Incremental);
+        // Seed：暂无主数据种子实现
         return Task.CompletedTask;
     }
 }
