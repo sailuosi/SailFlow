@@ -1088,6 +1088,27 @@ public partial class Wf2XmlController
         }
     }
 
+    /// <summary>POST api/Wf2Xml/ResolveFormBind · 解析办理表单绑定（待办打开路由用）</summary>
+    [HttpPost]
+    public ResponseResult<ResolvedFormBindDto> ResolveFormBind([FromBody] ResolveFormBindQuery? query)
+    {
+        try
+        {
+            query ??= new ResolveFormBindQuery();
+            var dto = _formBind.Resolve(
+                query.ProcessId,
+                query.Version,
+                query.BizChannel,
+                string.IsNullOrWhiteSpace(query.Client) ? "pc" : query.Client!,
+                query.ActivityCode);
+            return ResponseResult<ResolvedFormBindDto>.Success(dto);
+        }
+        catch (Exception ex)
+        {
+            return ResponseResult<ResolvedFormBindDto>.Error(ex.Message);
+        }
+    }
+
     /// <summary>POST api/Wf2Xml/GetApprovalWorkbench · 办理详情聚合</summary>
     [HttpPost]
     public ResponseResult<ApprovalWorkbenchDto> GetApprovalWorkbench([FromBody] ApprovalWorkbenchQuery query)

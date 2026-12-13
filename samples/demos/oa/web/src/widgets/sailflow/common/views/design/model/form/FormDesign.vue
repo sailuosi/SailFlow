@@ -49,7 +49,8 @@
           clearable
         />
         <div class="sf-edit-form__hint">
-          component 例：widgets/sailflow/common/components/handle/TimeOffBizPanel.vue
+          component 例：widgets/sailflow/common/components/handle/TimeOffBizPanel.vue；
+          route 例：/oa/timeoff/detail?id={bizPk}&amp;pi={pi}&amp;taskId={taskId}
         </div>
       </el-form-item>
       <el-form-item label="默认 mode">

@@ -220,53 +220,10 @@
                 class="sf-detail-page__next-hint"
                 :title="nextNodeHint"
               />
-              <el-timeline v-if="activityInstances.length">
-                <el-timeline-item
-                  v-for="a in activityInstances"
-                  :key="String(field(a, 'ActivityInstanceId', 'activityInstanceId', 'Id', 'id'))"
-                  :timestamp="formatTime(field(a, 'CreatedDateTime', 'createdDateTime'))"
-                  placement="top"
-                  :type="activityTimelineType(a)"
-                >
-                  <div class="sf-detail-page__tl-title">
-                    {{
-                      field(a, 'ActivityName', 'activityName') ||
-                      field(a, 'ActivityId', 'activityId')
-                    }}
-                    <el-tag size="small" effect="plain">{{ activityStateLabel(a) }}</el-tag>
-                  </div>
-                  <div class="sf-detail-page__tl-sub">
-                    <span v-if="field(a, 'SignNames', 'signNames')">
-                      办理人 {{ field(a, 'SignNames', 'signNames') }}
-                    </span>
-                    <span v-if="field(a, 'EndedUserName', 'endedUserName')">
-                      · 完成人 {{ field(a, 'EndedUserName', 'endedUserName') }}
-                    </span>
-                    <span v-if="field(a, 'EndedDateTime', 'endedDateTime')">
-                      · {{ formatTime(field(a, 'EndedDateTime', 'endedDateTime')) }}
-                    </span>
-                  </div>
-                  <div
-                    v-if="activityOpinion(a)?.comment"
-                    class="sf-detail-page__tl-opinion"
-                  >
-                    审批意见：{{ activityOpinion(a)?.comment }}
-                  </div>
-                  <div
-                    v-if="activityOpinion(a)?.signPicUrl"
-                    class="sf-detail-page__tl-sign"
-                  >
-                    签名：
-                    <el-image
-                      class="sf-detail-page__tl-sign-img"
-                      :src="signDisplayUrl(activityOpinion(a)?.signPicUrl)"
-                      :preview-src-list="[signDisplayUrl(activityOpinion(a)?.signPicUrl)]"
-                      fit="contain"
-                    />
-                  </div>
-                </el-timeline-item>
-              </el-timeline>
-              <el-empty v-else description="暂无活动记录" :image-size="72" />
+              <SailTaskTimeline
+                :activity-instances="activityInstances"
+                :activity-opinions="activityOpinions"
+              />
             </div>
           </el-tab-pane>
 
@@ -388,7 +345,6 @@ import { useSailCurrentUser } from '@sail-dialect/adapters/currentUser';
 import { unpackSailResult, pickField } from '@sail/utils/sailResult';
 import { formatTime } from '@sail/utils/formatTime';
 import { parseProcessAssets } from '@sail/utils/parseProcessAssets';
-import { resolvePublicFileUrl } from '@sail/utils/publicFileUrl';
 import { hurryLabel } from '@sail/utils/rowPara';
 import SailFlowDebugDrawer from '@sail/components/shared/debug/SailFlowDebugDrawer.vue';
 import type { SailFieldMode } from '@sail/utils/fieldModes';
@@ -399,6 +355,7 @@ import {
   type SailButtonSetting
 } from '@sail/bpmn/buttonsCatalog';
 import SailOperationBar from '@sail/components/handle/SailOperationBar.vue';
+import SailTaskTimeline from '@sail/components/handle/SailTaskTimeline.vue';
 import SailOpinionWall from '@sail/components/handle/SailOpinionWall.vue';
 import SailFormRender from '@sail/components/handle/SailFormRender.vue';
 import SailProcessDiagramViewer from '@sail/components/handle/SailProcessDiagramViewer.vue';
@@ -555,15 +512,6 @@ const PROCESS_STATE: Record<number, { label: string; type: 'info' | 'success' | 
   4: { label: '已完成', type: 'success' },
   5: { label: '已挂起', type: 'info' },
   6: { label: '已取消', type: 'danger' }
-};
-
-const ACTIVITY_STATE: Record<number, string> = {
-  1: '待办',
-  2: '办理中',
-  4: '已完成',
-  5: '已挂起',
-  6: '已撤销',
-  7: '已退回'
 };
 
 const canHandle = computed(() => {
@@ -784,31 +732,8 @@ const starterInitial = computed(() => {
   return name ? name.slice(0, 1) : '?';
 });
 
-function activityOpinion(a: Record<string, unknown>) {
-  const id = String(field(a, 'ActivityInstanceId', 'activityInstanceId', 'Id', 'id') || '').trim();
-  if (!id) return undefined;
-  return activityOpinions.value[id];
-}
-
-function signDisplayUrl(raw?: string | null) {
-  return resolvePublicFileUrl(raw);
-}
-
 function field(row: Record<string, unknown> | null | undefined, ...keys: string[]) {
   return pickField(row || undefined, ...keys) ?? '';
-}
-
-function activityStateLabel(a: Record<string, unknown>) {
-  const st = Number(field(a, 'ActivityState', 'activityState') || 0);
-  return ACTIVITY_STATE[st] || `状态 ${st}`;
-}
-
-function activityTimelineType(a: Record<string, unknown>) {
-  const st = Number(field(a, 'ActivityState', 'activityState') || 0);
-  if (st === 4) return 'success';
-  if (st === 1 || st === 2) return 'primary';
-  if (st === 6 || st === 7) return 'warning';
-  return 'info';
 }
 
 async function load() {
@@ -1510,32 +1435,6 @@ watch(
 }
 .sf-detail-page__ref-tag {
   cursor: pointer;
-}
-.sf-detail-page__tl-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
-}
-.sf-detail-page__tl-sub {
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-}
-.sf-detail-page__tl-opinion,
-.sf-detail-page__tl-sign {
-  margin-top: 8px;
-  padding: 8px 10px;
-  font-size: 13px;
-  color: #a5a5a5;
-  background: #f8f8fa;
-  border-radius: 6px;
-}
-.sf-detail-page__tl-sign-img {
-  width: 90px;
-  height: 40px;
-  margin-left: 6px;
-  vertical-align: middle;
 }
 .sf-detail-page__attach {
   margin-top: 16px;

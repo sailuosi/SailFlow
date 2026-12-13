@@ -74,6 +74,7 @@ import flexpan from '@/ui/common/flexpan.vue';
 import vclist from '@/ui/common/vclist/vclist.vue';
 import vccol from '@/ui/common/vclist/vccol.vue';
 import { querySailTodoList } from '@sail/api/workbench';
+import { openSailTask } from '@sail/form-bind/openSailTask';
 import { personDept, personName } from '@sail/utils/personDisplay';
 import { hurryLabel } from '@sail/utils/rowPara';
 
@@ -120,14 +121,12 @@ function reload() {
   getlist();
 }
 
-function goDetail(row) {
-  router.push({
-    path: '/sail/process-detail',
-    query: {
-      taskId: String(row?.TaskId || row?.Id || ''),
-      processInstanceId: row?.ProcessInstanceId || undefined
-    }
-  });
+async function goDetail(row) {
+  try {
+    await openSailTask(router, row);
+  } catch (e) {
+    window.$message?.error?.(e?.message || String(e));
+  }
 }
 
 onMounted(getlist);

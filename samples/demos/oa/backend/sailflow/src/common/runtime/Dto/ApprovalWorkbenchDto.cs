@@ -134,3 +134,13 @@ public class ApprovalWorkbenchQuery
     public string? FormId { get; set; }
     public IDictionary<string, string>? Conditions { get; set; }
 }
+
+/// <summary>解析表单绑定入参（待办打开）。</summary>
+public class ResolveFormBindQuery
+{
+    public string? ProcessId { get; set; }
+    public string? Version { get; set; }
+    public string? BizChannel { get; set; }
+    public string? ActivityCode { get; set; }
+    public string? Client { get; set; }
+}
