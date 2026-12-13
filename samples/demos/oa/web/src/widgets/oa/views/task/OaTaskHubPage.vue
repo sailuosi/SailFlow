@@ -1,62 +1,71 @@
 <template>
-  <formcard title="工作任务" width="" flex stretch>
-    <div class="oa-task-toolbar">
-      <el-input v-model="keyword" clearable placeholder="搜索任务名称" style="width: 220px" @keyup.enter="reload" />
-      <div class="oa-task-toolbar__grow" />
-      <el-button type="primary" @click="openEdit()">新建任务</el-button>
-    </div>
-
-    <el-tabs v-model="activeTab" stretch @tab-change="onTab">
-      <el-tab-pane label="我负责的" name="leader" />
-      <el-tab-pane label="我协作的" name="assignee" />
-      <el-tab-pane label="我创建的" name="created" />
-      <el-tab-pane label="全部" name="all" />
-    </el-tabs>
-
-    <div class="oa-task-body" v-loading="loading">
-      <el-table :data="rows" height="100%" stripe @row-click="openDetail">
-        <el-table-column label="任务名称" min-width="200">
-          <template #default="{ row }">{{ row.title || row.Title }}</template>
-        </el-table-column>
-        <el-table-column label="负责人" width="120">
-          <template #default="{ row }">{{ row.leaderName || row.LeaderName || row.leader || row.Leader }}</template>
-        </el-table-column>
-        <el-table-column label="进度" width="100">
-          <template #default="{ row }">
-            <el-progress :percentage="row.progress ?? row.Progress ?? 0" :stroke-width="10" />
-          </template>
-        </el-table-column>
-        <el-table-column label="状态" width="100">
-          <template #default="{ row }">
-            <el-tag size="small">{{ row.status || row.Status }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="优先级" width="90">
-          <template #default="{ row }">{{ priorityLabel(row.priority ?? row.Priority) }}</template>
-        </el-table-column>
-        <el-table-column label="截止" width="120">
-          <template #default="{ row }">{{ formatDate(row.endDate || row.EndDate) }}</template>
-        </el-table-column>
-        <el-table-column label="操作" width="160" fixed="right">
-          <template #default="{ row }">
-            <el-button link type="primary" @click.stop="openDetail(row)">详情</el-button>
-            <el-button link type="primary" @click.stop="openEdit(row)">编辑</el-button>
-            <el-button link type="danger" @click.stop="doDelete(row)">删除</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-    </div>
-
-    <div class="oa-task-pager">
-      <el-pagination
-        background
-        layout="total, prev, pager, next"
-        :total="total"
-        v-model:current-page="pageIndex"
-        :page-size="pageSize"
-        @current-change="reload"
-      />
-    </div>
+  <div class="oa-task-page">
+    <menupanel title="工作任务" v-model="section" :nav-groups="navGroups" :keep-alive="false">
+      <template #leader>
+        <OaTaskListPane
+          v-model:keyword="keyword"
+          v-model:page-index="pageIndex"
+          :rows="rows"
+          :loading="loading"
+          :total="total"
+          :page-size="pageSize"
+          @search="reload"
+          @create="openEdit()"
+          @open="openDetail"
+          @edit="openEdit"
+          @delete="doDelete"
+          @page-change="reload"
+        />
+      </template>
+      <template #assignee>
+        <OaTaskListPane
+          v-model:keyword="keyword"
+          v-model:page-index="pageIndex"
+          :rows="rows"
+          :loading="loading"
+          :total="total"
+          :page-size="pageSize"
+          @search="reload"
+          @create="openEdit()"
+          @open="openDetail"
+          @edit="openEdit"
+          @delete="doDelete"
+          @page-change="reload"
+        />
+      </template>
+      <template #created>
+        <OaTaskListPane
+          v-model:keyword="keyword"
+          v-model:page-index="pageIndex"
+          :rows="rows"
+          :loading="loading"
+          :total="total"
+          :page-size="pageSize"
+          @search="reload"
+          @create="openEdit()"
+          @open="openDetail"
+          @edit="openEdit"
+          @delete="doDelete"
+          @page-change="reload"
+        />
+      </template>
+      <template #all>
+        <OaTaskListPane
+          v-model:keyword="keyword"
+          v-model:page-index="pageIndex"
+          :rows="rows"
+          :loading="loading"
+          :total="total"
+          :page-size="pageSize"
+          @search="reload"
+          @create="openEdit()"
+          @open="openDetail"
+          @edit="openEdit"
+          @delete="doDelete"
+          @page-change="reload"
+        />
+      </template>
+    </menupanel>
 
     <el-dialog v-model="editVisible" :title="form.id ? '编辑任务' : '新建任务'" width="720px" destroy-on-close>
       <el-form label-width="90px">
@@ -171,7 +180,13 @@
           </el-form-item>
         </el-form>
         <el-input v-model="reportForm.situation" type="textarea" :rows="2" placeholder="任务情况" />
-        <el-input v-model="reportForm.problems" type="textarea" :rows="2" placeholder="存在问题" style="margin-top: 6px" />
+        <el-input
+          v-model="reportForm.problems"
+          type="textarea"
+          :rows="2"
+          placeholder="存在问题"
+          style="margin-top: 6px"
+        />
         <el-button type="primary" size="small" style="margin-top: 8px" @click="doAddReport">提交汇报</el-button>
         <el-timeline style="margin-top: 12px">
           <el-timeline-item v-for="r in detailReports" :key="r.id || r.Id" :timestamp="r.createTime || r.CreateTime">
@@ -196,19 +211,33 @@
         </ul>
       </template>
     </el-drawer>
-  </formcard>
+  </div>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import formcard from '@/ui/panels/formcard.vue';
+import menupanel from '@/ui/panels/menupanel.vue';
 import { fetchUploadFile } from '@/service/api/sys-infra';
 import * as api from '../../api/task';
+import OaTaskListPane from './OaTaskListPane.vue';
 
 defineOptions({ name: 'OaTaskHubPage' });
 
-const activeTab = ref('leader');
+const section = ref('leader');
+const navGroups = [
+  {
+    key: 'tasks',
+    label: '任务',
+    items: [
+      { key: 'leader', label: '我负责的' },
+      { key: 'assignee', label: '我协作的' },
+      { key: 'created', label: '我创建的' },
+      { key: 'all', label: '全部' }
+    ]
+  }
+];
+
 const loading = ref(false);
 const saving = ref(false);
 const rows = ref([]);
@@ -250,10 +279,6 @@ function emptyForm() {
   };
 }
 
-function priorityLabel(p) {
-  return ['低', '中', '高', '紧急'][p ?? 1] || '中';
-}
-
 function formatDate(v) {
   if (!v) return '';
   return String(v).slice(0, 10);
@@ -265,25 +290,25 @@ function tField(name) {
   return t[name] ?? t[pascal];
 }
 
-function onTab() {
+watch(section, () => {
   pageIndex.value = 1;
   reload();
-}
+});
 
 async function reload() {
   loading.value = true;
   try {
     const q = { pageIndex: pageIndex.value, pageSize: pageSize.value, keyword: keyword.value || undefined };
     let res;
-    if (activeTab.value === 'leader') res = await api.listMineLeader(q);
-    else if (activeTab.value === 'assignee') res = await api.listMineAssignee(q);
-    else if (activeTab.value === 'created') res = await api.listMineCreated(q);
+    if (section.value === 'leader') res = await api.listMineLeader(q);
+    else if (section.value === 'assignee') res = await api.listMineAssignee(q);
+    else if (section.value === 'created') res = await api.listMineCreated(q);
     else res = await api.listAll(q);
     const data = res?.data ?? res;
     rows.value = data?.items ?? data?.Items ?? [];
     total.value = data?.total ?? data?.Total ?? 0;
   } catch (e) {
-    if (activeTab.value === 'all') {
+    if (section.value === 'all') {
       ElMessage.warning(e?.message || '全部任务仅管理员可看');
       rows.value = [];
       total.value = 0;
@@ -318,7 +343,7 @@ async function openEdit(row) {
       const res = await api.getTask({ id: form.id });
       const data = res?.data ?? res;
       const list = data?.assignees || data?.Assignees || [];
-      assigneeText.value = list.map((a) => a.account || a.Account).filter(Boolean).join(',');
+      assigneeText.value = list.map(a => a.account || a.Account).filter(Boolean).join(',');
     } catch {
       /* ignore */
     }
@@ -355,9 +380,9 @@ async function doSave() {
   try {
     const assignees = assigneeText.value
       .split(/[,，;；\s]+/)
-      .map((s) => s.trim())
+      .map(s => s.trim())
       .filter(Boolean)
-      .map((account) => ({ account, displayName: account }));
+      .map(account => ({ account, displayName: account }));
     const body = {
       ...form,
       id: form.id || undefined,
@@ -430,25 +455,20 @@ onMounted(reload);
 </script>
 
 <style scoped>
-.oa-task-toolbar {
+.oa-task-page {
+  height: 100%;
+  min-height: 0;
   display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 8px;
-}
-.oa-task-toolbar__grow {
-  flex: 1;
-}
-.oa-task-body {
-  flex: 1;
-  min-height: 280px;
+  flex-direction: column;
   overflow: hidden;
 }
-.oa-task-pager {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 8px;
+
+.oa-task-page :deep(.menupanel) {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
 }
+
 .oa-meta {
   color: var(--el-text-color-secondary);
   font-size: 13px;
