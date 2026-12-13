@@ -143,6 +143,7 @@ export type SailNodeConfigModel = {
   candidateSelectorParams: string;
   /** 办理模式 */
   leaveJudgeType: string;
+  /** 表单中间态 JSON；落盘拆为 sf:leaveJudge 属性（completeRate/vetoPolicy 等） */
   leaveJudgeParams: string;
   /**
    * 节点离开 · 协办处置（sf:roleLeave@assist）：Cancel | Complete | Keep；默认 Cancel。

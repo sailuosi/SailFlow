@@ -2,11 +2,16 @@ import { is } from 'bpmn-js/lib/util/ModelUtil';
 import { createElement, type ComponentChildren } from 'preact';
 import { useService } from 'bpmn-js-properties-panel';
 import {
+  TextAreaEntry,
+  isTextFieldEntryEdited
+} from '@bpmn-io/properties-panel';
+import {
   makeSelectOnExtension,
   makeTextAreaOnExtension,
   makeTextOnExtension
 } from '../utils/panelEntries';
 import { ensureChildExtension, getBo, getExtension } from '../utils/sfExtension';
+import { applyLeaveJudgeAttrsToExt, mergeLeaveJudgeParamsFromExt } from '../leaveJudgeAttrs';
 import { LEAVE_TYPE_OPTIONS, RESOLVE_TYPE_OPTIONS, SELECT_MODEL_OPTIONS } from '../assignee/types';
 
 const selectModelOptions = SELECT_MODEL_OPTIONS.map(o => ({ ...o, name: o.value }));
@@ -69,13 +74,49 @@ const leaveTypeEntry = makeTextOnExtension({
   prop: 'type'
 });
 
-const leaveParamsEntry = makeTextAreaOnExtension({
-  id: 'sf-leave-judge-params',
-  label: '办理模式 Params (JSON)',
-  description: '建议用下方「结构化编辑」',
-  extensionType: 'sf:LeaveJudge',
-  prop: 'params'
-});
+/** Leave 中间态 JSON 编辑；落盘拆为 completeRate/vetoPolicy 等属性 */
+function makeLeaveParamsTextArea() {
+  function Field(props: { element: unknown; id: string }) {
+    const { element, id } = props;
+    const modeling = useService('modeling') as {
+      updateProperties: (el: unknown, props: object) => void;
+    };
+    const moddle = useService('moddle') as { create: (t: string, p?: object) => any };
+    const debounce = useService('debounceInput');
+
+    const getValue = () => {
+      const bo = getBo(element);
+      const ext = getExtension(bo, 'sf:LeaveJudge');
+      return mergeLeaveJudgeParamsFromExt(ext as Record<string, unknown> | null | undefined);
+    };
+
+    const setValue = (value: string) => {
+      const bo = getBo(element);
+      const ext = ensureChildExtension(bo, 'sf:LeaveJudge', moddle);
+      applyLeaveJudgeAttrsToExt(ext as Record<string, unknown>, value);
+      return modeling.updateProperties(element, { extensionElements: bo.extensionElements });
+    };
+
+    return createElement(TextAreaEntry as never, {
+      id,
+      element,
+      label: '办理模式 Params (JSON→属性)',
+      description: '编辑 JSON；保存到节点时拆成 completeRate/vetoPolicy 等 XML 属性',
+      getValue,
+      setValue,
+      debounce
+    }) as ComponentChildren;
+  }
+
+  return (element: unknown) => ({
+    id: 'sf-leave-judge-params',
+    element,
+    component: Field,
+    isEdited: isTextFieldEntryEdited
+  });
+}
+
+const leaveParamsEntry = makeLeaveParamsTextArea();
 
 function makeParamsEditorButton(cfg: {
   id: string;
@@ -95,7 +136,10 @@ function makeParamsEditorButton(cfg: {
       const bo = getBo(element);
       const ext = getExtension(bo, cfg.extensionType);
       const type = String(ext?.type ?? '');
-      const params = String(ext?.params ?? '');
+      const params =
+        cfg.kind === 'leave'
+          ? mergeLeaveJudgeParamsFromExt(ext as Record<string, unknown> | null | undefined)
+          : String(ext?.params ?? '');
       import('../ui/designerEvents').then(({ designerEvents }) => {
         designerEvents.emit('assignee-params:open', {
           kind: cfg.kind,
@@ -103,7 +147,11 @@ function makeParamsEditorButton(cfg: {
           params,
           onConfirm: (paramsJson: string) => {
             const e = ensureChildExtension(bo, cfg.extensionType, moddle);
-            e.params = paramsJson;
+            if (cfg.kind === 'leave') {
+              applyLeaveJudgeAttrsToExt(e as Record<string, unknown>, paramsJson);
+            } else {
+              e.params = paramsJson;
+            }
             modeling.updateProperties(element, { extensionElements: bo.extensionElements });
           }
         });

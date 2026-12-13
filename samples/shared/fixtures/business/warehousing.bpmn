@@ -8,7 +8,7 @@
       <bpmn:incoming>Flow_8024</bpmn:incoming>
       <bpmn:outgoing>Flow_5342</bpmn:outgoing>
     
-      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
+      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" completeRate="1" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
     <bpmn:exclusiveGateway id="GatewayNode_2876" sf:code="andsplit001" name="And-Split">
       <bpmn:incoming>Flow_5342</bpmn:incoming>
       <bpmn:outgoing>Flow_3943</bpmn:outgoing>
@@ -18,12 +18,12 @@
       <bpmn:incoming>Flow_3943</bpmn:incoming>
       <bpmn:outgoing>Flow_3614</bpmn:outgoing>
     
-      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
+      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" completeRate="1" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
     <bpmn:task id="TaskNode_8840" sf:code="task020" name="Financial Signature">
       <bpmn:incoming>Flow_2305</bpmn:incoming>
       <bpmn:outgoing>Flow_5880</bpmn:outgoing>
     
-      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
+      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" completeRate="1" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
     <bpmn:parallelGateway id="GatewayNode_8738" sf:code="andjoin001" name="And-Join">
       <bpmn:incoming>Flow_5880</bpmn:incoming>
       <bpmn:incoming>Flow_3614</bpmn:incoming>
@@ -33,7 +33,7 @@
       <bpmn:incoming>Flow_5552</bpmn:incoming>
       <bpmn:outgoing>Flow_7421</bpmn:outgoing>
     
-      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
+      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" completeRate="1" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
     <bpmn:endEvent id="EndNode_9081" sf:code="End" name="end">
       <bpmn:incoming>Flow_7421</bpmn:incoming>
     </bpmn:endEvent>

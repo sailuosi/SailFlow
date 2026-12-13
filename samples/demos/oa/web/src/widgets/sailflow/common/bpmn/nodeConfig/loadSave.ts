@@ -3,6 +3,7 @@ import {
   mergeButtonsSetting,
   type SailButtonSetting
 } from '../buttonsCatalog';
+import { applyLeaveJudgeAttrsToExt, mergeLeaveJudgeParamsFromExt } from '../leaveJudgeAttrs';
 import {
   ensureChildExtension,
   ensureExtensionElements,
@@ -234,7 +235,7 @@ export function loadNodeConfig(element: unknown): SailNodeConfigModel {
     candidateSelectorType: str(candSel?.type),
     candidateSelectorParams: str(candSel?.params),
     leaveJudgeType: str(leave?.type),
-    leaveJudgeParams: str(leave?.params),
+    leaveJudgeParams: mergeLeaveJudgeParamsFromExt(leave as Record<string, unknown> | null | undefined),
     roleLeaveAssist: roleLeaveParsed.assist,
     roleLeaveInform: roleLeaveParsed.inform,
     multiSign: {
@@ -439,7 +440,7 @@ export function saveNodeConfig(
 
   const leave = ensureChildExtension(bo, 'sf:LeaveJudge', moddle);
   leave.type = model.leaveJudgeType;
-  leave.params = model.leaveJudgeParams;
+  applyLeaveJudgeAttrsToExt(leave as Record<string, unknown>, model.leaveJudgeParams);
 
   const roleLeave = ensureChildExtension(bo, 'sf:RoleLeave', moddle);
   roleLeave.assist = normalizeRoleLeaveAction(model.roleLeaveAssist, 'Cancel');

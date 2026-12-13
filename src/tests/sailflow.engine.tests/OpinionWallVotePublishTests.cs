@@ -40,7 +40,7 @@ public class OpinionWallVotePublishTests
   <bpmn:process id=""p1"">
     <bpmn:userTask id=""t2"">
       <bpmn:extensionElements>
-        <sf:leaveJudge type=""Collaborate"" params='{""completeRate"":0.6,""vetoPolicy"":""Threshold""}' />
+        <sf:leaveJudge type=""Collaborate"" completeRate=""0.6"" vetoPolicy=""Threshold"" />
         <sf:opinionPolicy groupKey=""g1"" showAttitude=""true"">
           <sf:attitude code=""agree"" label=""同意"" />
         </sf:opinionPolicy>
@@ -66,7 +66,7 @@ public class OpinionWallVotePublishTests
     </sf:opinionWall>
     <bpmn:userTask id=""t3"">
       <bpmn:extensionElements>
-        <sf:leaveJudge type=""Collaborate"" params='{""completeRate"":0.6,""vetoPolicy"":""Threshold""}' />
+        <sf:leaveJudge type=""Collaborate"" completeRate=""0.6"" vetoPolicy=""Threshold"" />
         <sf:opinionPolicy groupKey=""g1"" attitudeModel=""Vote"" />
       </bpmn:extensionElements>
     </bpmn:userTask>
@@ -137,7 +137,7 @@ public class OpinionWallVotePublishTests
   <bpmn:process id=""p1"">
     <bpmn:userTask id=""t6"">
       <bpmn:extensionElements>
-        <sf:leaveJudge type=""Collaborate"" params='{""completeRate"":0.6,""vetoPolicy"":""Threshold""}' />
+        <sf:leaveJudge type=""Collaborate"" completeRate=""0.6"" vetoPolicy=""Threshold"" />
         <sf:opinionPolicy showAttitude=""true"">
           <sf:attitude code=""Disagree"" label=""不同意"" bindVerb=""Reject"" seatEffect=""Refused"" />
         </sf:opinionPolicy>

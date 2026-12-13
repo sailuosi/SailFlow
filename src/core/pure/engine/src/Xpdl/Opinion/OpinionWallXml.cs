@@ -288,25 +288,8 @@ namespace sailflow.xml
             }
         }
 
-        static string ReadVetoPolicy(XmlNode leaveNode)
-        {
-            var parms = NullIfEmpty(XMLHelper.GetXmlAttribute(leaveNode, "params")) ?? "";
-            try
-            {
-                var m = System.Text.RegularExpressions.Regex.Match(
-                    parms,
-                    "\"vetoPolicy\"\\s*:\\s*\"([^\"]+)\"",
-                    System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                if (m.Success)
-                    return m.Groups[1].Value.Trim();
-            }
-            catch
-            {
-                // ignore
-            }
-
-            return "";
-        }
+        static string ReadVetoPolicy(XmlNode leaveNode) =>
+            LeaveJudgeXml.ReadVetoPolicy(leaveNode);
 
         /// <summary>ButtonsSetting 子元素或 json 中是否启用指定按钮（缺省未写=码表默认；VoteSubmit 缺省关）。</summary>
         static bool HasEnabledSubmitButton(XmlNode activityNode, string buttonId)

@@ -1,11 +1,13 @@
 import { is } from 'bpmn-js/lib/util/ModelUtil';
+import { DEFAULT_LEAVE_JUDGE_ATTRS, defaultLeaveJudgeParamsJson } from './leaveJudgeAttrs';
 import { ensureChildExtension, getBo, getExtension } from './utils/sfExtension';
 
 /** R6 + 对象解析器：发送人任意选（selectModel=Pick，Scope 空）+ 协办 */
 export const DEFAULT_ASSIGNEE_SELECT_MODEL = 'Pick';
 export const DEFAULT_ASSIGNEE_RESOLVE_TYPE = '';
 export const DEFAULT_LEAVE_JUDGE_TYPE = 'Collaborate';
-export const DEFAULT_LEAVE_JUDGE_PARAMS = JSON.stringify({ completeRate: 1 });
+/** 表单/修复中间态 JSON；写盘用属性 completeRate 等 */
+export const DEFAULT_LEAVE_JUDGE_PARAMS = defaultLeaveJudgeParamsJson();
 
 type ModelerLike = {
   get: (name: string) => unknown;
@@ -48,7 +50,10 @@ export function installAssigneeDesignDefaults(modeler: ModelerLike) {
     if (!hasLeave) {
       const ext = ensureChildExtension(bo, 'sf:LeaveJudge', moddle);
       ext.type = DEFAULT_LEAVE_JUDGE_TYPE;
-      ext.params = DEFAULT_LEAVE_JUDGE_PARAMS;
+      for (const [k, v] of Object.entries(DEFAULT_LEAVE_JUDGE_ATTRS)) {
+        ext[k] = v;
+      }
+      ext.params = '';
     }
     if (!hasButtons) {
       // 空容器即可；运行时 Merge(null) 用码表默认；设计器打开节点再落盘子元素

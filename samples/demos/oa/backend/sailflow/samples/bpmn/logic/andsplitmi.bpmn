@@ -8,7 +8,7 @@
       <bpmn:incoming>Flow_1754</bpmn:incoming>
       <bpmn:outgoing>Flow_1918</bpmn:outgoing>
     
-      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
+      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" completeRate="1" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
     <bpmn:parallelGateway id="GatewayNode_8862" sf:code="andsplit001" name="and-split">
       <bpmn:extensionElements />
       <bpmn:incoming>Flow_1918</bpmn:incoming>
@@ -18,12 +18,12 @@
       <bpmn:incoming>Flow_9472</bpmn:incoming>
       <bpmn:outgoing>Flow_7451</bpmn:outgoing>
     
-      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
+      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" completeRate="1" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
     <bpmn:task id="TaskNode_6754" sf:code="task011" name="task-011">
       <bpmn:incoming>Flow_7451</bpmn:incoming>
       <bpmn:outgoing>Flow_5483</bpmn:outgoing>
     
-      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
+      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" completeRate="1" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
     <bpmn:parallelGateway id="GatewayNode_4096" sf:code="andjoin001" name="and-join">
       <bpmn:extensionElements />
       <bpmn:incoming>Flow_5483</bpmn:incoming>
@@ -33,7 +33,7 @@
       <bpmn:incoming>Flow_1486</bpmn:incoming>
       <bpmn:outgoing>Flow_2026</bpmn:outgoing>
     
-      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
+      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" completeRate="1" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
     <bpmn:endEvent id="EndNode_9550" sf:code="End" name="end">
       <bpmn:incoming>Flow_2026</bpmn:incoming>
     </bpmn:endEvent>

@@ -8,12 +8,12 @@
       <bpmn:incoming>Flow_7112</bpmn:incoming>
       <bpmn:outgoing>Flow_4817</bpmn:outgoing>
     
-      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
+      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" completeRate="1" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
     <bpmn:task id="TaskNode_6650" sf:code="task002" name="Finalcial Approval">
       <bpmn:incoming>Flow_4817</bpmn:incoming>
       <bpmn:outgoing>Flow_8886</bpmn:outgoing>
     
-      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
+      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" completeRate="1" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
     <bpmn:exclusiveGateway id="GatewayNode_9992" sf:code="orsplit001" name="XOr-Split">
       <bpmn:incoming>Flow_8886</bpmn:incoming>
       <bpmn:outgoing>Flow_5088</bpmn:outgoing>
@@ -23,12 +23,12 @@
       <bpmn:incoming>Flow_5088</bpmn:incoming>
       <bpmn:outgoing>Flow_5732</bpmn:outgoing>
     
-      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
+      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" completeRate="1" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
     <bpmn:task id="TaskNode_2277" sf:code="task020" name="CEO Approval">
       <bpmn:incoming>Flow_5553</bpmn:incoming>
       <bpmn:outgoing>Flow_5593</bpmn:outgoing>
     
-      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
+      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" completeRate="1" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
     <bpmn:exclusiveGateway id="GatewayNode_2081" sf:code="orjoin001" name="XOr-Join">
       <bpmn:incoming>Flow_5593</bpmn:incoming>
       <bpmn:incoming>Flow_5732</bpmn:incoming>

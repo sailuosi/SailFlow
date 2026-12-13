@@ -265,7 +265,8 @@ namespace sailflow.data
         public string LeaveJudgeType { get; set; }
 
         /// <summary>
-        /// 生效 Leave 判定 Params JSON 快照（列 <c>ai_leave_params</c>），对齐 <c>sf:leaveJudge@params</c>。
+        /// 生效 Leave 判定 Params JSON 快照（列 <c>ai_leave_params</c>）。
+        /// 设计 XML 为 <c>sf:leaveJudge</c> 属性；导入合成 JSON 后写入本列（与活动 LeaveJudgeParams 同形态）。
         /// </summary>
         [SooColumn(Name = "ai_leave_params", DataType = DataFam.Text, Tag = "sail.text")]
         public string LeaveJudgeParams { get; set; }

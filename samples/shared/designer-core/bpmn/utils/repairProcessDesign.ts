@@ -7,6 +7,7 @@ import {
   DEFAULT_LEAVE_JUDGE_PARAMS,
   DEFAULT_LEAVE_JUDGE_TYPE
 } from '../assigneeDefaults';
+import { leaveParamsJsonToDomAttrs } from '../leaveJudgeAttrs';
 import { sanitizeBpmnXml } from './sanitizeBpmnXml';
 
 const SF_NS = 'http://www.saiflow.com/schema/sf';
@@ -114,6 +115,13 @@ function ensureSfConfig(
   }
   if (attrs.json != null && (created || !getAttr(node, 'json'))) {
     node.setAttribute('json', attrs.json);
+  }
+  // leaveJudge 等 closed-set 属性（completeRate / vetoPolicy …）
+  if (created || filledType) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'type' || k === 'selectModel' || k === 'params' || k === 'json') continue;
+      if (v != null && v !== '') node.setAttribute(k, v);
+    }
   }
   return { created, filledType };
 }
@@ -288,7 +296,7 @@ export function repairProcessDesign(
       if (needLeave) {
         ensureSfConfig(ee, doc, 'leaveJudge', {
           type: options.leaveType || DEFAULT_LEAVE_JUDGE_TYPE,
-          params: options.leaveParams ?? DEFAULT_LEAVE_JUDGE_PARAMS
+          ...leaveParamsJsonToDomAttrs(options.leaveParams ?? DEFAULT_LEAVE_JUDGE_PARAMS)
         });
       }
       applied.filledAssignee.push(id);

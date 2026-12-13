@@ -17,7 +17,7 @@
       <bpmn:outgoing>f2</bpmn:outgoing>
       <bpmn:extensionElements>
         <sf:assigneeResolve type="" selectModel="Pick" params="" />
-        <sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
       </bpmn:extensionElements>
     </bpmn:userTask>
     <bpmn:userTask id="Task_ChildConfirm" sf:code="child_confirm" name="子件确认">
@@ -25,7 +25,7 @@
       <bpmn:outgoing>f3</bpmn:outgoing>
       <bpmn:extensionElements>
         <sf:assigneeResolve type="" selectModel="Pick" params="" />
-        <sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
       </bpmn:extensionElements>
     </bpmn:userTask>
     <bpmn:endEvent id="End_1" sf:code="End" name="结束">

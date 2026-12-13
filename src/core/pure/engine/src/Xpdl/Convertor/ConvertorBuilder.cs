@@ -371,7 +371,8 @@ namespace sailflow.xml
             if (leaveNode != null)
             {
                 mActivityEntity.LeaveJudgeType = XMLHelper.GetXmlAttribute(leaveNode, "type");
-                mActivityEntity.LeaveJudgeParams = XMLHelper.GetXmlAttribute(leaveNode, "params");
+                // 属性优先，缺失键再从旧 @params 补齐；内存仍存 Params JSON 供 AI 快照 / Judges
+                mActivityEntity.LeaveJudgeParams = LeaveJudgeXml.MergeParamsJson(leaveNode);
             }
 
             var roleLeaveNode = XMLNode.SelectSingleNode(
@@ -408,8 +409,7 @@ namespace sailflow.xml
                 return;
 
             var existing = mActivityEntity.LeaveJudgeParams ?? "";
-            if (existing.IndexOf("completeCount", StringComparison.OrdinalIgnoreCase) >= 0
-                || existing.IndexOf("completeRate", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (LeaveJudgeXml.HasCompleteCondition(existing))
                 return;
 
             var order = ms.CompleteOrder.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);

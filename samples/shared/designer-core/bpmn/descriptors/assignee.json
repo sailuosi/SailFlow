@@ -81,6 +81,46 @@
           "type": "String"
         },
         {
+          "name": "completeCount",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "completeRate",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "vetoPolicy",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "groupJoin",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "groupCompleteCount",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "groupCompleteRate",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "gateRoles",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
+          "name": "tenantRequireAll",
+          "isAttr": true,
+          "type": "String"
+        },
+        {
           "name": "params",
           "isAttr": true,
           "type": "String"

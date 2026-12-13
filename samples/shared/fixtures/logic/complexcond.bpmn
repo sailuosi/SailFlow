@@ -23,7 +23,7 @@
       <bpmn:outgoing>f_to_xor</bpmn:outgoing>
       <bpmn:extensionElements>
         <sf:assigneeResolve type="" selectModel="Pick" params="" />
-        <sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
       </bpmn:extensionElements>
     </bpmn:userTask>
 
@@ -39,7 +39,7 @@
       <bpmn:outgoing>f_fast_join</bpmn:outgoing>
       <bpmn:extensionElements>
         <sf:assigneeResolve type="" selectModel="Pick" params="" />
-        <sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
       </bpmn:extensionElements>
     </bpmn:userTask>
 
@@ -48,7 +48,7 @@
       <bpmn:outgoing>f_normal_join</bpmn:outgoing>
       <bpmn:extensionElements>
         <sf:assigneeResolve type="" selectModel="Pick" params="" />
-        <sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
       </bpmn:extensionElements>
     </bpmn:userTask>
 
@@ -57,7 +57,7 @@
       <bpmn:outgoing>f_high_join</bpmn:outgoing>
       <bpmn:extensionElements>
         <sf:assigneeResolve type="" selectModel="Pick" params="" />
-        <sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
       </bpmn:extensionElements>
     </bpmn:userTask>
 
@@ -80,7 +80,7 @@
       <bpmn:outgoing>f_legal_join</bpmn:outgoing>
       <bpmn:extensionElements>
         <sf:assigneeResolve type="" selectModel="Pick" params="" />
-        <sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
       </bpmn:extensionElements>
     </bpmn:userTask>
 
@@ -89,7 +89,7 @@
       <bpmn:outgoing>f_finance_join</bpmn:outgoing>
       <bpmn:extensionElements>
         <sf:assigneeResolve type="" selectModel="Pick" params="" />
-        <sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
       </bpmn:extensionElements>
     </bpmn:userTask>
 
@@ -98,7 +98,7 @@
       <bpmn:outgoing>f_notify_join</bpmn:outgoing>
       <bpmn:extensionElements>
         <sf:assigneeResolve type="" selectModel="Pick" params="" />
-        <sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
       </bpmn:extensionElements>
     </bpmn:userTask>
 
@@ -114,7 +114,7 @@
       <bpmn:outgoing>f_end</bpmn:outgoing>
       <bpmn:extensionElements>
         <sf:assigneeResolve type="" selectModel="Pick" params="" />
-        <sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
       </bpmn:extensionElements>
     </bpmn:userTask>
 

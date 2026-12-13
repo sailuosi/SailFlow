@@ -4,8 +4,8 @@ import {
   DEFAULT_ASSIGNEE_RESOLVE_TYPE,
   DEFAULT_ASSIGNEE_SELECT_MODEL,
   DEFAULT_LEAVE_JUDGE_TYPE,
-  DEFAULT_LEAVE_JUDGE_PARAMS,
 } from '@sail/bpmn/assigneeDefaults';
+import { DEFAULT_LEAVE_JUDGE_ATTRS } from '@sail/bpmn/leaveJudgeAttrs';
 import {
   createVueModdleBridge,
   createVueModelingBridge,
@@ -65,7 +65,10 @@ export function installVueDesignDefaults(store: DiagramStore): () => void {
     if (!hasLeave) {
       const ext = ensureChildExtension(bo, 'sf:LeaveJudge', moddle);
       ext.type = DEFAULT_LEAVE_JUDGE_TYPE;
-      ext.params = DEFAULT_LEAVE_JUDGE_PARAMS;
+      for (const [k, v] of Object.entries(DEFAULT_LEAVE_JUDGE_ATTRS)) {
+        ext[k] = v;
+      }
+      ext.params = '';
     }
     if (!hasButtons) {
       ensureChildExtension(bo, 'sf:ButtonsSetting', moddle);

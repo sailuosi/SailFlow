@@ -218,7 +218,7 @@ public static class SampleSchemaInitializer
         "<bpmn:outgoing>Flow_task_end</bpmn:outgoing>" +
         "<bpmn:extensionElements>" +
         "<sf:assigneeResolve type=\"\" selectModel=\"Pick\" params=\"\" />" +
-        "<sf:leaveJudge type=\"Collaborate\" params=\"{&quot;completeRate&quot;:1}\" />" +
+        "<sf:leaveJudge type=\"Collaborate\" completeRate=\"1\" />" +
         "</bpmn:extensionElements>" +
         "</bpmn:userTask>" +
         "<bpmn:endEvent id=\"EndEvent_1\" name=\"End\">" +

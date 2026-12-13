@@ -8,12 +8,12 @@
       <bpmn:incoming>Flow_7221</bpmn:incoming>
       <bpmn:outgoing>Flow_1371</bpmn:outgoing>
     
-      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
+      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" completeRate="1" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
     <bpmn:task id="TaskNode_8128" sf:code="task002" name="Approved by BA Manager">
       <bpmn:incoming>Flow_1371</bpmn:incoming>
       <bpmn:outgoing>Flow_3141</bpmn:outgoing>
     
-      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
+      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" completeRate="1" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
     <bpmn:parallelGateway id="GatewayNode_8676" sf:code="andsplit001" name="And-Split">
       <bpmn:incoming>Flow_3141</bpmn:incoming>
       <bpmn:outgoing>Flow_9687</bpmn:outgoing>
@@ -24,17 +24,17 @@
       <bpmn:incoming>Flow_9687</bpmn:incoming>
       <bpmn:outgoing>Flow_4197</bpmn:outgoing>
     
-      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
+      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" completeRate="1" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
     <bpmn:task id="TaskNode_8653" sf:code="task020" name="Financial Department Review">
       <bpmn:incoming>Flow_8753</bpmn:incoming>
       <bpmn:outgoing>Flow_3176</bpmn:outgoing>
     
-      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
+      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" completeRate="1" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
     <bpmn:task id="TaskNode_1207" sf:code="task030" name="Group Headquarters Review">
       <bpmn:incoming>Flow_5363</bpmn:incoming>
       <bpmn:outgoing>Flow_2428</bpmn:outgoing>
     
-      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
+      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" completeRate="1" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
     <bpmn:parallelGateway id="GatewayNode_8354" sf:code="andjoin001" name="And-Join">
       <bpmn:incoming>Flow_2428</bpmn:incoming>
       <bpmn:incoming>Flow_3176</bpmn:incoming>
@@ -45,7 +45,7 @@
       <bpmn:incoming>Flow_2936</bpmn:incoming>
       <bpmn:outgoing>Flow_4431</bpmn:outgoing>
     
-      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
+      <bpmn:extensionElements><sf:assigneeResolve type="" selectModel="Pick" params="" /><sf:leaveJudge type="Collaborate" completeRate="1" /><sf:ButtonsSetting /></bpmn:extensionElements></bpmn:task>
     <bpmn:endEvent id="EndNode_4459" sf:code="End" name="end">
       <bpmn:incoming>Flow_4431</bpmn:incoming>
     </bpmn:endEvent>

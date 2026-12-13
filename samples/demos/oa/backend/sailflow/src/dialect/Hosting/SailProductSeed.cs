@@ -510,7 +510,7 @@ public static class SailProductSeed
             "<bpmn:outgoing>Flow_task_end</bpmn:outgoing>" +
             "<bpmn:extensionElements>" +
             "<sf:assigneeResolve type=\"\" selectModel=\"Pick\" params=\"\" />" +
-            "<sf:leaveJudge type=\"Collaborate\" params=\"{&quot;completeRate&quot;:1}\" />" +
+            "<sf:leaveJudge type=\"Collaborate\" completeRate=\"1\" />" +
             "</bpmn:extensionElements>" +
             "</bpmn:userTask>" +
             "<bpmn:endEvent id=\"EndEvent_1\" name=\"End\">" +
@@ -641,7 +641,7 @@ public static class SailProductSeed
 
         var sb = "<bpmn:extensionElements>";
         sb += "<sf:assigneeResolve type=\"" + type + "\" selectModel=\"" + selectModel + "\" params=\"\" />";
-        sb += "<sf:leaveJudge type=\"" + leave + "\" params=\"{&quot;completeRate&quot;:1}\" />";
+        sb += "<sf:leaveJudge type=\"" + leave + "\" completeRate=\"1\" />";
         if (!string.IsNullOrWhiteSpace(buttonsJson))
             sb += ButtonsSettingXmlFromJson(buttonsJson);
         if (!string.IsNullOrWhiteSpace(policyJson))

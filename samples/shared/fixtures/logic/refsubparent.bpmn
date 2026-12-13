@@ -21,7 +21,7 @@
       <bpmn:outgoing>f2</bpmn:outgoing>
       <bpmn:extensionElements>
         <sf:assigneeResolve type="" selectModel="Pick" params="" />
-        <sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
       </bpmn:extensionElements>
     </bpmn:userTask>
 
@@ -44,7 +44,7 @@
       <bpmn:outgoing>f4</bpmn:outgoing>
       <bpmn:extensionElements>
         <sf:assigneeResolve type="" selectModel="Pick" params="" />
-        <sf:leaveJudge type="Collaborate" params="{&quot;completeRate&quot;:1}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
       </bpmn:extensionElements>
     </bpmn:userTask>
 

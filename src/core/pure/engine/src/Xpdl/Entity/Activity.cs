@@ -94,7 +94,9 @@ namespace sailflow.xml
         public string LeaveJudgeType { get; set; }
 
         /// <summary>
-        /// BPMN sf:leaveJudge@params（JSON 对象字符串）。
+        /// Leave 判定 Params（JSON 对象字符串）。
+        /// 设计 XML 为 <c>sf:leaveJudge</c> closed-set 属性（completeRate/vetoPolicy 等）；
+        /// 导入合并后存于此；旧 <c>@params</c> 仅作只读兼容。运行时 AI 快照同形态。
         /// </summary>
         public string LeaveJudgeParams { get; set; }
 
