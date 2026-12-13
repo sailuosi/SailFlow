@@ -34,6 +34,8 @@ public class ProcessEditSaveRequest
     public string? FormId { get; set; }
     public string? FormCustomCreatePath { get; set; }
     public string? FormCustomViewPath { get; set; }
+    /// <summary>表单绑定 JSON（W-F1）；空则保持原值或 "{}"</summary>
+    public string? FormBindJson { get; set; }
     public int Visible { get; set; } = 1;
     public int StartUserType { get; set; }
     public string? StartUserIds { get; set; }

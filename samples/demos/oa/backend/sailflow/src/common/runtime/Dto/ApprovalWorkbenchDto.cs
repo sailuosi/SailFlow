@@ -97,6 +97,9 @@ public class ApprovalWorkbenchDto
 
     /// <summary>当前节点批示策略（办理弹窗态度/默认意见）。</summary>
     public OpinionPolicyRuntimeDto? OpinionPolicy { get; set; }
+
+    /// <summary>W-F1：解析后的业务表单绑定（壳动态挂载）。</summary>
+    public ResolvedFormBindDto? ResolvedFormBind { get; set; }
 }
 
 public sealed class RemovableAssigneeDto

@@ -360,6 +360,7 @@ public static class SailProductSeed
             FormId = SailId.Parse(FormId),
             FormCustomCreatePath = "",
             FormCustomViewPath = "",
+            FormBindJson = "{}",
             Visible = 1,
             StartUserType = 0,
             StartUserIds = "[]",

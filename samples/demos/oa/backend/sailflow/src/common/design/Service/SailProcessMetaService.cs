@@ -254,6 +254,8 @@ public class SailProcessMetaService
         m.FormId = SailId.Parse(req.FormId);
         m.FormCustomCreatePath = req.FormCustomCreatePath ?? "";
         m.FormCustomViewPath = req.FormCustomViewPath ?? "";
+        if (req.FormBindJson != null)
+            m.FormBindJson = string.IsNullOrWhiteSpace(req.FormBindJson) ? "{}" : req.FormBindJson!;
         m.Visible = req.Visible;
         m.StartUserType = req.StartUserType;
         m.StartUserIds = string.IsNullOrWhiteSpace(req.StartUserIds) ? "[]" : req.StartUserIds!;
@@ -280,6 +282,7 @@ public class SailProcessMetaService
         StartDeptIds = "[]",
         ManagerUserIds = "[]",
         ExtraJson = "{}",
+        FormBindJson = "{}",
         InstructionHtml = "",
         DebugMode = 0
     };

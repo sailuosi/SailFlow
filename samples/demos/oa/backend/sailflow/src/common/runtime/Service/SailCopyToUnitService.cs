@@ -98,6 +98,7 @@ public class SailCopyToUnitService
             FormId = SailId.Format(srcMeta?.FormId),
             FormCustomCreatePath = srcMeta?.FormCustomCreatePath,
             FormCustomViewPath = srcMeta?.FormCustomViewPath,
+            FormBindJson = srcMeta?.FormBindJson,
             Visible = 0,
             StartUserType = srcMeta?.StartUserType ?? 0,
             StartUserIds = srcMeta?.StartUserIds,

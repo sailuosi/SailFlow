@@ -32,6 +32,13 @@ public class SailProcessMetaEntity
     [SooColumn(Name = "form_custom_view_path", Length = 255)]
     public string FormCustomViewPath { get; set; } = "";
 
+    /// <summary>
+    /// 表单与流程绑定 JSON（viewType/view/params/nodes/clients）。
+    /// 发布时随本行序列化进 sf_published_release.meta_json。
+    /// </summary>
+    [SooColumn(Name = "form_bind_json", DataType = DataFam.Text, Tag = "sail.text")]
+    public string FormBindJson { get; set; } = "{}";
+
     /// <summary>发起页是否可见 1/0</summary>
     [SooColumn(Name = "visible")]
     public int Visible { get; set; } = 1;

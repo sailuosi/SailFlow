@@ -101,7 +101,8 @@ public class SailReleaseService
                 meta?.FormType,
                 meta?.FormId,
                 meta?.FormCustomCreatePath,
-                meta?.FormCustomViewPath
+                meta?.FormCustomViewPath,
+                meta?.FormBindJson
             }),
             Enabled = 1,
             CreatedAt = DateTime.Now

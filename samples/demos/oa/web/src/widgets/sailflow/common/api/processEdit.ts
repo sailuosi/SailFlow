@@ -13,6 +13,8 @@ export type ProcessEditSavePayload = {
   FormId?: string;
   FormCustomCreatePath?: string;
   FormCustomViewPath?: string;
+  /** W-F1 表单绑定 JSON */
+  FormBindJson?: string;
   Visible?: number;
   /** 0/1 流程定义调试模式 */
   DebugMode?: number;

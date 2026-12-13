@@ -43,6 +43,7 @@ public partial class Wf2XmlController : ControllerBase
     private readonly SailInstanceOpsPanelService _instanceOpsPanel;
     private readonly SailOpinionMentionNotify _opinionMention;
     private readonly SailOpinionAuthService _opinionAuth;
+    private readonly SailFormBindResolver _formBind;
     private readonly ILogger<Wf2XmlController> _logger;
 
     public Wf2XmlController(
@@ -60,6 +61,7 @@ public partial class Wf2XmlController : ControllerBase
         SailInstanceOpsPanelService instanceOpsPanel,
         SailOpinionMentionNotify opinionMention,
         SailOpinionAuthService opinionAuth,
+        SailFormBindResolver formBind,
         ILogger<Wf2XmlController> logger)
     {
         _workflowService = workflowService;
@@ -76,6 +78,7 @@ public partial class Wf2XmlController : ControllerBase
         _instanceOpsPanel = instanceOpsPanel;
         _opinionMention = opinionMention;
         _opinionAuth = opinionAuth;
+        _formBind = formBind;
         _logger = logger;
     }
 

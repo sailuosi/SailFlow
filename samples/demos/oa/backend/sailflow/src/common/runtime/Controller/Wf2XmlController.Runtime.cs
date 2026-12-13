@@ -1266,7 +1266,7 @@ public partial class Wf2XmlController
             // ExtraJson 运行时：闸控 / 打印 / 摘要；可覆盖退回两维
             ApplyExtraWorkbenchState(dto, task);
 
-            // 流程说明（办理页页签）+ 调试态
+            // 流程说明（办理页页签）+ 调试态 + 表单绑定
             try
             {
                 var pid = task?.ProcessId ?? dto.ProcessInstance?.ProcessId;
@@ -1276,10 +1276,15 @@ public partial class Wf2XmlController
                     dto.InstructionHtml = _processMeta.GetMeta(pid, ver)?.InstructionHtml;
                     dto.IsDebug = _sail.IsProcessDebug(pid, ver);
                 }
+
+                var channel = task?.BizChannel
+                              ?? dto.ProcessInstance?.BizChannel
+                              ?? "";
+                dto.ResolvedFormBind = _formBind.Resolve(pid, ver, channel, client: "pc");
             }
             catch
             {
-                /* 说明缺失不阻断 */
+                /* 说明/绑定缺失不阻断 */
             }
 
             // 表单：显式 FormId → 实例 BizCode（发起写入的 formId，Guid/数字均可）

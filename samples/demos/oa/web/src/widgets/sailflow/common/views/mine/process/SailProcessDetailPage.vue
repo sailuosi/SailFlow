@@ -116,32 +116,11 @@
         <el-tabs v-model="activeTab" class="sf-detail-page__tabs">
           <el-tab-pane label="审批详情" name="form">
             <div class="sf-detail-page__pane">
-              <SailLeaveBizPanel
-                v-if="isLeaveBiz"
+              <component
+                :is="bizFormComponent"
+                v-if="bizFormComponent"
                 class="sf-detail-page__leave"
-                :leave-id="leaveBizId"
-                :editable="canHandle && isLeaveOwner"
-              />
-              <TimeOffBizPanel
-                v-else-if="isTimeOffBiz"
-                class="sf-detail-page__leave"
-                :time-off-id="bizPk"
-                :editable="canHandle && isLeaveOwner"
-              />
-              <CrmDealBizPanel
-                v-else-if="isCrmDealBiz"
-                class="sf-detail-page__leave"
-                :deal-id="bizPk"
-              />
-              <CrmReceiptBizPanel
-                v-else-if="isCrmReceiptBiz"
-                class="sf-detail-page__leave"
-                :receipt-id="bizPk"
-              />
-              <ErpBillBizPanel
-                v-else-if="isErpBiz"
-                class="sf-detail-page__leave"
-                :bill-id="bizPk"
+                v-bind="bizFormPanelProps"
               />
               <SailFormRender
                 v-else-if="formConf || formFieldsJson"
@@ -154,7 +133,11 @@
                 :title="formTitle || '业务表单'"
                 :disabled="!canHandle"
               />
-              <el-empty v-else description="未绑定动态表单" :image-size="72" />
+              <el-empty
+                v-else
+                :description="bizFormResolveError || '未绑定业务表单或动态表单'"
+                :image-size="72"
+              />
 
               <div v-if="attachBizId" class="sf-detail-page__attach sf-no-print">
                 <HHAttachPanel
@@ -419,11 +402,6 @@ import SailOperationBar from '@sail/components/handle/SailOperationBar.vue';
 import SailOpinionWall from '@sail/components/handle/SailOpinionWall.vue';
 import SailFormRender from '@sail/components/handle/SailFormRender.vue';
 import SailProcessDiagramViewer from '@sail/components/handle/SailProcessDiagramViewer.vue';
-import SailLeaveBizPanel from '@sail/components/handle/SailLeaveBizPanel.vue';
-import TimeOffBizPanel from '@sail/components/handle/TimeOffBizPanel.vue';
-import CrmDealBizPanel from '@sail/components/handle/CrmDealBizPanel.vue';
-import CrmReceiptBizPanel from '@sail/components/handle/CrmReceiptBizPanel.vue';
-import ErpBillBizPanel from '@sail/components/handle/ErpBillBizPanel.vue';
 import ProcessInstancePickerDialog from '@sail/components/handle/ProcessInstancePickerDialog.vue';
 import HHAttachPanel from '@/components/hh-attach/HHAttachPanel.vue';
 import {
@@ -435,6 +413,10 @@ import {
   parseOpinionPolicyFromXml,
   parseOpinionWallFromXml
 } from '@sail/utils/parseOpinionFromXml';
+import { lookupBizFormRegistry } from '@sail/form-bind/bizFormRegistry';
+import { resolveSailFormView } from '@sail/form-bind/resolveSailFormView';
+import { pickResolvedFormBind, type ResolvedFormBind } from '@sail/form-bind/types';
+import type { Component } from 'vue';
 
 defineOptions({ name: 'SailProcessDetailPage' });
 
@@ -619,37 +601,10 @@ const currentProcessInstanceId = computed(() =>
   ).trim()
 );
 
-const leaveBizId = computed(() => {
-  const fromQuery = String(route.query.leaveId || '').trim();
-  if (fromQuery) return fromQuery;
-  return String(
-    field(task.value || processInstance.value, 'BizPK', 'bizPK', 'AppInstanceId', 'appInstanceId') ||
-      ''
-  ).trim();
-});
-
 const bizChannel = computed(() =>
   String(
     field(task.value || processInstance.value, 'BizChannel', 'bizChannel', 'AppName', 'appName') || ''
-  ).toLowerCase()
-);
-
-const isLeaveBiz = computed(() => {
-  if (route.query.leaveId) return true;
-  return bizChannel.value === 'sailleave';
-});
-
-const isTimeOffBiz = computed(
-  () => !!route.query.timeOffId || bizChannel.value === 'timeoff'
-);
-const isCrmDealBiz = computed(
-  () => !!route.query.dealId || bizChannel.value === 'crmdeal'
-);
-const isCrmReceiptBiz = computed(
-  () => !!route.query.receiptId || bizChannel.value === 'crmreceipt'
-);
-const isErpBiz = computed(
-  () => !!route.query.billId || bizChannel.value.startsWith('erp')
+  )
 );
 
 const rawBizPk = computed(() =>
@@ -658,13 +613,86 @@ const rawBizPk = computed(() =>
   ).trim()
 );
 
+/** query 兼容旧深链；否则用 BizPK */
 const bizPk = computed(() => {
-  if (isTimeOffBiz.value) return String(route.query.timeOffId || rawBizPk.value).trim();
-  if (isCrmDealBiz.value) return String(route.query.dealId || rawBizPk.value).trim();
-  if (isCrmReceiptBiz.value) return String(route.query.receiptId || rawBizPk.value).trim();
-  if (isErpBiz.value) return String(route.query.billId || rawBizPk.value).trim();
-  return rawBizPk.value;
+  const q =
+    route.query.timeOffId ||
+    route.query.leaveId ||
+    route.query.dealId ||
+    route.query.receiptId ||
+    route.query.billId;
+  const fromQ = String(q || '').trim();
+  return fromQ || rawBizPk.value;
 });
+
+const resolvedFormBind = ref<ResolvedFormBind | null>(null);
+const bizFormComponent = ref<Component | null>(null);
+const bizFormResolveError = ref('');
+
+const effectiveFormBind = computed((): ResolvedFormBind | null => {
+  const fromApi = resolvedFormBind.value;
+  if (fromApi?.view && String(fromApi.viewType || '').toLowerCase() === 'component') {
+    return fromApi;
+  }
+  if (fromApi?.view && fromApi.viewType && fromApi.viewType !== 'none') {
+    // route/url：W-F1 壳内不挂载，留给 W-F3；仍可走 registry component 兜底
+  }
+  const reg = lookupBizFormRegistry(bizChannel.value);
+  if (reg) {
+    return {
+      viewType: reg.viewType,
+      view: reg.view,
+      bizPkProp: reg.bizPkProp,
+      editableProp: reg.editableProp,
+      source: fromApi?.source ? `${fromApi.source}+fe-registry` : 'fe-registry'
+    };
+  }
+  if (fromApi?.view && String(fromApi.viewType || '').toLowerCase() === 'component') {
+    return fromApi;
+  }
+  return fromApi?.view ? fromApi : null;
+});
+
+const bizFormPanelProps = computed(() => {
+  const bind = effectiveFormBind.value;
+  const props: Record<string, unknown> = {};
+  if (!bind) return props;
+  const pkProp = bind.bizPkProp || lookupBizFormRegistry(bizChannel.value)?.bizPkProp || 'bizPk';
+  props[pkProp] = bizPk.value;
+  const editProp =
+    bind.editableProp || lookupBizFormRegistry(bizChannel.value)?.editableProp;
+  if (editProp) {
+    props[editProp] = !!(canHandle.value && isLeaveOwner.value);
+  }
+  const mode = bind.params?.mode;
+  if (mode != null) props.mode = mode;
+  return props;
+});
+
+async function applyBizFormComponent(bind: ResolvedFormBind | null) {
+  bizFormComponent.value = null;
+  bizFormResolveError.value = '';
+  if (!bind?.view) return;
+  const vt = String(bind.viewType || 'component').toLowerCase();
+  if (vt !== 'component') {
+    // W-F1：非 component 不在壳内挂；有动态表单则走 SailFormRender
+    return;
+  }
+  const comp = await resolveSailFormView(bind.view);
+  if (!comp) {
+    bizFormResolveError.value = `未找到业务表单组件：${bind.view}`;
+    return;
+  }
+  bizFormComponent.value = comp;
+}
+
+watch(
+  effectiveFormBind,
+  (b) => {
+    void applyBizFormComponent(b);
+  },
+  { immediate: true }
+);
 
 const isLeaveOwner = computed(() => {
   const starter = String(
@@ -881,6 +909,9 @@ async function load() {
       formFieldsJson.value = '';
       formTitle.value = '';
     }
+    resolvedFormBind.value = pickResolvedFormBind(
+      pickField(entity, 'ResolvedFormBind', 'resolvedFormBind')
+    );
     // 回填发起/办理写入的流程变量（按表单字段白名单过滤，对齐 szkfpt）
     const valuesRaw = pickField(entity, 'FormValues', 'formValues');
     if (valuesRaw && typeof valuesRaw === 'object' && !Array.isArray(valuesRaw)) {
