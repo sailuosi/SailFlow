@@ -4,11 +4,11 @@ public class JwtOptions
 {
     public const string SectionName = "Jwt";
 
-    public string Issuer { get; set; } = "sleveen-admin";
+    public string Issuer { get; set; } = "sleveen-oa";
 
-    public string Audience { get; set; } = "sleveen-admin";
+    public string Audience { get; set; } = "sleveen-oa";
 
-    public string SigningKey { get; set; } = "sleveen-admin-dev-signing-key-change-in-production-32bytes!!";
+    public string SigningKey { get; set; } = "sleveen-oa-dev-signing-key-change-in-production-32bytes!!";
 
     public int AccessTokenMinutes { get; set; } = 120;
 

@@ -48,9 +48,9 @@ public static class AiSetup
     {
         var options = sp.GetRequiredService<IOptions<AiOptions>>().Value;
         var instructions = string.IsNullOrWhiteSpace(options.Instructions)
-            ? "你是 sleveen-admin 后台管理系统的智能助手，请用简洁、准确的中文回答用户问题。"
+            ? "你是 sleveen-oa 后台管理系统的智能助手，请用简洁、准确的中文回答用户问题。"
             : options.Instructions.Trim();
-        var name = string.IsNullOrWhiteSpace(options.AgentName) ? "sleveen-admin助手" : options.AgentName.Trim();
+        var name = string.IsNullOrWhiteSpace(options.AgentName) ? "sleveen-oa助手" : options.AgentName.Trim();
 
         if (string.Equals(options.Provider, AiProviders.OpenAI, StringComparison.OrdinalIgnoreCase)
             && !string.IsNullOrWhiteSpace(options.ApiKey))

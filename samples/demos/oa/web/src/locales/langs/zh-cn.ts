@@ -1,6 +1,6 @@
 const local: App.I18n.Schema = {
   system: {
-    title: 'Sleveen Admin',
+    title: 'Sleveen OA',
     updateTitle: '系统版本更新通知',
     updateContent: '检测到系统有新版本发布，是否立即刷新页面？',
     updateConfirm: '立即刷新',
@@ -312,7 +312,7 @@ const local: App.I18n.Schema = {
       projectNews: {
         title: '项目动态',
         moreNews: '更多动态',
-        desc1: 'sleveen-admin 基于 .NET 10 + Element Plus 完成脚手架搭建。',
+        desc1: 'sleveen-oa 基于 .NET 10 + Element Plus 完成脚手架搭建。',
         desc2: 'RBAC、动态菜单与 JWT RefreshToken 已可用。',
         desc3: '基础设施覆盖文件、日志、Redis 与服务器监控。',
         desc4: 'AI 助手基于 Microsoft Agents Framework（MAF）流式对话。',

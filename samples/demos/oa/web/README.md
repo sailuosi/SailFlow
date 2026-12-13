@@ -1,4 +1,4 @@
-﻿# sleveen-admin Web（Element Plus / Soybean）
+﻿# sleveen-oa Web（Element Plus / Soybean）
 
 基于 Element Plus / Soybean 壳，对接 `SleveenAdmin.Web.Api`（含 Sailflow 设计器）。
 

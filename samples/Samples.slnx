@@ -3,6 +3,15 @@
   <Folder Name="/demos/miniapi/">
     <Project Path="demos/miniapi/backend/sailflow.demo.miniapi.csproj" />
   </Folder>
+  <Folder Name="/demos/oa/">
+    <Project Path="demos/oa/backend/core/SleveenAdmin.Web.Api/SleveenAdmin.Web.Api.csproj" />
+    <Project Path="demos/oa/backend/core/SleveenAdmin.Foundation/SleveenAdmin.Foundation.csproj" />
+    <Project Path="demos/oa/backend/core/SleveenAdmin.System/SleveenAdmin.System.csproj" />
+    <Project Path="demos/oa/backend/core/SleveenAdmin.Business/SleveenAdmin.Business.csproj" />
+    <Project Path="demos/oa/backend/sailflow/SleveenAdmin.Sailflow.csproj" />
+    <Project Path="demos/oa/backend/oa/SleveenAdmin.Oa.csproj" />
+    <Project Path="demos/oa/backend/officeman/SleveenAdmin.Officeman.csproj" />
+  </Folder>
   <Project Path="../../moo-sqlm/mooSQL2024/ext/mooSQL.Ext.csproj" />
   <Project Path="../../moo-sqlm/mooSQL2024/pure/mooSQL.Pure.csproj" />
   <Project Path="../src/biz/AI/sailflow.biz.AI.csproj" />

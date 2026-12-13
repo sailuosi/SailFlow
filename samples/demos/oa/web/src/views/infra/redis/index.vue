@@ -93,7 +93,7 @@ function handleSearch() {
         <div class="flex w-full items-center justify-between gap-12px">
           <span class="font-medium">Redis 键值管理</span>
           <div class="flex items-center gap-8px">
-            <ElInput v-model="searchParams.pattern" placeholder="匹配模式，如 sleveen-admin:*" class="w-200px" />
+            <ElInput v-model="searchParams.pattern" placeholder="匹配模式，如 sleveen-oa:*" class="w-200px" />
             <ElButton type="primary" :loading="loading" @click="handleSearch">查询</ElButton>
             <ElButton :loading="loading" @click="getData">刷新</ElButton>
           </div>

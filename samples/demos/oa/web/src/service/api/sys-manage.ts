@@ -1,3 +1,4 @@
+import { normalizeManageMenuTree, normalizeManageOrgTree } from '@/utils/apiCase';
 import { request } from '../request';
 
 export interface PageParams {
@@ -42,9 +43,13 @@ export function fetchDeleteUser(id: string) {
   return request({ url: '/biz/sysuserlist/rmbyids', method: 'post', data: [id] });
 }
 
-/** 菜单 */
-export function fetchGetMenuTree() {
-  return request<Api.SystemManage.Menu[]>({ url: '/biz/sysmenulist/tree', method: 'post' });
+/** 菜单（树字段归一到 camelCase，兼容后端 PascalCase Children/Title） */
+export async function fetchGetMenuTree() {
+  const res = await request<any>({ url: '/biz/sysmenulist/tree', method: 'post' });
+  return {
+    ...res,
+    data: res.error ? [] : normalizeManageMenuTree(res.data)
+  } as Awaited<ReturnType<typeof request<Api.SystemManage.Menu[]>>>;
 }
 
 export function fetchCreateMenu(data: Api.SystemManage.MenuInput) {
@@ -59,9 +64,18 @@ export function fetchDeleteMenu(id: string) {
   return request({ url: '/biz/sysmenulist/rmbyids', method: 'post', data: [id] });
 }
 
-/** 组织 */
-export function fetchGetOrgTree() {
-  return request<Api.SystemManage.Org[]>({ url: '/biz/sysorglist/tree', method: 'post' });
+/** 设为顶级：后端显式 Sm_Pid=NULL（通用 save 会忽略 null） */
+export function fetchSetMenuTop(id: string) {
+  return request({ url: '/biz/sysmenulist/set-top', method: 'post', data: [id] });
+}
+
+/** 组织（树字段归一到 camelCase） */
+export async function fetchGetOrgTree() {
+  const res = await request<any>({ url: '/biz/sysorglist/tree', method: 'post' });
+  return {
+    ...res,
+    data: res.error ? [] : normalizeManageOrgTree(res.data)
+  } as Awaited<ReturnType<typeof request<Api.SystemManage.Org[]>>>;
 }
 
 export function fetchCreateOrg(data: Api.SystemManage.OrgInput) {

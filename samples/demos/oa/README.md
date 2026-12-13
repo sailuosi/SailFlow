@@ -1,7 +1,7 @@
-# demos/oa · OA 业务宿主（sleveen-admin 全功能骨架）
+# demos/oa · OA 业务宿主（sleveen-oa）
 
 > 状态：**去 Demo 命名 · 业务面按规划补齐**（2026-12-12）  
-> 规划：[规划.md](./规划.md) · 盘点：[调研-deep-office业务模块.md](./调研-deep-office业务模块.md)
+> 规划：[规划.md](./规划.md)
 
 ## 定位
 
@@ -15,7 +15,7 @@ dotnet run --project samples/demos/oa/backend/core/SleveenAdmin.Web.Api/SleveenA
 cd samples/demos/oa/web && npm install && npm run dev
 ```
 
-默认前端端口以 sleveen 配置为准（常见 `9527`）。表名变更后请重建/清空示例库。
+默认前端端口以 sleveen-oa 配置为准（常见 `9527`）。解决方案：`backend/sleveen-oa.sln`。表名变更后请重建/清空示例库。
 
 ## 业务 API（无 Demo 前缀）
 
@@ -50,5 +50,3 @@ cd samples/demos/oa/web && npm install && npm run dev
 
 - `sailflow.biz` → 本仓 `src/biz/host`  
 - `mooSQL.Ext` / `Hangfire.MooSql` → 仓外 sibling  
-
-薄壳联调归档见 [`_thin/`](./_thin/)（不跟改）。

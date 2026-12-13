@@ -13,7 +13,7 @@ public sealed class PlaceholderChatClient : IChatClient
         ChatOptions? options = null,
         CancellationToken cancellationToken = default)
     {
-        var reply = "sleveen-admin AI placeholder: configure Ai:Provider and API key to enable a real model.";
+        var reply = "sleveen-oa AI placeholder: configure Ai:Provider and API key to enable a real model.";
         return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, reply)));
     }
 
@@ -22,7 +22,7 @@ public sealed class PlaceholderChatClient : IChatClient
         ChatOptions? options = null,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        const string text = "sleveen-admin AI streaming placeholder. Configure Ai section to connect a real model.";
+        const string text = "sleveen-oa AI streaming placeholder. Configure Ai section to connect a real model.";
         foreach (var chunk in text.Split(' '))
         {
             yield return new ChatResponseUpdate(ChatRole.Assistant, chunk + " ");

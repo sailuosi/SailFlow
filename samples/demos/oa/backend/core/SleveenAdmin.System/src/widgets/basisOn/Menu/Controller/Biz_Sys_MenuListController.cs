@@ -30,4 +30,18 @@ public class BizSysMenuListController : BizControllerBase<BizSysMenuRow>
 
     [HttpPost("tree")]
     public IActionResult Tree() => Ok(_service.LoadTree());
+
+    /// <summary>设为顶级菜单（清空 Sm_Pid）。入参：id 字符串数组，或 { id }。</summary>
+    [HttpPost("set-top")]
+    public IActionResult SetTop([FromBody] JsonElement para)
+    {
+        var ids = ExtractIds(para);
+        if (ids.Count == 0)
+            return BadRequest("缺少菜单 id");
+
+        var n = 0;
+        foreach (var id in ids)
+            n += _service.SetTopLevel(id);
+        return Ok(new { affected = n });
+    }
 }

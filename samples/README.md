@@ -4,10 +4,10 @@
 
 | 目录 | 用途 |
 |------|------|
-| [demos/](./demos/) | 可运行宿主：`miniapi`（极简）、`aspmvc`（占位） |
+| [demos/](./demos/) | 可运行宿主：`miniapi`（极简）、`aspmvc`（占位）、`oa`（**sleveen-oa**） |
 | [shared/](./shared/) | 跨 demo 共用：`designer-core`、`fixtures`（外层 API / 页面壳不共用） |
 | [abouts/](./abouts/) | 场景旁白与对照（非产品规范） |
 
 库级演示程序集仍在 `src/samples/`（如 `sailflow.external`），勿与本树混淆。
 
-解决方案：`Samples.slnx`（含 miniapi 及其工程引用）。
+解决方案：`Samples.slnx`（含 miniapi、oa）。

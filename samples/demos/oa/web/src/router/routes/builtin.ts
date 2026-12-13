@@ -72,7 +72,7 @@ const builtinRoutes: CustomRoute[] = [
         path: '',
         component: () => import('@/views/home/homePage.vue'),
         meta: {
-          title: 'Sleveen Admin',
+          title: 'Sleveen OA',
           constant: false,
           // 无界 Vue：内容满屏，侧栏/页签悬浮
           menuType: '4'

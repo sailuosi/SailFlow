@@ -1,8 +1,8 @@
 {
-  "name": "sleveen-admin-web",
+  "name": "sleveen-oa-web",
   "type": "module",
   "version": "2.0.2",
-  "description": "Sleveen Admin — Soybean + Element Plus, SleveenAdmin.Web.Api",
+  "description": "Sleveen OA — Soybean + Element Plus, demos/oa host",
   "author": {
     "name": "",
     "email": "",

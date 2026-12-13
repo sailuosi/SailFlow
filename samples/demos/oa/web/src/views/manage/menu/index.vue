@@ -17,7 +17,13 @@ import {
   ElSpace,
   ElSwitch
 } from 'element-plus';
-import { fetchCreateMenu, fetchDeleteMenu, fetchGetMenuTree, fetchUpdateMenu } from '@/service/api';
+import {
+  fetchCreateMenu,
+  fetchDeleteMenu,
+  fetchGetMenuTree,
+  fetchSetMenuTop,
+  fetchUpdateMenu
+} from '@/service/api';
 import { useTableOperate } from '@/hooks/common/table';
 import { $t } from '@/locales';
 
@@ -52,12 +58,17 @@ const columns = [
   {
     key: 'operate',
     title: $t('common.operate'),
-    width: 160,
+    width: 260,
     render: (row: Api.SystemManage.Menu) => (
-      <div class="flex gap-8px">
+      <div class="flex flex-wrap gap-8px">
         <ElButton size="small" type="primary" plain onClick={() => handleEdit(row.id)}>
           {$t('common.edit')}
         </ElButton>
+        {row.pid ? (
+          <ElButton size="small" plain onClick={() => handleSetTop(row.id)}>
+            设为顶级
+          </ElButton>
+        ) : null}
         <ElPopconfirm title={$t('common.confirmDelete')} onConfirm={() => handleDelete(row.id)}>
           {{
             reference: () => (
@@ -252,6 +263,14 @@ async function handleDelete(id: string) {
   await fetchDeleteMenu(id);
   await onDeleted();
 }
+
+async function handleSetTop(id: string) {
+  const { error } = await fetchSetMenuTop(id);
+  if (error) return;
+  window.$message?.success('已设为顶级菜单');
+  if (formModel.id === id) formModel.pid = null;
+  await getData();
+}
 </script>
 
 <template>
@@ -283,15 +302,24 @@ async function handleDelete(id: string) {
     >
       <ElForm label-position="top" class="menu-edit-form">
         <ElFormItem label="上级菜单">
-          <ElCascader
-            v-model="formModel.pid"
-            class="w-full"
-            clearable
-            filterable
-            placeholder="请选择上级菜单"
-            :options="pidCascaderOptions"
-            :props="cascaderProps"
-          />
+          <div class="flex w-full items-center gap-8px">
+            <ElCascader
+              v-model="formModel.pid"
+              class="flex-1"
+              clearable
+              filterable
+              placeholder="请选择上级菜单（清空不会落库，请用右侧按钮）"
+              :options="pidCascaderOptions"
+              :props="cascaderProps"
+            />
+            <ElButton
+              v-if="operateType === 'edit' && formModel.id && formModel.pid"
+              plain
+              @click="handleSetTop(String(formModel.id))"
+            >
+              设为顶级
+            </ElButton>
+          </div>
         </ElFormItem>
 
         <ElFormItem label="菜单类型（目录/菜单/按钮）" required>

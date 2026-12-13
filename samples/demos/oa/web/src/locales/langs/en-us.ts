@@ -1,6 +1,6 @@
 const local: App.I18n.Schema = {
   system: {
-    title: 'Sleveen Admin',
+    title: 'Sleveen OA',
     updateTitle: 'System Version Update Notification',
     updateContent: 'A new version of the system has been detected. Do you want to refresh the page immediately?',
     updateConfirm: 'Refresh immediately',
@@ -316,7 +316,7 @@ const local: App.I18n.Schema = {
       projectNews: {
         title: 'Project News',
         moreNews: 'More News',
-        desc1: 'Sleveen Admin scaffolded on .NET 10 + Element Plus.',
+        desc1: 'Sleveen OA scaffolded on .NET 10 + Element Plus.',
         desc2: 'RBAC, dynamic menus, and JWT refresh token are ready for use.',
         desc3: 'Infrastructure modules cover file, log, Redis, and server monitor.',
         desc4: 'AI assistant streams via Microsoft Agents Framework (MAF).',

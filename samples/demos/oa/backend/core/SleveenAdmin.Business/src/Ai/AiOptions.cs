@@ -15,7 +15,7 @@ public class AiOptions
     public string? Endpoint { get; set; }
 
     /// <summary>MAF Agent 名称。</summary>
-    public string AgentName { get; set; } = "sleveen-admin助手";
+    public string AgentName { get; set; } = "sleveen-oa助手";
 
     /// <summary>MAF Agent 系统指令。</summary>
     public string? Instructions { get; set; }

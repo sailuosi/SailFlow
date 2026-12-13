@@ -1,6 +1,6 @@
 {
   "Redis": {
     "ConnectionString": "",
-    "InstanceName": "sleveen-admin:"
+    "InstanceName": "sleveen-oa:"
   }
 }

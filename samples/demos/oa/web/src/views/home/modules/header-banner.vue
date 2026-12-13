@@ -43,7 +43,7 @@ const statisticData = computed<StatisticData[]>(() => [
     <div class="flex flex-wrap items-center justify-between gap-16px" :class="{ 'flex-col items-stretch': isMobile }">
       <div class="flex-y-center">
         <div class="size-72px shrink-0 overflow-hidden rd-1/2">
-          <img src="@/assets/imgs/logo.png" class="size-full" alt="sleveen-admin" />
+          <img src="@/assets/imgs/logo.png" class="size-full" alt="sleveen-oa" />
         </div>
         <div class="pl-12px">
           <h3 class="text-18px font-semibold">

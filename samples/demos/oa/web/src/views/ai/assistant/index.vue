@@ -23,7 +23,7 @@ type SseChunk = {
 
 const list = ref<BubbleItem[]>([
   {
-    content: '你好，我是 sleveen-admin AI 助手。登录后可开始多轮对话；未配置 OpenAI 时将使用占位模型。',
+    content: '你好，我是 sleveen-oa AI 助手。登录后可开始多轮对话；未配置 OpenAI 时将使用占位模型。',
     role: 'assistant',
     placement: 'start'
   }

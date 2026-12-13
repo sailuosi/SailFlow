@@ -61,7 +61,7 @@
   },
   "watermark": {
     "visible": false,
-    "text": "Sleveen Admin",
+    "text": "Sleveen OA",
     "enableUserName": false,
     "enableTime": false,
     "timeFormat": "YYYY-MM-DD HH:mm"

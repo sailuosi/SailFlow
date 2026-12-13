@@ -15,7 +15,7 @@ namespace SleveenAdmin.Sailflow.Hosting;
 
 /// <summary>
 /// 宿主侧 Schema 唯一入口：核心流程表 + AI + 产品表 + 索引 + 可选种子。
-/// 建表不在 sailflow 包内；本类属于业务系统（sleveen-admin）。
+/// 建表不在 sailflow 包内；本类属于业务系统（sleveen-oa）。
 /// 任务明细读模型为 <c>TaskViewEntity</c>（Select+SooJoin），无需物理视图。
 /// </summary>
 public static class SailHostSchemaInitializer

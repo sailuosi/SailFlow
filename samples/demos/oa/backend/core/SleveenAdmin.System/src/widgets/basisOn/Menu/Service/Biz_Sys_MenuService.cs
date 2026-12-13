@@ -58,6 +58,25 @@ public sealed class BizSysMenuService : BizServiceBase<BizSysMenuRow>
             .doDelete();
     }
 
+    /// <summary>
+    /// 将菜单设为顶级：显式把 Sm_Pid 写成 NULL。
+    /// 通用 save/UpsertRow 会跳过 null 字段，无法靠 pid=null 清空上级。
+    /// </summary>
+    public int SetTopLevel(Guid id)
+    {
+        if (id == Guid.Empty)
+            throw new ArgumentException("菜单 id 无效");
+
+        if (Db.useSQL().from(TableName).whereGuid(OidColumn, id).count() <= 0)
+            throw new InvalidOperationException("菜单不存在");
+
+        return Db.useSQL()
+            .setTable(TableName)
+            .setToNull("Sm_Pid")
+            .whereGuid(OidColumn, id)
+            .doUpdate();
+    }
+
     public List<BizSysMenuTreeNode> LoadTree()
     {
         var dt = Db.useSQL().select("mtb.*").from($"{TableName} as mtb")
