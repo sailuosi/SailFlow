@@ -1,3 +1,12 @@
+import {
+  applyFormBindJson,
+  createEmptyFormBindEditor,
+  packFormBindJson,
+  type FormBindEditorModel
+} from '@sail/form-bind/formBindModel';
+
+export type { FormBindEditorModel };
+
 /** 流程编辑表单模型（对齐 n_flowable model/form） */
 export type ProcessEditFormModel = {
   processId?: string;
@@ -28,6 +37,8 @@ export type ProcessEditFormModel = {
   formId: string;
   formCustomCreatePath: string;
   formCustomViewPath: string;
+  /** W-F2：办理表单绑定编辑模型（保存为 FormBindJson） */
+  formBind: FormBindEditorModel;
   /** 是否已有 BPMN */
   hasBpmn: boolean;
   allowCancelRunningProcess: boolean;
@@ -86,6 +97,7 @@ export function createEmptyProcessEditForm(): ProcessEditFormModel {
     formId: '',
     formCustomCreatePath: '',
     formCustomViewPath: '',
+    formBind: createEmptyFormBindEditor(),
     hasBpmn: false,
     allowCancelRunningProcess: true,
     allowWithdrawTask: false,
@@ -182,3 +194,5 @@ export function applyExtraJson(model: ProcessEditFormModel, extraJson: unknown) 
       ? rsm
       : '';
 }
+
+export { applyFormBindJson, packFormBindJson, createEmptyFormBindEditor };

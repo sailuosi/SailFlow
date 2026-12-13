@@ -1280,7 +1280,8 @@ public partial class Wf2XmlController
                 var channel = task?.BizChannel
                               ?? dto.ProcessInstance?.BizChannel
                               ?? "";
-                dto.ResolvedFormBind = _formBind.Resolve(pid, ver, channel, client: "pc");
+                var actCode = task?.ActivityCode ?? "";
+                dto.ResolvedFormBind = _formBind.Resolve(pid, ver, channel, client: "pc", activityCode: actCode);
             }
             catch
             {

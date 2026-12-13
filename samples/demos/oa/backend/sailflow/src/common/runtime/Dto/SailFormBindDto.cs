@@ -1,11 +1,13 @@
 namespace SleveenAdmin.Sailflow.Dto;
 
-/// <summary>流程元数据 form_bind_json 根对象（W-F1；nodes/clients 预留）。</summary>
+/// <summary>流程元数据 form_bind_json 根对象。</summary>
 public class SailFormBindDto
 {
     public string? ViewType { get; set; }
     public string? View { get; set; }
     public Dictionary<string, object?>? Params { get; set; }
+    /// <summary>节点编码 → 覆盖（W-F2）。</summary>
+    public Dictionary<string, SailFormBindDto>? Nodes { get; set; }
 }
 
 /// <summary>办理详情解析后的表单绑定（含注册表兜底）。</summary>
@@ -21,6 +23,9 @@ public class ResolvedFormBindDto
 
     /// <summary>可编辑 prop 名（如 editable）；可空。</summary>
     public string? EditableProp { get; set; }
+
+    /// <summary>命中的节点编码（有节点覆盖时）。</summary>
+    public string? ActivityKey { get; set; }
 
     /// <summary>release | meta | registry | viewPath | none</summary>
     public string Source { get; set; } = "none";

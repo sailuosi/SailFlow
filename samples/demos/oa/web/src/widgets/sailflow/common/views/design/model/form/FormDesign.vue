@@ -25,15 +25,82 @@
       label="表单提交路由"
       prop="formCustomCreatePath"
     >
-      <el-input v-model="model.formCustomCreatePath" placeholder="例如 /sail/leave" />
+      <el-input v-model="model.formCustomCreatePath" placeholder="例如 /oa/timeoff/create" />
     </el-form-item>
-    <el-form-item
-      v-if="model.formType === FORM_TYPE_CUSTOM"
-      label="表单查看地址"
-      prop="formCustomViewPath"
-    >
-      <el-input v-model="model.formCustomViewPath" placeholder="例如 /sail/process-detail" />
-    </el-form-item>
+
+    <div class="sf-form-bind">
+      <div class="sf-form-bind__title">办理表单绑定</div>
+      <div class="sf-edit-form__hint sf-form-bind__hint">
+        统一「展示目标」：类型 + 地址（类菜单）。保存进 FormBindJson，发布后办理壳按此挂载。未配时回落 BizChannel 注册表。
+      </div>
+
+      <el-form-item label="展示类型">
+        <el-select v-model="model.formBind.viewType" style="width: 220px">
+          <el-option label="组件 component" value="component" />
+          <el-option label="路由 route" value="route" />
+          <el-option label="外链 url" value="url" />
+          <el-option label="原生 native" value="native" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="展示地址" prop="formBindView">
+        <el-input
+          v-model="model.formBind.view"
+          :placeholder="viewPlaceholder"
+          clearable
+        />
+        <div class="sf-edit-form__hint">
+          component 例：widgets/sailflow/common/components/handle/TimeOffBizPanel.vue
+        </div>
+      </el-form-item>
+      <el-form-item label="默认 mode">
+        <el-select v-model="model.formBind.mode" clearable placeholder="不指定" style="width: 220px">
+          <el-option label="edit 可编" value="edit" />
+          <el-option label="view 只读" value="view" />
+          <el-option label="summary 汇总" value="summary" />
+        </el-select>
+      </el-form-item>
+
+      <div class="sf-form-bind__nodes-head">
+        <span>节点覆盖</span>
+        <el-button size="small" type="primary" link @click="addNodeRow">添加节点</el-button>
+      </div>
+      <el-table :data="model.formBind.nodes" size="small" border empty-text="无节点覆盖（全流程用上方默认）">
+        <el-table-column label="节点编码 ActivityCode" min-width="140">
+          <template #default="{ row }">
+            <el-input v-model="row.activityKey" placeholder="如 apply / summary" />
+          </template>
+        </el-table-column>
+        <el-table-column label="类型" width="130">
+          <template #default="{ row }">
+            <el-select v-model="row.viewType" clearable placeholder="继承">
+              <el-option label="component" value="component" />
+              <el-option label="route" value="route" />
+              <el-option label="url" value="url" />
+              <el-option label="native" value="native" />
+            </el-select>
+          </template>
+        </el-table-column>
+        <el-table-column label="地址 view" min-width="180">
+          <template #default="{ row }">
+            <el-input v-model="row.view" placeholder="空=继承流程默认" clearable />
+          </template>
+        </el-table-column>
+        <el-table-column label="mode" width="120">
+          <template #default="{ row }">
+            <el-select v-model="row.mode" clearable placeholder="继承">
+              <el-option label="edit" value="edit" />
+              <el-option label="view" value="view" />
+              <el-option label="summary" value="summary" />
+            </el-select>
+          </template>
+        </el-table-column>
+        <el-table-column label="" width="64" align="center">
+          <template #default="{ $index }">
+            <el-button link type="danger" @click="model.formBind.nodes.splice($index, 1)">删</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
 
     <div
       v-if="model.formType === FORM_TYPE_NORMAL && model.formId && preview.rule.length"
@@ -50,7 +117,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import type { FormInstance, FormRules } from 'element-plus';
 import { getForm } from '@sail/api/form';
@@ -77,11 +144,18 @@ const preview = reactive({
   option: { submitBtn: false, resetBtn: false } as Record<string, unknown>
 });
 
+const viewPlaceholder = computed(() => {
+  const t = model.value.formBind?.viewType || 'component';
+  if (t === 'route') return '例如 /oa/timeoff/detail?id={bizPk}&pi={pi}&taskId={taskId}';
+  if (t === 'url') return '例如 https://… 或同域绝对路径';
+  if (t === 'native') return '例如原生路由名 TimeOffTask';
+  return '例如 widgets/sailflow/common/components/handle/TimeOffBizPanel.vue';
+});
+
 const rules: FormRules = {
   formType: [{ required: true, message: '表单类型不能为空', trigger: 'change' }],
   formId: [{ required: true, message: '流程表单不能为空', trigger: 'change' }],
-  formCustomCreatePath: [{ required: true, message: '表单提交路由不能为空', trigger: 'blur' }],
-  formCustomViewPath: [{ required: true, message: '表单查看地址不能为空', trigger: 'blur' }]
+  formCustomCreatePath: [{ required: true, message: '表单提交路由不能为空', trigger: 'blur' }]
 };
 
 watch(
@@ -109,12 +183,29 @@ watch(
   { immediate: true }
 );
 
+function addNodeRow() {
+  if (!model.value.formBind) return;
+  model.value.formBind.nodes.push({
+    activityKey: '',
+    viewType: '',
+    view: '',
+    mode: ''
+  });
+}
+
 function goForms() {
   router.push('/sail/forms');
 }
 
 async function validate() {
-  await formRef.value?.validate();
+  if (model.value.formType === FORM_TYPE_NORMAL) {
+    await formRef.value?.validate();
+    return;
+  }
+  // 业务表单：提交路由必填；办理绑定有 view 即可（可空走注册表）
+  await formRef.value?.validateField('formCustomCreatePath').catch(() => {
+    throw new Error('请填写表单提交路由');
+  });
 }
 
 defineExpose({ validate });
@@ -128,6 +219,30 @@ defineExpose({ validate });
   margin-top: 4px;
   color: #909399;
   font-size: 12px;
+}
+.sf-form-bind {
+  margin-top: 8px;
+  margin-bottom: 16px;
+  padding: 12px 12px 16px;
+  border: 1px solid #ebeef5;
+  border-radius: 6px;
+  background: #fcfcfd;
+}
+.sf-form-bind__title {
+  font-weight: 600;
+  margin-bottom: 4px;
+  padding-left: 8px;
+  border-left: 3px solid #3473ff;
+}
+.sf-form-bind__hint {
+  margin-bottom: 12px;
+}
+.sf-form-bind__nodes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 8px 0;
+  font-weight: 500;
 }
 .sf-form-preview {
   margin-top: 24px;

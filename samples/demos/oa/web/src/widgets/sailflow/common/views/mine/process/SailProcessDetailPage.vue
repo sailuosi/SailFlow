@@ -661,11 +661,18 @@ const bizFormPanelProps = computed(() => {
   props[pkProp] = bizPk.value;
   const editProp =
     bind.editableProp || lookupBizFormRegistry(bizChannel.value)?.editableProp;
+  const mode = String(bind.params?.mode ?? '').toLowerCase();
   if (editProp) {
-    props[editProp] = !!(canHandle.value && isLeaveOwner.value);
+    // params.mode=view|summary → 强制只读；edit → 可编；未指定则沿用办理权+发起人
+    if (mode === 'view' || mode === 'summary') {
+      props[editProp] = false;
+    } else if (mode === 'edit') {
+      props[editProp] = !!canHandle.value;
+    } else {
+      props[editProp] = !!(canHandle.value && isLeaveOwner.value);
+    }
   }
-  const mode = bind.params?.mode;
-  if (mode != null) props.mode = mode;
+  if (mode) props.mode = mode;
   return props;
 });
 

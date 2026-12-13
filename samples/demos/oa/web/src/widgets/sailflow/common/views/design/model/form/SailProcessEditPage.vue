@@ -330,8 +330,10 @@ import ProcessDesign from './ProcessDesign.vue';
 import ExtraSettings from './ExtraSettings.vue';
 import {
   applyExtraJson,
+  applyFormBindJson,
   createEmptyProcessEditForm,
   packExtraJson,
+  packFormBindJson,
   parseIdList,
   type ProcessEditFormModel
 } from './types';
@@ -429,6 +431,10 @@ function applyBundle(bundle: Record<string, unknown>) {
   model.formId = String(pickField(meta, 'FormId', 'formId') || '');
   model.formCustomCreatePath = String(pickField(meta, 'FormCustomCreatePath', 'formCustomCreatePath') || '');
   model.formCustomViewPath = String(pickField(meta, 'FormCustomViewPath', 'formCustomViewPath') || '');
+  model.formBind = applyFormBindJson(
+    pickField(meta, 'FormBindJson', 'formBindJson'),
+    model.formCustomViewPath
+  );
   const visible = pickField(meta, 'Visible', 'visible');
   model.visible = visible === 0 || visible === '0' || visible === false ? false : true;
   const debugMode = pickField(meta, 'DebugMode', 'debugMode');
@@ -528,7 +534,11 @@ function buildSavePayload() {
     FormType: m.formType,
     FormId: m.formId,
     FormCustomCreatePath: m.formCustomCreatePath,
-    FormCustomViewPath: m.formCustomViewPath,
+    FormCustomViewPath:
+      m.formBind?.viewType === 'route' && m.formBind.view?.trim()
+        ? m.formBind.view.trim()
+        : m.formCustomViewPath,
+    FormBindJson: packFormBindJson(m.formBind || { viewType: 'component', view: '', mode: '', nodes: [] }),
     Visible: m.visible ? 1 : 0,
     DebugMode: m.debugMode ? 1 : 0,
     StartUserType: m.startUserType,
