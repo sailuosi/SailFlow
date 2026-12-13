@@ -6,7 +6,8 @@ public sealed class BizSaCrmOppStageService : BizServiceBase<BizSaCrmOppStageRow
     public override string BizName => "Biz_Sa_CrmOppStage";
     protected override string TableName => "Sa_CrmOppStage";
     protected override string OidColumn => "Sa_CrmOppStageOID";
-    protected override string DefaultOrderBy => "mtb.SYS_Created desc";
+    protected override string DefaultOrderBy => "mtb.SortNo, mtb.StageName";
+
     protected override void ApplyKeyword(SQLBuilder kit, BizQueryInput input)
     {
         if (string.IsNullOrWhiteSpace(input.Keyword)) return;

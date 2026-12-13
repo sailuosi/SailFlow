@@ -25,12 +25,36 @@ public class Sa_CrmOpp
     public string? AccountName { get; set; }
     [SooColumn("Amount", CanBeNull = true)]
     public decimal? Amount { get; set; }
+    [SooColumn("StatusTypeOID", CanBeNull = true)]
+    public Guid? StatusTypeOID { get; set; }
+    [SooColumn("StatusTypeName", Length = 64, CanBeNull = true)]
+    public string? StatusTypeName { get; set; }
     [SooColumn("StageOID", CanBeNull = true)]
     public Guid? StageOID { get; set; }
     [SooColumn("StageName", Length = 64, CanBeNull = true)]
     public string? StageName { get; set; }
+    [SooColumn("EndStatus", CanBeNull = true)]
+    public int? EndStatus { get; set; }
+    [SooColumn("EndRemark", Length = 500, CanBeNull = true)]
+    public string? EndRemark { get; set; }
+    [SooColumn("DealTime", CanBeNull = true)]
+    public DateTime? DealTime { get; set; }
+    [SooColumn("TotalProductPrice", CanBeNull = true)]
+    public decimal? TotalProductPrice { get; set; }
+    [SooColumn("DiscountPct", CanBeNull = true)]
+    public decimal? DiscountPct { get; set; }
+    [SooColumn("TotalPrice", CanBeNull = true)]
+    public decimal? TotalPrice { get; set; }
     [SooColumn("OwnerId", Length = 64, CanBeNull = true)]
     public string? OwnerId { get; set; }
     [SooColumn("OwnerName", Length = 128, CanBeNull = true)]
     public string? OwnerName { get; set; }
+    [SooColumn("FollowUpStatus", CanBeNull = true)]
+    public int? FollowUpStatus { get; set; }
+    [SooColumn("ContactLastTime", CanBeNull = true)]
+    public DateTime? ContactLastTime { get; set; }
+    [SooColumn("ContactNextTime", CanBeNull = true)]
+    public DateTime? ContactNextTime { get; set; }
+    [SooColumn("Remark", Length = 500, CanBeNull = true)]
+    public string? Remark { get; set; }
 }

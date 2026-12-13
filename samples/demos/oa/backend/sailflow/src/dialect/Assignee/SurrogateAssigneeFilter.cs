@@ -4,6 +4,7 @@ using sailflow.data;
 using sailflow.hosting;
 using sailflow.utils;
 using sailflow.log;
+using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Sailflow.Entity;
 using SleveenAdmin.Sailflow.HostOrg;
 
@@ -107,17 +108,21 @@ public sealed class SurrogateAssigneeFilter : IAssigneeResolveFilter
         }
     }
 
-    static IReadOnlyList<string> ResolveStarterDeptKeys(SQLBuilder kit, string? processInstanceId)
+    /// <summary>
+    /// 发起人部门键：PI 读引擎 kit；HostOrg（SysUser/HR_*）必须走主库，禁止挂引擎事务 kit。
+    /// </summary>
+    static IReadOnlyList<string> ResolveStarterDeptKeys(SQLBuilder engineKit, string? processInstanceId)
     {
         if (string.IsNullOrWhiteSpace(processInstanceId))
             return Array.Empty<string>();
         try
         {
-            var pi = kit.useRepo<ProcessInstanceEntity, string>().GetById(processInstanceId.Trim());
+            var pi = engineKit.useRepo<ProcessInstanceEntity, string>().GetById(processInstanceId.Trim());
             var starter = pi?.CreatedUserId?.Trim();
             if (string.IsNullOrWhiteSpace(starter))
                 return Array.Empty<string>();
-            return HostOrgSql.LookupUserDeptKeys(kit, starter);
+            // 主库组织/用户；勿用引擎 kit，否则缺表会打坏 KeepOpen/Context
+            return HostOrgSql.LookupUserDeptKeys(DBCash.useSQL(MooSqlSetup.DefaultPosition), starter);
         }
         catch
         {

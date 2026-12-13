@@ -243,6 +243,12 @@ export const routes: AutoRouterRoute[] = [
     component: '_widgets_officeman_views_crm_deal_Page_Biz_Sa_CrmDealSelect',
   },
   {
+    name: '_widgets_officeman_views_crm_dealconfig_Page_Biz_Sa_CrmDealConfigPage',
+    path: '/widgets/officeman/views/crm/dealconfig/Page/Biz_Sa_CrmDealConfigPage',
+    layout: 'base',
+    component: '_widgets_officeman_views_crm_dealconfig_Page_Biz_Sa_CrmDealConfigPage',
+  },
+  {
     name: '_widgets_officeman_views_crm_follow_Page_Biz_Sa_CrmFollowList',
     path: '/widgets/officeman/views/crm/follow/Page/Biz_Sa_CrmFollowList',
     layout: 'base',
@@ -255,10 +261,34 @@ export const routes: AutoRouterRoute[] = [
     component: '_widgets_officeman_views_crm_lead_Page_Biz_Sa_CrmLeadList',
   },
   {
+    name: '_widgets_officeman_views_crm_limitconfig_Page_Biz_Sa_CrmlimitconfigList',
+    path: '/widgets/officeman/views/crm/limitconfig/Page/Biz_Sa_CrmlimitconfigList',
+    layout: 'base',
+    component: '_widgets_officeman_views_crm_limitconfig_Page_Biz_Sa_CrmlimitconfigList',
+  },
+  {
     name: '_widgets_officeman_views_crm_opp_Page_Biz_Sa_CrmOppList',
     path: '/widgets/officeman/views/crm/opp/Page/Biz_Sa_CrmOppList',
     layout: 'base',
     component: '_widgets_officeman_views_crm_opp_Page_Biz_Sa_CrmOppList',
+  },
+  {
+    name: '_widgets_officeman_views_crm_oppstage_Page_Biz_Sa_CrmoppstageList',
+    path: '/widgets/officeman/views/crm/oppstage/Page/Biz_Sa_CrmoppstageList',
+    layout: 'base',
+    component: '_widgets_officeman_views_crm_oppstage_Page_Biz_Sa_CrmoppstageList',
+  },
+  {
+    name: '_widgets_officeman_views_crm_oppstatustype_Page_Biz_Sa_CrmoppstatustypeList',
+    path: '/widgets/officeman/views/crm/oppstatustype/Page/Biz_Sa_CrmoppstatustypeList',
+    layout: 'base',
+    component: '_widgets_officeman_views_crm_oppstatustype_Page_Biz_Sa_CrmoppstatustypeList',
+  },
+  {
+    name: '_widgets_officeman_views_crm_permission_Page_Biz_Sa_CrmpermissionList',
+    path: '/widgets/officeman/views/crm/permission/Page/Biz_Sa_CrmpermissionList',
+    layout: 'base',
+    component: '_widgets_officeman_views_crm_permission_Page_Biz_Sa_CrmpermissionList',
   },
   {
     name: '_widgets_officeman_views_crm_plan_Page_Biz_Sa_CrmReceiptPlanList',
@@ -273,6 +303,12 @@ export const routes: AutoRouterRoute[] = [
     component: '_widgets_officeman_views_crm_pool_Page_Biz_Sa_CrmPoolList',
   },
   {
+    name: '_widgets_officeman_views_crm_poolconfig_Page_Biz_Sa_CrmPoolConfigPage',
+    path: '/widgets/officeman/views/crm/poolconfig/Page/Biz_Sa_CrmPoolConfigPage',
+    layout: 'base',
+    component: '_widgets_officeman_views_crm_poolconfig_Page_Biz_Sa_CrmPoolConfigPage',
+  },
+  {
     name: '_widgets_officeman_views_crm_receipt_Page_Biz_Sa_CrmReceiptList',
     path: '/widgets/officeman/views/crm/receipt/Page/Biz_Sa_CrmReceiptList',
     layout: 'base',
@@ -283,6 +319,12 @@ export const routes: AutoRouterRoute[] = [
     path: '/widgets/officeman/views/crm/sku/Page/Biz_Sa_CrmSkuList',
     layout: 'base',
     component: '_widgets_officeman_views_crm_sku_Page_Biz_Sa_CrmSkuList',
+  },
+  {
+    name: '_widgets_officeman_views_crm_skucategory_Page_Biz_Sa_CrmskucategoryList',
+    path: '/widgets/officeman/views/crm/skucategory/Page/Biz_Sa_CrmskucategoryList',
+    layout: 'base',
+    component: '_widgets_officeman_views_crm_skucategory_Page_Biz_Sa_CrmskucategoryList',
   },
   {
     name: '_widgets_officeman_views_crm_stats_CrmStatsPage',

@@ -35,10 +35,30 @@ public class Sa_CrmDeal
     public decimal? Amount { get; set; }
     [SooColumn("DiscountPct", CanBeNull = true)]
     public decimal? DiscountPct { get; set; }
+    [SooColumn("TotalProductPrice", CanBeNull = true)]
+    public decimal? TotalProductPrice { get; set; }
+    [SooColumn("TotalPrice", CanBeNull = true)]
+    public decimal? TotalPrice { get; set; }
+    [SooColumn("OrderDate", CanBeNull = true)]
+    public DateTime? OrderDate { get; set; }
+    [SooColumn("StartTime", CanBeNull = true)]
+    public DateTime? StartTime { get; set; }
+    [SooColumn("EndTime", CanBeNull = true)]
+    public DateTime? EndTime { get; set; }
+    [SooColumn("SignContactOID", CanBeNull = true)]
+    public Guid? SignContactOID { get; set; }
+    [SooColumn("SignContactName", Length = 128, CanBeNull = true)]
+    public string? SignContactName { get; set; }
+    [SooColumn("SignUserId", Length = 64, CanBeNull = true)]
+    public string? SignUserId { get; set; }
+    [SooColumn("SignUserName", Length = 128, CanBeNull = true)]
+    public string? SignUserName { get; set; }
     [SooColumn("SignPartyA", Length = 128, CanBeNull = true)]
     public string? SignPartyA { get; set; }
     [SooColumn("SignPartyB", Length = 128, CanBeNull = true)]
     public string? SignPartyB { get; set; }
+    [SooColumn("ContactLastTime", CanBeNull = true)]
+    public DateTime? ContactLastTime { get; set; }
     [SooColumn("Remark", Length = 500, CanBeNull = true)]
     public string? Remark { get; set; }
     [SooColumn("DocStatus", CanBeNull = true)]

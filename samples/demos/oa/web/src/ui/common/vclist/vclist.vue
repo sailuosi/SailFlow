@@ -35,7 +35,7 @@
                         >
                             <template #default><span class="vc-tree-lead-blank-inner"></span></template>
                         </el-table-column>
-                        <slot ></slot>
+                        <VcOrderedSlotCols />
                     </template>
                     <template #empty>
                         <template v-if="face=='list'">
@@ -100,6 +100,14 @@
                 </div>
                 <slot name="pager" v-if="showPagination && !teleported">
                     <vcpager v-if="para!=null" :para="para" :layout="pagerLayout" :vc="me" :total="total" :small="smallPager"  :background="background">
+                        <vcfieldset
+                            v-if="fieldable && face === 'table'"
+                            :fields="fieldSettingFields"
+                            :order="colOrder"
+                            :visible="colVisible"
+                            @update:order="onColOrderUpdate"
+                            @update:visible="onColVisibleUpdate"
+                        />
                         <span v-if="maxable" @click="openTomodal" class="el-button vclist-max-btn" style="margin-left: 15px;" title="最大化显示列表">
                             <svg class="icon vclist-max-icon" style="width: 1em;height: 1em;vertical-align: middle;fill: currentColor;overflow: hidden;" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg"><path d="M368.896 192H224a32 32 0 0 0-32 32v137.888a32 32 0 0 0 64 0V256h112.896a32 32 0 0 0 0-64zM784.864 192H640a32 32 0 1 0 0 64h112.864v105.888a32 32 0 1 0 64 0V224a32 32 0 0 0-32-32zM368.896 777.92H256V672a32 32 0 1 0-64 0v137.92a32 32 0 0 0 32 32h144.896a32 32 0 1 0 0-64zM784.864 640a32 32 0 0 0-32 32v105.92H640a32 32 0 1 0 0 64h144.864a32 32 0 0 0 32-32V672a32 32 0 0 0-32-32z" fill="currentColor"></path><path d="M912 48h-800c-35.296 0-64 28.704-64 64v800c0 35.296 28.704 64 64 64h800c35.296 0 64-28.704 64-64v-800c0-35.296-28.704-64-64-64z m-800 864v-800h800l0.064 800H112z" fill="currentColor"></path></svg>
                         </span>
@@ -156,7 +164,7 @@
  *
  * 主要能力：分页（vcpager / para）、多选、服务端排序、表头/卡片查询栏、行拖拽排序、
  * 单元格合并（spanCols / spanMethod）、树表（treeProps）、行编辑与变更缓存、列宽记忆、
- * 全屏最大化、Excel 导出、flex 自适应高度、自定义表体（notable）。
+ * 列显隐/顺序（fieldable + 插槽 VNode 编排）、全屏最大化、Excel 导出、flex 自适应高度、自定义表体（notable）。
  *
  * 常用事件：query、update:para、check、rowclick、drag-sort、querybar-search。
  * 对外暴露：getChangedRows、getCheckValues、setQuery、clearQuery、refreshLayout 等。
@@ -173,6 +181,9 @@ import {
     onBeforeUnmount,
     getCurrentInstance,
     nextTick,
+    useSlots,
+    cloneVNode,
+    defineComponent,
 } from "vue";
 import vcpager from "./vcpager.vue";
 import teleport from "../teleport.vue";
@@ -180,11 +191,24 @@ import modal from "./modal.vue";
 import Sortable from "sortablejs";
 import querybar from "./querybar.vue";
 import mfaceToggle from "@/ui/common/listCardView/mfaceToggle.vue";
+import vcfieldset from "./vcfieldset.vue";
 
 import { sheetToBlob, openDownloadDialog, writeSheetColumnsConfig } from "../excel/tool.js";
 import { useRemenberColumn } from "@/ui/common/vclist/useRemenberColumn";
+import {
+    isFieldLocked,
+    fieldPrefsStorageKey,
+    loadFieldPrefs,
+    saveFieldPrefs,
+    mergeFieldPrefs,
+    flattenVNodes,
+    isColVNode,
+    getColVNodeKey,
+    getColVNodeCaption,
+} from "@/ui/common/vclist/useVcFieldPrefs.js";
 
 const { headerDragend, setColumnWidth } = useRemenberColumn();
+const slots = useSlots();
 
 defineOptions({
     name: "vclist",
@@ -192,6 +216,7 @@ defineOptions({
         vcpager,
         teleport,
         modal,
+        vcfieldset,
     },
 });
 
@@ -285,6 +310,8 @@ const props = defineProps({
     maxTitle: { type: String, default: "最大化" }, //全屏的标题
 
     widthKeep: { type: String, default: "" }, //列宽拖动保存的识别id，无效时不保存。
+    /** 是否启用列显隐/顺序设置（翻页栏刷新后入口；默认开启） */
+    fieldable: { type: Boolean, default: true },
 
     exportable: { type: Boolean, default: false }, //是否可以导出。
     exconfig: { type: Array }, //导出的列数组 columns:[{field,caption,width }]等基本属性。mode:replace/append
@@ -356,12 +383,151 @@ const columns = ref([]);
 const columnMap = ref({});
 const dragSortBody = ref(null);
 const fieldMap = ref({});
+/** 列设置：顺序与显隐（fieldable） */
+const colOrder = ref([]);
+const colVisible = ref({});
+let fieldPrefsSaveTimer = null;
+/** 挂载时 slot 可能尚未扫到列，先暂存 localStorage 结果待合并 */
+let pendingSavedFieldPrefs = null;
 let heightInfoRaf = null;
 
 function registerField(meta) {
     if (!meta?.field) return
     fieldMap.value[meta.field] = meta
 }
+
+function scanSlotColNodes() {
+    return flattenVNodes(slots.default?.() ?? []).filter(isColVNode);
+}
+
+function scanSlotColKeys() {
+    const keys = [];
+    const seen = new Set();
+    scanSlotColNodes().forEach((vn) => {
+        const k = getColVNodeKey(vn);
+        if (!k || seen.has(k)) return;
+        keys.push(k);
+        seen.add(k);
+    });
+    return keys;
+}
+
+function hydrateFieldPrefs() {
+    if (!props.fieldable) return;
+    pendingSavedFieldPrefs = loadFieldPrefs(fieldPrefsStorageKey(props.widthKeep));
+    syncFieldPrefsWithSlot();
+}
+
+function scheduleSaveFieldPrefs() {
+    if (!props.fieldable || !props.widthKeep) return;
+    if (fieldPrefsSaveTimer != null) clearTimeout(fieldPrefsSaveTimer);
+    fieldPrefsSaveTimer = setTimeout(() => {
+        fieldPrefsSaveTimer = null;
+        saveFieldPrefs(fieldPrefsStorageKey(props.widthKeep), {
+            order: colOrder.value,
+            visible: colVisible.value,
+        });
+    }, 300);
+}
+
+function onColOrderUpdate(order) {
+    colOrder.value = Array.isArray(order) ? order.slice() : [];
+    scheduleSaveFieldPrefs();
+}
+
+function onColVisibleUpdate(visible) {
+    const next = visible && typeof visible === "object" ? { ...visible } : {};
+    Object.keys(next).forEach((k) => {
+        if (isFieldLocked(k)) next[k] = true;
+    });
+    colVisible.value = next;
+    scheduleSaveFieldPrefs();
+}
+
+const fieldSettingFields = computed(() => {
+    const nodes = scanSlotColNodes();
+    const list = [];
+    const seen = new Set();
+    nodes.forEach((vn) => {
+        const key = getColVNodeKey(vn);
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        list.push({
+            key,
+            caption: getColVNodeCaption(vn, fieldMap.value),
+            locked: isFieldLocked(key),
+        });
+    });
+    return list;
+});
+
+/** 插槽列变化时合并偏好（新增列追加、失效列丢弃）；不在 computed 内写状态 */
+function syncFieldPrefsWithSlot() {
+    if (!props.fieldable) return;
+    const defaults = scanSlotColKeys();
+    if (!defaults.length) return;
+    const base = pendingSavedFieldPrefs || {
+        order: colOrder.value,
+        visible: colVisible.value,
+    };
+    const merged = mergeFieldPrefs(defaults, base);
+    if (pendingSavedFieldPrefs) pendingSavedFieldPrefs = null;
+    const orderSame = merged.order.join("\0") === colOrder.value.join("\0");
+    const visSame = JSON.stringify(merged.visible) === JSON.stringify(colVisible.value);
+    if (!orderSame) colOrder.value = merged.order;
+    if (!visSame) colVisible.value = merged.visible;
+}
+
+/** 插槽列 VNode：fieldable 时按偏好过滤/排序，保留业务自绘 */
+const orderedSlotVNodes = computed(() => {
+    const raw = flattenVNodes(slots.default?.() ?? []);
+    if (!props.fieldable) {
+        return raw;
+    }
+    const cols = [];
+    const others = [];
+    raw.forEach((vn) => {
+        if (isColVNode(vn)) cols.push(vn);
+        else others.push(vn);
+    });
+    const defaults = [];
+    const seen = new Set();
+    cols.forEach((vn) => {
+        const k = getColVNodeKey(vn);
+        if (!k || seen.has(k)) return;
+        defaults.push(k);
+        seen.add(k);
+    });
+    const orderIndex = new Map();
+    (colOrder.value.length ? colOrder.value : defaults).forEach((k, i) => {
+        orderIndex.set(k, i);
+    });
+    const sorted = cols.slice().sort((a, b) => {
+        const ka = getColVNodeKey(a);
+        const kb = getColVNodeKey(b);
+        const ia = orderIndex.has(ka) ? orderIndex.get(ka) : 9999;
+        const ib = orderIndex.has(kb) ? orderIndex.get(kb) : 9999;
+        return ia - ib;
+    });
+    const shown = sorted.filter((vn) => {
+        const k = getColVNodeKey(vn);
+        if (isFieldLocked(k)) return true;
+        return colVisible.value[k] !== false;
+    });
+    const cloned = shown.map((vn) => {
+        const k = getColVNodeKey(vn);
+        return cloneVNode(vn, { key: k || vn.key });
+    });
+    return others.concat(cloned);
+});
+
+/** 以渲染函数输出有序列，避免 template 里 component:is=VNode 的兼容问题 */
+const VcOrderedSlotCols = defineComponent({
+    name: "VcOrderedSlotCols",
+    setup() {
+        return () => orderedSlotVNodes.value;
+    },
+});
 
 const vclistInnerStyle = computed(() => {
     var res = {};
@@ -1326,11 +1492,29 @@ watch(
     { deep: true }
 );
 
+watch(
+    () => props.widthKeep,
+    () => {
+        hydrateFieldPrefs();
+    }
+);
+
+watch(
+    () => props.fieldable,
+    (v) => {
+        if (v) hydrateFieldPrefs();
+    }
+);
+
 onMounted(() => {
+    hydrateFieldPrefs();
     tryInitDragSort();
 });
 
 onUpdated(() => {
+    if (props.fieldable) {
+        syncFieldPrefsWithSlot();
+    }
     if (!props.flex) {
         scheduleLoadHeightInfo();
     }
@@ -1338,6 +1522,10 @@ onUpdated(() => {
 });
 
 onBeforeUnmount(() => {
+    if (fieldPrefsSaveTimer != null) {
+        clearTimeout(fieldPrefsSaveTimer);
+        fieldPrefsSaveTimer = null;
+    }
     if (heightInfoRaf != null) {
         cancelAnimationFrame(heightInfoRaf);
         heightInfoRaf = null;

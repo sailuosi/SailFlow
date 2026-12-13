@@ -25,6 +25,8 @@ public class Sa_CrmReceipt
     public string? DealName { get; set; }
     [SooColumn("PlanOID", CanBeNull = true)]
     public Guid? PlanOID { get; set; }
+    [SooColumn("AccountOID", CanBeNull = true)]
+    public Guid? AccountOID { get; set; }
     [SooColumn("AccountName", Length = 200, CanBeNull = true)]
     public string? AccountName { get; set; }
     [SooColumn("OwnerId", Length = 64, CanBeNull = true)]
@@ -35,6 +37,8 @@ public class Sa_CrmReceipt
     public decimal? Amount { get; set; }
     [SooColumn("PayWay", CanBeNull = true)]
     public int? PayWay { get; set; }
+    [SooColumn("ReturnType", CanBeNull = true)]
+    public int? ReturnType { get; set; }
     [SooColumn("ReceivedAt", CanBeNull = true)]
     public DateTime? ReceivedAt { get; set; }
     [SooColumn("Remark", Length = 500, CanBeNull = true)]

@@ -32,8 +32,8 @@ public class BizSaCrmAccountListController : BizControllerBase<BizSaCrmAccountRo
             return BadRequest(new { message = "accountId required" });
         var ownerId = body.TryGetProperty("ownerId", out var o) ? o.GetString() ?? "" : "";
         var ownerName = body.TryGetProperty("ownerName", out var n) ? n.GetString() ?? "" : "";
-        var row = _service.Claim(id, ownerId, ownerName);
-        return row == null ? BadRequest(new { message = "account not in pool" }) : Ok(row);
+        var (row, err) = _service.Claim(id, ownerId, ownerName);
+        return err != null ? BadRequest(new { message = err }) : Ok(row);
     }
     [HttpPost("crm/account/release")]
     public IActionResult Release([FromBody] JsonElement body)
@@ -41,6 +41,35 @@ public class BizSaCrmAccountListController : BizControllerBase<BizSaCrmAccountRo
         if (!body.TryGetProperty("accountId", out var idEl) || !Guid.TryParse(idEl.ToString(), out var id))
             return BadRequest(new { message = "accountId required" });
         var row = _service.Release(id);
+        return row == null ? BadRequest(new { message = "cannot release (locked or missing)" }) : Ok(row);
+    }
+    [HttpPost("crm/account/lock")]
+    public IActionResult Lock([FromBody] JsonElement body)
+    {
+        if (!body.TryGetProperty("accountId", out var idEl) || !Guid.TryParse(idEl.ToString(), out var id))
+            return BadRequest(new { message = "accountId required" });
+        var locked = body.TryGetProperty("locked", out var l) && (l.ValueKind == JsonValueKind.True || (l.TryGetInt32(out var li) && li == 1));
+        var ownerId = body.TryGetProperty("ownerId", out var o) ? o.GetString() ?? "" : "";
+        var (row, err) = _service.Lock(id, locked, ownerId);
+        return err != null ? BadRequest(new { message = err }) : Ok(row);
+    }
+    [HttpPost("crm/account/transfer")]
+    public IActionResult Transfer([FromBody] JsonElement body)
+    {
+        if (!body.TryGetProperty("accountId", out var idEl) || !Guid.TryParse(idEl.ToString(), out var id))
+            return BadRequest(new { message = "accountId required" });
+        var ownerId = body.TryGetProperty("ownerId", out var o) ? o.GetString() ?? "" : "";
+        var ownerName = body.TryGetProperty("ownerName", out var n) ? n.GetString() ?? "" : "";
+        var row = _service.Transfer(id, ownerId, ownerName);
+        return row == null ? BadRequest(new { message = "transfer failed" }) : Ok(row);
+    }
+    [HttpPost("crm/account/dealstatus")]
+    public IActionResult DealStatus([FromBody] JsonElement body)
+    {
+        if (!body.TryGetProperty("accountId", out var idEl) || !Guid.TryParse(idEl.ToString(), out var id))
+            return BadRequest(new { message = "accountId required" });
+        var status = body.TryGetProperty("dealStatus", out var s) && s.TryGetInt32(out var v) ? v : 1;
+        var row = _service.SetDealStatus(id, status);
         return row == null ? BadRequest(new { message = "not found" }) : Ok(row);
     }
 }

@@ -17,6 +17,8 @@ public class Sa_CrmOppStage
     public Guid? SYS_ORG { get; set; }
     [SooColumn("SYS_LAST_UPD_BY", CanBeNull = true)]
     public Guid? SYS_LAST_UPD_BY { get; set; }
+    [SooColumn("StatusTypeOID", CanBeNull = true)]
+    public Guid? StatusTypeOID { get; set; }
     [SooColumn("StageName", Length = 64, CanBeNull = true)]
     public string? StageName { get; set; }
     [SooColumn("SortNo", CanBeNull = true)]

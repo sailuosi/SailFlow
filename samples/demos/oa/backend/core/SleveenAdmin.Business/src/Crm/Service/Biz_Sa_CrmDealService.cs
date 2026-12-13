@@ -15,12 +15,11 @@ public sealed class BizSaCrmDealService : BizServiceBase<BizSaCrmDealRow>
         kit.whereLikes(["mtb.DealNo", "mtb.DealName", "mtb.AccountName"], input.Keyword.Trim());
     }
 
-    /// <summary>选择器轻量快搜（top N，非分页 qlist）。</summary>
     public List<BizSaCrmDealRow> LoadSelector(string? keyword, int top = 50)
     {
         if (top <= 0 || top > 50) top = 50;
         var kit = Db.useSQL();
-        kit.select("mtb.Sa_CrmDealOID, mtb.DealNo, mtb.DealName, mtb.AccountName, mtb.AccountOID, mtb.Amount, mtb.DocStatus")
+        kit.select("mtb.Sa_CrmDealOID, mtb.DealNo, mtb.DealName, mtb.AccountName, mtb.AccountOID, mtb.Amount, mtb.TotalPrice, mtb.DocStatus")
             .from("Sa_CrmDeal as mtb")
             .whereIsOrNull("mtb.SYS_Deleted", 0);
         if (!string.IsNullOrWhiteSpace(keyword))
@@ -36,22 +35,35 @@ public sealed class BizSaCrmDealService : BizServiceBase<BizSaCrmDealRow>
             .where("mtb.HeaderOID", headerId).whereIsOrNull("mtb.SYS_Deleted", 0).orderBy("mtb.LineNo").query();
         return Db.toList<BizSaCrmDealLineRow>(dt);
     }
+
     public BizAffectedResult SaveFull(BizSaCrmDealRow header, List<BizSaCrmDealLineRow>? lines)
     {
         ArgumentNullException.ThrowIfNull(header);
         header.DocStatus ??= 0;
         if (string.IsNullOrWhiteSpace(header.DealNo))
             header.DealNo = "D" + DateTime.Now.ToString("yyyyMMddHHmmss");
+        if (lines != null)
+        {
+            decimal productTotal = 0;
+            var i = 1;
+            foreach (var ln in lines)
+            {
+                ln.LineNo ??= i++;
+                ln.ProductPrice ??= ln.Price;
+                if (ln.Amount == null && ln.Count != null && ln.Price != null)
+                    ln.Amount = ln.Count * ln.Price * (1m - (ln.DiscountPct ?? 0) / 100m);
+                productTotal += ln.Amount ?? 0;
+            }
+            header.TotalProductPrice = productTotal;
+            var discount = header.DiscountPct ?? 0;
+            header.TotalPrice = productTotal * (1m - discount / 100m);
+            header.Amount = header.TotalPrice;
+        }
         var saved = SaveList([header]);
         if (lines == null) return saved;
         var oid = header.Sa_CrmDealOID ?? Guid.Empty;
         if (oid == Guid.Empty) return saved;
-        foreach (var ln in lines)
-        {
-            ln.HeaderOID = oid;
-            if (ln.Amount == null && ln.Count != null && ln.Price != null)
-                ln.Amount = ln.Count * ln.Price * (1m - (ln.DiscountPct ?? 0) / 100m);
-        }
+        foreach (var ln in lines) ln.HeaderOID = oid;
         _lines.SaveList(lines);
         return saved;
     }

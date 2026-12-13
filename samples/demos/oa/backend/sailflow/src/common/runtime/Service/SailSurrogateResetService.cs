@@ -3,6 +3,7 @@ using sailflow.data;
 using sailflow.hosting;
 using sailflow.result;
 using sailflow.utils;
+using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Foundation.DI;
 using Microsoft.Extensions.Logging;
 using SleveenAdmin.Sailflow.Assignee;
@@ -228,17 +229,18 @@ public class SailSurrogateResetService
             .ToList();
     }
 
-    static IReadOnlyList<string> ResolveStarterDeptKeys(SQLBuilder kit, string? processInstanceId)
+    /// <summary>PI 读引擎 kit；HostOrg 走主库，禁止混用。</summary>
+    static IReadOnlyList<string> ResolveStarterDeptKeys(SQLBuilder engineKit, string? processInstanceId)
     {
         if (string.IsNullOrWhiteSpace(processInstanceId))
             return Array.Empty<string>();
         try
         {
-            var pi = kit.useRepo<ProcessInstanceEntity, string>().GetById(processInstanceId.Trim());
+            var pi = engineKit.useRepo<ProcessInstanceEntity, string>().GetById(processInstanceId.Trim());
             var starter = pi?.CreatedUserId?.Trim();
             if (string.IsNullOrWhiteSpace(starter))
                 return Array.Empty<string>();
-            return HostOrgSql.LookupUserDeptKeys(kit, starter);
+            return HostOrgSql.LookupUserDeptKeys(DBCash.useSQL(MooSqlSetup.DefaultPosition), starter);
         }
         catch
         {

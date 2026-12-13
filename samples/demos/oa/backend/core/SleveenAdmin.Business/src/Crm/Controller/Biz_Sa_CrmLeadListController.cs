@@ -22,7 +22,8 @@ public class BizSaCrmLeadListController : BizControllerBase<BizSaCrmLeadRow>
             return BadRequest(new { message = "leadId required" });
         var ownerId = body.TryGetProperty("ownerId", out var o) ? o.GetString() ?? "" : "";
         var ownerName = body.TryGetProperty("ownerName", out var n) ? n.GetString() ?? "" : "";
-        var acc = _service.ConvertToAccount(id, ownerId, ownerName);
-        return acc == null ? BadRequest(new { message = "lead not found or already converted" }) : Ok(acc);
+        var createContact = !body.TryGetProperty("createContact", out var c) || c.ValueKind != JsonValueKind.False;
+        var (acc, err) = _service.ConvertToAccount(id, ownerId, ownerName, createContact);
+        return err != null ? BadRequest(new { message = err }) : Ok(acc);
     }
 }

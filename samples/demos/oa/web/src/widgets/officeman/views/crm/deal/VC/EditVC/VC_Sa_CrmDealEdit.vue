@@ -3,14 +3,15 @@
   <el-form class="gridfm fmvcbody" label-width="110px">
     <fminput v-model="focusRow.DealNo" label="编号" type="text"></fminput>
     <fminput v-model="focusRow.DealName" label="名称" type="text"></fminput>
-    <accountput
-      label="客户"
-      labelWidth="110px"
-      v-model:fk="focusRow.AccountOID"
-      v-model:name="focusRow.AccountName"
-    />
-    <fminput v-model="focusRow.Amount" label="金额" type="number"></fminput>
+    <accountput label="客户" labelWidth="110px" v-model:fk="focusRow.AccountOID" v-model:name="focusRow.AccountName" />
+    <fminput v-model="focusRow.OrderDate" label="下单日" type="date"></fminput>
+    <fminput v-model="focusRow.StartTime" label="开始" type="date"></fminput>
+    <fminput v-model="focusRow.EndTime" label="结束" type="date"></fminput>
     <fminput v-model="focusRow.DiscountPct" label="折扣%" type="number"></fminput>
+    <fminput v-model="focusRow.TotalProductPrice" label="产品总额" type="number"></fminput>
+    <fminput v-model="focusRow.TotalPrice" label="合同总额" type="number"></fminput>
+    <fminput v-model="focusRow.SignContactName" label="客户签约人" type="text"></fminput>
+    <fminput v-model="focusRow.SignUserName" label="公司签约人" type="text"></fminput>
     <fminput v-model="focusRow.SignPartyA" label="甲方" type="text"></fminput>
     <fminput v-model="focusRow.SignPartyB" label="乙方" type="text"></fminput>
     <fminput v-model="focusRow.Remark" label="备注" type="textarea"></fminput>
@@ -18,6 +19,7 @@
   <div style="margin:12px 0;display:flex;gap:8px;align-items:center"><strong>明细</strong><el-button size="small" @click="addLine">加行</el-button></div>
   <el-table :data="lines" border size="small">
     <el-table-column prop="SkuName" label="产品" width="160"><template #default="s"><el-input v-model="s.row.SkuName" /></template></el-table-column>
+    <el-table-column prop="ProductPrice" label="目录价" width="100"><template #default="s"><el-input-number v-model="s.row.ProductPrice" :min="0" /></template></el-table-column>
     <el-table-column prop="Count" label="数量" width="100"><template #default="s"><el-input-number v-model="s.row.Count" :min="0" @change="recalc(s.row)" /></template></el-table-column>
     <el-table-column prop="Price" label="单价" width="100"><template #default="s"><el-input-number v-model="s.row.Price" :min="0" @change="recalc(s.row)" /></template></el-table-column>
     <el-table-column prop="Amount" label="金额" width="100"><template #default="s"><el-input-number v-model="s.row.Amount" :min="0" /></template></el-table-column>
@@ -41,21 +43,27 @@ function load(){
   loading.value=true
   props.api.queryBizSaCrmDealLines(id).then(res=>{ lines.value=(Array.isArray(res)?res:(res?.Records||res?.Items||res?.records||[])); loading.value=false }).catch(()=>loading.value=false)
 }
-function addLine(){ lines.value.push({ LineNo: lines.value.length+1, Count:1, Price:0, Amount:0, DiscountPct:0 }) }
-function recalc(row){ row.Amount=Number(row.Count||0)*Number(row.Price||0)*(1-Number(row.DiscountPct||0)/100); focusRow.value.Amount=lines.value.reduce((a,x)=>a+Number(x.Amount||0),0) }
-
+function addLine(){ lines.value.push({ LineNo: lines.value.length+1, Count:1, Price:0, ProductPrice:0, Amount:0, DiscountPct:0 }) }
+function recalc(row){
+  row.Amount=Number(row.Count||0)*Number(row.Price||0)*(1-Number(row.DiscountPct||0)/100)
+  const productTotal=lines.value.reduce((a,x)=>a+Number(x.Amount||0),0)
+  focusRow.value.TotalProductPrice=productTotal
+  const d=Number(focusRow.value.DiscountPct||0)
+  focusRow.value.TotalPrice=productTotal*(1-d/100)
+  focusRow.value.Amount=focusRow.value.TotalPrice
+}
 function normalizeHeader(row){
   const p = { ...row }
   if(!p.Sa_CrmDealOID) p.Sa_CrmDealOID = null
   if(!p.AccountOID) p.AccountOID = null
   if(!p.OppOID) p.OppOID = null
-  if(p.Amount === '' || p.Amount == null) p.Amount = null
-  else p.Amount = Number(p.Amount)
-  if(p.DiscountPct === '' || p.DiscountPct == null) p.DiscountPct = null
-  else p.DiscountPct = Number(p.DiscountPct)
+  if(!p.SignContactOID) p.SignContactOID = null
+  ;['Amount','DiscountPct','TotalProductPrice','TotalPrice'].forEach(k=>{
+    if(p[k] === '' || p[k] == null) p[k] = null
+    else p[k] = Number(p[k])
+  })
   return p
 }
-
 function saveChange(){
   const header = normalizeHeader(focusRow.value)
   const linePayload = (lines.value||[]).map(ln => ({

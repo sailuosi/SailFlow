@@ -25,6 +25,8 @@ public class Sa_CrmDealLine
     public Guid? SkuOID { get; set; }
     [SooColumn("SkuName", Length = 200, CanBeNull = true)]
     public string? SkuName { get; set; }
+    [SooColumn("ProductPrice", CanBeNull = true)]
+    public decimal? ProductPrice { get; set; }
     [SooColumn("Count", CanBeNull = true)]
     public decimal? Count { get; set; }
     [SooColumn("Price", CanBeNull = true)]

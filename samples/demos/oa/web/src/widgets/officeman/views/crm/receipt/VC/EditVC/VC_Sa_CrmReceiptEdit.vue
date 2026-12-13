@@ -2,16 +2,12 @@
 <div class="vcfm sroll">
   <el-form class="gridfm fmvcbody" label-width="110px">
     <fminput v-model="focusRow.ReceiptNo" label="编号" type="text"></fminput>
-    <dealput
-      label="合同"
-      labelWidth="110px"
-      v-model:fk="focusRow.DealOID"
-      v-model:name="focusRow.DealName"
-      @select="onDealSelect"
-    />
+    <dealput label="合同" labelWidth="110px" v-model:fk="focusRow.DealOID" v-model:name="focusRow.DealName" @select="onDealSelect" />
     <fminput v-model="focusRow.AccountName" label="客户" type="text"></fminput>
+    <fminput v-model="focusRow.PlanOID" label="计划OID" type="text"></fminput>
     <fminput v-model="focusRow.Amount" label="金额" type="number"></fminput>
-    <fminput v-model="focusRow.PayWay" label="方式" type="number"></fminput>
+    <fminput v-model="focusRow.ReturnType" label="回款方式" type="number"></fminput>
+    <fminput v-model="focusRow.PayWay" label="方式(兼容)" type="number"></fminput>
     <fminput v-model="focusRow.ReceivedAt" label="收款日" type="datetime"></fminput>
     <fminput v-model="focusRow.Remark" label="备注" type="textarea"></fminput>
   </el-form>
@@ -25,24 +21,22 @@ const props = defineProps({ page:null, api:null, bus:null, row:null })
 const emit = defineEmits(['refresh'])
 const focusRow=ref({})
 watch(()=>props.row, ()=>{ focusRow.value={ ...(props.row||{}) } }, { immediate:true })
-
 function onDealSelect(row){
   if(row?.AccountName) focusRow.value.AccountName = row.AccountName
+  if(row?.AccountOID) focusRow.value.AccountOID = row.AccountOID
 }
-
 function normalizePayload(row){
   const p = { ...row }
   if(!p.DealOID) p.DealOID = null
   if(!p.PlanOID) p.PlanOID = null
+  if(!p.AccountOID) p.AccountOID = null
   if(!p.Sa_CrmReceiptOID) p.Sa_CrmReceiptOID = null
   if(p.Amount === '' || p.Amount == null) p.Amount = null
   else p.Amount = Number(p.Amount)
-  if(p.PayWay === '' || p.PayWay == null) p.PayWay = null
-  else p.PayWay = Number(p.PayWay)
+  if(p.ReturnType == null && p.PayWay != null) p.ReturnType = Number(p.PayWay)
   if(!p.ReceivedAt) p.ReceivedAt = null
   return p
 }
-
 function saveChange(){
   props.api.saveBizSaCrmReceiptList([normalizePayload(focusRow.value)]).then(()=>{ swal({text:'保存成功',icon:'info',button:'关闭'}); emit('refresh') })
     .catch(err=>swal({text:err.message||'保存失败',icon:'error',button:'关闭'}))

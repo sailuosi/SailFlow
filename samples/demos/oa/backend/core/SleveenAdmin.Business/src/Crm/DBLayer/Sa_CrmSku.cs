@@ -27,6 +27,14 @@ public class Sa_CrmSku
     public decimal? Price { get; set; }
     [SooColumn("Status", CanBeNull = true)]
     public int? Status { get; set; }
+    [SooColumn("CategoryOID", CanBeNull = true)]
+    public Guid? CategoryOID { get; set; }
+    [SooColumn("CategoryName", Length = 128, CanBeNull = true)]
+    public string? CategoryName { get; set; }
+    [SooColumn("OwnerId", Length = 64, CanBeNull = true)]
+    public string? OwnerId { get; set; }
+    [SooColumn("Description", Length = 1000, CanBeNull = true)]
+    public string? Description { get; set; }
     [SooColumn("Remark", Length = 500, CanBeNull = true)]
     public string? Remark { get; set; }
 }

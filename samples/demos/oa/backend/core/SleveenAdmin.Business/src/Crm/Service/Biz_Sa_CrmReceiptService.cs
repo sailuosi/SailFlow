@@ -20,7 +20,20 @@ public sealed class BizSaCrmReceiptService : BizServiceBase<BizSaCrmReceiptRow>
             r.DocStatus ??= 0;
             if (string.IsNullOrWhiteSpace(r.ReceiptNo))
                 r.ReceiptNo = "R" + DateTime.Now.ToString("yyyyMMddHHmmss");
+            if (r.ReturnType == null && r.PayWay != null) r.ReturnType = r.PayWay;
+            if (r.PayWay == null && r.ReturnType != null) r.PayWay = r.ReturnType;
         }
-        return base.SaveList(rows);
+        var result = base.SaveList(rows);
+        foreach (var r in rows)
+        {
+            if (r?.PlanOID is Guid planOid && planOid != Guid.Empty && r.Sa_CrmReceiptOID is Guid rid)
+            {
+                Db.useSQL().setTable("Sa_CrmReceiptPlan")
+                    .set("ReceiptOID", rid)
+                    .where("Sa_CrmReceiptPlanOID", planOid)
+                    .doUpdate();
+            }
+        }
+        return result;
     }
 }
