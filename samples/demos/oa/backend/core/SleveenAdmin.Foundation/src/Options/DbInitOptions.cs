@@ -23,6 +23,11 @@ public sealed class DbInitDomainOptions
 
     /// <summary>是否写入该域种子；无种子实现的域忽略。</summary>
     public bool Seed { get; set; }
+
+    /// <summary>
+    /// 种子写入策略：false（默认）仅插入不存在的行；true 时对已存在同 Id 种子行做字段同步更新（如菜单）。
+    /// </summary>
+    public bool SeedUpdate { get; set; }
 }
 
 /// <summary>手动/编排一次运行时的覆盖参数。</summary>
@@ -36,6 +41,9 @@ public sealed class DbInitRunRequest
 
     /// <summary>覆盖各域 Seed；null 用配置。</summary>
     public bool? Seed { get; set; }
+
+    /// <summary>覆盖各域 SeedUpdate；null 用配置（默认 false = 仅插入）。</summary>
+    public bool? SeedUpdate { get; set; }
 
     /// <summary>忽略进程内 once 标记，强制再跑。</summary>
     public bool Force { get; set; }

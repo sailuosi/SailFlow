@@ -46,7 +46,8 @@ public sealed class DevDbInitController : ControllerBase
                 {
                     enabled = d.Enabled,
                     incremental = d.Incremental,
-                    seed = d.Seed
+                    seed = d.Seed,
+                    seedUpdate = d.SeedUpdate
                 };
             },
             StringComparer.OrdinalIgnoreCase);
@@ -65,14 +66,15 @@ public sealed class DevDbInitController : ControllerBase
     }
 
     /// <summary>
-    /// POST /api/dev/dbinit?domains=system,crm&amp;incremental=true&amp;seed=false&amp;force=true
-    /// body 可覆盖同名字段。
+    /// POST /api/dev/dbinit?domains=system,crm&amp;incremental=true&amp;seed=true&amp;seedUpdate=false&amp;force=true
+    /// body 可覆盖同名字段。seedUpdate 默认 false（仅插入缺失种子行）。
     /// </summary>
     [HttpPost]
     public async Task<IActionResult> Run(
         [FromQuery] string? domains,
         [FromQuery] bool? incremental,
         [FromQuery] bool? seed,
+        [FromQuery] bool? seedUpdate,
         [FromQuery] bool force = true,
         [FromBody] DbInitRunRequest? body = null,
         CancellationToken cancellationToken = default)
@@ -88,13 +90,14 @@ public sealed class DevDbInitController : ControllerBase
 
         req.Incremental ??= incremental;
         req.Seed ??= seed;
+        req.SeedUpdate ??= seedUpdate;
         if (force)
             req.Force = true;
 
         _log.LogWarning(
-            "Dev DbInit requested: domains={Domains}, incremental={Incremental}, seed={Seed}, force={Force}",
+            "Dev DbInit requested: domains={Domains}, incremental={Incremental}, seed={Seed}, seedUpdate={SeedUpdate}, force={Force}",
             req.Domains is null ? "(config)" : string.Join(',', req.Domains),
-            req.Incremental, req.Seed, req.Force);
+            req.Incremental, req.Seed, req.SeedUpdate, req.Force);
 
         try
         {

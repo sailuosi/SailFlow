@@ -2,7 +2,7 @@
 
 namespace SleveenAdmin.System.Bootstrap.Seed;
 
-/// <summary>菜单种子（从运行库 SysMenu 快照生成）。幂等按 Sm_Id 插入缺失项。</summary>
+/// <summary>菜单种子（从运行库 SysMenu 快照生成）。默认按 Sm_Id 仅插入缺失项；SeedUpdate=true 时才同步已有行。</summary>
 public static class MenuSeedCatalog
 {
     public static IReadOnlyList<SysMenu> All { get; } = CreateAll();
@@ -1284,7 +1284,7 @@ public static class MenuSeedCatalog
             new SysMenu
             {
                 Id = Guid.Parse("00000000-0000-0000-0000-0000000000D0"),
-                Pid = Guid.Parse("00000000-0000-0000-0000-000000000080"),
+                Pid = null,
                 Type = 1,
                 Name = "crm_root",
                 Title = "CRM",

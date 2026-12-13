@@ -89,7 +89,8 @@ public sealed class AppDbInitOrchestrator
             {
                 Enabled = domainCfg.Enabled,
                 Incremental = request.Incremental ?? domainCfg.Incremental,
-                Seed = request.Seed ?? domainCfg.Seed
+                Seed = request.Seed ?? domainCfg.Seed,
+                SeedUpdate = request.SeedUpdate ?? domainCfg.SeedUpdate
             };
 
             // 手动指定域列表时，即使配置 Enabled=false 也执行（显式点名）
@@ -103,8 +104,8 @@ public sealed class AppDbInitOrchestrator
             }
 
             _log.LogInformation(
-                "DbInit domain {Domain}: incremental={Incremental}, seed={Seed}",
-                key, effective.Incremental, effective.Seed);
+                "DbInit domain {Domain}: incremental={Incremental}, seed={Seed}, seedUpdate={SeedUpdate}",
+                key, effective.Incremental, effective.Seed, effective.SeedUpdate);
 
             await RunDomainAsync(key, effective, cancellationToken).ConfigureAwait(false);
             ran.Add(key);

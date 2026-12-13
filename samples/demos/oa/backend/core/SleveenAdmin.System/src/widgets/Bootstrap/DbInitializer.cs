@@ -80,7 +80,7 @@ public sealed class DbInitializer : IDbInitializer
             SeedIfEmpty(db);
             EnsureOrgAndUsersFromCatalog(db);
             EnsureHrOrganizeFromCatalog(db);
-            EnsureMenusFromCatalog(db);
+            EnsureMenusFromCatalog(db, options.SeedUpdate);
             EnsureDefaultTenant(db);
             EnsureAccessPolicySeeds(db);
         }
@@ -243,10 +243,10 @@ public sealed class DbInitializer : IDbInitializer
     }
 
     /// <summary>
-    /// 按 <see cref="MenuSeedCatalog"/> 幂等补种缺失菜单（父先子后）；
-    /// 已存在且同 Id 的种子行会同步 Path/Component/Title/Redirect（避免演示库旧 Component 长期残留）。
+    /// 按 <see cref="MenuSeedCatalog"/> 幂等补种缺失菜单（父先子后）。
+    /// 默认仅插入不存在的 Id；<paramref name="updateExisting"/> 为 true 时才同步已有行的 Path/Component/Title 等。
     /// </summary>
-    private static void EnsureMenusFromCatalog(DBInstance db)
+    private static void EnsureMenusFromCatalog(DBInstance db, bool updateExisting = false)
     {
         var menuRepo = db.useRepo<SysMenu>();
         var missing = MenuSeedCatalog.All.Where(m => !menuRepo.Exist(m.Id)).ToList();
@@ -276,31 +276,37 @@ public sealed class DbInitializer : IDbInitializer
             dirty = true;
         }
 
-        foreach (var seed in MenuSeedCatalog.All)
+        if (updateExisting)
         {
-            if (missing.Any(m => m.Id == seed.Id))
-                continue;
-            var row = menuRepo.GetById(seed.Id);
-            if (row is null)
-                continue;
-            if (row.Path == seed.Path
-                && row.Component == seed.Component
-                && row.Title == seed.Title
-                && row.Redirect == seed.Redirect
-                && row.Name == seed.Name
-                && row.OrderNo == seed.OrderNo)
-                continue;
-            row.Path = seed.Path;
-            row.Component = seed.Component;
-            row.Title = seed.Title;
-            row.Redirect = seed.Redirect;
-            row.Name = seed.Name;
-            row.OrderNo = seed.OrderNo;
-            row.Icon = seed.Icon;
-            row.Pid = seed.Pid;
-            row.Type = seed.Type;
-            work.Update(row);
-            dirty = true;
+            foreach (var seed in MenuSeedCatalog.All)
+            {
+                if (missing.Any(m => m.Id == seed.Id))
+                    continue;
+                var row = menuRepo.GetById(seed.Id);
+                if (row is null)
+                    continue;
+                if (row.Path == seed.Path
+                    && row.Component == seed.Component
+                    && row.Title == seed.Title
+                    && row.Redirect == seed.Redirect
+                    && row.Name == seed.Name
+                    && row.OrderNo == seed.OrderNo
+                    && row.Icon == seed.Icon
+                    && row.Pid == seed.Pid
+                    && row.Type == seed.Type)
+                    continue;
+                row.Path = seed.Path;
+                row.Component = seed.Component;
+                row.Title = seed.Title;
+                row.Redirect = seed.Redirect;
+                row.Name = seed.Name;
+                row.OrderNo = seed.OrderNo;
+                row.Icon = seed.Icon;
+                row.Pid = seed.Pid;
+                row.Type = seed.Type;
+                work.Update(row);
+                dirty = true;
+            }
         }
 
         if (dirty)
