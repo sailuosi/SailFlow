@@ -28,6 +28,13 @@
                 <vccol field="Cu_Name" caption="名称" width="180px" type="text" align="center" headerAlign="center"></vccol>
                 <vccol field="Cu_Contact" caption="联系人" width="100px" type="text" align="center" headerAlign="center"></vccol>
                 <vccol field="Cu_Mobile" caption="手机" width="120px" type="text" align="center" headerAlign="center"></vccol>
+                <vccol field="Cu_Telephone" caption="电话" width="110px" type="text" align="center" headerAlign="center"></vccol>
+                <vccol field="Cu_Email" caption="邮箱" width="140px" type="text" align="center" headerAlign="center"></vccol>
+                <vccol field="Cu_TaxNo" caption="税号" width="120px" type="text" align="center" headerAlign="center"></vccol>
+                <vccol field="Cu_TaxPercent" caption="税率%" width="80px" type="number" align="center" headerAlign="center"></vccol>
+                <vccol field="Cu_BankName" caption="开户行" width="120px" type="text" align="center" headerAlign="center"></vccol>
+                <vccol field="Cu_BankAccount" caption="账号" width="140px" type="text" align="center" headerAlign="center"></vccol>
+                <vccol field="Cu_Status" caption="状态" width="70px" type="number" align="center" headerAlign="center"></vccol>
                 <vccol field="Cu_Address" caption="地址" width="200px" type="text" align="center" headerAlign="center"></vccol>
                 <vccol field="Cu_Remark" caption="备注" width="160px" type="textarea" align="center" headerAlign="center"></vccol>
                 <vccol field="SYS_Created" caption="创建日期" width="168px" type="datetime" align="center" headerAlign="center"></vccol>
@@ -119,3 +126,4 @@ onMounted(() => {
 })
 defineExpose({ getlist, openRow })
 </script>
+

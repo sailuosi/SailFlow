@@ -35,6 +35,15 @@ public class Sa_ErpAccount
     [SooColumn("Ea_No", Length = 64, CanBeNull = true)]
     public string? Ea_No { get; set; }
 
-    [SooColumn("Ea_Remark", Length = 200, CanBeNull = true)]
+    [SooColumn("Ea_Status", CanBeNull = true)]
+    public int? Ea_Status { get; set; }
+
+    [SooColumn("Ea_Sort", CanBeNull = true)]
+    public int? Ea_Sort { get; set; }
+
+    [SooColumn("Ea_Default", CanBeNull = true)]
+    public int? Ea_Default { get; set; }
+
+    [SooColumn("Ea_Remark", Length = 500, CanBeNull = true)]
     public string? Ea_Remark { get; set; }
 }

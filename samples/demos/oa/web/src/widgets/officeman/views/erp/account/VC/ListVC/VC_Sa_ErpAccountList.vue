@@ -27,6 +27,9 @@
                 <vccol field="Ea_Code" caption="编码" width="120px" type="text" align="center" headerAlign="center"></vccol>
                 <vccol field="Ea_Name" caption="名称" width="180px" type="text" align="center" headerAlign="center"></vccol>
                 <vccol field="Ea_No" caption="账号" width="160px" type="text" align="center" headerAlign="center"></vccol>
+                <vccol field="Ea_Status" caption="状态" width="70px" type="number" align="center" headerAlign="center"></vccol>
+                <vccol field="Ea_Default" caption="默认" width="70px" type="number" align="center" headerAlign="center"></vccol>
+                <vccol field="Ea_Sort" caption="排序" width="70px" type="number" align="center" headerAlign="center"></vccol>
                 <vccol field="Ea_Remark" caption="备注" width="160px" type="textarea" align="center" headerAlign="center"></vccol>
                 <vccol field="SYS_Created" caption="创建日期" width="168px" type="datetime" align="center" headerAlign="center"></vccol>
             </vclist>
@@ -117,3 +120,4 @@ onMounted(() => {
 })
 defineExpose({ getlist, openRow })
 </script>
+

@@ -3,8 +3,17 @@
     <el-form class="gridfm fmvcbody" label-width="110px" :disabled="disabled">
         <fminput v-model="focusRow.Ep_Code" label="编码" type="text"></fminput>
         <fminput v-model="focusRow.Ep_Name" label="名称" type="text"></fminput>
-        <fminput v-model="focusRow.Ep_Price" label="单价" type="number"></fminput>
+        <fminput v-model="focusRow.Ep_BarCode" label="条码" type="text"></fminput>
+        <erpput kind="category" label="分类" v-model:fk="focusRow.Ep_CategoryOID" v-model:name="focusRow.Ep_CategoryName" />
+        <erpput kind="unit" label="单位" v-model:fk="focusRow.Ep_UnitOID" v-model:name="focusRow.Ep_UnitName" />
+        <fminput v-model="focusRow.Ep_Status" label="状态" type="number"></fminput>
+        <fminput v-model="focusRow.Ep_Price" label="参考价" type="number"></fminput>
+        <fminput v-model="focusRow.Ep_PurchasePrice" label="采购价" type="number"></fminput>
+        <fminput v-model="focusRow.Ep_SalePrice" label="销售价" type="number"></fminput>
+        <fminput v-model="focusRow.Ep_MinPrice" label="最低价" type="number"></fminput>
         <fminput v-model="focusRow.Ep_Spec" label="规格" type="text"></fminput>
+        <fminput v-model="focusRow.Ep_ExpiryDay" label="保质期天" type="number"></fminput>
+        <fminput v-model="focusRow.Ep_Weight" label="重量" type="number"></fminput>
         <fminput v-model="focusRow.Ep_Remark" label="备注" type="textarea"></fminput>
         <fminput v-model="focusRow.SYS_Created" label="创建日期" type="datetime" disabled></fminput>
     </el-form>
@@ -12,6 +21,7 @@
 </template>
 <script setup>
 import fminput from "@/ui/common/input/fminput.vue"
+import erpput from '@/widgets/officeman/uiext/selector/erp/erpput.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import useFormEditor from "@/uiext/gene/hook/useFormEditor.js"
 const props = defineProps({ page: null, api: null, bus: null, disabled: { type: Boolean, default: false }, row: null, oid: null, autoLoad: { type: Boolean, default: true } })

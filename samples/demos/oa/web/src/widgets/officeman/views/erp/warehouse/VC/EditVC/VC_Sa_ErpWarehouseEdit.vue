@@ -4,6 +4,9 @@
         <fminput v-model="focusRow.Ew_Code" label="编码" type="text"></fminput>
         <fminput v-model="focusRow.Ew_Name" label="名称" type="text"></fminput>
         <fminput v-model="focusRow.Ew_Address" label="地址" type="text"></fminput>
+        <fminput v-model="focusRow.Ew_Status" label="状态" type="number"></fminput>
+        <fminput v-model="focusRow.Ew_Sort" label="排序" type="number"></fminput>
+        <fminput v-model="focusRow.Ew_Default" label="默认" type="number"></fminput>
         <fminput v-model="focusRow.Ew_Remark" label="备注" type="textarea"></fminput>
         <fminput v-model="focusRow.SYS_Created" label="创建日期" type="datetime" disabled></fminput>
     </el-form>

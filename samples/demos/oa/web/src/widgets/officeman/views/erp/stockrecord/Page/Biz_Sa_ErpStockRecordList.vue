@@ -3,10 +3,12 @@
   <vclist :list="mlist" :total="total" :para="queryParams" @query="getlist" flex height="100%" query v-loading="loading">
     <vccol field="BillNo" caption="单据" width="140px" type="text"></vccol>
     <vccol field="BillType" caption="类型" width="100px" type="text"></vccol>
+    <vccol field="BillOID" caption="单据OID" width="220px" type="text"></vccol>
     <vccol field="ProductName" caption="产品" width="160px" type="text"></vccol>
     <vccol field="WarehouseName" caption="仓库" width="120px" type="text"></vccol>
     <vccol field="Delta" caption="变动" width="90px" type="number"></vccol>
     <vccol field="AfterCount" caption="结存" width="90px" type="number"></vccol>
+    <vccol field="Remark" caption="备注" width="140px" type="text"></vccol>
     <vccol field="SYS_Created" caption="时间" width="168px" type="datetime"></vccol>
   </vclist>
 </formcard>

@@ -1,4 +1,4 @@
-using mooSQL.data;
+﻿using mooSQL.data;
 
 namespace SleveenAdmin.Business.Erp.DBLayer;
 
@@ -47,6 +47,12 @@ public class Sa_ErpPrLine
     [SooColumn("Count", CanBeNull = true)]
     public decimal? Count { get; set; }
 
+    [SooColumn("ProductPrice", CanBeNull = true)]
+    public decimal? ProductPrice { get; set; }
+    [SooColumn("TaxPercent", CanBeNull = true)]
+    public decimal? TaxPercent { get; set; }
+    [SooColumn("TaxPrice", CanBeNull = true)]
+    public decimal? TaxPrice { get; set; }
     [SooColumn("Price", CanBeNull = true)]
     public decimal? Price { get; set; }
 
@@ -71,3 +77,5 @@ public class Sa_ErpPrLine
     [SooColumn("ReturnCount", CanBeNull = true)]
     public decimal? ReturnCount { get; set; }
 }
+
+

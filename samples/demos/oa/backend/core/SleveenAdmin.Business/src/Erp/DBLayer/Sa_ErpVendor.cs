@@ -38,9 +38,39 @@ public class Sa_ErpVendor
     [SooColumn("Ev_Mobile", Length = 40, CanBeNull = true)]
     public string? Ev_Mobile { get; set; }
 
+    [SooColumn("Ev_Telephone", Length = 40, CanBeNull = true)]
+    public string? Ev_Telephone { get; set; }
+
+    [SooColumn("Ev_Email", Length = 128, CanBeNull = true)]
+    public string? Ev_Email { get; set; }
+
+    [SooColumn("Ev_Fax", Length = 40, CanBeNull = true)]
+    public string? Ev_Fax { get; set; }
+
     [SooColumn("Ev_Address", Length = 200, CanBeNull = true)]
     public string? Ev_Address { get; set; }
 
-    [SooColumn("Ev_Remark", Length = 200, CanBeNull = true)]
+    [SooColumn("Ev_Status", CanBeNull = true)]
+    public int? Ev_Status { get; set; }
+
+    [SooColumn("Ev_Sort", CanBeNull = true)]
+    public int? Ev_Sort { get; set; }
+
+    [SooColumn("Ev_TaxNo", Length = 64, CanBeNull = true)]
+    public string? Ev_TaxNo { get; set; }
+
+    [SooColumn("Ev_TaxPercent", Precision = 18, Scale = 4, CanBeNull = true)]
+    public decimal? Ev_TaxPercent { get; set; }
+
+    [SooColumn("Ev_BankName", Length = 128, CanBeNull = true)]
+    public string? Ev_BankName { get; set; }
+
+    [SooColumn("Ev_BankAccount", Length = 64, CanBeNull = true)]
+    public string? Ev_BankAccount { get; set; }
+
+    [SooColumn("Ev_BankAddress", Length = 200, CanBeNull = true)]
+    public string? Ev_BankAddress { get; set; }
+
+    [SooColumn("Ev_Remark", Length = 500, CanBeNull = true)]
     public string? Ev_Remark { get; set; }
 }

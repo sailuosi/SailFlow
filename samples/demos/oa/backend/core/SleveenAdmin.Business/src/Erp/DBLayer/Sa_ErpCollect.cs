@@ -64,6 +64,20 @@ public class Sa_ErpCollect
 
     [SooColumn("Amount", CanBeNull = true)]
     public decimal? Amount { get; set; }
+    [SooColumn("TotalCount", CanBeNull = true)]
+    public decimal? TotalCount { get; set; }
+    [SooColumn("TotalProductPrice", CanBeNull = true)]
+    public decimal? TotalProductPrice { get; set; }
+    [SooColumn("TotalTaxPrice", CanBeNull = true)]
+    public decimal? TotalTaxPrice { get; set; }
+    [SooColumn("DiscountPercent", CanBeNull = true)]
+    public decimal? DiscountPercent { get; set; }
+    [SooColumn("DiscountPrice", CanBeNull = true)]
+    public decimal? DiscountPrice { get; set; }
+    [SooColumn("DepositPrice", CanBeNull = true)]
+    public decimal? DepositPrice { get; set; }
+    [SooColumn("FileUrl", Length = 500, CanBeNull = true)]
+    public string? FileUrl { get; set; }
 
     [SooColumn("TotalAmount", CanBeNull = true, Caption = "应收合计")]
     public decimal? TotalAmount { get; set; }
@@ -89,3 +103,4 @@ public class Sa_ErpCollect
     [SooColumn("Posted", CanBeNull = true)]
     public int? Posted { get; set; }
 }
+

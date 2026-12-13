@@ -39,9 +39,39 @@ public class Sa_ErpCustomer
     [SooColumn("Cu_Mobile", Length = 40, CanBeNull = true)]
     public string? Cu_Mobile { get; set; }
 
+    [SooColumn("Cu_Telephone", Length = 40, CanBeNull = true)]
+    public string? Cu_Telephone { get; set; }
+
+    [SooColumn("Cu_Email", Length = 128, CanBeNull = true)]
+    public string? Cu_Email { get; set; }
+
+    [SooColumn("Cu_Fax", Length = 40, CanBeNull = true)]
+    public string? Cu_Fax { get; set; }
+
     [SooColumn("Cu_Address", Length = 200, CanBeNull = true)]
     public string? Cu_Address { get; set; }
 
-    [SooColumn("Cu_Remark", Length = 200, CanBeNull = true)]
+    [SooColumn("Cu_Status", CanBeNull = true)]
+    public int? Cu_Status { get; set; }
+
+    [SooColumn("Cu_Sort", CanBeNull = true)]
+    public int? Cu_Sort { get; set; }
+
+    [SooColumn("Cu_TaxNo", Length = 64, CanBeNull = true)]
+    public string? Cu_TaxNo { get; set; }
+
+    [SooColumn("Cu_TaxPercent", Precision = 18, Scale = 4, CanBeNull = true)]
+    public decimal? Cu_TaxPercent { get; set; }
+
+    [SooColumn("Cu_BankName", Length = 128, CanBeNull = true)]
+    public string? Cu_BankName { get; set; }
+
+    [SooColumn("Cu_BankAccount", Length = 64, CanBeNull = true)]
+    public string? Cu_BankAccount { get; set; }
+
+    [SooColumn("Cu_BankAddress", Length = 200, CanBeNull = true)]
+    public string? Cu_BankAddress { get; set; }
+
+    [SooColumn("Cu_Remark", Length = 500, CanBeNull = true)]
     public string? Cu_Remark { get; set; }
 }

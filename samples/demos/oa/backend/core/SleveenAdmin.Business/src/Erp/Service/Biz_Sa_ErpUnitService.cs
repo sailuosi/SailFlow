@@ -24,14 +24,20 @@ public sealed class BizSaErpUnitService : BizServiceBase<BizSaErpUnitRow>
     public List<object> SimpleList()
     {
         var dt = Db.useSQL()
-            .select("mtb.Sa_ErpUnitOID as id, mtb.Eu_Name as name")
+            .select("mtb.Sa_ErpUnitOID as id, mtb.Eu_Name as name, mtb.Eu_Code as code")
             .from($"{TableName} as mtb")
             .whereIsOrNull("mtb.SYS_Deleted", 0)
-            .orderBy("mtb.Eu_Idx asc, mtb.Eu_Name asc")
+            .orderBy("mtb.Eu_Name asc")
             .query();
         var list = new List<object>(dt.Rows.Count);
         foreach (DataRow r in dt.Rows)
-            list.Add(new { id = r["id"]?.ToString(), name = r["name"]?.ToString() });
+            list.Add(new {
+                id = r["id"]?.ToString(),
+                name = r["name"]?.ToString(),
+                code = r.Table.Columns.Contains("code") ? r["code"]?.ToString() : null
+            });
         return list;
     }
 }
+
+

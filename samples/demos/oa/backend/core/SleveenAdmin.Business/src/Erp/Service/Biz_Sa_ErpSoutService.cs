@@ -37,18 +37,34 @@ public sealed class BizSaErpSoutService : BizServiceBase<BizSaErpSoutRow>
         header.DocStatus ??= 0;
         if (string.IsNullOrWhiteSpace(header.BillNo))
             header.BillNo = "SOUT" + DateTime.Now.ToString("yyyyMMddHHmmss");
+        if (lines != null)
+        {
+            foreach (var ln in lines)
+            {
+                ErpBillCalc.ApplyLine(ln.Count, ln.Price, ln.TaxPercent, out var amt, out var tax);
+                ln.Amount = amt;
+                ln.TaxPrice = tax;
+                ln.ProductPrice ??= ln.Price;
+            }
+            ErpBillCalc.SummarizeHeader(
+                lines.Select(ln => (ln.Amount ?? 0m, ln.TaxPrice ?? 0m, ln.Count ?? 0m)),
+                header.DiscountPercent, header.DiscountPrice,
+                out var tc, out var tpp, out var ttp, out var disc, out var amount);
+            header.TotalCount = tc;
+            header.TotalProductPrice = tpp;
+            header.TotalTaxPrice = ttp;
+            header.DiscountPrice = disc;
+            header.Amount = amount;
+        }
+
         var saved = SaveList([header]);
         if (lines == null) return saved;
         var oid = header.Sa_ErpSoutOID;
         if (oid == Guid.Empty) return saved;
-        foreach (var ln in lines)
-        {
-            ln.HeaderOID = oid;
-            if (ln.Amount == null && ln.Count != null && ln.Price != null)
-                ln.Amount = ln.Count * ln.Price;
-        }
+        foreach (var ln in lines) ln.HeaderOID = oid;
         _lines.SaveList(lines);
         return saved;
     }
 
 }
+

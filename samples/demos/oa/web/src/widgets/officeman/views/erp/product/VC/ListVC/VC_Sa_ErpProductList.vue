@@ -25,10 +25,17 @@
                     </template>
                 </vccol>
                 <vccol field="Ep_Code" caption="编码" width="120px" type="text" align="center" headerAlign="center"></vccol>
-                <vccol field="Ep_Name" caption="名称" width="180px" type="text" align="center" headerAlign="center"></vccol>
-                <vccol field="Ep_Price" caption="单价" width="100px" type="number" align="center" headerAlign="center"></vccol>
-                <vccol field="Ep_Spec" caption="规格" width="120px" type="text" align="center" headerAlign="center"></vccol>
-                <vccol field="Ep_Remark" caption="备注" width="160px" type="textarea" align="center" headerAlign="center"></vccol>
+                <vccol field="Ep_Name" caption="名称" width="160px" type="text" align="center" headerAlign="center"></vccol>
+                <vccol field="Ep_BarCode" caption="条码" width="120px" type="text" align="center" headerAlign="center"></vccol>
+                <vccol field="Ep_CategoryName" caption="分类" width="100px" type="text" align="center" headerAlign="center"></vccol>
+                <vccol field="Ep_UnitName" caption="单位" width="80px" type="text" align="center" headerAlign="center"></vccol>
+                <vccol field="Ep_PurchasePrice" caption="采购价" width="90px" type="number" align="center" headerAlign="center"></vccol>
+                <vccol field="Ep_SalePrice" caption="销售价" width="90px" type="number" align="center" headerAlign="center"></vccol>
+                <vccol field="Ep_MinPrice" caption="最低价" width="90px" type="number" align="center" headerAlign="center"></vccol>
+                <vccol field="Ep_Price" caption="参考价" width="90px" type="number" align="center" headerAlign="center"></vccol>
+                <vccol field="Ep_Spec" caption="规格" width="100px" type="text" align="center" headerAlign="center"></vccol>
+                <vccol field="Ep_Status" caption="状态" width="70px" type="number" align="center" headerAlign="center"></vccol>
+                <vccol field="Ep_Remark" caption="备注" width="140px" type="textarea" align="center" headerAlign="center"></vccol>
                 <vccol field="SYS_Created" caption="创建日期" width="168px" type="datetime" align="center" headerAlign="center"></vccol>
             </vclist>
             <el-dialog title="编辑" class="normal" v-model="diaEditOpened" width="60%" append-to-body @close="closeRowEdit">

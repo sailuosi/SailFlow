@@ -35,6 +35,15 @@ public class Sa_ErpWarehouse
     [SooColumn("Ew_Address", Length = 200, CanBeNull = true)]
     public string? Ew_Address { get; set; }
 
-    [SooColumn("Ew_Remark", Length = 200, CanBeNull = true)]
+    [SooColumn("Ew_Status", CanBeNull = true)]
+    public int? Ew_Status { get; set; }
+
+    [SooColumn("Ew_Sort", CanBeNull = true)]
+    public int? Ew_Sort { get; set; }
+
+    [SooColumn("Ew_Default", CanBeNull = true)]
+    public int? Ew_Default { get; set; }
+
+    [SooColumn("Ew_Remark", Length = 500, CanBeNull = true)]
     public string? Ew_Remark { get; set; }
 }

@@ -30,6 +30,10 @@
         <vccol field="Title" caption="标题" width="180px" type="text" align="center" headerAlign="center"></vccol>
         <vccol field="PartnerName" caption="往来" width="140px" type="text" align="center" headerAlign="center"></vccol>
         <vccol field="Amount" caption="金额" width="100px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="WarehouseName" caption="仓库" width="120px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="TotalProductPrice" caption="货款" width="90px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="TotalTaxPrice" caption="税额" width="90px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="DiscountPrice" caption="折扣" width="80px" type="number" align="center" headerAlign="center"></vccol>
         <vccol field="DocStatus" caption="状态" width="90px" type="text" disabled align="center" headerAlign="center">
           <template #default="cellp">{{ docLabel(cellp.row.DocStatus) }}</template>
         </vccol>
@@ -66,8 +70,8 @@ function onToolbarSave() {
   onDialogSave()
 }
 function onToolbarSubmit() { submitRow(diaEditOpened.value ? editingRow.value : focusRow.value) }
-const oidField = 'Sa_ErpXcheckOID'
-const FORM_CODE = 'ErpXcheck'
+const oidField = 'Sa_ErpCheckOID'
+const FORM_CODE = 'ErpCheck'
 function canSubmit(row) { const s = Number(row?.DocStatus ?? 0); return s === 0 || s === 30 }
 const getlist = () => {
   loading.value = true
@@ -96,3 +100,4 @@ function submitRow(row) {
 }
 onMounted(() => getlist())
 </script>
+

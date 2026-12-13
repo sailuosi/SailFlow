@@ -5,7 +5,17 @@
         <fminput v-model="focusRow.Ev_Name" label="名称" type="text"></fminput>
         <fminput v-model="focusRow.Ev_Contact" label="联系人" type="text"></fminput>
         <fminput v-model="focusRow.Ev_Mobile" label="手机" type="text"></fminput>
+        <fminput v-model="focusRow.Ev_Telephone" label="电话" type="text"></fminput>
+        <fminput v-model="focusRow.Ev_Email" label="邮箱" type="text"></fminput>
+        <fminput v-model="focusRow.Ev_Fax" label="传真" type="text"></fminput>
         <fminput v-model="focusRow.Ev_Address" label="地址" type="text"></fminput>
+        <fminput v-model="focusRow.Ev_Status" label="状态" type="number"></fminput>
+        <fminput v-model="focusRow.Ev_Sort" label="排序" type="number"></fminput>
+        <fminput v-model="focusRow.Ev_TaxNo" label="税号" type="text"></fminput>
+        <fminput v-model="focusRow.Ev_TaxPercent" label="税率%" type="number"></fminput>
+        <fminput v-model="focusRow.Ev_BankName" label="开户行" type="text"></fminput>
+        <fminput v-model="focusRow.Ev_BankAccount" label="银行账号" type="text"></fminput>
+        <fminput v-model="focusRow.Ev_BankAddress" label="开户地址" type="text"></fminput>
         <fminput v-model="focusRow.Ev_Remark" label="备注" type="textarea"></fminput>
         <fminput v-model="focusRow.SYS_Created" label="创建日期" type="datetime" disabled></fminput>
     </el-form>
