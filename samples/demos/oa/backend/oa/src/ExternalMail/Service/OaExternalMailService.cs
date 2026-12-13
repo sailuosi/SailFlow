@@ -141,7 +141,7 @@ public sealed class OaExternalMailService
     }
 
     public (List<OaExtMailEntity> Items, int Total) ListMails(
-        Guid accountId, string owner, int box, bool trash, int pageIndex, int pageSize)
+        Guid accountId, string owner, int box, bool trash, int pageIndex, int pageSize, bool unreadOnly = false)
     {
         _ = RequireAccount(accountId, owner);
         pageIndex = Math.Max(1, pageIndex);
@@ -154,9 +154,90 @@ public sealed class OaExternalMailService
             clip.where(() => m.IsDustbin, 1);
         else
             clip.where(() => m.Box, box).where(() => m.IsDustbin, 0);
+        if (unreadOnly)
+            clip.where(() => m.IsRead, 0);
         clip.orderByDesc(() => m.SendTime).orderByDesc(() => m.CreateTime);
         var all = clip.select(m).queryList()?.ToList() ?? [];
         return (all.Skip((pageIndex - 1) * pageSize).Take(pageSize).ToList(), all.Count);
+    }
+
+    public object FolderStats(Guid accountId, string owner)
+    {
+        _ = RequireAccount(accountId, owner);
+        var all = _mails.Db.useClip().from<OaExtMailEntity>(out var m)
+            .where(() => m.AccountId, accountId)
+            .where(() => m.OwnerAccount, owner)
+            .select(m).queryList()?.ToList() ?? [];
+        var inbox = all.Where(x => x.Box == OaMailBoxes.Inbox && x.IsDustbin == 0).ToList();
+        return new
+        {
+            inboxTotal = inbox.Count,
+            inboxUnread = inbox.Count(x => x.IsRead == 0),
+            outboxTotal = all.Count(x => x.Box == OaMailBoxes.Outbox && x.IsDustbin == 0),
+            draftTotal = all.Count(x => x.Box == OaMailBoxes.Draft && x.IsDustbin == 0),
+            trashTotal = all.Count(x => x.IsDustbin == 1)
+        };
+    }
+
+    public int MarkAllRead(Guid accountId, string owner, string folder)
+    {
+        _ = RequireAccount(accountId, owner);
+        folder = (folder ?? "inbox").Trim().ToLowerInvariant();
+        var clip = _mails.Db.useClip();
+        clip.from<OaExtMailEntity>(out var m)
+            .where(() => m.AccountId, accountId)
+            .where(() => m.OwnerAccount, owner)
+            .where(() => m.IsRead, 0);
+        if (folder == "trash")
+            clip.where(() => m.IsDustbin, 1);
+        else
+            clip.where(() => m.Box, OaMailBoxes.Inbox).where(() => m.IsDustbin, 0);
+        var list = clip.select(m).queryList()?.ToList() ?? [];
+        foreach (var row in list)
+        {
+            row.IsRead = 1;
+            _mails.Repo.Update(row);
+        }
+        return list.Count;
+    }
+
+    public void MoveTo(Guid id, string owner, string target)
+    {
+        var row = _mails.Repo.GetById(id) ?? throw new InvalidOperationException("邮件不存在");
+        if (!string.Equals(row.OwnerAccount, owner, StringComparison.OrdinalIgnoreCase))
+            throw new UnauthorizedAccessException("无权操作");
+        target = (target ?? "").Trim().ToLowerInvariant();
+        switch (target)
+        {
+            case "trash":
+                row.IsDustbin = 1;
+                break;
+            case "inbox":
+                row.IsDustbin = 0;
+                row.Box = OaMailBoxes.Inbox;
+                break;
+            case "outbox":
+                row.IsDustbin = 0;
+                row.Box = OaMailBoxes.Outbox;
+                break;
+            case "draft":
+                row.IsDustbin = 0;
+                row.Box = OaMailBoxes.Draft;
+                break;
+            default:
+                throw new ArgumentException("不支持的目标箱：" + target);
+        }
+        _mails.Repo.Update(row);
+    }
+
+    /// <summary>外邮附件表暂未灌数，返回空列表占位。</summary>
+    public List<object> QueryAttach(Guid accountId, string owner, string? keyword, int pageIndex, int pageSize)
+    {
+        _ = RequireAccount(accountId, owner);
+        _ = keyword;
+        _ = pageIndex;
+        _ = pageSize;
+        return [];
     }
 
     public OaExtMailEntity? Show(Guid id, string owner)

@@ -61,6 +61,7 @@ public class OaMailController : ControllerBase
         public int PageIndex { get; set; } = 1;
         public int PageSize { get; set; } = 20;
         public string? Keyword { get; set; }
+        public bool UnreadOnly { get; set; }
     }
 
     public sealed class IdBody
@@ -70,6 +71,9 @@ public class OaMailController : ControllerBase
         public string? DeptCode { get; set; }
         public List<string>? MyDeptCodes { get; set; }
         public int IsRead { get; set; } = 1;
+        public string? Target { get; set; }
+        public string? Folder { get; set; }
+        public List<Guid>? Ids { get; set; }
     }
 
     public sealed class SendBody : OaMailSendInput
@@ -104,7 +108,42 @@ public class OaMailController : ControllerBase
     {
         q ??= new ListQuery();
         var identity = ResolveIdentity(q.Identity, q.DeptCode, q.MyDeptCodes);
-        var (items, total) = _mail.ListBox(identity, box, trash, q.PageIndex, q.PageSize, q.Keyword);
+        var (items, total) = _mail.ListBox(identity, box, trash, q.PageIndex, q.PageSize, q.Keyword, q.UnreadOnly);
+        return Ok(new { items, total, pageIndex = q.PageIndex, pageSize = q.PageSize });
+    }
+
+    [HttpPost("FolderStats")]
+    public IActionResult FolderStats([FromBody] ListQuery? q)
+    {
+        q ??= new ListQuery();
+        var identity = ResolveIdentity(q.Identity, q.DeptCode, q.MyDeptCodes);
+        return Ok(_mail.FolderStats(identity));
+    }
+
+    [HttpPost("MarkAllRead")]
+    public IActionResult MarkAllRead([FromBody] IdBody body)
+    {
+        var identity = ResolveIdentity(body.Identity, body.DeptCode, body.MyDeptCodes);
+        var n = _mail.MarkAllRead(identity, body.Folder ?? "inbox");
+        return Ok(new { affected = n });
+    }
+
+    [HttpPost("MoveTo")]
+    public IActionResult MoveTo([FromBody] IdBody body)
+    {
+        var identity = ResolveIdentity(body.Identity, body.DeptCode, body.MyDeptCodes);
+        var ids = body.Ids is { Count: > 0 } ? body.Ids : [body.Id];
+        foreach (var id in ids.Where(x => x != Guid.Empty))
+            _mail.MoveTo(id, identity, body.Target ?? "trash");
+        return Ok();
+    }
+
+    [HttpPost("QueryAttach")]
+    public IActionResult QueryAttach([FromBody] ListQuery? q)
+    {
+        q ??= new ListQuery();
+        var identity = ResolveIdentity(q.Identity, q.DeptCode, q.MyDeptCodes);
+        var (items, total) = _mail.QueryAttach(identity, q.Keyword, q.PageIndex, q.PageSize);
         return Ok(new { items, total, pageIndex = q.PageIndex, pageSize = q.PageSize });
     }
 

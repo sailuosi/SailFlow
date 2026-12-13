@@ -29,6 +29,15 @@ export type OaMailListQuery = {
   pageIndex?: number;
   pageSize?: number;
   keyword?: string;
+  unreadOnly?: boolean;
+};
+
+export type OaMailFolderStats = {
+  inboxTotal?: number;
+  inboxUnread?: number;
+  outboxTotal?: number;
+  draftTotal?: number;
+  trashTotal?: number;
 };
 
 export type OaMailSendBody = OaMailListQuery & {
@@ -53,6 +62,11 @@ export const listInbox = (q: OaMailListQuery) => post('ListInbox', q);
 export const listOutbox = (q: OaMailListQuery) => post('ListOutbox', q);
 export const listDraft = (q: OaMailListQuery) => post('ListDraft', q);
 export const listTrash = (q: OaMailListQuery) => post('ListTrash', q);
+export const folderStats = (q: OaMailListQuery) => post('FolderStats', q);
+export const markAllRead = (body: OaMailListQuery & { folder?: string }) => post('MarkAllRead', body);
+export const moveTo = (body: OaMailListQuery & { id?: string; ids?: string[]; target: string }) =>
+  post('MoveTo', body);
+export const queryAttach = (q: OaMailListQuery) => post('QueryAttach', q);
 export const showMail = (body: OaMailListQuery & { id: string }) => post('Show', body);
 export const sendMail = (body: OaMailSendBody) => post('Send', body);
 export const saveDraft = (body: OaMailSendBody) => post('SaveDraft', body);

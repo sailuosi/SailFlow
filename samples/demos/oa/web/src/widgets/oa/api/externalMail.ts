@@ -12,14 +12,24 @@ export const saveAccount = (body: Record<string, unknown>) => post('SaveAccount'
 export const deleteAccount = (body: { id?: string; accountId?: string }) => post('DeleteAccount', body);
 export const getDefaultAccountId = () => post('GetDefaultAccountId');
 export const fetchMail = (body: { accountId: string }) => post('Fetch', body);
-export const listInbox = (body: { accountId: string; pageIndex?: number; pageSize?: number }) =>
-  post('ListInbox', body);
-export const listOutbox = (body: { accountId: string; pageIndex?: number; pageSize?: number }) =>
-  post('ListOutbox', body);
-export const listDraft = (body: { accountId: string; pageIndex?: number; pageSize?: number }) =>
-  post('ListDraft', body);
-export const listTrash = (body: { accountId: string; pageIndex?: number; pageSize?: number }) =>
-  post('ListTrash', body);
+export type ExtMailListQuery = {
+  accountId: string;
+  pageIndex?: number;
+  pageSize?: number;
+  unreadOnly?: boolean;
+  keyword?: string;
+  folder?: string;
+};
+
+export const listInbox = (body: ExtMailListQuery) => post('ListInbox', body);
+export const listOutbox = (body: ExtMailListQuery) => post('ListOutbox', body);
+export const listDraft = (body: ExtMailListQuery) => post('ListDraft', body);
+export const listTrash = (body: ExtMailListQuery) => post('ListTrash', body);
+export const folderStats = (body: { accountId: string }) => post('FolderStats', body);
+export const markAllRead = (body: { accountId: string; folder?: string }) => post('MarkAllRead', body);
+export const moveTo = (body: { accountId: string; id?: string; ids?: string[]; target: string }) =>
+  post('MoveTo', body);
+export const queryAttach = (body: ExtMailListQuery) => post('QueryAttach', body);
 export const showMail = (body: { id: string }) => post('Show', body);
 export const sendMail = (body: Record<string, unknown>) => post('Send', body);
 export const replyMail = (body: Record<string, unknown>) => post('Reply', body);

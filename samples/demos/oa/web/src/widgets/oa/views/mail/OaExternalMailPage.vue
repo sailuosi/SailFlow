@@ -1,93 +1,109 @@
-<template>
+﻿<template>
   <formcard title="外部邮箱" width="" flex stretch>
-    <div class="oa-mail-toolbar">
-      <el-select v-model="accountId" placeholder="选择邮箱账号" style="width: 260px" @change="reload">
-        <el-option v-for="a in accounts" :key="a.id || a.Id" :label="a.email || a.Email" :value="a.id || a.Id" />
-      </el-select>
-      <el-button :disabled="!accountId" :loading="fetching" @click="doFetch">收信</el-button>
-      <div class="oa-mail-toolbar__grow" />
-      <el-button type="primary" :disabled="!accountId" @click="openCompose()">写信</el-button>
-    </div>
+    <OaMailShell
+      v-model="activeTab"
+      :stats="stats"
+      show-settings
+      :compose-disabled="!accountId"
+      @compose="openCompose()"
+      @update:model-value="onFolderChange"
+    >
+      <template #header>
+        <div class="oa-mail-top">
+          <el-select v-model="accountId" placeholder="选择邮箱账号" style="width: 260px" @change="reloadAll">
+            <el-option
+              v-for="a in accounts"
+              :key="a.id || a.Id"
+              :label="a.email || a.Email"
+              :value="a.id || a.Id"
+            />
+          </el-select>
+          <el-button size="small" :disabled="!accountId" :loading="fetching" @click="doFetch">收信</el-button>
+        </div>
+      </template>
 
-    <el-tabs v-model="activeTab" class="oa-mail-tabs" stretch @tab-change="onTab">
-      <el-tab-pane label="收件箱" name="inbox" />
-      <el-tab-pane label="草稿箱" name="draft" />
-      <el-tab-pane label="已发送" name="outbox" />
-      <el-tab-pane label="垃圾箱" name="trash" />
-      <el-tab-pane label="邮箱设置" name="settings" />
-    </el-tabs>
+      <template v-if="activeTab === 'settings'">
+        <div class="oa-settings" v-loading="loading">
+          <el-button type="primary" @click="editAccount()">新增账号</el-button>
+          <el-table :data="accounts" style="margin-top: 12px" stripe>
+            <el-table-column label="邮箱" min-width="180">
+              <template #default="{ row }">{{ row.email || row.Email }}</template>
+            </el-table-column>
+            <el-table-column label="IMAP" min-width="160">
+              <template #default="{ row }">
+                {{ row.imapHost || row.ImapHost }}:{{ row.imapPort || row.ImapPort }}
+              </template>
+            </el-table-column>
+            <el-table-column label="默认" width="80">
+              <template #default="{ row }">
+                <el-tag v-if="(row.isDefault ?? row.IsDefault) === 1" type="success" size="small">是</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="160">
+              <template #default="{ row }">
+                <el-button link type="primary" @click="editAccount(row)">编辑</el-button>
+                <el-button link type="danger" @click="removeAccount(row)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
 
-    <div v-if="activeTab === 'settings'" class="oa-settings" v-loading="loading">
-      <el-button type="primary" @click="editAccount()">新增账号</el-button>
-      <el-table :data="accounts" style="margin-top: 12px" stripe>
-        <el-table-column label="邮箱" min-width="180">
-          <template #default="{ row }">{{ row.email || row.Email }}</template>
-        </el-table-column>
-        <el-table-column label="IMAP" min-width="160">
-          <template #default="{ row }">{{ row.imapHost || row.ImapHost }}:{{ row.imapPort || row.ImapPort }}</template>
-        </el-table-column>
-        <el-table-column label="默认" width="80">
-          <template #default="{ row }">
-            <el-tag v-if="(row.isDefault ?? row.IsDefault) === 1" type="success" size="small">是</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="160">
-          <template #default="{ row }">
-            <el-button link type="primary" @click="editAccount(row)">编辑</el-button>
-            <el-button link type="danger" @click="removeAccount(row)">删除</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+          <h4 style="margin-top: 20px">最近联系人</h4>
+          <el-table :data="recent" size="small">
+            <el-table-column label="地址" prop="emailAddr" />
+            <el-table-column label="时间" prop="sendDate" width="180" />
+            <el-table-column label="操作" width="100">
+              <template #default="{ row }">
+                <el-button link type="danger" @click="removeRecent(row)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </template>
 
-      <h4 style="margin-top: 20px">最近联系人</h4>
-      <el-table :data="recent" size="small">
-        <el-table-column label="地址" prop="emailAddr" />
-        <el-table-column label="时间" prop="sendDate" width="180" />
-        <el-table-column label="操作" width="100">
-          <template #default="{ row }">
-            <el-button link type="danger" @click="removeRecent(row)">删除</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-    </div>
+      <template v-else-if="activeTab === 'attach'">
+        <OaMailAttachPane
+          v-model:keyword="attachKeyword"
+          :rows="attachRows"
+          :loading="loading"
+          @search="loadAttach"
+          @open-mail="openMailByAttach"
+        />
+      </template>
 
-    <div v-else class="oa-mail-body" v-loading="loading">
-      <el-table :data="rows" height="100%" stripe @row-click="onRowClick">
-        <el-table-column label="" width="48">
-          <template #default="{ row }">
-            <el-tag v-if="(row.isRead ?? row.IsRead) === 0" size="small" type="danger">未</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="主题" min-width="220">
-          <template #default="{ row }">{{ row.subject || row.Subject }}</template>
-        </el-table-column>
-        <el-table-column label="发件人" width="180">
-          <template #default="{ row }">{{ row.sender || row.Sender }}</template>
-        </el-table-column>
-        <el-table-column label="时间" width="170">
-          <template #default="{ row }">{{ row.sendTime || row.SendTime || row.createTime }}</template>
-        </el-table-column>
-        <el-table-column label="操作" width="200" fixed="right">
-          <template #default="{ row }">
-            <el-button link type="primary" @click.stop="onRowClick(row)">打开</el-button>
-            <el-button v-if="activeTab !== 'trash'" link type="warning" @click.stop="doTrash(row)">删除</el-button>
-            <el-button v-else link type="success" @click.stop="doRestore(row)">恢复</el-button>
-            <el-button v-if="activeTab === 'trash' || activeTab === 'draft'" link type="danger" @click.stop="doPurge(row)">彻底删</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-    </div>
-
-    <div v-if="activeTab !== 'settings'" class="oa-mail-pager">
-      <el-pagination
-        background
-        layout="total, prev, pager, next"
-        :total="total"
-        v-model:current-page="pageIndex"
-        :page-size="pageSize"
-        @current-change="reload"
-      />
-    </div>
+      <template v-else>
+        <OaMailToolbar
+          v-model:keyword="keyword"
+          v-model:selected-ids="selectedIds"
+          :row-ids="rowIds"
+          :total="total"
+          :folder="activeTab"
+          :unread-only="unreadOnly"
+          :show-forward="false"
+          @search="reload"
+          @toggle-unread="toggleUnread"
+          @mark-all-read="doMarkAllRead"
+          @delete="doBatchDelete"
+          @move="doMove"
+        />
+        <OaMailList
+          v-model:selected-ids="selectedIds"
+          :rows="rows"
+          :loading="loading"
+          :folder="activeTab"
+          @open="onRowClick"
+        />
+        <div class="oa-mail-pager">
+          <el-pagination
+            background
+            layout="total, prev, pager, next"
+            :total="total"
+            v-model:current-page="pageIndex"
+            :page-size="pageSize"
+            @current-change="reload"
+          />
+        </div>
+      </template>
+    </OaMailShell>
 
     <el-dialog v-model="composeVisible" title="写信" width="720px" destroy-on-close>
       <el-form label-width="80px">
@@ -136,10 +152,15 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import formcard from '@/ui/panels/formcard.vue';
 import * as api from '../../api/externalMail';
+import OaMailShell from './components/OaMailShell.vue';
+import OaMailToolbar from './components/OaMailToolbar.vue';
+import OaMailList from './components/OaMailList.vue';
+import OaMailAttachPane from './components/OaMailAttachPane.vue';
+import { mailIdOf } from './components/mailTimeGroups';
 
 defineOptions({ name: 'OaExternalMailPage' });
 
@@ -154,6 +175,12 @@ const recent = ref([]);
 const total = ref(0);
 const pageIndex = ref(1);
 const pageSize = ref(20);
+const keyword = ref('');
+const unreadOnly = ref(false);
+const selectedIds = ref([]);
+const stats = ref({});
+const attachKeyword = ref('');
+const attachRows = ref([]);
 
 const composeVisible = ref(false);
 const compose = reactive({
@@ -183,11 +210,17 @@ const accountForm = reactive({
 const readVisible = ref(false);
 const current = ref(null);
 
+const rowIds = computed(() => rows.value.map(r => mailIdOf(r)).filter(Boolean));
+
+function pickData(res) {
+  return res?.data ?? res ?? {};
+}
+
 async function loadAccounts() {
   const res = await api.listAccounts();
   accounts.value = res?.data ?? res ?? [];
   if (!accountId.value && accounts.value.length) {
-    const def = accounts.value.find((a) => (a.isDefault ?? a.IsDefault) === 1) || accounts.value[0];
+    const def = accounts.value.find(a => (a.isDefault ?? a.IsDefault) === 1) || accounts.value[0];
     accountId.value = def.id || def.Id;
   }
 }
@@ -195,6 +228,19 @@ async function loadAccounts() {
 async function loadRecent() {
   const res = await api.listRecent();
   recent.value = res?.data ?? res ?? [];
+}
+
+async function loadStats() {
+  if (!accountId.value) {
+    stats.value = {};
+    return;
+  }
+  try {
+    const res = await api.folderStats({ accountId: accountId.value });
+    stats.value = pickData(res) || {};
+  } catch {
+    stats.value = {};
+  }
 }
 
 async function reload() {
@@ -208,22 +254,42 @@ async function reload() {
     }
     return;
   }
+  if (activeTab.value === 'attach') {
+    await loadAttach();
+    return;
+  }
   if (!accountId.value) {
     rows.value = [];
     total.value = 0;
     return;
   }
   loading.value = true;
+  selectedIds.value = [];
   try {
-    const q = { accountId: accountId.value, pageIndex: pageIndex.value, pageSize: pageSize.value };
+    const q = {
+      accountId: accountId.value,
+      pageIndex: pageIndex.value,
+      pageSize: pageSize.value,
+      unreadOnly: unreadOnly.value || undefined
+    };
     let res;
     if (activeTab.value === 'inbox') res = await api.listInbox(q);
     else if (activeTab.value === 'draft') res = await api.listDraft(q);
     else if (activeTab.value === 'outbox') res = await api.listOutbox(q);
     else res = await api.listTrash(q);
-    const data = res?.data ?? res;
-    rows.value = data?.items ?? data?.Items ?? [];
-    total.value = data?.total ?? data?.Total ?? 0;
+    const data = pickData(res);
+    let items = data?.items ?? data?.Items ?? [];
+    if (keyword.value) {
+      const kw = keyword.value.trim().toLowerCase();
+      items = items.filter(r =>
+        String(r.subject || r.Subject || '')
+          .toLowerCase()
+          .includes(kw)
+      );
+    }
+    rows.value = items;
+    total.value = data?.total ?? data?.Total ?? items.length;
+    await loadStats();
   } catch (e) {
     ElMessage.error(e?.message || '加载失败');
   } finally {
@@ -231,9 +297,52 @@ async function reload() {
   }
 }
 
-function onTab() {
+async function reloadAll() {
+  pageIndex.value = 1;
+  await reload();
+}
+
+async function onFolderChange() {
+  pageIndex.value = 1;
+  unreadOnly.value = false;
+  selectedIds.value = [];
+  await reload();
+}
+
+function toggleUnread() {
+  unreadOnly.value = !unreadOnly.value;
   pageIndex.value = 1;
   reload();
+}
+
+async function loadAttach() {
+  if (!accountId.value) {
+    attachRows.value = [];
+    return;
+  }
+  loading.value = true;
+  try {
+    const res = await api.queryAttach({
+      accountId: accountId.value,
+      keyword: attachKeyword.value || undefined,
+      pageIndex: 1,
+      pageSize: 100
+    });
+    const data = pickData(res);
+    attachRows.value = data?.items ?? data?.Items ?? [];
+  } catch (e) {
+    ElMessage.error(e?.message || '附件加载失败');
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function openMailByAttach(row) {
+  const id = row.mailId || row.MailId;
+  if (!id) return;
+  const res = await api.showMail({ id });
+  current.value = pickData(res);
+  readVisible.value = true;
 }
 
 async function doFetch() {
@@ -289,7 +398,7 @@ async function doSaveDraft() {
 }
 
 async function onRowClick(row) {
-  const id = row.id || row.Id;
+  const id = mailIdOf(row);
   if (activeTab.value === 'draft') {
     openCompose({
       draftId: id,
@@ -301,7 +410,7 @@ async function onRowClick(row) {
     return;
   }
   const res = await api.showMail({ id });
-  current.value = res?.data ?? res;
+  current.value = pickData(res);
   readVisible.value = true;
   await reload();
 }
@@ -316,19 +425,45 @@ function replyFromCurrent() {
   readVisible.value = false;
 }
 
-async function doTrash(row) {
-  await api.toTrash({ id: row.id || row.Id });
-  ElMessage.success('已移入垃圾箱');
-  await reload();
+async function doBatchDelete() {
+  if (!selectedIds.value.length) return;
+  try {
+    if (activeTab.value === 'trash' || activeTab.value === 'draft') {
+      await ElMessageBox.confirm('彻底删除后不可恢复', '确认');
+      for (const id of selectedIds.value) await api.purgeMail({ id });
+    } else {
+      for (const id of selectedIds.value) await api.toTrash({ id });
+    }
+    ElMessage.success('已处理');
+    await reload();
+  } catch (e) {
+    if (e !== 'cancel') ElMessage.error(e?.message || '操作失败');
+  }
 }
-async function doRestore(row) {
-  await api.restoreMail({ id: row.id || row.Id });
-  await reload();
+
+async function doMarkAllRead() {
+  if (!accountId.value) return;
+  try {
+    await api.markAllRead({
+      accountId: accountId.value,
+      folder: activeTab.value === 'trash' ? 'trash' : 'inbox'
+    });
+    ElMessage.success('已全部标为已读');
+    await reload();
+  } catch (e) {
+    ElMessage.error(e?.message || '操作失败');
+  }
 }
-async function doPurge(row) {
-  await ElMessageBox.confirm('彻底删除后不可恢复', '确认');
-  await api.purgeMail({ id: row.id || row.Id });
-  await reload();
+
+async function doMove(target) {
+  if (!selectedIds.value.length || !accountId.value) return;
+  try {
+    await api.moveTo({ accountId: accountId.value, ids: selectedIds.value, target });
+    ElMessage.success('已移动');
+    await reload();
+  } catch (e) {
+    ElMessage.error(e?.message || '移动失败');
+  }
 }
 
 function editAccount(row) {
@@ -374,7 +509,9 @@ async function removeAccount(row) {
   await ElMessageBox.confirm('确认删除该邮箱账号？', '确认');
   await api.deleteAccount({ id: row.id || row.Id });
   await loadAccounts();
-  if (accountId.value === (row.id || row.Id)) accountId.value = accounts.value[0]?.id || accounts.value[0]?.Id || '';
+  if (accountId.value === (row.id || row.Id)) {
+    accountId.value = accounts.value[0]?.id || accounts.value[0]?.Id || '';
+  }
 }
 
 async function removeRecent(row) {
@@ -389,26 +526,23 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.oa-mail-toolbar {
+.oa-mail-top {
   display: flex;
-  gap: 8px;
   align-items: center;
-  margin-bottom: 8px;
+  gap: 8px;
   flex-wrap: wrap;
 }
-.oa-mail-toolbar__grow {
-  flex: 1;
-}
-.oa-mail-body,
 .oa-settings {
   flex: 1;
-  min-height: 280px;
+  min-height: 0;
   overflow: auto;
+  padding: 12px;
 }
 .oa-mail-pager {
   display: flex;
   justify-content: flex-end;
-  padding-top: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--el-border-color);
 }
 .oa-meta {
   color: var(--el-text-color-secondary);

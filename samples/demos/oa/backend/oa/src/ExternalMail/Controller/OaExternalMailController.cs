@@ -28,6 +28,11 @@ public class OaExternalMailController : ControllerBase
         public int PageIndex { get; set; } = 1;
         public int PageSize { get; set; } = 20;
         public int IsRead { get; set; } = 1;
+        public bool UnreadOnly { get; set; }
+        public string? Target { get; set; }
+        public string? Folder { get; set; }
+        public string? Keyword { get; set; }
+        public List<Guid>? Ids { get; set; }
     }
 
     [HttpPost("ListAccounts")]
@@ -68,8 +73,36 @@ public class OaExternalMailController : ControllerBase
 
     private IActionResult List(AccountIdBody body, int box, bool trash)
     {
-        var (items, total) = _svc.ListMails(body.AccountId, RequireAccount(), box, trash, body.PageIndex, body.PageSize);
+        var (items, total) = _svc.ListMails(body.AccountId, RequireAccount(), box, trash, body.PageIndex, body.PageSize, body.UnreadOnly);
         return Ok(new { items, total, pageIndex = body.PageIndex, pageSize = body.PageSize });
+    }
+
+    [HttpPost("FolderStats")]
+    public IActionResult FolderStats([FromBody] AccountIdBody body) =>
+        Ok(_svc.FolderStats(body.AccountId, RequireAccount()));
+
+    [HttpPost("MarkAllRead")]
+    public IActionResult MarkAllRead([FromBody] AccountIdBody body)
+    {
+        var n = _svc.MarkAllRead(body.AccountId, RequireAccount(), body.Folder ?? "inbox");
+        return Ok(new { affected = n });
+    }
+
+    [HttpPost("MoveTo")]
+    public IActionResult MoveTo([FromBody] AccountIdBody body)
+    {
+        var owner = RequireAccount();
+        var ids = body.Ids is { Count: > 0 } ? body.Ids : [body.Id];
+        foreach (var id in ids.Where(x => x != Guid.Empty))
+            _svc.MoveTo(id, owner, body.Target ?? "trash");
+        return Ok();
+    }
+
+    [HttpPost("QueryAttach")]
+    public IActionResult QueryAttach([FromBody] AccountIdBody body)
+    {
+        var items = _svc.QueryAttach(body.AccountId, RequireAccount(), body.Keyword, body.PageIndex, body.PageSize);
+        return Ok(new { items, total = items.Count, pageIndex = body.PageIndex, pageSize = body.PageSize });
     }
 
     [HttpPost("Show")]

@@ -25,7 +25,8 @@ public sealed class OaMailService
         bool trash,
         int pageIndex,
         int pageSize,
-        string? keyword = null)
+        string? keyword = null,
+        bool unreadOnly = false)
     {
         identity = identity.Trim();
         pageIndex = Math.Max(1, pageIndex);
@@ -52,6 +53,8 @@ public sealed class OaMailService
                 .ToList();
             if (!string.IsNullOrWhiteSpace(keyword))
                 merged = merged.Where(x => (x.Title ?? "").Contains(keyword.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+            if (unreadOnly)
+                merged = merged.Where(x => x.IsRead == 0).ToList();
             var tTotal = merged.Count;
             return (merged.Skip((pageIndex - 1) * pageSize).Take(pageSize).ToList(), tTotal);
         }
@@ -78,6 +81,8 @@ public sealed class OaMailService
 
         if (!string.IsNullOrWhiteSpace(keyword))
             clip.whereLike(() => m.Title, $"%{keyword.Trim()}%");
+        if (unreadOnly)
+            clip.where(() => m.IsRead, 0);
 
         clip.orderByDesc(() => m.SendTime).orderByDesc(() => m.CreateTime);
         var all = clip.select(m).queryList()?.ToList() ?? [];
@@ -208,6 +213,167 @@ public sealed class OaMailService
         var row = RequireOwned(id, identity, asReceiver: true);
         row.IsRead = isRead == 0 ? 0 : 1;
         _mails.Repo.Update(row);
+    }
+
+    public object FolderStats(string identity)
+    {
+        identity = identity.Trim();
+        var inbox = _mails.Db.useClip().from<OaMailEntity>(out var i)
+            .where(() => i.Receiver, identity)
+            .where(() => i.Box, OaMailBoxes.Inbox)
+            .where(() => i.IsDustbin, 0)
+            .select(i).queryList()?.ToList() ?? [];
+        var outbox = _mails.Db.useClip().from<OaMailEntity>(out var o)
+            .where(() => o.Sender, identity)
+            .where(() => o.Box, OaMailBoxes.Outbox)
+            .where(() => o.IsSenderDustbin, 0)
+            .where(() => o.IsSent, 1)
+            .select(o).queryList()?.ToList() ?? [];
+        var draft = _mails.Db.useClip().from<OaMailEntity>(out var d)
+            .where(() => d.Sender, identity)
+            .where(() => d.Box, OaMailBoxes.Draft)
+            .where(() => d.IsSent, 0)
+            .where(() => d.IsSenderDustbin, 0)
+            .select(d).queryList()?.ToList() ?? [];
+        var trashRecv = _mails.Db.useClip().from<OaMailEntity>(out var tr)
+            .where(() => tr.Receiver, identity).where(() => tr.IsDustbin, 1)
+            .select(tr).queryList()?.ToList() ?? [];
+        var trashSend = _mails.Db.useClip().from<OaMailEntity>(out var ts)
+            .where(() => ts.Sender, identity).where(() => ts.IsSenderDustbin, 1)
+            .select(ts).queryList()?.ToList() ?? [];
+        var trashCount = trashRecv.Concat(trashSend).GroupBy(x => x.Id).Count();
+        return new
+        {
+            inboxTotal = inbox.Count,
+            inboxUnread = inbox.Count(x => x.IsRead == 0),
+            outboxTotal = outbox.Count,
+            draftTotal = draft.Count,
+            trashTotal = trashCount
+        };
+    }
+
+    public int MarkAllRead(string identity, string folder)
+    {
+        identity = identity.Trim();
+        folder = (folder ?? "inbox").Trim().ToLowerInvariant();
+        if (folder is not ("inbox" or "trash"))
+            throw new ArgumentException("仅收件箱/垃圾箱支持全部已读");
+
+        List<OaMailEntity> list;
+        if (folder == "trash")
+        {
+            list = _mails.Db.useClip().from<OaMailEntity>(out var r)
+                .where(() => r.Receiver, identity).where(() => r.IsDustbin, 1)
+                .select(r).queryList()?.ToList() ?? [];
+        }
+        else
+        {
+            list = _mails.Db.useClip().from<OaMailEntity>(out var r)
+                .where(() => r.Receiver, identity)
+                .where(() => r.Box, OaMailBoxes.Inbox)
+                .where(() => r.IsDustbin, 0)
+                .select(r).queryList()?.ToList() ?? [];
+        }
+
+        var n = 0;
+        foreach (var row in list.Where(x => x.IsRead == 0))
+        {
+            row.IsRead = 1;
+            _mails.Repo.Update(row);
+            n++;
+        }
+        return n;
+    }
+
+    /// <summary>移动到系统箱：inbox / outbox / draft / trash。</summary>
+    public void MoveTo(Guid id, string identity, string target)
+    {
+        identity = identity.Trim();
+        target = (target ?? "").Trim().ToLowerInvariant();
+        var row = _mails.Repo.GetById(id) ?? throw new InvalidOperationException("邮件不存在");
+        var asRecv = string.Equals(row.Receiver, identity, StringComparison.OrdinalIgnoreCase);
+        var asSend = string.Equals(row.Sender, identity, StringComparison.OrdinalIgnoreCase);
+        if (!asRecv && !asSend)
+            throw new UnauthorizedAccessException("无权操作该邮件");
+
+        switch (target)
+        {
+            case "trash":
+                ToTrash(id, identity);
+                return;
+            case "inbox":
+                if (!asRecv)
+                    throw new InvalidOperationException("仅收件侧可移回收件箱");
+                row.IsDustbin = 0;
+                row.Box = OaMailBoxes.Inbox;
+                _mails.Repo.Update(row);
+                return;
+            case "outbox":
+                if (!asSend)
+                    throw new InvalidOperationException("仅发件侧可移到已发送");
+                row.IsSenderDustbin = 0;
+                row.Box = OaMailBoxes.Outbox;
+                row.IsSent = 1;
+                _mails.Repo.Update(row);
+                return;
+            case "draft":
+                if (!asSend)
+                    throw new InvalidOperationException("仅发件侧可移到草稿箱");
+                row.IsSenderDustbin = 0;
+                row.Box = OaMailBoxes.Draft;
+                row.IsSent = 0;
+                _mails.Repo.Update(row);
+                return;
+            default:
+                throw new ArgumentException("不支持的目标箱：" + target);
+        }
+    }
+
+    public (List<OaMailAttachQueryRow> Items, int Total) QueryAttach(string identity, string? keyword, int pageIndex, int pageSize)
+    {
+        identity = identity.Trim();
+        pageIndex = Math.Max(1, pageIndex);
+        pageSize = Math.Clamp(pageSize, 1, 200);
+        var kw = keyword?.Trim() ?? "";
+
+        var owned = _mails.Db.useClip().from<OaMailEntity>(out var m)
+            .select(m).queryList()?
+            .Where(x =>
+                string.Equals(x.Receiver, identity, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(x.Sender, identity, StringComparison.OrdinalIgnoreCase))
+            .ToDictionary(x => x.Id) ?? new Dictionary<Guid, OaMailEntity>();
+
+        if (owned.Count == 0) return ([], 0);
+
+        var attaches = _attaches.Db.useClip().from<OaMailAttachEntity>(out var a)
+            .orderByDesc(() => a.CreateTime)
+            .select(a).queryList()?.ToList() ?? [];
+
+        var rows = new List<OaMailAttachQueryRow>();
+        foreach (var att in attaches)
+        {
+            if (!owned.TryGetValue(att.MailId, out var mail)) continue;
+            if (!string.IsNullOrEmpty(kw))
+            {
+                var hitName = (att.Name ?? "").Contains(kw, StringComparison.OrdinalIgnoreCase);
+                var hitTitle = (mail.Title ?? "").Contains(kw, StringComparison.OrdinalIgnoreCase);
+                if (!hitName && !hitTitle) continue;
+            }
+            rows.Add(new OaMailAttachQueryRow
+            {
+                AttachId = att.Id,
+                MailId = att.MailId,
+                Name = att.Name,
+                FileSize = att.FileSize,
+                FileId = att.FileId,
+                Title = mail.Title,
+                Sender = mail.SenderName ?? mail.Sender,
+                SendTime = mail.SendTime ?? mail.CreateTime
+            });
+        }
+
+        var total = rows.Count;
+        return (rows.Skip((pageIndex - 1) * pageSize).Take(pageSize).ToList(), total);
     }
 
     public void ToTrash(Guid id, string identity)
@@ -366,4 +532,16 @@ public sealed class OaMailAttachInput
     public Guid? FileId { get; set; }
     public string? Name { get; set; }
     public long FileSize { get; set; }
+}
+
+public sealed class OaMailAttachQueryRow
+{
+    public Guid AttachId { get; set; }
+    public Guid MailId { get; set; }
+    public string Name { get; set; } = "";
+    public long FileSize { get; set; }
+    public Guid? FileId { get; set; }
+    public string? Title { get; set; }
+    public string? Sender { get; set; }
+    public DateTime? SendTime { get; set; }
 }
