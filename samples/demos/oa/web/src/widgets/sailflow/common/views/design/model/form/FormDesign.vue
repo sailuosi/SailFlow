@@ -140,12 +140,35 @@
 
       <div class="sf-form-bind__nodes-head">
         <span>节点覆盖</span>
-        <el-button size="small" type="primary" link @click="addNodeRow">添加节点</el-button>
+        <el-button
+          size="small"
+          type="primary"
+          link
+          :disabled="!activityOptions.length"
+          @click="addNodeRow"
+        >
+          添加节点
+        </el-button>
       </div>
       <el-table :data="model.formBind.nodes" size="small" border empty-text="无节点覆盖（全流程用上方默认）">
-        <el-table-column label="节点编码 ActivityCode" min-width="140">
+        <el-table-column label="节点" min-width="200">
           <template #default="{ row }">
-            <el-input v-model="row.activityKey" placeholder="如 apply / summary" />
+            <el-select
+              v-model="row.activityKey"
+              filterable
+              clearable
+              placeholder="选择用户任务"
+              style="width: 100%"
+              :disabled="!activityOptions.length && !row.activityKey"
+            >
+              <el-option
+                v-for="opt in optionsForRow(row.activityKey)"
+                :key="opt.key"
+                :label="formatFormBindActivityLabel(opt)"
+                :value="opt.key"
+                :disabled="isActivityTaken(opt.key, row.activityKey)"
+              />
+            </el-select>
           </template>
         </el-table-column>
         <el-table-column label="类型" width="130">
@@ -178,6 +201,13 @@
           </template>
         </el-table-column>
       </el-table>
+      <div v-if="!model.processId" class="sf-edit-form__hint">
+        新建流程请先保存基本信息后再选节点
+      </div>
+      <div v-else-if="activitiesLoading" class="sf-edit-form__hint">正在加载流程节点…</div>
+      <div v-else-if="!activityOptions.length" class="sf-edit-form__hint">
+        请先完成流程设计后再选节点
+      </div>
     </div>
 
     <div
@@ -199,9 +229,15 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import type { FormInstance, FormRules } from 'element-plus';
 import { getForm } from '@sail/api/form';
+import { queryProcessFile } from '@sail/api/process';
 import { unpackSailResult, pickField } from '@sail/utils/sailResult';
 import { setConfAndFields2 } from '@sail/utils/formCreate';
 import { assertFormBindPcResolvable } from '@sail/form-bind/formBindModel';
+import {
+  formatFormBindActivityLabel,
+  listFormBindActivitiesFromXml,
+  type FormBindActivityOption
+} from '@sail/form-bind/listFormBindActivities';
 import {
   FORM_TYPE_CUSTOM,
   FORM_TYPE_NORMAL,
@@ -222,6 +258,8 @@ const preview = reactive({
   rule: [] as any[],
   option: { submitBtn: false, resetBtn: false } as Record<string, unknown>
 });
+const activityOptions = ref<FormBindActivityOption[]>([]);
+const activitiesLoading = ref(false);
 
 const viewPlaceholder = computed(() => {
   const t = model.value.formBind?.viewType || 'component';
@@ -253,6 +291,54 @@ function addClientRow(client: 'app' | 'pad' | 'default') {
   });
 }
 
+function isActivityTaken(key: string, currentKey: string) {
+  const k = String(key || '').trim().toLowerCase();
+  if (!k) return false;
+  const cur = String(currentKey || '').trim().toLowerCase();
+  return (model.value.formBind?.nodes || []).some((n) => {
+    const nk = String(n.activityKey || '').trim().toLowerCase();
+    return nk === k && nk !== cur;
+  });
+}
+
+function optionsForRow(currentKey: string): FormBindActivityOption[] {
+  const list = [...activityOptions.value];
+  const key = String(currentKey || '').trim();
+  if (!key) return list;
+  const hit = list.some((o) => o.key === key);
+  if (!hit) {
+    list.unshift({ key, id: key, label: `${key}（已不在流程图）` });
+  }
+  return list;
+}
+
+async function loadActivityOptions() {
+  const processId = String(model.value.processId || '').trim();
+  const version = String(model.value.version || '1').trim() || '1';
+  activityOptions.value = [];
+  if (!processId) return;
+  activitiesLoading.value = true;
+  try {
+    const data = await queryProcessFile({ ProcessId: processId, Version: version });
+    const r = unpackSailResult<Record<string, unknown>>(data);
+    const entity = r.entity || {};
+    const xml = String(pickField(entity, 'XmlContent', 'xmlContent') || '');
+    activityOptions.value = listFormBindActivitiesFromXml(xml);
+  } catch {
+    activityOptions.value = [];
+  } finally {
+    activitiesLoading.value = false;
+  }
+}
+
+watch(
+  () => [model.value.processId, model.value.version, model.value.hasBpmn] as const,
+  () => {
+    void loadActivityOptions();
+  },
+  { immediate: true }
+);
+
 watch(
   () => [model.value.formId, model.value.formType] as const,
   async ([formId, formType]) => {
@@ -279,7 +365,7 @@ watch(
 );
 
 function addNodeRow() {
-  if (!model.value.formBind) return;
+  if (!model.value.formBind || !activityOptions.value.length) return;
   model.value.formBind.nodes.push({
     activityKey: '',
     viewType: '',
@@ -304,7 +390,7 @@ async function validate() {
   });
 }
 
-defineExpose({ validate });
+defineExpose({ validate, reloadActivities: loadActivityOptions });
 </script>
 
 <style scoped>

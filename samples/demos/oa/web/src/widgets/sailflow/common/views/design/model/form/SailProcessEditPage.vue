@@ -662,6 +662,10 @@ async function handleDeploy() {
 async function handleStepClick(index: number) {
   // 步骤切换不校验必填，便于分步编辑；仅「发布」做全量校验
   currentStep.value = index;
+  if (index === 1) {
+    await nextTick();
+    formDesignRef.value?.reloadActivities?.();
+  }
   if (index === 2) {
     await nextTick();
     processDesignRef.value?.refresh?.();
