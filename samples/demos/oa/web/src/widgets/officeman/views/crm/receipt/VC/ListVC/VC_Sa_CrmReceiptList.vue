@@ -17,10 +17,16 @@
             <el-link v-if="Number(cellp.row.DocStatus)===0" type="danger" @click="removeRow(cellp.row)">删除</el-link>
           </template>
         </vccol>
-        <vccol field="ReceiptNo" caption="编号" width="150px" type="text" align="center" headerAlign="center"></vccol>
-        <vccol field="DealName" caption="合同" width="160px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="ReceiptNo" caption="编号" width="130px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="DealName" caption="合同" width="140px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="AccountName" caption="客户" width="130px" type="text" align="center" headerAlign="center"></vccol>
         <vccol field="Amount" caption="金额" width="100px" type="number" align="center" headerAlign="center"></vccol>
-        <vccol field="DocStatus" caption="状态" width="80px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="ReturnType" caption="回款方式" width="90px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="PayWay" caption="方式" width="70px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="ReceivedAt" caption="收款日" width="140px" type="datetime" align="center" headerAlign="center"></vccol>
+        <vccol field="OwnerName" caption="负责人" width="90px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="DocStatus" caption="审批态" width="80px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="Remark" caption="备注" width="140px" type="text" align="center" headerAlign="center"></vccol>
       </vclist>
       <el-dialog title="回款编辑" v-model="diaEditOpened" width="60%" append-to-body>
         <template #header>

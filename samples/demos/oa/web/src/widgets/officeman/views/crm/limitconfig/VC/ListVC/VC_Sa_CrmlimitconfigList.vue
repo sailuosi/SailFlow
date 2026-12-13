@@ -18,6 +18,7 @@
         </vccol>
         <vccol field="Type" caption="类型1拥有2锁定" width="120px" type="number" align="center" headerAlign="center"></vccol>
         <vccol field="UserIds" caption="用户IDs" width="180px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="DeptIds" caption="部门IDs" width="180px" type="text" align="center" headerAlign="center"></vccol>
         <vccol field="MaxCount" caption="上限" width="80px" type="number" align="center" headerAlign="center"></vccol>
         <vccol field="DealCountEnabled" caption="成交不计" width="90px" type="number" align="center" headerAlign="center"></vccol>
       </vclist>

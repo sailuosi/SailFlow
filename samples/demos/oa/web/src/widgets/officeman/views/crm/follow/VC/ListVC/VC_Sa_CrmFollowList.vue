@@ -16,10 +16,15 @@
             <el-link type="danger" @click="removeRow(cellp.row)">删除</el-link>
           </template>
         </vccol>
-        <vccol field="BizKind" caption="对象类型" width="100px" type="text" align="center" headerAlign="center"></vccol>
-        <vccol field="Content" caption="内容" width="220px" type="textarea" align="center" headerAlign="center"></vccol>
-        <vccol field="OwnerName" caption="跟进人" width="100px" type="text" align="center" headerAlign="center"></vccol>
-        <vccol field="NextAt" caption="下次跟进" width="160px" type="datetime" align="center" headerAlign="center"></vccol>
+        <vccol field="BizKind" caption="对象类型" width="90px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="BizType" caption="BizType" width="80px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="BizOID" caption="对象OID" width="160px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="FollowType" caption="跟进方式" width="80px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="Content" caption="内容" width="200px" type="textarea" align="center" headerAlign="center"></vccol>
+        <vccol field="OwnerName" caption="跟进人" width="90px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="NextAt" caption="下次跟进" width="140px" type="datetime" align="center" headerAlign="center"></vccol>
+        <vccol field="PicUrls" caption="图片" width="120px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="FileUrls" caption="附件" width="120px" type="text" align="center" headerAlign="center"></vccol>
       </vclist>
       <el-dialog title="编辑跟进" v-model="diaEditOpened" width="60%" append-to-body>
         <template #header>

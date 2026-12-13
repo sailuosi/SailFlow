@@ -16,11 +16,15 @@
             <el-link type="danger" @click="removeRow(cellp.row)">删除</el-link>
           </template>
         </vccol>
-        <vccol field="SkuCode" caption="编码" width="120px" type="text" align="center" headerAlign="center"></vccol>
-        <vccol field="SkuName" caption="名称" width="160px" type="text" align="center" headerAlign="center"></vccol>
-        <vccol field="Price" caption="单价" width="100px" type="number" align="center" headerAlign="center"></vccol>
-        <vccol field="Unit" caption="单位" width="80px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="SkuCode" caption="编码" width="110px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="SkuName" caption="名称" width="140px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="CategoryName" caption="分类" width="110px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="Price" caption="单价" width="90px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="Unit" caption="单位" width="70px" type="text" align="center" headerAlign="center"></vccol>
         <vccol field="Status" caption="状态" width="70px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="OwnerId" caption="负责人" width="100px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="Description" caption="描述" width="180px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="Remark" caption="备注" width="140px" type="text" align="center" headerAlign="center"></vccol>
       </vclist>
       <el-dialog title="编辑CRM产品" v-model="diaEditOpened" width="60%" append-to-body>
         <template #header>

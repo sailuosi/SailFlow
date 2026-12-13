@@ -17,11 +17,22 @@
             <el-link v-if="Number(cellp.row.DocStatus)===0" type="danger" @click="removeRow(cellp.row)">删除</el-link>
           </template>
         </vccol>
-        <vccol field="DealNo" caption="编号" width="150px" type="text" align="center" headerAlign="center"></vccol>
-        <vccol field="DealName" caption="名称" width="160px" type="text" align="center" headerAlign="center"></vccol>
-        <vccol field="AccountName" caption="客户" width="140px" type="text" align="center" headerAlign="center"></vccol>
-        <vccol field="Amount" caption="金额" width="100px" type="number" align="center" headerAlign="center"></vccol>
-        <vccol field="DocStatus" caption="状态" width="80px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="DealNo" caption="编号" width="130px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="DealName" caption="名称" width="140px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="AccountName" caption="客户" width="130px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="OrderDate" caption="下单日" width="110px" type="date" align="center" headerAlign="center"></vccol>
+        <vccol field="StartTime" caption="开始" width="110px" type="date" align="center" headerAlign="center"></vccol>
+        <vccol field="EndTime" caption="结束" width="110px" type="date" align="center" headerAlign="center"></vccol>
+        <vccol field="TotalProductPrice" caption="产品总额" width="100px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="DiscountPct" caption="折扣%" width="70px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="TotalPrice" caption="合同总额" width="100px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="Amount" caption="金额" width="90px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="SignContactName" caption="客户签约人" width="100px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="SignUserName" caption="公司签约人" width="100px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="OwnerName" caption="负责人" width="90px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="DocStatus" caption="审批态" width="80px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="ContactLastTime" caption="最近跟进" width="140px" type="datetime" align="center" headerAlign="center"></vccol>
+        <vccol field="Remark" caption="备注" width="140px" type="text" align="center" headerAlign="center"></vccol>
       </vclist>
       <el-dialog title="合同编辑" v-model="diaEditOpened" width="80%" append-to-body>
         <template #header>

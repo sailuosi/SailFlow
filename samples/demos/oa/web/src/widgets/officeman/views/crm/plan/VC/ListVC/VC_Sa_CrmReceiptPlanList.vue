@@ -16,10 +16,17 @@
             <el-link type="danger" @click="removeRow(cellp.row)">删除</el-link>
           </template>
         </vccol>
-        <vccol field="DealName" caption="合同" width="160px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="DealName" caption="合同" width="140px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="AccountName" caption="客户" width="130px" type="text" align="center" headerAlign="center"></vccol>
         <vccol field="PeriodNo" caption="期次" width="70px" type="number" align="center" headerAlign="center"></vccol>
         <vccol field="PlanAmount" caption="计划金额" width="100px" type="number" align="center" headerAlign="center"></vccol>
         <vccol field="PlanDate" caption="计划日" width="140px" type="datetime" align="center" headerAlign="center"></vccol>
+        <vccol field="ReturnType" caption="回款方式" width="90px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="RemindDays" caption="提醒天数" width="80px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="RemindTime" caption="提醒时间" width="140px" type="datetime" align="center" headerAlign="center"></vccol>
+        <vccol field="ReceiptOID" caption="已回款" width="120px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="OwnerName" caption="负责人" width="90px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="Remark" caption="备注" width="140px" type="text" align="center" headerAlign="center"></vccol>
       </vclist>
       <el-dialog title="编辑回款计划" v-model="diaEditOpened" width="60%" append-to-body>
         <template #header>

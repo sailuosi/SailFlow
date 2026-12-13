@@ -16,10 +16,22 @@
             <el-link type="danger" @click="removeRow(cellp.row)">删除</el-link>
           </template>
         </vccol>
-        <vccol field="OppName" caption="名称" width="160px" type="text" align="center" headerAlign="center"></vccol>
-        <vccol field="AccountName" caption="客户" width="140px" type="text" align="center" headerAlign="center"></vccol>
-        <vccol field="Amount" caption="金额" width="100px" type="number" align="center" headerAlign="center"></vccol>
-        <vccol field="StageName" caption="阶段" width="100px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="OppName" caption="名称" width="140px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="AccountName" caption="客户" width="130px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="StatusTypeName" caption="状态组" width="100px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="StageName" caption="阶段" width="90px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="TotalProductPrice" caption="产品总额" width="100px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="DiscountPct" caption="折扣%" width="70px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="TotalPrice" caption="商机总额" width="100px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="Amount" caption="金额" width="90px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="EndStatus" caption="结束态" width="70px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="EndRemark" caption="结束备注" width="120px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="DealTime" caption="成交日" width="140px" type="datetime" align="center" headerAlign="center"></vccol>
+        <vccol field="OwnerName" caption="负责人" width="90px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="FollowUpStatus" caption="已跟进" width="70px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="ContactLastTime" caption="最近跟进" width="140px" type="datetime" align="center" headerAlign="center"></vccol>
+        <vccol field="ContactNextTime" caption="下次联系" width="140px" type="datetime" align="center" headerAlign="center"></vccol>
+        <vccol field="Remark" caption="备注" width="140px" type="text" align="center" headerAlign="center"></vccol>
       </vclist>
       <el-dialog title="编辑商机" v-model="diaEditOpened" width="60%" append-to-body>
         <template #header>

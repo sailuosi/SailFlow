@@ -16,11 +16,20 @@
             <el-link type="danger" @click="removeRow(cellp.row)">删除</el-link>
           </template>
         </vccol>
-        <vccol field="LeadName" caption="名称" width="160px" type="text" align="center" headerAlign="center"></vccol>
-        <vccol field="Mobile" caption="手机" width="120px" type="text" align="center" headerAlign="center"></vccol>
-        <vccol field="Source" caption="来源" width="100px" type="text" align="center" headerAlign="center"></vccol>
-        <vccol field="OwnerName" caption="负责人" width="100px" type="text" align="center" headerAlign="center"></vccol>
-        <vccol field="Converted" caption="已转化" width="80px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="LeadName" caption="名称" width="140px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="Mobile" caption="手机" width="110px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="Telephone" caption="电话" width="110px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="Email" caption="邮箱" width="140px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="Wechat" caption="微信" width="100px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="Source" caption="来源" width="90px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="Level" caption="等级" width="70px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="DetailAddress" caption="地址" width="160px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="OwnerName" caption="负责人" width="90px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="FollowUpStatus" caption="已跟进" width="70px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="ContactLastTime" caption="最近跟进" width="140px" type="datetime" align="center" headerAlign="center"></vccol>
+        <vccol field="ContactNextTime" caption="下次联系" width="140px" type="datetime" align="center" headerAlign="center"></vccol>
+        <vccol field="Converted" caption="已转化" width="70px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="Remark" caption="备注" width="140px" type="text" align="center" headerAlign="center"></vccol>
       </vclist>
       <el-dialog title="编辑线索" v-model="diaEditOpened" width="60%" append-to-body>
         <template #header>
