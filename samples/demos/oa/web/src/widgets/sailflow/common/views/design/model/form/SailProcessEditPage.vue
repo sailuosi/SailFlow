@@ -538,7 +538,9 @@ function buildSavePayload() {
       m.formBind?.viewType === 'route' && m.formBind.view?.trim()
         ? m.formBind.view.trim()
         : m.formCustomViewPath,
-    FormBindJson: packFormBindJson(m.formBind || { viewType: 'component', view: '', mode: '', nodes: [] }),
+    FormBindJson: packFormBindJson(
+      m.formBind || { viewType: 'component', view: '', mode: '', clients: [], nodes: [] }
+    ),
     Visible: m.visible ? 1 : 0,
     DebugMode: m.debugMode ? 1 : 0,
     StartUserType: m.startUserType,

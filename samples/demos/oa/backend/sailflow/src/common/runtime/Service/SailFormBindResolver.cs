@@ -7,7 +7,7 @@ namespace SleveenAdmin.Sailflow.Service;
 /// <summary>
 /// 解析办理表单绑定。
 /// 优先级：发布 MetaJson.FormBindJson → 现行 meta → FormCustomViewPath(route) → BizChannel 注册表；
-/// 再按 activityCode 应用 nodes 覆盖（W-F2）。
+/// 节点覆盖（W-F2）+ 端切片 clients（W-F4，Pad 回落 pad→pc→default）。
 /// </summary>
 [Scoped]
 public class SailFormBindResolver
@@ -33,7 +33,7 @@ public class SailFormBindResolver
         string client = "pc",
         string? activityCode = null)
     {
-        var cl = string.IsNullOrWhiteSpace(client) ? "pc" : client.Trim().ToLowerInvariant();
+        var cl = NormalizeClient(client);
         var channel = (bizChannel ?? "").Trim();
         var act = (activityCode ?? "").Trim();
 
@@ -67,13 +67,32 @@ public class SailFormBindResolver
             }
         }
 
-        if (bind != null && !string.IsNullOrWhiteSpace(act))
-            bind = ApplyNodeOverride(bind, act, ref source);
+        return ResolveBind(bind, cl, act, channel, source);
+    }
 
+    /// <summary>纯绑定对象解析（单测 / 内存配置）。</summary>
+    public ResolvedFormBindDto ResolveBind(
+        SailFormBindDto? bind,
+        string client = "pc",
+        string? activityCode = null,
+        string? bizChannel = null,
+        string source = "meta")
+    {
+        var cl = NormalizeClient(client);
+        var channel = (bizChannel ?? "").Trim();
+        var act = (activityCode ?? "").Trim();
+        var src = source;
+
+        SailFormBindDto? layer = null;
         if (bind != null)
-            return ToResolved(bind, cl, source, channel, act);
+        {
+            layer = ApplyProcessAndNode(bind, cl, act, ref src);
+        }
 
-        var reg = LookupRegistry(channel);
+        if (layer != null && HasDisplay(layer))
+            return ToResolved(layer, cl, src, channel, act);
+
+        var reg = LookupRegistry(channel, cl);
         if (reg != null)
         {
             return new ResolvedFormBindDto
@@ -83,11 +102,14 @@ public class SailFormBindResolver
                 View = reg.View,
                 BizPkProp = reg.BizPkProp,
                 EditableProp = reg.EditableProp,
-                Source = "registry",
+                Source = layer == null ? "registry" : src + "+registry",
                 ActivityKey = string.IsNullOrWhiteSpace(act) ? null : act,
-                Params = new Dictionary<string, object?>()
+                Params = layer?.Params ?? new Dictionary<string, object?>()
             };
         }
+
+        if (layer != null)
+            return ToResolved(layer, cl, src, channel, act);
 
         return new ResolvedFormBindDto
         {
@@ -99,13 +121,21 @@ public class SailFormBindResolver
         };
     }
 
-    static SailFormBindDto ApplyNodeOverride(SailFormBindDto baseBind, string activityKey, ref string source)
+    static SailFormBindDto ApplyProcessAndNode(
+        SailFormBindDto bind,
+        string client,
+        string activityKey,
+        ref string source)
     {
-        if (baseBind.Nodes == null || baseBind.Nodes.Count == 0)
-            return baseBind;
+        // 流程级：根字段 ∪ clients.default ∪ clients[链]
+        var merged = CloneFields(bind);
+        merged = OverlayClientChain(merged, bind.Clients, client, ref source, prefix: "process");
+
+        if (string.IsNullOrWhiteSpace(activityKey) || bind.Nodes == null || bind.Nodes.Count == 0)
+            return merged;
 
         SailFormBindDto? node = null;
-        foreach (var kv in baseBind.Nodes)
+        foreach (var kv in bind.Nodes)
         {
             if (string.Equals(kv.Key, activityKey, StringComparison.OrdinalIgnoreCase))
             {
@@ -115,17 +145,113 @@ public class SailFormBindResolver
         }
 
         if (node == null)
-            return baseBind;
+            return merged;
 
         source += "+node:" + activityKey;
-        var merged = new SailFormBindDto
-        {
-            ViewType = string.IsNullOrWhiteSpace(node.ViewType) ? baseBind.ViewType : node.ViewType,
-            View = string.IsNullOrWhiteSpace(node.View) ? baseBind.View : node.View,
-            Params = MergeParams(baseBind.Params, node.Params),
-            Nodes = baseBind.Nodes
-        };
+        // 节点通用字段覆盖
+        merged = OverlayFields(merged, node);
+        // 节点端切片
+        merged = OverlayClientChain(merged, node.Clients, client, ref source, prefix: "node");
         return merged;
+    }
+
+    /// <summary>clients.default 再 clients[端链首个命中]。Pad：pad→pc。</summary>
+    static SailFormBindDto OverlayClientChain(
+        SailFormBindDto current,
+        Dictionary<string, SailFormBindDto>? clients,
+        string client,
+        ref string source,
+        string prefix)
+    {
+        if (clients == null || clients.Count == 0)
+            return current;
+
+        var result = current;
+        if (TryGetClient(clients, "default", out var defSlice) && defSlice != null)
+        {
+            result = OverlayFields(result, defSlice);
+            source += $"+{prefix}.client:default";
+        }
+
+        foreach (var key in ClientFallbackChain(client))
+        {
+            if (string.Equals(key, "default", StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (!TryGetClient(clients, key, out var slice) || slice == null)
+                continue;
+            result = OverlayFields(result, slice);
+            source += $"+{prefix}.client:{key}";
+            break;
+        }
+
+        return result;
+    }
+
+    /// <summary>端回落链（不含 default；default 已单独合并）。</summary>
+    public static IReadOnlyList<string> ClientFallbackChain(string client)
+    {
+        var cl = NormalizeClient(client);
+        return cl switch
+        {
+            "pad" => new[] { "pad", "pc" },
+            "app" => new[] { "app" },
+            "pc" => new[] { "pc" },
+            _ => new[] { cl }
+        };
+    }
+
+    public static string NormalizeClient(string? client)
+    {
+        var c = string.IsNullOrWhiteSpace(client) ? "pc" : client.Trim().ToLowerInvariant();
+        return c switch
+        {
+            "mobile" => "app",
+            "phone" => "app",
+            "tablet" => "pad",
+            _ => c
+        };
+    }
+
+    static bool TryGetClient(
+        Dictionary<string, SailFormBindDto> clients,
+        string key,
+        out SailFormBindDto? slice)
+    {
+        foreach (var kv in clients)
+        {
+            if (string.Equals(kv.Key, key, StringComparison.OrdinalIgnoreCase))
+            {
+                slice = kv.Value;
+                return true;
+            }
+        }
+
+        slice = null;
+        return false;
+    }
+
+    static SailFormBindDto CloneFields(SailFormBindDto src) =>
+        new()
+        {
+            ViewType = src.ViewType,
+            View = src.View,
+            Params = CloneParams(src.Params)
+        };
+
+    static SailFormBindDto OverlayFields(SailFormBindDto bas, SailFormBindDto over)
+    {
+        return new SailFormBindDto
+        {
+            ViewType = string.IsNullOrWhiteSpace(over.ViewType) ? bas.ViewType : over.ViewType,
+            View = string.IsNullOrWhiteSpace(over.View) ? bas.View : over.View,
+            Params = MergeParams(bas.Params, over.Params)
+        };
+    }
+
+    static Dictionary<string, object?>? CloneParams(Dictionary<string, object?>? src)
+    {
+        if (src == null) return null;
+        return new Dictionary<string, object?>(src, StringComparer.OrdinalIgnoreCase);
     }
 
     static Dictionary<string, object?>? MergeParams(
@@ -149,6 +275,9 @@ public class SailFormBindResolver
         return d;
     }
 
+    static bool HasDisplay(SailFormBindDto layer) =>
+        !string.IsNullOrWhiteSpace(layer.View);
+
     static ResolvedFormBindDto ToResolved(
         SailFormBindDto bind,
         string client,
@@ -158,7 +287,7 @@ public class SailFormBindResolver
     {
         var viewType = string.IsNullOrWhiteSpace(bind.ViewType) ? "component" : bind.ViewType!.Trim();
         var view = (bind.View ?? "").Trim();
-        var reg = LookupRegistry(channel);
+        var reg = LookupRegistry(channel, client);
         if (string.IsNullOrWhiteSpace(view) && reg != null)
         {
             viewType = reg.ViewType;
@@ -169,7 +298,7 @@ public class SailFormBindResolver
         return new ResolvedFormBindDto
         {
             Client = client,
-            ViewType = viewType,
+            ViewType = string.IsNullOrWhiteSpace(view) ? "none" : viewType,
             View = view,
             Params = bind.Params ?? new Dictionary<string, object?>(),
             BizPkProp = reg?.BizPkProp,
@@ -201,10 +330,13 @@ public class SailFormBindResolver
                 return TryParseBindJson(fb2.GetString(), out bind);
             }
 
-            if (root.TryGetProperty("view", out _) || root.TryGetProperty("View", out _))
+            if (root.TryGetProperty("view", out _)
+                || root.TryGetProperty("View", out _)
+                || root.TryGetProperty("clients", out _)
+                || root.TryGetProperty("Clients", out _))
             {
                 bind = JsonSerializer.Deserialize<SailFormBindDto>(metaJson, JsonOpts);
-                return bind != null && (!string.IsNullOrWhiteSpace(bind.View) || bind.Nodes is { Count: > 0 });
+                return IsMeaningfulBind(bind);
             }
         }
         catch
@@ -223,7 +355,7 @@ public class SailFormBindResolver
         try
         {
             bind = JsonSerializer.Deserialize<SailFormBindDto>(json, JsonOpts);
-            return bind != null && (!string.IsNullOrWhiteSpace(bind.View) || bind.Nodes is { Count: > 0 });
+            return IsMeaningfulBind(bind);
         }
         catch
         {
@@ -231,12 +363,19 @@ public class SailFormBindResolver
         }
     }
 
+    static bool IsMeaningfulBind(SailFormBindDto? bind) =>
+        bind != null
+        && (!string.IsNullOrWhiteSpace(bind.View)
+            || bind.Nodes is { Count: > 0 }
+            || bind.Clients is { Count: > 0 });
+
     sealed class RegEntry
     {
         public string ViewType { get; init; } = "component";
         public string View { get; init; } = "";
         public string BizPkProp { get; init; } = "bizPk";
         public string? EditableProp { get; init; }
+        public Dictionary<string, RegEntry>? Clients { get; init; }
     }
 
     const string HandlePrefix = "widgets/sailflow/common/components/handle/";
@@ -247,7 +386,17 @@ public class SailFormBindResolver
         {
             View = HandlePrefix + "TimeOffBizPanel.vue",
             BizPkProp = "timeOffId",
-            EditableProp = "editable"
+            EditableProp = "editable",
+            Clients = new Dictionary<string, RegEntry>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["app"] = new RegEntry
+                {
+                    ViewType = "route",
+                    View = "/m/timeoff/detail?id={bizPk}&pi={pi}&taskId={taskId}",
+                    BizPkProp = "timeOffId",
+                    EditableProp = "editable"
+                }
+            }
         },
         ["SailLeave"] = new RegEntry
         {
@@ -267,23 +416,66 @@ public class SailFormBindResolver
         }
     };
 
-    static RegEntry? LookupRegistry(string bizChannel)
+    static RegEntry? LookupRegistry(string bizChannel, string client)
     {
         if (string.IsNullOrWhiteSpace(bizChannel))
             return null;
         var key = bizChannel.Trim();
-        if (Registry.TryGetValue(key, out var hit))
-            return hit;
-
-        if (key.StartsWith("Erp", StringComparison.OrdinalIgnoreCase))
+        RegEntry? hit = null;
+        if (Registry.TryGetValue(key, out var found))
+            hit = found;
+        else if (key.StartsWith("Erp", StringComparison.OrdinalIgnoreCase))
         {
-            return new RegEntry
+            hit = new RegEntry
             {
                 View = HandlePrefix + "ErpBillBizPanel.vue",
                 BizPkProp = "billId"
             };
         }
 
-        return null;
+        if (hit == null)
+            return null;
+
+        // 注册表端切片：client 链 → default → 根
+        if (hit.Clients != null)
+        {
+            foreach (var ck in ClientFallbackChain(client))
+            {
+                if (TryGetRegClient(hit.Clients, ck, out var slice) && slice != null)
+                    return MergeReg(hit, slice);
+            }
+
+            if (TryGetRegClient(hit.Clients, "default", out var def) && def != null)
+                return MergeReg(hit, def);
+        }
+
+        return hit;
     }
+
+    static bool TryGetRegClient(
+        Dictionary<string, RegEntry> clients,
+        string key,
+        out RegEntry? slice)
+    {
+        foreach (var kv in clients)
+        {
+            if (string.Equals(kv.Key, key, StringComparison.OrdinalIgnoreCase))
+            {
+                slice = kv.Value;
+                return true;
+            }
+        }
+
+        slice = null;
+        return false;
+    }
+
+    static RegEntry MergeReg(RegEntry bas, RegEntry over) =>
+        new()
+        {
+            ViewType = string.IsNullOrWhiteSpace(over.ViewType) ? bas.ViewType : over.ViewType,
+            View = string.IsNullOrWhiteSpace(over.View) ? bas.View : over.View,
+            BizPkProp = string.IsNullOrWhiteSpace(over.BizPkProp) ? bas.BizPkProp : over.BizPkProp,
+            EditableProp = over.EditableProp ?? bas.EditableProp
+        };
 }

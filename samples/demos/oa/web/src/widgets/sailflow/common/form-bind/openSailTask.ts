@@ -30,10 +30,22 @@ function shellLocation(taskId: string, processInstanceId?: string) {
   };
 }
 
+export type OpenSailTaskOpts = {
+  /** 端键；缺省 pc。可用 app 模拟移动打开。 */
+  client?: string;
+};
+
 /**
- * W-F3：打开待办。viewType=route|url|native → 直达业务地址；否则进办理壳。
+ * W-F3/W-F4：打开待办。viewType=route|url|native → 直达业务地址；否则进办理壳。
  */
-export async function openSailTask(router: Router, row: SailTaskRowLike): Promise<void> {
+export async function openSailTask(
+  router: Router,
+  row: SailTaskRowLike,
+  opts?: OpenSailTaskOpts
+): Promise<void> {
+  const client = String(opts?.client || pick(row, 'Client', 'client') || 'pc')
+    .trim()
+    .toLowerCase() || 'pc';
   const taskId = pick(row, 'TaskId', 'taskId', 'Id', 'id');
   const pi = pick(row, 'ProcessInstanceId', 'processInstanceId');
   const processId = pick(row, 'ProcessId', 'processId');
@@ -53,7 +65,7 @@ export async function openSailTask(router: Router, row: SailTaskRowLike): Promis
       Version: version,
       BizChannel: bizChannel || undefined,
       ActivityCode: activityCode || undefined,
-      Client: 'pc'
+      Client: client
     });
     const r = unpackSailResult<Record<string, unknown>>(data);
     const bind = pickResolvedFormBind(r.entity || pickField(data, 'Data', 'data', 'Entity', 'entity'));
@@ -66,7 +78,7 @@ export async function openSailTask(router: Router, row: SailTaskRowLike): Promis
         pi,
         taskId,
         bizChannel,
-        client: 'pc'
+        client
       });
       if (vt === 'url' && /^https?:\/\//i.test(expanded)) {
         window.open(expanded, '_blank');

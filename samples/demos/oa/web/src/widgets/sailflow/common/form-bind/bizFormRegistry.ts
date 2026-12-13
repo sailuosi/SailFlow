@@ -1,4 +1,4 @@
-/** W-F1：BizChannel → 默认展示目标（与后端 SailFormBindResolver 对齐） */
+/** W-F1/W-F4：BizChannel → 默认展示目标（按端；与后端 SailFormBindResolver 对齐） */
 
 export type FormViewType = 'component' | 'route' | 'url' | 'native' | 'none';
 
@@ -9,6 +9,8 @@ export type BizFormRegistryEntry = {
   bizPkProp: string;
   /** 可编辑 prop；无则不传 */
   editableProp?: string;
+  /** 端覆盖（稀疏） */
+  clients?: Partial<Record<'default' | 'pc' | 'app' | 'pad' | string, BizFormRegistryEntry>>;
 };
 
 const HANDLE = 'widgets/sailflow/common/components/handle/';
@@ -18,7 +20,15 @@ const exact: Record<string, BizFormRegistryEntry> = {
     viewType: 'component',
     view: `${HANDLE}TimeOffBizPanel.vue`,
     bizPkProp: 'timeOffId',
-    editableProp: 'editable'
+    editableProp: 'editable',
+    clients: {
+      app: {
+        viewType: 'route',
+        view: '/m/timeoff/detail?id={bizPk}&pi={pi}&taskId={taskId}',
+        bizPkProp: 'timeOffId',
+        editableProp: 'editable'
+      }
+    }
   },
   sailleave: {
     viewType: 'component',
@@ -44,12 +54,46 @@ const erpEntry: BizFormRegistryEntry = {
   bizPkProp: 'billId'
 };
 
-export function lookupBizFormRegistry(bizChannel?: string | null): BizFormRegistryEntry | null {
+function clientChain(client: string): string[] {
+  const c = String(client || 'pc')
+    .trim()
+    .toLowerCase();
+  if (c === 'pad' || c === 'tablet') return ['pad', 'pc', 'default'];
+  if (c === 'app' || c === 'mobile' || c === 'phone') return ['app', 'default'];
+  if (c === 'pc') return ['pc', 'default'];
+  return [c, 'default'];
+}
+
+function pickClientSlice(
+  entry: BizFormRegistryEntry,
+  client: string
+): BizFormRegistryEntry {
+  const clients = entry.clients;
+  if (!clients) return entry;
+  for (const key of clientChain(client)) {
+    const slice = clients[key];
+    if (!slice) continue;
+    return {
+      viewType: slice.viewType || entry.viewType,
+      view: slice.view || entry.view,
+      bizPkProp: slice.bizPkProp || entry.bizPkProp,
+      editableProp: slice.editableProp ?? entry.editableProp
+    };
+  }
+  return entry;
+}
+
+export function lookupBizFormRegistry(
+  bizChannel?: string | null,
+  client: string = 'pc'
+): BizFormRegistryEntry | null {
   const key = String(bizChannel || '')
     .trim()
     .toLowerCase();
   if (!key) return null;
-  if (exact[key]) return exact[key];
-  if (key.startsWith('erp')) return erpEntry;
-  return null;
+  let entry: BizFormRegistryEntry | null = null;
+  if (exact[key]) entry = exact[key];
+  else if (key.startsWith('erp')) entry = erpEntry;
+  if (!entry) return null;
+  return pickClientSlice(entry, client);
 }

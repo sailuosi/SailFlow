@@ -62,6 +62,83 @@
       </el-form-item>
 
       <div class="sf-form-bind__nodes-head">
+        <span>端覆盖（clients）</span>
+        <el-button
+          size="small"
+          type="primary"
+          link
+          :disabled="hasClient('app')"
+          @click="addClientRow('app')"
+        >
+          添加 APP
+        </el-button>
+        <el-button
+          size="small"
+          type="primary"
+          link
+          :disabled="hasClient('pad')"
+          @click="addClientRow('pad')"
+        >
+          添加 Pad
+        </el-button>
+        <el-button
+          size="small"
+          type="primary"
+          link
+          :disabled="hasClient('default')"
+          @click="addClientRow('default')"
+        >
+          添加 default
+        </el-button>
+      </div>
+      <el-table
+        :data="model.formBind.clients"
+        size="small"
+        border
+        empty-text="无端覆盖（各端用上方默认；Pad 未配时回落 PC）"
+        class="sf-form-bind__clients"
+      >
+        <el-table-column label="端" width="100">
+          <template #default="{ row }">
+            <el-tag size="small" effect="plain">{{ row.client }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="类型" width="130">
+          <template #default="{ row }">
+            <el-select v-model="row.viewType" clearable placeholder="继承">
+              <el-option label="component" value="component" />
+              <el-option label="route" value="route" />
+              <el-option label="url" value="url" />
+              <el-option label="native" value="native" />
+            </el-select>
+          </template>
+        </el-table-column>
+        <el-table-column label="地址 view" min-width="200">
+          <template #default="{ row }">
+            <el-input
+              v-model="row.view"
+              :placeholder="row.client === 'app' ? '/m/…?id={bizPk}&taskId={taskId}' : '空=继承'"
+              clearable
+            />
+          </template>
+        </el-table-column>
+        <el-table-column label="mode" width="120">
+          <template #default="{ row }">
+            <el-select v-model="row.mode" clearable placeholder="继承">
+              <el-option label="edit" value="edit" />
+              <el-option label="view" value="view" />
+              <el-option label="summary" value="summary" />
+            </el-select>
+          </template>
+        </el-table-column>
+        <el-table-column label="" width="64" align="center">
+          <template #default="{ $index }">
+            <el-button link type="danger" @click="model.formBind.clients.splice($index, 1)">删</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <div class="sf-form-bind__nodes-head">
         <span>节点覆盖</span>
         <el-button size="small" type="primary" link @click="addNodeRow">添加节点</el-button>
       </div>
@@ -124,6 +201,7 @@ import type { FormInstance, FormRules } from 'element-plus';
 import { getForm } from '@sail/api/form';
 import { unpackSailResult, pickField } from '@sail/utils/sailResult';
 import { setConfAndFields2 } from '@sail/utils/formCreate';
+import { assertFormBindPcResolvable } from '@sail/form-bind/formBindModel';
 import {
   FORM_TYPE_CUSTOM,
   FORM_TYPE_NORMAL,
@@ -158,6 +236,22 @@ const rules: FormRules = {
   formId: [{ required: true, message: '流程表单不能为空', trigger: 'change' }],
   formCustomCreatePath: [{ required: true, message: '表单提交路由不能为空', trigger: 'blur' }]
 };
+
+function hasClient(key: string) {
+  return (model.value.formBind?.clients || []).some(
+    (c) => String(c.client || '').toLowerCase() === key
+  );
+}
+
+function addClientRow(client: 'app' | 'pad' | 'default') {
+  if (!model.value.formBind || hasClient(client)) return;
+  model.value.formBind.clients.push({
+    client,
+    viewType: client === 'app' ? 'route' : '',
+    view: '',
+    mode: ''
+  });
+}
 
 watch(
   () => [model.value.formId, model.value.formType] as const,
@@ -199,6 +293,7 @@ function goForms() {
 }
 
 async function validate() {
+  assertFormBindPcResolvable(model.value.formBind);
   if (model.value.formType === FORM_TYPE_NORMAL) {
     await formRef.value?.validate();
     return;
@@ -241,9 +336,16 @@ defineExpose({ validate });
 .sf-form-bind__nodes-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin: 8px 0;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 8px;
   font-weight: 500;
+}
+.sf-form-bind__nodes-head > span {
+  margin-right: auto;
+}
+.sf-form-bind__clients {
+  margin-bottom: 8px;
 }
 .sf-form-preview {
   margin-top: 24px;

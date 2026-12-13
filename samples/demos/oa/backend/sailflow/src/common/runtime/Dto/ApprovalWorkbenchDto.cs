@@ -133,6 +133,8 @@ public class ApprovalWorkbenchQuery
     /// </summary>
     public string? FormId { get; set; }
     public IDictionary<string, string>? Conditions { get; set; }
+    /// <summary>端键：pc / app / pad（缺省 pc）。</summary>
+    public string? Client { get; set; }
 }
 
 /// <summary>解析表单绑定入参（待办打开）。</summary>

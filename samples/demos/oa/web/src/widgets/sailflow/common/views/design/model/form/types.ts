@@ -1,5 +1,6 @@
 import {
   applyFormBindJson,
+  assertFormBindPcResolvable,
   createEmptyFormBindEditor,
   packFormBindJson,
   type FormBindEditorModel
@@ -195,4 +196,9 @@ export function applyExtraJson(model: ProcessEditFormModel, extraJson: unknown) 
       : '';
 }
 
-export { applyFormBindJson, packFormBindJson, createEmptyFormBindEditor };
+export {
+  applyFormBindJson,
+  packFormBindJson,
+  createEmptyFormBindEditor,
+  assertFormBindPcResolvable
+};

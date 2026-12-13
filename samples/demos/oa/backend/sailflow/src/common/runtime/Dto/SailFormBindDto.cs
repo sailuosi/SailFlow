@@ -1,12 +1,14 @@
 namespace SleveenAdmin.Sailflow.Dto;
 
-/// <summary>流程元数据 form_bind_json 根对象。</summary>
+/// <summary>流程元数据 form_bind_json 根对象（含端切片 clients）。</summary>
 public class SailFormBindDto
 {
     public string? ViewType { get; set; }
     public string? View { get; set; }
     public Dictionary<string, object?>? Params { get; set; }
-    /// <summary>节点编码 → 覆盖（W-F2）。</summary>
+    /// <summary>端键 → 覆盖切片（default/pc/app/pad）。</summary>
+    public Dictionary<string, SailFormBindDto>? Clients { get; set; }
+    /// <summary>节点编码 → 覆盖（可再含 clients）。</summary>
     public Dictionary<string, SailFormBindDto>? Nodes { get; set; }
 }
 
@@ -27,6 +29,6 @@ public class ResolvedFormBindDto
     /// <summary>命中的节点编码（有节点覆盖时）。</summary>
     public string? ActivityKey { get; set; }
 
-    /// <summary>release | meta | registry | viewPath | none</summary>
+    /// <summary>release | meta | registry | viewPath | none（可带 +node / +client 后缀）。</summary>
     public string Source { get; set; } = "none";
 }
