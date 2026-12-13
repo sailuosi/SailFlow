@@ -72,20 +72,20 @@ public sealed class CrmDealApproval(CrmSaDocStore docs) : SailFormBizHandlerBase
 
     public override void OnFinish(SailApprovalBusinessContext ctx)
     {
-        if (string.IsNullOrWhiteSpace(ctx.BizPK) || ctx.Kit == null) return;
+        if (string.IsNullOrWhiteSpace(ctx.BizPK)) return;
         var status = string.Equals(ctx.Outcome, ApprovalOutcomeCodes.Approved, StringComparison.OrdinalIgnoreCase)
             ? BizDocStatus.Approved
             : string.Equals(ctx.Outcome, ApprovalOutcomeCodes.Rejected, StringComparison.OrdinalIgnoreCase)
                 ? BizDocStatus.Rejected
                 : 0;
         if (status <= 0) return;
-        docs.ApplyDealStatus(ctx.BizPK, status, ctx.Kit);
+        docs.ApplyDealStatus(ctx.BizPK, status);
     }
 
     public override void OnAborted(SailApprovalBusinessContext ctx)
     {
-        if (string.IsNullOrWhiteSpace(ctx.BizPK) || ctx.Kit == null) return;
-        docs.ApplyDealStatus(ctx.BizPK, BizDocStatus.Aborted, ctx.Kit);
+        if (string.IsNullOrWhiteSpace(ctx.BizPK)) return;
+        docs.ApplyDealStatus(ctx.BizPK, BizDocStatus.Aborted);
     }
 
     static SubmitPayload Parse(string? json)

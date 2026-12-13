@@ -23,6 +23,16 @@ public static class DBCash
 
     public static SQLBuilder useSQL(string name) => GetDBInstance(name).useSQL();
 
+    /// <summary>CRM 业务表统一入口：固定主库连接位（DefaultPosition=0），勿用 Sail 引擎库。</summary>
+    public static SQLBuilder useCRM() => useSQL(MooSqlSetup.DefaultPosition);
+
+    /// <summary>CRM 业务表 Repository，同 <see cref="useCRM"/> 连接位。</summary>
+    public static SooRepository<T> useCRMRepo<T>() where T : class, new() =>
+        useRepo<T>(MooSqlSetup.DefaultPosition);
+
+    /// <summary>CRM 业务表 SQLClip，同 <see cref="useCRM"/> 连接位。</summary>
+    public static SQLClip useCRMClip() => useClip(MooSqlSetup.DefaultPosition);
+
     public static DbBus<T> useBus<T>(int position)
     {
 

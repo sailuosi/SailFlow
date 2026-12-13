@@ -1,11 +1,11 @@
 using System.Data;
 using mooSQL.data;
-using sailflow.hosting;
+using SleveenAdmin.Foundation.Data;
 
 namespace SleveenAdmin.Sailflow.Biz.Crm;
 
-/// <summary>FormBiz 读写 Sa_CrmDeal / Sa_CrmReceipt（Kit 同事务）。</summary>
-public sealed class CrmSaDocStore(SailClient sail)
+/// <summary>FormBiz 读写 Sa_CrmDeal / Sa_CrmReceipt；业务表固定主库（<see cref="DBCash.useCRM"/>）。</summary>
+public sealed class CrmSaDocStore
 {
     public const string DealTable = "Sa_CrmDeal";
     public const string DealOid = "Sa_CrmDealOID";
@@ -13,59 +13,61 @@ public sealed class CrmSaDocStore(SailClient sail)
     public const string ReceiptTable = "Sa_CrmReceipt";
     public const string ReceiptOid = "Sa_CrmReceiptOID";
 
-    public Dictionary<string, object?>? GetDeal(string bizPk, SQLBuilder? kit = null)
-        => GetHeader(DealTable, DealOid, bizPk, kit);
+    static SQLBuilder BizSql() => DBCash.useCRM();
 
-    public Dictionary<string, object?>? GetReceipt(string bizPk, SQLBuilder? kit = null)
-        => GetHeader(ReceiptTable, ReceiptOid, bizPk, kit);
+    public Dictionary<string, object?>? GetDeal(string bizPk)
+        => GetHeader(DealTable, DealOid, bizPk);
 
-    public List<Dictionary<string, object?>> GetDealLines(Guid dealId, SQLBuilder? kit = null)
+    public Dictionary<string, object?>? GetReceipt(string bizPk)
+        => GetHeader(ReceiptTable, ReceiptOid, bizPk);
+
+    public List<Dictionary<string, object?>> GetDealLines(Guid dealId)
     {
-        var sql = kit ?? sail.UseRunSQL();
+        var sql = BizSql();
         var dt = sql.clear().select("mtb.*").from($"{DealLineTable} as mtb")
             .where("mtb.HeaderOID", dealId).whereIsOrNull("mtb.SYS_Deleted", 0)
             .orderBy("mtb.LineNo").query();
         return dt.Rows.Cast<DataRow>().Select(RowToDict).ToList();
     }
 
-    public object? GetDealBundle(string bizPk, SQLBuilder? kit = null)
+    public object? GetDealBundle(string bizPk)
     {
-        var header = GetDeal(bizPk, kit);
+        var header = GetDeal(bizPk);
         if (header == null) return null;
         var oid = AsGuid(header[DealOid]) ?? Guid.Empty;
-        return new { header, lines = GetDealLines(oid, kit) };
+        return new { header, lines = GetDealLines(oid) };
     }
 
-    public void SetDealRunning(Guid id, Guid? procDefId, string? procVer, SQLBuilder? kit = null)
-        => SetRunning(DealTable, DealOid, id, procDefId, procVer, kit);
+    public void SetDealRunning(Guid id, Guid? procDefId, string? procVer)
+        => SetRunning(DealTable, DealOid, id, procDefId, procVer);
 
-    public void SetReceiptRunning(Guid id, Guid? procDefId, string? procVer, SQLBuilder? kit = null)
-        => SetRunning(ReceiptTable, ReceiptOid, id, procDefId, procVer, kit);
+    public void SetReceiptRunning(Guid id, Guid? procDefId, string? procVer)
+        => SetRunning(ReceiptTable, ReceiptOid, id, procDefId, procVer);
 
-    public void SetDealProcInst(Guid id, Guid procInstId, SQLBuilder? kit = null)
-        => SetProcInst(DealTable, DealOid, id, procInstId, kit);
+    public void SetDealProcInst(Guid id, Guid procInstId)
+        => SetProcInst(DealTable, DealOid, id, procInstId);
 
-    public void SetReceiptProcInst(Guid id, Guid procInstId, SQLBuilder? kit = null)
-        => SetProcInst(ReceiptTable, ReceiptOid, id, procInstId, kit);
+    public void SetReceiptProcInst(Guid id, Guid procInstId)
+        => SetProcInst(ReceiptTable, ReceiptOid, id, procInstId);
 
-    public void ApplyDealStatus(string bizPk, int status, SQLBuilder kit)
-        => ApplyStatus(DealTable, DealOid, bizPk, status, kit);
+    public void ApplyDealStatus(string bizPk, int status)
+        => ApplyStatus(DealTable, DealOid, bizPk, status);
 
-    public void ApplyReceiptStatus(string bizPk, int status, SQLBuilder kit)
-        => ApplyStatus(ReceiptTable, ReceiptOid, bizPk, status, kit);
+    public void ApplyReceiptStatus(string bizPk, int status)
+        => ApplyStatus(ReceiptTable, ReceiptOid, bizPk, status);
 
-    Dictionary<string, object?>? GetHeader(string table, string oidCol, string bizPk, SQLBuilder? kit)
+    Dictionary<string, object?>? GetHeader(string table, string oidCol, string bizPk)
     {
         if (!Guid.TryParse(bizPk, out var id)) return null;
-        var sql = kit ?? sail.UseRunSQL();
+        var sql = BizSql();
         var dt = sql.clear().select("mtb.*").from($"{table} as mtb")
             .where($"mtb.{oidCol}", id).whereIsOrNull("mtb.SYS_Deleted", 0).query();
         return dt.Rows.Count == 0 ? null : RowToDict(dt.Rows[0]);
     }
 
-    void SetRunning(string table, string oidCol, Guid id, Guid? procDefId, string? procVer, SQLBuilder? kit)
+    void SetRunning(string table, string oidCol, Guid id, Guid? procDefId, string? procVer)
     {
-        var sql = kit ?? sail.UseRunSQL();
+        var sql = BizSql();
         sql.clear()
             .set("DocStatus", BizDocStatus.Running)
             .set("ProcDefId", procDefId)
@@ -74,22 +76,22 @@ public sealed class CrmSaDocStore(SailClient sail)
             .from(table).where(oidCol, id).doUpdate();
     }
 
-    void SetProcInst(string table, string oidCol, Guid id, Guid procInstId, SQLBuilder? kit)
+    void SetProcInst(string table, string oidCol, Guid id, Guid procInstId)
     {
-        var sql = kit ?? sail.UseRunSQL();
+        var sql = BizSql();
         sql.clear().set("ProcInstId", procInstId).set("SYS_LAST_UPD", DateTime.Now)
             .from(table).where(oidCol, id).doUpdate();
     }
 
-    void ApplyStatus(string table, string oidCol, string bizPk, int status, SQLBuilder kit)
+    void ApplyStatus(string table, string oidCol, string bizPk, int status)
     {
-        var header = GetHeader(table, oidCol, bizPk, kit);
+        var header = GetHeader(table, oidCol, bizPk);
         if (header == null) return;
         var cur = AsInt(header.GetValueOrDefault("DocStatus"));
         if (cur != BizDocStatus.Running && status is BizDocStatus.Approved or BizDocStatus.Rejected)
             return;
         var id = AsGuid(header[oidCol]) ?? Guid.Empty;
-        kit.clear().set("DocStatus", status).set("SYS_LAST_UPD", DateTime.Now)
+        BizSql().clear().set("DocStatus", status).set("SYS_LAST_UPD", DateTime.Now)
             .from(table).where(oidCol, id).doUpdate();
     }
 

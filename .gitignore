@@ -22,3 +22,7 @@ packages
 
 src/.vs
 samples/demos/miniapi/backend/.vs
+samples/demos/oa/backend/core/SleveenAdmin.Web.Api/log/moosql
+samples/demos/oa/backend/.vs
+samples/demos/oa/backend/oa/sql
+samples/demos/oa/backend/core/SleveenAdmin.Web.Api/uploads/2026

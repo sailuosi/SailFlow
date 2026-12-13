@@ -51,8 +51,8 @@ public static class SailFormBizHostingExtensions
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.AddApprovalBusiness(c => new TimeOffApproval(new TimeOffService(c)));
-        builder.AddApprovalBusiness(c => new CrmDealApproval(new CrmSaDocStore(c)));
-        builder.AddApprovalBusiness(c => new CrmReceiptApproval(new CrmSaDocStore(c)));
+        builder.AddApprovalBusiness(_ => new CrmDealApproval(new CrmSaDocStore()));
+        builder.AddApprovalBusiness(_ => new CrmReceiptApproval(new CrmSaDocStore()));
         builder.AddApprovalBusiness(c => ErpHandlers.Po(c));
         builder.AddApprovalBusiness(c => ErpHandlers.Pin(c));
         builder.AddApprovalBusiness(c => ErpHandlers.Pr(c));
