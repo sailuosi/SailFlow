@@ -1,15 +1,22 @@
-﻿<template>
+<template>
+<menupanel :title="title">
 <div class="vcfm sroll" v-loading="loading">
   <el-form class="gridfm fmvcbody" label-width="110px">
     <fminput v-model="focusRow.TypeName" label="名称" type="text"></fminput>
     <fminput v-model="focusRow.DeptIds" label="部门IDs" type="text"></fminput>
   </el-form>
 </div>
+  <template #footer>
+    <slot name="footer" />
+    <el-button type="primary" class="toolbar-action-btn toolbar-btn-primary" @click="saveChange"><SvgIcon name="fa fa-save" /> 确认</el-button>
+  </template>
+</menupanel>
 </template>
 <script setup>
+import menupanel from '@/ui/panels/menupanel.vue'
 import fminput from '@/ui/common/input/fminput.vue'
 import { ref, watch } from 'vue'
-const props = defineProps({ page:null, api:null, bus:null, row:null })
+const props = defineProps({ page:null, api:null, bus:null, row:null, title:{ type:String, default:'编辑商机状态组' } })
 const emit = defineEmits(['refresh'])
 const loading=ref(false); const focusRow=ref({})
 watch(()=>props.row, ()=>{ focusRow.value={ ...(props.row||{}) } }, { immediate:true })

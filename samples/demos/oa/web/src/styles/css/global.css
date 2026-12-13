@@ -669,15 +669,22 @@ div.el-table thead{
 	color:#333;
 	font-weight: normal;
 }
-/* vclist 表头：白底深色字，不再强制蓝底白字 */
+/* vclist 表头：日间用 subtle/surface 混色；夜色靠 --xh-bg-* 在 html.dark 下切换 */
 div.vclist.el-table .el-table__header-wrapper th.el-table__cell,
 div.vclist.el-table .el-table__fixed-header-wrapper th.el-table__cell {
-	background-color: #fff;
+	background-color: color-mix(in srgb, var(--xh-bg-subtle-opaque) 55%, var(--xh-bg-surface));
 	color: #303133;
+}
+html.dark div.vclist.el-table .el-table__header-wrapper th.el-table__cell,
+html.dark div.vclist.el-table .el-table__fixed-header-wrapper th.el-table__cell {
+	color: #e5eaf3;
 }
 div.vclist .vccap{
 	font-weight: normal;
 	color: #303133;
+}
+html.dark div.vclist .vccap {
+	color: #e5eaf3;
 }
 .el-pagination.vcpager {
     margin-top: 5px;
@@ -698,33 +705,49 @@ header.top-head .el-menu--horizontal > .el-sub-menu > .el-sub-menu__title{
     padding: 0px 0px;
 }
 .qhead{
-	background: #fff;
+	background: color-mix(in srgb, var(--xh-bg-subtle-opaque) 55%, var(--xh-bg-surface));
 }
 
 div.vchead--hasquery .vccap{
-	background-color: #fff;
+	background-color: color-mix(in srgb, var(--xh-bg-subtle-opaque) 55%, var(--xh-bg-surface));
     color: #303133 !important;
 	text-align: center!important;
 	flex:1;
 }
+html.dark div.vchead--hasquery .vccap {
+	color: #e5eaf3 !important; /* 覆盖存量日间 !important */
+}
 .vcthead.nqy{
-	background-color: #fff;
+	background-color: color-mix(in srgb, var(--xh-bg-subtle-opaque) 55%, var(--xh-bg-surface));
 	color: #303133;
+}
+html.dark .vcthead.nqy {
+	color: #e5eaf3;
 }
 /* vclist 多级表头分组（vccolgroup） */
 th.vccolgroup.vcthead.nqy,
 th.vccolgroup .vchead--group {
-	background-color: #fff;
+	background-color: color-mix(in srgb, var(--xh-bg-subtle-opaque) 55%, var(--xh-bg-surface));
 	color: #303133 !important;
+}
+html.dark th.vccolgroup.vcthead.nqy,
+html.dark th.vccolgroup .vchead--group {
+	color: #e5eaf3 !important;
 }
 th.vccolgroup .vchead--group .vccap {
 	color: #303133 !important;
 	text-align: center;
 }
+html.dark th.vccolgroup .vchead--group .vccap {
+	color: #e5eaf3 !important;
+}
 div.vchead.noquery{
-	background-color: #fff;
+	background-color: color-mix(in srgb, var(--xh-bg-subtle-opaque) 55%, var(--xh-bg-surface));
 	color: #303133 !important;
 	border-bottom: 1px solid var(--el-border-color-lighter, #ebeef5);
+}
+html.dark div.vchead.noquery {
+	color: #e5eaf3 !important;
 }
 .vclistwrap.query .vccap.qy>.cell{
 	height: 62px;
@@ -773,6 +796,16 @@ div.vchead.noquery{
 .el-form-item__content .el-input-group--append>div.el-input__wrapper{
 	border-top-right-radius: 0;
 	border-bottom-right-radius: 0;
+}
+
+/* ========== 皮肤 token：表头 color-mix 等依赖（日/夜成对） ========== */
+:root {
+	--xh-bg-surface: #ffffff;
+	--xh-bg-subtle-opaque: #f0f2f5;
+}
+html.dark {
+	--xh-bg-surface: #1c1c1c;
+	--xh-bg-subtle-opaque: #2a2a2e;
 }
 
 /* ========== 全局滚动条：略深于默认，便于看清上下/左右条 ========== */

@@ -101,7 +101,17 @@ onMounted(()=>{
 })
 
 defineExpose({
-    vcauto
+    vcauto,
+    /** 取内部异步 VC 实例（列表弹窗保存用） */
+    getVC() {
+        return vcauto.value
+    },
+    saveChange(...args) {
+        return vcauto.value?.saveChange?.(...args)
+    },
+    loadRow(...args) {
+        return vcauto.value?.loadRow?.(...args)
+    },
 });
 
 </script>

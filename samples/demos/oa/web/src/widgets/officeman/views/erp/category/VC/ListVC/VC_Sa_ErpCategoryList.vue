@@ -1,4 +1,4 @@
-﻿<template>
+<template>
     <flexpan :flex="flex" :height="height">
         <template #header="p">
             <teleport :to="position" :disabled="!position" v-if="!hideToolbar">
@@ -30,19 +30,16 @@
                 <vccol field="Ec_Remark" caption="备注" width="160px" type="textarea" align="center" headerAlign="center"></vccol>
                 <vccol field="SYS_Created" caption="创建日期" width="168px" type="datetime" align="center" headerAlign="center"></vccol>
             </vclist>
-            <el-dialog title="编辑" class="normal" v-model="diaEditOpened" width="60%" append-to-body @close="closeRowEdit">
-                <template #header>
-                    <div class="dialog-header">
-                        <span>编辑产品分类</span>
-                        <el-button class="toolbar-action-btn toolbar-btn-primary" @click="onDialogSave">
-                            <SvgIcon name="fa fa-save" /> 保存
-                        </el-button>
-                    </div>
+            <fmdialog v-model="diaEditOpened" size="middle" @closed="closeRowEdit">
+                <template #default="{ close }">
+                    <livevc name="VC_Sa_ErpCategoryEdit" :row="editingRow" title="编辑分类" @close="close" @refresh="onEditSaved"
+                        :api="api" :bus="bus" :page="page" ref="editLiveVCRef">
+                        <template #footer>
+                            <el-button @click="close">关闭</el-button>
+                        </template>
+                    </livevc>
                 </template>
-                <livevc name="VC_Sa_ErpCategoryEdit" :row="editingRow" @close="closeRowEdit" @refresh="getlist"
-                    :api="api" :bus="bus" :page="page" ref="editLiveVCRef">
-                </livevc>
-            </el-dialog>
+            </fmdialog>
         </template>
     </flexpan>
 </template>
@@ -51,6 +48,7 @@ import { ref, computed, watch, onMounted } from 'vue'
 import flexpan from "@/ui/common/flexpan.vue"
 import vclist from "@/ui/common/vclist/vclist.vue"
 import vccol from "@/ui/common/vclist/vccol.vue"
+import fmdialog from '@/ui/panels/fmdialog.vue'
 import livevc from "@/uiext/gene/live/livevc.vue"
 import useListEditor from "@/uiext/gene/hook/listeditor.js"
 const props = defineProps({
@@ -106,10 +104,11 @@ const removeRow = (row) => {
 function openRow(row) { editingRow.value = row || {}; diaEditOpened.value = true }
 function onBtnAddClick() { openRow({}) }
 function closeRowEdit() { diaEditOpened.value = false; editingRow.value = {} }
+function onEditSaved() { closeRowEdit(); getlist() }
 function onDialogSave() {
-    const vc = editLiveVCRef.value?.getVC?.() || editLiveVCRef.value
+    const vc = editLiveVCRef.value?.getVC?.() || editLiveVCRef.value?.vcauto || editLiveVCRef.value
     if (vc?.saveChange) vc.saveChange()
-    else getlist()
+    else swal({ text: '表单未就绪', icon: 'info', button: '关闭' })
 }
 onMounted(() => {
     if (props.bus) props.bus.initVCList(VCName, mlist, total, focusRow)

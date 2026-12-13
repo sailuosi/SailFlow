@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <flexpan :flex="flex" :height="height">
     <template #header>
       <teleport :to="position" :disabled="!position" v-if="!hideToolbar">
@@ -28,14 +28,15 @@
         <vccol field="DocStatus" caption="审批态" width="80px" type="number" align="center" headerAlign="center"></vccol>
         <vccol field="Remark" caption="备注" width="140px" type="text" align="center" headerAlign="center"></vccol>
       </vclist>
-      <el-dialog title="回款编辑" v-model="diaEditOpened" width="60%" append-to-body>
-        <template #header>
-          <div class="dialog-header"><span>回款</span>
-            <el-button class="toolbar-action-btn toolbar-btn-primary" @click="onDialogSave"><SvgIcon name="fa fa-save" /> 保存</el-button>
-          </div>
+      <fmdialog v-model="diaEditOpened" size="middle">
+        <template #default="{ close }">
+          <VC_Edit :row="editingRow" :api="api" :bus="bus" :page="page" title="回款编辑" ref="editRef" @refresh="onSaved">
+            <template #footer>
+              <el-button @click="close">关闭</el-button>
+            </template>
+          </VC_Edit>
         </template>
-        <VC_Edit :row="editingRow" :api="api" :bus="bus" :page="page" ref="editRef" @refresh="onSaved" />
-      </el-dialog>
+      </fmdialog>
     </template>
   </flexpan>
 </template>
@@ -44,6 +45,7 @@ import { ref, onMounted } from 'vue'
 import flexpan from '@/ui/common/flexpan.vue'
 import vclist from '@/ui/common/vclist/vclist.vue'
 import vccol from '@/ui/common/vclist/vccol.vue'
+import fmdialog from '@/ui/panels/fmdialog.vue'
 import VC_Edit from '../EditVC/VC_Sa_CrmReceiptEdit.vue'
 const props = defineProps({ page:null, api:null, bus:null, height:null, hideToolbar:{type:Boolean,default:false}, position:null, flex:{type:Boolean,default:false}, pageSize:{type:Number,default:30} })
 const loading=ref(false); const mlist=ref([]); const total=ref(0)
@@ -59,7 +61,6 @@ const getlist=()=>{
 }
 function openRow(row){ editingRow.value=row||{ DocStatus:0, PayWay:2 }; diaEditOpened.value=true }
 function onBtnAddClick(){ openRow({ DocStatus:0, PayWay:2 }) }
-function onDialogSave(){ editRef.value?.saveChange?.() }
 function onSaved(){ diaEditOpened.value=false; getlist() }
 function removeRow(row){ alertIsOK('确认删除？', e=>{ if(e==='yes') props.api.removeBizSaCrmReceiptByIds([row[oidField]]).then(()=>getlist()) }, '删除') }
 function submitRow(row){

@@ -1,4 +1,5 @@
-﻿<template>
+<template>
+  <menupanel :title="title">
 <div class="vcfm sroll" v-loading="loading">
     <el-form class="gridfm fmvcbody" label-width="110px" :disabled="disabled">
         <fminput v-model="focusRow.Ev_Code" label="编码" type="text"></fminput>
@@ -20,12 +21,18 @@
         <fminput v-model="focusRow.SYS_Created" label="创建日期" type="datetime" disabled></fminput>
     </el-form>
 </div>
+    <template #footer>
+      <slot name="footer" />
+      <el-button type="primary" class="toolbar-action-btn toolbar-btn-primary" @click="saveChange"><SvgIcon name="fa fa-save" /> 确认</el-button>
+    </template>
+  </menupanel>
 </template>
 <script setup>
+import menupanel from '@/ui/panels/menupanel.vue'
 import fminput from "@/ui/common/input/fminput.vue"
 import { ref, computed, watch, onMounted } from 'vue'
 import useFormEditor from "@/uiext/gene/hook/useFormEditor.js"
-const props = defineProps({ page: null, api: null, bus: null, disabled: { type: Boolean, default: false }, row: null, oid: null, autoLoad: { type: Boolean, default: true } })
+const props = defineProps({ title:{ type:String, default:'编辑供应商' }, page: null, api: null, bus: null, disabled: { type: Boolean, default: false }, row: null, oid: null, autoLoad: { type: Boolean, default: true } })
 const fmholder = useFormEditor()
 const emit = defineEmits(['refresh', 'update:focusRow'])
 const VCName = "VC_Sa_ErpVendorEdit"

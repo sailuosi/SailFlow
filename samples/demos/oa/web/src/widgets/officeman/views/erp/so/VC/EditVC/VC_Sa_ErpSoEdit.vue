@@ -1,6 +1,8 @@
-﻿<template>
-<div class="vcfm sroll" v-loading="loading">
-  <el-form class="gridfm fmvcbody" label-width="110px">
+<template>
+  <menupanel :title="title" v-model="section" :nav-groups="navGroups">
+    <template #basic>
+      <div class="vcfm sroll" v-loading="loading">
+<el-form class="gridfm fmvcbody" label-width="110px">
     <fminput v-model="focusRow.BillNo" label="单号" type="text"></fminput>
     <fminput v-model="focusRow.Title" label="标题" type="text"></fminput>
     <erpput kind="customer" label="客户" v-model:fk="focusRow.PartnerOID" v-model:name="focusRow.PartnerName" />
@@ -16,7 +18,11 @@
     <fminput v-model="focusRow.BillDate" label="单据日" type="datetime"></fminput>
     <fminput v-model="focusRow.Remark" label="备注" type="textarea"></fminput>
   </el-form>
-  <div style="margin:12px 0;display:flex;gap:8px;align-items:center">
+      </div>
+    </template>
+    <template #lines>
+      <div class="vcfm sroll">
+<div style="margin:12px 0;display:flex;gap:8px;align-items:center">
     <strong>明细行</strong>
     <el-button size="small" @click="addLine">加行</el-button>
 </div>
@@ -37,20 +43,35 @@
 
     <el-table-column label="操作" width="70"><template #default="s"><el-button link type="danger" @click="lines.splice(s.$index,1); summarize()">删</el-button></template></el-table-column>
   </el-table>
-</div>
+      </div>
+    </template>
+    <template #footer>
+      <slot name="footer" />
+      <el-button type="primary" class="toolbar-action-btn toolbar-btn-primary" @click="saveChange"><SvgIcon name="fa fa-save" /> 确认</el-button>
+    </template>
+  </menupanel>
 </template>
 <script setup>
+import menupanel from '@/ui/panels/menupanel.vue'
 import fminput from '@/ui/common/input/fminput.vue'
 import erpput from '@/widgets/officeman/uiext/selector/erp/erpput.vue'
 import { loadErpProductSelector } from '@/widgets/officeman/uiext/selector/erp/api/erpSelectorApi.js'
 import { ref, watch, onMounted } from 'vue'
-const props = defineProps({ page:null, api:null, bus:null, row:null })
+const props = defineProps({ page:null, api:null, bus:null, row:null, title:{ type:String, default:'销售订单' } })
 const emit = defineEmits(['refresh'])
+const section = ref('basic')
+const navGroups = [
+  { key: 'main', label: '销售订单', items: [
+    { key: 'basic', label: '基本信息' },
+    { key: 'lines', label: '明细行' },
+  ]},
+]
 const loading = ref(false); const focusRow = ref({}); const lines = ref([]); const products = ref([])
 const oidField = 'Sa_ErpSoOID'
 watch(() => props.row, () => load(), { immediate: true })
 onMounted(async () => { products.value = await loadErpProductSelector() })
 function load() {
+  section.value = 'basic'
   focusRow.value = { ...(props.row || {}) }
   const id = focusRow.value[oidField]
   if (!id) { lines.value = []; return }
