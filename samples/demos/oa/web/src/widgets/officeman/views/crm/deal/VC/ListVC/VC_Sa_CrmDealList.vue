@@ -43,21 +43,39 @@
           </VC_Edit>
         </template>
       </fmdialog>
+
+      <CrmDealStartDialog
+        v-model="startVisible"
+        :deal-id="startDealId"
+        :org-id="startOrgId"
+        :amount="startAmount"
+        @done="onStartDone"
+      />
     </template>
   </flexpan>
 </template>
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import flexpan from '@/ui/common/flexpan.vue'
 import vclist from '@/ui/common/vclist/vclist.vue'
 import vccol from '@/ui/common/vclist/vccol.vue'
 import fmdialog from '@/ui/panels/fmdialog.vue'
 import VC_Edit from '../EditVC/VC_Sa_CrmDealEdit.vue'
+import CrmDealStartDialog from '@sail/components/start/CrmDealStartDialog.vue'
+
 const props = defineProps({ page:null, api:null, bus:null, height:null, hideToolbar:{type:Boolean,default:false}, position:null, flex:{type:Boolean,default:false}, pageSize:{type:Number,default:30} })
+const router = useRouter()
 const loading=ref(false); const mlist=ref([]); const total=ref(0)
 const queryParams=ref({ pageSize: props.pageSize, pageNum: 1 })
 const queryRowCondtions=ref([]); const diaEditOpened=ref(false); const editingRow=ref({}); const editRef=ref(null)
 const oidField='Sa_CrmDealOID'
+
+const startVisible=ref(false)
+const startDealId=ref('')
+const startOrgId=ref('')
+const startAmount=ref(0)
+
 function canSubmit(row){ const s=Number(row?.DocStatus??0); return s===0||s===30 }
 const getlist=()=>{
   loading.value=true
@@ -70,12 +88,19 @@ function onBtnAddClick(){ openRow({ DocStatus:0 }) }
 function onSaved(){ diaEditOpened.value=false; getlist() }
 function removeRow(row){ alertIsOK('确认删除？', e=>{ if(e==='yes') props.api.removeBizSaCrmDealByIds([row[oidField]]).then(()=>getlist()) }, '删除') }
 function submitRow(row){
-  if(!row?.[oidField]){ swal({text:'请先保存草稿',icon:'info',button:'关闭'}); return }
-  alertIsOK('提交审批？', e=>{
-    if(e!=='yes') return
-    props.api.submitCrmForm('CrmDeal', row[oidField]).then(()=>{ swal({text:'已提交',icon:'success',button:'关闭'}); getlist() })
-      .catch(err=>swal({text:err.message||'提交失败',icon:'error',button:'关闭'}))
-  }, '提交')
+  const id = row?.[oidField]
+  if(!id){ swal({text:'请先保存草稿',icon:'info',button:'关闭'}); return }
+  startDealId.value = String(id)
+  startOrgId.value = String(row.OrgId || row.OrgOID || '')
+  startAmount.value = Number(row.Amount ?? row.TotalPrice ?? 0) || 0
+  startVisible.value = true
+}
+function onStartDone(payload){
+  getlist()
+  const pi = payload?.processInstanceId
+  if(pi){
+    router.push({ path: '/sail/process-detail', query: { processInstanceId: String(pi) } })
+  }
 }
 onMounted(()=>getlist())
 </script>

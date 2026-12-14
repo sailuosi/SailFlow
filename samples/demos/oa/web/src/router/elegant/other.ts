@@ -84,11 +84,11 @@ const SAIL_COMPONENT_PATH_ALIAS: Record<string, string> = {
   'widgets/sailflow/common/views/mine/demo/DemoTimeOffPage.vue':
     'widgets/sailflow/common/views/mine/oa/TimeOffListPage.vue',
   'widgets/sailflow/common/views/mine/demo/DemoCrmFunnelPage.vue':
-    'widgets/sailflow/common/views/mine/crm/CrmLeadPage.vue',
+    'widgets/officeman/views/crm/lead/Page/Biz_Sa_CrmLeadList.vue',
   'widgets/sailflow/common/views/mine/demo/DemoCrmDealPage.vue':
-    'widgets/sailflow/common/views/mine/crm/CrmDealPage.vue',
+    'widgets/officeman/views/crm/deal/Page/Biz_Sa_CrmDealList.vue',
   'widgets/sailflow/common/views/mine/demo/DemoCrmReceiptPage.vue':
-    'widgets/sailflow/common/views/mine/crm/CrmReceiptPage.vue',
+    'widgets/officeman/views/crm/receipt/Page/Biz_Sa_CrmReceiptList.vue',
   'widgets/sailflow/common/views/mine/demo/DemoErpMastersPage.vue':
     'widgets/sailflow/common/views/mine/erp/ErpMastersPage.vue',
   'widgets/sailflow/common/views/mine/demo/DemoErpPage.vue':

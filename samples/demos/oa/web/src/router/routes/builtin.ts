@@ -199,20 +199,6 @@ const builtinRoutes: CustomRoute[] = [
     () => import('@sail/views/mine/oa/TimeOffDetailPage.vue')
   ),
   sailJumpLayout(
-    'crm-deal-detail-layout',
-    '/crm/deal/detail',
-    'CrmDealDetail',
-    '合同详情',
-    () => import('@sail/views/mine/crm/CrmDealDetailPage.vue')
-  ),
-  sailJumpLayout(
-    'crm-receipt-detail-layout',
-    '/crm/receipt/detail',
-    'CrmReceiptDetail',
-    '回款详情',
-    () => import('@sail/views/mine/crm/CrmReceiptDetailPage.vue')
-  ),
-  sailJumpLayout(
     'erp-bill-detail-layout',
     '/erp/bill/detail',
     'ErpBillDetail',

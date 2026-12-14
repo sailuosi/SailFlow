@@ -7,4 +7,5 @@ export function saveBizSaCrmDealList(para){ return request({ url: base+'/crm/dea
 export function removeBizSaCrmDealByIds(para){ return request({ url: base+'/crm/deal/rmbyids', method:'post', data: para }); }
 export function queryBizSaCrmDealLines(id){ return request({ url: base+'/crm/deal/qlines/'+id, method:'get' }); }
 export function saveBizSaCrmDealFull(para){ return request({ url: base+'/crm/deal/savefull', method:'post', data: para }); }
+/** @deprecated 合同提交已改走 StartBind（CrmDealStartDialog）；保留以免其它调用方断裂 */
 export function submitCrmForm(formCode, billId){ return request({ url: '/api/CrmForm/submit', method:'post', data: { formCode, billId } }); }
