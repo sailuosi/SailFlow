@@ -1,3 +1,4 @@
+using mooSQL.data;
 using SleveenAdmin.Foundation.Diagnostics;
 
 namespace SleveenAdmin.Tests.Diagnostics;
@@ -19,5 +20,30 @@ public class DevConsoleTests
         Assert.Contains("##业务主键## abc", text);
         Assert.StartsWith("╭─", text);
         Assert.Contains("╰", text);
+    }
+
+    [Fact]
+    public void Format_multiline_body_prefixes_each_line()
+    {
+        var text = DevConsole.Format(
+            "SQL",
+            null,
+            "SELECT a",
+            "FROM t",
+            "WHERE id = '1'");
+
+        Assert.StartsWith("╭─", text);
+        Assert.Contains("╰", text);
+        Assert.Contains("│ SELECT a", text);
+        Assert.Contains("│ FROM t", text);
+        Assert.Contains("│ WHERE id = '1'", text);
+    }
+
+    [Fact]
+    public void println_returns_same_builder()
+    {
+        var kit = new StepBuilder();
+        Assert.Same(kit, kit.println("合同查询"));
+        Assert.Same(kit, kit.println());
     }
 }

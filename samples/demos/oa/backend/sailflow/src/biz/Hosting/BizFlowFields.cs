@@ -77,7 +77,7 @@ public static class BizFlowFields
         }
         if (!any) return;
         sql.set("SYS_LAST_UPD", DateTime.Now);
-        sql.from(table).where(oidCol, oid).doUpdate();
+        sql.setTable(table).where(oidCol, oid).doUpdate();
     }
 
     /// <summary>蛇形列（oa_timeoff / sf_demo_leave）。</summary>
@@ -123,7 +123,7 @@ public static class BizFlowFields
             any = true;
         }
         if (!any) return;
-        sql.from(table).where(oidCol, oid).doUpdate();
+        sql.setTable(table).where(oidCol, oid).doUpdate();
     }
 
     /// <summary>授权申请 Pr_* 前缀列。</summary>
@@ -163,6 +163,6 @@ public static class BizFlowFields
             any = true;
         }
         if (!any) return;
-        sql.from("Oa_PermRequest").where("Pr_Id", oid).doUpdate();
+        sql.setTable("Oa_PermRequest").where("Pr_Id", oid).doUpdate();
     }
 }

@@ -81,14 +81,14 @@ public sealed class CrmSaDocStore
             .set("ProcDefId", procDefId)
             .set("ProcVer", string.IsNullOrWhiteSpace(procVer) ? "1" : procVer)
             .set("SYS_LAST_UPD", DateTime.Now)
-            .from(table).where(oidCol, id).doUpdate();
+            .setTable(table).where(oidCol, id).doUpdate();
     }
 
     void SetProcInst(string table, string oidCol, Guid id, Guid procInstId)
     {
         var sql = BizSql();
         sql.clear().set("ProcInstId", procInstId).set("SYS_LAST_UPD", DateTime.Now)
-            .from(table).where(oidCol, id).doUpdate();
+            .setTable(table).where(oidCol, id).doUpdate();
     }
 
     void ApplyStatus(string table, string oidCol, string bizPk, int status)
@@ -100,7 +100,7 @@ public sealed class CrmSaDocStore
             return;
         var id = AsGuid(header[oidCol]) ?? Guid.Empty;
         BizSql().clear().set("DocStatus", status).set("SYS_LAST_UPD", DateTime.Now)
-            .from(table).where(oidCol, id).doUpdate();
+            .setTable(table).where(oidCol, id).doUpdate();
     }
 
     public static Guid? AsGuid(object? v)
