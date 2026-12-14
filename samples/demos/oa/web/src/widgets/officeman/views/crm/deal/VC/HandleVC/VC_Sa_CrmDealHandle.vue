@@ -1,6 +1,6 @@
 <template>
-  <div v-loading="loading" class="sf-leave-biz">
-    <el-alert v-if="err" :title="err" type="error" show-icon :closable="false" class="sf-leave-biz__alert" />
+  <div v-loading="loading" class="sf-crm-deal-handle">
+    <el-alert v-if="err" :title="err" type="error" show-icon :closable="false" class="sf-crm-deal-handle__alert" />
     <el-empty v-else-if="!row" description="未加载到合同" :image-size="64" />
     <template v-else>
       <el-descriptions :column="2" border size="small">
@@ -17,7 +17,7 @@
         <el-descriptions-item label="负责人">{{ row.OwnerName || row.OwnerId || '-' }}</el-descriptions-item>
         <el-descriptions-item label="备注">{{ row.Remark || '-' }}</el-descriptions-item>
       </el-descriptions>
-      <el-table :data="lines" size="small" border empty-text="无明细" class="sf-leave-biz__lines">
+      <el-table :data="lines" size="small" border empty-text="无明细" class="sf-crm-deal-handle__lines">
         <el-table-column prop="SkuName" label="产品" min-width="140" />
         <el-table-column prop="Qty" label="数量" width="80" />
         <el-table-column prop="Price" label="单价" width="90" />
@@ -33,7 +33,7 @@ import { asOne, asRows, docStatusLabel, docStatusType, sailFail, type BizRow } f
 import { getDeal, listDealLines } from '@sail/api/crm';
 import { unpackSailResult } from '@sail/utils/sailResult';
 
-const props = defineProps<{ dealId?: string | null }>();
+const props = defineProps<{ dealId?: string | null; mode?: string }>();
 
 const loading = ref(false);
 const err = ref('');
@@ -71,6 +71,6 @@ defineExpose({ reload: load, row });
 </script>
 
 <style scoped>
-.sf-leave-biz__alert { margin-bottom: 8px; }
-.sf-leave-biz__lines { margin-top: 12px; }
+.sf-crm-deal-handle__alert { margin-bottom: 8px; }
+.sf-crm-deal-handle__lines { margin-top: 12px; }
 </style>

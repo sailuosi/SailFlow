@@ -231,6 +231,12 @@ export const routes: AutoRouterRoute[] = [
     component: '_widgets_officeman_views_crm_contact_Page_Biz_Sa_CrmContactList',
   },
   {
+    name: '_widgets_officeman_views_crm_deal_Page_Biz_Sa_CrmDealHandle',
+    path: '/widgets/officeman/views/crm/deal/Page/Biz_Sa_CrmDealHandle',
+    layout: 'base',
+    component: '_widgets_officeman_views_crm_deal_Page_Biz_Sa_CrmDealHandle',
+  },
+  {
     name: '_widgets_officeman_views_crm_deal_Page_Biz_Sa_CrmDealList',
     path: '/widgets/officeman/views/crm/deal/Page/Biz_Sa_CrmDealList',
     layout: 'base',
@@ -309,6 +315,12 @@ export const routes: AutoRouterRoute[] = [
     component: '_widgets_officeman_views_crm_poolconfig_Page_Biz_Sa_CrmPoolConfigPage',
   },
   {
+    name: '_widgets_officeman_views_crm_receipt_Page_Biz_Sa_CrmReceiptHandle',
+    path: '/widgets/officeman/views/crm/receipt/Page/Biz_Sa_CrmReceiptHandle',
+    layout: 'base',
+    component: '_widgets_officeman_views_crm_receipt_Page_Biz_Sa_CrmReceiptHandle',
+  },
+  {
     name: '_widgets_officeman_views_crm_receipt_Page_Biz_Sa_CrmReceiptList',
     path: '/widgets/officeman/views/crm/receipt/Page/Biz_Sa_CrmReceiptList',
     layout: 'base',
@@ -361,6 +373,12 @@ export const routes: AutoRouterRoute[] = [
     path: '/widgets/officeman/views/erp/account/Page/Biz_Sa_ErpAccountList',
     layout: 'base',
     component: '_widgets_officeman_views_erp_account_Page_Biz_Sa_ErpAccountList',
+  },
+  {
+    name: '_widgets_officeman_views_erp_bill_Page_Biz_Sa_ErpBillHandle',
+    path: '/widgets/officeman/views/erp/bill/Page/Biz_Sa_ErpBillHandle',
+    layout: 'base',
+    component: '_widgets_officeman_views_erp_bill_Page_Biz_Sa_ErpBillHandle',
   },
   {
     name: '_widgets_officeman_views_erp_category_Page_Biz_Sa_ErpCategoryList',
@@ -615,6 +633,12 @@ export const routes: AutoRouterRoute[] = [
     component: '_widgets_sailflow_common_views_manager_task_SailTaskManagerPage',
   },
   {
+    name: '_widgets_sailflow_common_views_mine_demo_Page_Biz_Sail_LeaveHandle',
+    path: '/widgets/sailflow/common/views/mine/demo/Page/Biz_Sail_LeaveHandle',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_mine_demo_Page_Biz_Sail_LeaveHandle',
+  },
+  {
     name: '_widgets_sailflow_common_views_mine_demo_SailLeaveDetailPage',
     path: '/widgets/sailflow/common/views/mine/demo/SailLeaveDetailPage',
     layout: 'base',
@@ -643,6 +667,12 @@ export const routes: AutoRouterRoute[] = [
     path: '/widgets/sailflow/common/views/mine/erp/ErpMastersPage',
     layout: 'base',
     component: '_widgets_sailflow_common_views_mine_erp_ErpMastersPage',
+  },
+  {
+    name: '_widgets_sailflow_common_views_mine_oa_Page_Biz_Sa_TimeOffHandle',
+    path: '/widgets/sailflow/common/views/mine/oa/Page/Biz_Sa_TimeOffHandle',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_mine_oa_Page_Biz_Sa_TimeOffHandle',
   },
   {
     name: '_widgets_sailflow_common_views_mine_oa_TimeOffCreatePage',

@@ -14,7 +14,7 @@
       </div>
     </header>
     <main class="sf-leave-detail__main">
-      <SailLeaveBizPanel :leave-id="leaveId" :editable="canEdit" />
+      <VC_LeaveHandle :leave-id="leaveId" :editable="canEdit" />
     </main>
   </div>
 </template>
@@ -22,7 +22,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import SailLeaveBizPanel from '@sail/components/handle/SailLeaveBizPanel.vue';
+import VC_LeaveHandle from './VC/HandleVC/VC_Sail_LeaveHandle.vue';
 import { getLeave } from '@sail/api/leave';
 import { useSailCurrentUser } from '@sail-dialect/adapters/currentUser';
 import { unpackSailResult } from '@sail/utils/sailResult';

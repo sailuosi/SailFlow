@@ -11,11 +11,11 @@ public class SailFormBindResolverTests
     static SailFormBindResolver Sut() => new(meta: null!, release: null!);
 
     [Theory]
-    [InlineData("TimeOff", "TimeOffBizPanel.vue", "timeOffId")]
-    [InlineData("CrmDeal", "CrmDealBizPanel.vue", "dealId")]
-    [InlineData("CrmReceipt", "CrmReceiptBizPanel.vue", "receiptId")]
-    [InlineData("ErpPo", "ErpBillBizPanel.vue", "billId")]
-    [InlineData("SailLeave", "SailLeaveBizPanel.vue", "leaveId")]
+    [InlineData("TimeOff", "Biz_Sa_TimeOffHandle.vue", "timeOffId")]
+    [InlineData("CrmDeal", "Biz_Sa_CrmDealHandle.vue", "dealId")]
+    [InlineData("CrmReceipt", "Biz_Sa_CrmReceiptHandle.vue", "receiptId")]
+    [InlineData("ErpPo", "Biz_Sa_ErpBillHandle.vue", "billId")]
+    [InlineData("SailLeave", "Biz_Sail_LeaveHandle.vue", "leaveId")]
     public void Resolve_registry_fallback_by_biz_channel(string channel, string viewContains, string pkProp)
     {
         var r = Sut().Resolve(processId: null, version: "1", bizChannel: channel, client: "pc");
@@ -39,7 +39,7 @@ public class SailFormBindResolverTests
         const string json = """
             {
               "viewType": "component",
-              "view": "widgets/.../TimeOffBizPanel.vue",
+              "view": "widgets/.../Biz_Sa_TimeOffHandle.vue",
               "params": { "mode": "view" },
               "clients": {
                 "app": {
@@ -79,7 +79,7 @@ public class SailFormBindResolverTests
         var bind = new SailFormBindDto
         {
             ViewType = "component",
-            View = "widgets/.../TimeOffBizPanel.vue",
+            View = "widgets/.../Biz_Sa_TimeOffHandle.vue",
             Params = new Dictionary<string, object?> { ["mode"] = "view" },
             Clients = new Dictionary<string, SailFormBindDto>(StringComparer.OrdinalIgnoreCase)
             {
@@ -96,7 +96,7 @@ public class SailFormBindResolverTests
         var app = Sut().ResolveBind(bind, client: "app", activityCode: null, bizChannel: "TimeOff");
 
         Assert.Equal("component", pc.ViewType, ignoreCase: true);
-        Assert.Contains("TimeOffBizPanel.vue", pc.View);
+        Assert.Contains("Biz_Sa_TimeOffHandle.vue", pc.View);
         Assert.Equal("pc", pc.Client);
 
         Assert.Equal("route", app.ViewType, ignoreCase: true);
@@ -177,7 +177,7 @@ public class SailFormBindResolverTests
 
         var pc = Sut().Resolve(null, "1", "TimeOff", "pc");
         Assert.Equal("component", pc.ViewType, ignoreCase: true);
-        Assert.Contains("TimeOffBizPanel.vue", pc.View);
+        Assert.Contains("Biz_Sa_TimeOffHandle.vue", pc.View);
     }
 
     [Fact]

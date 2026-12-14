@@ -378,13 +378,11 @@ public class SailFormBindResolver
         public Dictionary<string, RegEntry>? Clients { get; init; }
     }
 
-    const string HandlePrefix = "widgets/sailflow/common/components/handle/";
-
     static readonly Dictionary<string, RegEntry> Registry = new(StringComparer.OrdinalIgnoreCase)
     {
         ["TimeOff"] = new RegEntry
         {
-            View = HandlePrefix + "TimeOffBizPanel.vue",
+            View = "widgets/sailflow/common/views/mine/oa/Page/Biz_Sa_TimeOffHandle.vue",
             BizPkProp = "timeOffId",
             EditableProp = "editable",
             Clients = new Dictionary<string, RegEntry>(StringComparer.OrdinalIgnoreCase)
@@ -400,18 +398,18 @@ public class SailFormBindResolver
         },
         ["SailLeave"] = new RegEntry
         {
-            View = HandlePrefix + "SailLeaveBizPanel.vue",
+            View = "widgets/sailflow/common/views/mine/demo/Page/Biz_Sail_LeaveHandle.vue",
             BizPkProp = "leaveId",
             EditableProp = "editable"
         },
         ["CrmDeal"] = new RegEntry
         {
-            View = HandlePrefix + "CrmDealBizPanel.vue",
+            View = "widgets/officeman/views/crm/deal/Page/Biz_Sa_CrmDealHandle.vue",
             BizPkProp = "dealId"
         },
         ["CrmReceipt"] = new RegEntry
         {
-            View = HandlePrefix + "CrmReceiptBizPanel.vue",
+            View = "widgets/officeman/views/crm/receipt/Page/Biz_Sa_CrmReceiptHandle.vue",
             BizPkProp = "receiptId"
         }
     };
@@ -428,7 +426,7 @@ public class SailFormBindResolver
         {
             hit = new RegEntry
             {
-                View = HandlePrefix + "ErpBillBizPanel.vue",
+                View = "widgets/officeman/views/erp/bill/Page/Biz_Sa_ErpBillHandle.vue",
                 BizPkProp = "billId"
             };
         }

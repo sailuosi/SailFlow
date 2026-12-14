@@ -1,6 +1,6 @@
 <template>
-  <div v-loading="loading" class="sf-leave-biz">
-    <el-alert v-if="err" :title="err" type="error" show-icon :closable="false" class="sf-leave-biz__alert" />
+  <div v-loading="loading" class="sf-timeoff-handle">
+    <el-alert v-if="err" :title="err" type="error" show-icon :closable="false" class="sf-timeoff-handle__alert" />
     <el-empty v-else-if="!row" description="未加载到请假单" :image-size="64" />
     <template v-else>
       <el-descriptions :column="2" border size="small">
@@ -44,9 +44,9 @@
           <span v-else>{{ row.Excuse || '-' }}</span>
         </el-descriptions-item>
       </el-descriptions>
-      <div v-if="canEdit" class="sf-leave-biz__actions">
+      <div v-if="canEdit" class="sf-timeoff-handle__actions">
         <el-button type="primary" :loading="saving" @click="save">保存改单</el-button>
-        <span class="sf-leave-biz__hint">改单后请在办理栏继续审批，勿业务侧 Complete</span>
+        <span class="sf-timeoff-handle__hint">改单后请在办理栏继续审批，勿业务侧 Complete</span>
       </div>
     </template>
   </div>
@@ -61,8 +61,8 @@ import { unpackSailResult } from '@sail/utils/sailResult';
 
 const props = defineProps<{
   timeOffId?: string | null;
-  /** 办理人且为发起人时由外壳传入 */
   editable?: boolean;
+  mode?: string;
 }>();
 
 const loading = ref(false);
@@ -143,7 +143,7 @@ defineExpose({ reload: load, row });
 </script>
 
 <style scoped>
-.sf-leave-biz__alert { margin-bottom: 8px; }
-.sf-leave-biz__actions { margin-top: 12px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.sf-leave-biz__hint { font-size: 12px; color: var(--el-text-color-secondary); }
+.sf-timeoff-handle__alert { margin-bottom: 8px; }
+.sf-timeoff-handle__actions { margin-top: 12px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.sf-timeoff-handle__hint { font-size: 12px; color: var(--el-text-color-secondary); }
 </style>

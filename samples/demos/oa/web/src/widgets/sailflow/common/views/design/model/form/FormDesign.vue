@@ -49,7 +49,7 @@
           clearable
         />
         <div class="sf-edit-form__hint">
-          component 例：widgets/sailflow/common/components/handle/TimeOffBizPanel.vue；
+          component 例：widgets/officeman/views/crm/deal/Page/Biz_Sa_CrmDealHandle.vue；
           route 例：/oa/timeoff/detail?id={bizPk}&amp;pi={pi}&amp;taskId={taskId}
         </div>
       </el-form-item>
@@ -266,7 +266,7 @@ const viewPlaceholder = computed(() => {
   if (t === 'route') return '例如 /oa/timeoff/detail?id={bizPk}&pi={pi}&taskId={taskId}';
   if (t === 'url') return '例如 https://… 或同域绝对路径';
   if (t === 'native') return '例如原生路由名 TimeOffTask';
-  return '例如 widgets/sailflow/common/components/handle/TimeOffBizPanel.vue';
+  return '例如 widgets/officeman/views/crm/deal/Page/Biz_Sa_CrmDealHandle.vue';
 });
 
 const rules: FormRules = {

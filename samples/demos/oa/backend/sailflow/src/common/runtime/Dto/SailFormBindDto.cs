@@ -20,7 +20,7 @@ public class ResolvedFormBindDto
     public string View { get; set; } = "";
     public Dictionary<string, object?> Params { get; set; } = new();
 
-    /// <summary>BizPanel 业务主键 prop 名（如 timeOffId）；前端 v-bind 用。</summary>
+    /// <summary>业务办理表单主键 prop 名（如 timeOffId / dealId）；前端 v-bind 用。</summary>
     public string? BizPkProp { get; set; }
 
     /// <summary>可编辑 prop 名（如 editable）；可空。</summary>

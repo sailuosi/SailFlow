@@ -5,7 +5,7 @@ export type FormViewType = 'component' | 'route' | 'url' | 'native' | 'none';
 export type BizFormRegistryEntry = {
   viewType: FormViewType;
   view: string;
-  /** BizPanel 业务主键 prop */
+  /** 业务主键 prop */
   bizPkProp: string;
   /** 可编辑 prop；无则不传 */
   editableProp?: string;
@@ -13,12 +13,10 @@ export type BizFormRegistryEntry = {
   clients?: Partial<Record<'default' | 'pc' | 'app' | 'pad' | string, BizFormRegistryEntry>>;
 };
 
-const HANDLE = 'widgets/sailflow/common/components/handle/';
-
 const exact: Record<string, BizFormRegistryEntry> = {
   timeoff: {
     viewType: 'component',
-    view: `${HANDLE}TimeOffBizPanel.vue`,
+    view: 'widgets/sailflow/common/views/mine/oa/Page/Biz_Sa_TimeOffHandle.vue',
     bizPkProp: 'timeOffId',
     editableProp: 'editable',
     clients: {
@@ -32,25 +30,25 @@ const exact: Record<string, BizFormRegistryEntry> = {
   },
   sailleave: {
     viewType: 'component',
-    view: `${HANDLE}SailLeaveBizPanel.vue`,
+    view: 'widgets/sailflow/common/views/mine/demo/Page/Biz_Sail_LeaveHandle.vue',
     bizPkProp: 'leaveId',
     editableProp: 'editable'
   },
   crmdeal: {
     viewType: 'component',
-    view: `${HANDLE}CrmDealBizPanel.vue`,
+    view: 'widgets/officeman/views/crm/deal/Page/Biz_Sa_CrmDealHandle.vue',
     bizPkProp: 'dealId'
   },
   crmreceipt: {
     viewType: 'component',
-    view: `${HANDLE}CrmReceiptBizPanel.vue`,
+    view: 'widgets/officeman/views/crm/receipt/Page/Biz_Sa_CrmReceiptHandle.vue',
     bizPkProp: 'receiptId'
   }
 };
 
 const erpEntry: BizFormRegistryEntry = {
   viewType: 'component',
-  view: `${HANDLE}ErpBillBizPanel.vue`,
+  view: 'widgets/officeman/views/erp/bill/Page/Biz_Sa_ErpBillHandle.vue',
   bizPkProp: 'billId'
 };
 

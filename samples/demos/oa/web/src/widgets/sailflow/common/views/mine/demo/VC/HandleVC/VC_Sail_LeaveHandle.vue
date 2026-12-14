@@ -1,6 +1,6 @@
 <template>
-  <div v-loading="loading" class="sf-leave-biz">
-    <el-alert v-if="err" :title="err" type="error" show-icon :closable="false" class="sf-leave-biz__alert" />
+  <div v-loading="loading" class="sf-leave-handle">
+    <el-alert v-if="err" :title="err" type="error" show-icon :closable="false" class="sf-leave-handle__alert" />
     <el-empty v-else-if="!row" description="未加载到请假单" :image-size="64" />
     <template v-else>
       <el-descriptions :column="2" border size="small">
@@ -11,7 +11,7 @@
         <el-descriptions-item label="申请人">{{ row.UserName || row.UserId }}</el-descriptions-item>
         <el-descriptions-item label="天数">
           <el-input-number
-            v-if="editable"
+            v-if="canEdit"
             v-model="edit.Days"
             :min="0.5"
             :step="0.5"
@@ -21,7 +21,7 @@
         </el-descriptions-item>
         <el-descriptions-item label="开始">
           <el-date-picker
-            v-if="editable"
+            v-if="canEdit"
             v-model="edit.StartDate"
             type="date"
             value-format="YYYY-MM-DD"
@@ -31,7 +31,7 @@
         </el-descriptions-item>
         <el-descriptions-item label="结束">
           <el-date-picker
-            v-if="editable"
+            v-if="canEdit"
             v-model="edit.EndDate"
             type="date"
             value-format="YYYY-MM-DD"
@@ -40,13 +40,13 @@
           <span v-else>{{ row.EndDate || '-' }}</span>
         </el-descriptions-item>
         <el-descriptions-item label="事由" :span="2">
-          <el-input v-if="editable" v-model="edit.Reason" type="textarea" :rows="2" />
+          <el-input v-if="canEdit" v-model="edit.Reason" type="textarea" :rows="2" />
           <span v-else>{{ row.Reason || '-' }}</span>
         </el-descriptions-item>
       </el-descriptions>
-      <div v-if="editable" class="sf-leave-biz__actions">
+      <div v-if="canEdit" class="sf-leave-handle__actions">
         <el-button type="primary" :loading="saving" @click="save">保存改单</el-button>
-        <span class="sf-leave-biz__hint">改单后请在办理栏点「重新提交」，勿业务侧 Complete</span>
+        <span class="sf-leave-handle__hint">改单后请在办理栏点「重新提交」，勿业务侧 Complete</span>
       </div>
     </template>
   </div>
@@ -60,8 +60,8 @@ import { unpackSailResult } from '@sail/utils/sailResult';
 
 const props = defineProps<{
   leaveId?: string | null;
-  /** 审批中且当前用户为申请人时可改 */
   editable?: boolean;
+  mode?: string;
 }>();
 
 const loading = ref(false);
@@ -70,7 +70,7 @@ const err = ref('');
 const row = ref<LeaveRow | null>(null);
 const edit = reactive({ Days: 1, Reason: '', StartDate: '' as string, EndDate: '' as string });
 
-const editable = computed(() => !!props.editable && Number(row.value?.Status) === 1);
+const canEdit = computed(() => !!props.editable && Number(row.value?.Status) === 1);
 
 function statusType(status?: number) {
   switch (Number(status)) {
@@ -155,18 +155,7 @@ defineExpose({ reload: load, row });
 </script>
 
 <style scoped>
-.sf-leave-biz__alert {
-  margin-bottom: 8px;
-}
-.sf-leave-biz__actions {
-  margin-top: 12px;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.sf-leave-biz__hint {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-}
+.sf-leave-handle__alert { margin-bottom: 8px; }
+.sf-leave-handle__actions { margin-top: 12px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.sf-leave-handle__hint { font-size: 12px; color: var(--el-text-color-secondary); }
 </style>

@@ -14,7 +14,7 @@
       </div>
     </header>
     <main class="biz-page__main">
-      <TimeOffBizPanel :time-off-id="toffId" :editable="canEdit" />
+      <VC_TimeOffHandle :time-off-id="toffId" :editable="canEdit" />
       <SailTaskHandleKit
         v-if="taskId"
         class="biz-page__handle sf-no-print"
@@ -29,7 +29,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import TimeOffBizPanel from '@sail/components/handle/TimeOffBizPanel.vue';
+import VC_TimeOffHandle from './VC/HandleVC/VC_Sa_TimeOffHandle.vue';
 import SailTaskHandleKit from '@sail/components/handle/SailTaskHandleKit.vue';
 import { asOne, canTimeOffEdit, sailFail } from '@sail/api/bizDoc';
 import { getTimeOff, TIMEOFF_LIST_PATH, type TimeOffRow } from '@sail/api/timeOff';

@@ -1,66 +1,107 @@
 import type { Component } from 'vue';
+import { views as elegantViews } from '@/router/elegant/imports';
 
 /**
- * 办理槽位组件解析（对齐菜单路径 normalize，但用 handle glob，不进 elegant views）。
+ * 办理槽位组件解析：优先 elegant views（菜单同形 Biz_/Page），
+ * 再落 Biz_/VC_/vc* glob（门户兼容），不限 sailflow/handle。
  */
-const handleModules = import.meta.glob<{ default: Component }>(
-  '@/widgets/sailflow/common/components/handle/**/*.vue'
-);
+const pageModules = import.meta.glob<{ default: Component }>('@/widgets/**/Page/Biz_*.vue');
+const vcModules = import.meta.glob<{ default: Component }>('@/widgets/**/VC/**/*.vue');
+const vcLowerModules = import.meta.glob<{ default: Component }>('@/widgets/**/vc*.vue');
 
-const SAIL_HANDLE_ALIAS: Record<string, string> = {
-  // 旧路径占位；当前 Panel 均在 common/components/handle
-};
+type Loader = () => Promise<{ default: Component }>;
 
-function normalizePath(raw: string): string {
+function stripCopiedSrcPathPrefix(raw: string): string {
   let p = String(raw || '')
     .trim()
     .replaceAll('\\', '/');
-  if (!p) return '';
-
-  const aliased = SAIL_HANDLE_ALIAS[p];
-  if (aliased) p = aliased;
-
+  if (p.startsWith('./')) p = p.slice(2);
   if (p.startsWith('src/')) p = p.slice(4);
   if (p.startsWith('/src/')) p = p.slice(5);
   if (p.startsWith('@/')) p = p.slice(2);
+  return p;
+}
 
-  // widgets/... → /src/widgets/... 以匹配 glob key
+/** 菜单同形：widgets/.../Biz_Xxx.vue → _widgets_..._Biz_Xxx */
+function toElegantKey(raw: string): string {
+  let component = stripCopiedSrcPathPrefix(raw);
+  component = component.replaceAll('\\', '_').replaceAll('/', '_');
+  if (component.startsWith('src_')) component = component.substring(4);
+  if (component.startsWith('widgets_')) {
+    component = `_widgets_${component.substring(8)}`;
+  }
+  if (component.endsWith('.vue')) {
+    component = component.substring(0, component.length - 4);
+  }
+  return component;
+}
+
+function normalizeGlobPath(raw: string): string {
+  let p = stripCopiedSrcPathPrefix(raw);
   if (p.startsWith('widgets/')) p = `/src/${p}`;
   if (!p.startsWith('/') && p.includes('widgets/')) {
     const i = p.indexOf('widgets/');
     p = `/src/${p.slice(i)}`;
   }
-
   if (!p.endsWith('.vue')) p = `${p}.vue`;
-  return p;
+  return p.replaceAll('\\', '/');
 }
 
-/** glob keys 形如 /src/widgets/sailflow/common/components/handle/TimeOffBizPanel.vue */
-function buildLookup(): Map<string, () => Promise<{ default: Component }>> {
-  const map = new Map<string, () => Promise<{ default: Component }>>();
-  for (const [key, loader] of Object.entries(handleModules)) {
+function buildGlobLookup(
+  modules: Record<string, () => Promise<unknown>>
+): Map<string, Loader> {
+  const map = new Map<string, Loader>();
+  for (const [key, loader] of Object.entries(modules)) {
     const n = key.replaceAll('\\', '/');
-    map.set(n, loader as () => Promise<{ default: Component }>);
-    // 短键：文件名
+    const fn = loader as Loader;
+    map.set(n, fn);
+    map.set(n.toLowerCase(), fn);
     const base = n.split('/').pop() || '';
-    if (base) map.set(base.toLowerCase(), loader as () => Promise<{ default: Component }>);
+    if (base) map.set(base.toLowerCase(), fn);
   }
   return map;
 }
 
-const lookup = buildLookup();
+const globLookup = (() => {
+  const map = new Map<string, Loader>();
+  for (const part of [pageModules, vcModules, vcLowerModules]) {
+    for (const [k, v] of buildGlobLookup(part)) {
+      if (!map.has(k)) map.set(k, v);
+    }
+  }
+  return map;
+})();
 
 export async function resolveSailFormView(viewPath?: string | null): Promise<Component | null> {
-  const normalized = normalizePath(viewPath || '');
-  if (!normalized) return null;
+  const raw = String(viewPath || '').trim();
+  if (!raw) return null;
 
+  // 1) elegant views（与动态菜单同源）
+  const elegantKey = toElegantKey(raw);
+  const elegantLoader = (elegantViews as Record<string, Loader | undefined>)[elegantKey];
+  if (elegantLoader) {
+    try {
+      const mod = await elegantLoader();
+      return mod?.default ?? null;
+    } catch (e) {
+      console.warn('[form-bind] elegant load failed', viewPath, elegantKey, e);
+    }
+  }
+
+  // 2) Biz_ / VC_ / vc* glob
+  const normalized = normalizeGlobPath(raw);
   const loader =
-    lookup.get(normalized) ||
-    lookup.get(normalized.toLowerCase()) ||
-    lookup.get((normalized.split('/').pop() || '').toLowerCase());
+    globLookup.get(normalized) ||
+    globLookup.get(normalized.toLowerCase()) ||
+    globLookup.get((normalized.split('/').pop() || '').toLowerCase());
 
   if (!loader) {
-    console.warn('[form-bind] component not found', { viewPath, normalized, keys: [...lookup.keys()].slice(0, 8) });
+    console.warn('[form-bind] component not found', {
+      viewPath,
+      elegantKey,
+      normalized,
+      sampleKeys: [...globLookup.keys()].filter(k => /Handle|Biz_/i.test(k)).slice(0, 12)
+    });
     return null;
   }
 

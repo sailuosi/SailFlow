@@ -1,6 +1,6 @@
 <template>
-  <div v-loading="loading" class="sf-leave-biz">
-    <el-alert v-if="err" :title="err" type="error" show-icon :closable="false" class="sf-leave-biz__alert" />
+  <div v-loading="loading" class="sf-crm-receipt-handle">
+    <el-alert v-if="err" :title="err" type="error" show-icon :closable="false" class="sf-crm-receipt-handle__alert" />
     <el-empty v-else-if="!row" description="未加载到回款单" :image-size="64" />
     <el-descriptions v-else :column="2" border size="small">
       <el-descriptions-item label="回款号">{{ row.ReceiptNo || row.ReceiptId }}</el-descriptions-item>
@@ -24,7 +24,7 @@ import { docStatusLabel, docStatusType, fmtTime, sailFail, type BizRow } from '@
 import { getReceipt, payWayLabel } from '@sail/api/crm';
 import { unpackSailResult } from '@sail/utils/sailResult';
 
-const props = defineProps<{ receiptId?: string | null }>();
+const props = defineProps<{ receiptId?: string | null; mode?: string }>();
 
 const loading = ref(false);
 const err = ref('');
@@ -57,5 +57,5 @@ defineExpose({ reload: load, row });
 </script>
 
 <style scoped>
-.sf-leave-biz__alert { margin-bottom: 8px; }
+.sf-crm-receipt-handle__alert { margin-bottom: 8px; }
 </style>

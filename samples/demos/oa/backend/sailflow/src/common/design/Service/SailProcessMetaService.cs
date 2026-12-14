@@ -251,7 +251,8 @@ public class SailProcessMetaService
     private static void ApplyMetaFields(SailProcessMetaEntity m, ProcessEditSaveRequest req)
     {
         m.FormType = req.FormType;
-        m.FormId = SailId.Parse(req.FormId);
+        // 无有效 FormId 时落 Guid.Empty，避免 INSERT 省略 form_id 触发 NOT NULL
+        m.FormId = SailId.Parse(req.FormId) ?? Guid.Empty;
         m.FormCustomCreatePath = req.FormCustomCreatePath ?? "";
         m.FormCustomViewPath = req.FormCustomViewPath ?? "";
         if (req.FormBindJson != null)
@@ -276,6 +277,7 @@ public class SailProcessMetaService
         ProcessId = SailId.Require(processId, nameof(processId)),
         Version = version,
         FormType = 10,
+        FormId = Guid.Empty,
         Visible = 1,
         BusinessType = "",
         StartUserIds = "[]",

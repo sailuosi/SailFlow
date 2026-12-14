@@ -42,7 +42,7 @@ cd samples/demos/oa/web && npm install && npm run dev
 
 | 域 | 路径 | 能力 |
 |----|------|------|
-| 请假 | `/oa/timeoff` · `/create` · `/detail` | 创建即启流；办理壳 `TimeOffBizPanel` |
+| 请假 | `/oa/timeoff` · `/create` · `/detail` | 创建即启流；办理壳 `Biz_Sa_TimeOffHandle` |
 | CRM | `/crm/lead|account|pool|contact|opp|deal|receipt|plan|sku|follow|stats` | Biz_ 漏斗/公海；合同/回款草稿提交；统计卡片 |
 | ERP | `/erp/home` · `/erp/product|purchase|sale|stock|finance/*` | Biz_ 主数据/分表单据；订单→入库过账→付款；结存流水 |
 
