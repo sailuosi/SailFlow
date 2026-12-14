@@ -3,14 +3,14 @@
     <el-alert v-if="err" :title="err" type="error" show-icon :closable="false" class="sf-crm-receipt-handle__alert" />
     <el-empty v-else-if="!row" description="未加载到回款单" :image-size="64" />
     <el-descriptions v-else :column="2" border size="small">
-      <el-descriptions-item label="回款号">{{ row.ReceiptNo || row.ReceiptId }}</el-descriptions-item>
+      <el-descriptions-item label="回款号">{{ row.ReceiptNo || row.Sa_CrmReceiptOID || '-' }}</el-descriptions-item>
       <el-descriptions-item label="状态">
         <el-tag :type="docStatusType(row.DocStatus)" size="small">{{ docStatusLabel(row.DocStatus) }}</el-tag>
       </el-descriptions-item>
-      <el-descriptions-item label="合同">{{ row.DealName || row.DealId || '-' }}</el-descriptions-item>
+      <el-descriptions-item label="合同">{{ row.DealName || row.DealOID || '-' }}</el-descriptions-item>
       <el-descriptions-item label="客户">{{ row.AccountName || '-' }}</el-descriptions-item>
       <el-descriptions-item label="金额">{{ row.Amount }}</el-descriptions-item>
-      <el-descriptions-item label="方式">{{ payWayLabel(row.PayWay) }}</el-descriptions-item>
+      <el-descriptions-item label="方式">{{ payWayLabel(row.PayWay ?? row.ReturnType) }}</el-descriptions-item>
       <el-descriptions-item label="到账">{{ fmtTime(row.ReceivedAt) || '-' }}</el-descriptions-item>
       <el-descriptions-item label="负责人">{{ row.OwnerName || '-' }}</el-descriptions-item>
       <el-descriptions-item label="备注" :span="2">{{ row.Remark || '-' }}</el-descriptions-item>
@@ -20,15 +20,25 @@
 
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
-import { docStatusLabel, docStatusType, fmtTime, sailFail, type BizRow } from '@sail/api/bizDoc';
-import { getReceipt, payWayLabel } from '@sail/api/crm';
-import { unpackSailResult } from '@sail/utils/sailResult';
+import { docStatusLabel, docStatusType, fmtTime, type BizRow } from '@sail/api/bizDoc';
+import { payWayLabel } from '@sail/api/crm';
+import { queryBizSaCrmReceiptById } from '../../Page/Biz_Sa_CrmReceiptListapi.js';
 
 const props = defineProps<{ bizPk?: string | null; mode?: string }>();
 
 const loading = ref(false);
 const err = ref('');
 const row = ref<BizRow | null>(null);
+
+function unwrapEntity(res: unknown): BizRow | null {
+  if (!res || typeof res !== 'object') return null;
+  const o = res as Record<string, unknown>;
+  if (o.Status === -1 || o.status === -1) return null;
+  const e = o.Entity ?? o.entity ?? o.Data ?? o.data;
+  if (e && typeof e === 'object' && !Array.isArray(e)) return e as BizRow;
+  if (!('Status' in o) && !('status' in o)) return o as BizRow;
+  return null;
+}
 
 async function load() {
   const id = String(props.bizPk || '').trim();
@@ -37,13 +47,13 @@ async function load() {
   loading.value = true;
   err.value = '';
   try {
-    const data = await getReceipt(id);
-    const packed = unpackSailResult<BizRow>(data);
-    if (sailFail(data)) {
-      err.value = packed.message || '加载失败';
+    const data = await queryBizSaCrmReceiptById(id);
+    const entity = unwrapEntity(data);
+    if (!entity) {
+      err.value = '未找到回款单';
       return;
     }
-    row.value = packed.entity;
+    row.value = entity;
   } catch (e: unknown) {
     err.value = e instanceof Error ? e.message : String(e);
   } finally {
