@@ -371,6 +371,7 @@ import {
   parseOpinionWallFromXml
 } from '@sail/utils/parseOpinionFromXml';
 import { lookupBizFormRegistry } from '@sail/form-bind/bizFormRegistry';
+import { buildBizFormPanelProps } from '@sail/form-bind/buildBizFormPanelProps';
 import { resolveSailFormView } from '@sail/form-bind/resolveSailFormView';
 import { pickResolvedFormBind, type ResolvedFormBind } from '@sail/form-bind/types';
 import type { Component } from 'vue';
@@ -428,6 +429,7 @@ const relations = ref<Record<string, unknown>[]>([]);
 const relationsLoading = ref(false);
 const relatePickerRef = ref<InstanceType<typeof ProcessInstancePickerDialog> | null>(null);
 const cancelLoading = ref(false);
+const nodePolicy = ref<Record<string, unknown> | null>(null);
 const signEnable = ref(false);
 const reasonRequire = ref(false);
 const opinionWall = ref<Record<string, unknown> | null>(null);
@@ -590,8 +592,7 @@ const effectiveFormBind = computed((): ResolvedFormBind | null => {
     return {
       viewType: reg.viewType,
       view: reg.view,
-      bizPkProp: reg.bizPkProp,
-      editableProp: reg.editableProp,
+      params: fromApi?.params,
       source: fromApi?.source ? `${fromApi.source}+fe-registry` : 'fe-registry'
     };
   }
@@ -601,27 +602,35 @@ const effectiveFormBind = computed((): ResolvedFormBind | null => {
   return fromApi?.view ? fromApi : null;
 });
 
+const isLeaveOwner = computed(() => {
+  const starter = String(
+    field(processInstance.value, 'CreatedUserId', 'createdUserId') || ''
+  );
+  return !!userId.value && starter === userId.value;
+});
+
 const bizFormPanelProps = computed(() => {
-  const bind = effectiveFormBind.value;
-  const props: Record<string, unknown> = {};
-  if (!bind) return props;
-  const pkProp = bind.bizPkProp || lookupBizFormRegistry(bizChannel.value)?.bizPkProp || 'bizPk';
-  props[pkProp] = bizPk.value;
-  const editProp =
-    bind.editableProp || lookupBizFormRegistry(bizChannel.value)?.editableProp;
-  const mode = String(bind.params?.mode ?? '').toLowerCase();
-  if (editProp) {
-    // params.mode=view|summary → 强制只读；edit → 可编；未指定则沿用办理权+发起人
-    if (mode === 'view' || mode === 'summary') {
-      props[editProp] = false;
-    } else if (mode === 'edit') {
-      props[editProp] = !!canHandle.value;
-    } else {
-      props[editProp] = !!(canHandle.value && isLeaveOwner.value);
-    }
-  }
-  if (mode) props.mode = mode;
-  return props;
+  if (!effectiveFormBind.value) return {};
+  return buildBizFormPanelProps({
+    bizPk: bizPk.value,
+    bizChannel: bizChannel.value,
+    processInstance: processInstance.value,
+    task: task.value,
+    formBind: effectiveFormBind.value,
+    nodePolicy: nodePolicy.value,
+    fieldModes: fieldModes.value,
+    fieldPermissions: fieldPermissions.value,
+    buttonsSetting: buttonsSetting.value,
+    opinionWall: opinionWall.value,
+    opinionPolicy: opinionPolicy.value,
+    currentAssignees: currentAssignees.value,
+    removableAssignees: removableAssignees.value,
+    nextNodes: nextNodes.value,
+    previousNodes: previousNodes.value,
+    activityInstances: activityInstances.value,
+    canHandle: canHandle.value,
+    isOwner: isLeaveOwner.value
+  });
 });
 
 async function applyBizFormComponent(bind: ResolvedFormBind | null) {
@@ -648,13 +657,6 @@ watch(
   },
   { immediate: true }
 );
-
-const isLeaveOwner = computed(() => {
-  const starter = String(
-    field(processInstance.value, 'CreatedUserId', 'createdUserId') || ''
-  );
-  return !!userId.value && starter === userId.value;
-});
 
 const processRunning = computed(() => {
   const st = Number(pickField(processInstance.value || {}, 'ProcessState', 'processState') || 0);
@@ -905,6 +907,7 @@ async function load() {
     ).trim();
 
     const policy = (pickField(entity, 'NodePolicy', 'nodePolicy') as Record<string, unknown>) || {};
+    nodePolicy.value = Object.keys(policy).length ? policy : null;
     signEnable.value = !!(
       pickField(policy, 'SignEnable', 'signEnable') === true ||
       pickField(policy, 'SignEnable', 'signEnable') === 'true'

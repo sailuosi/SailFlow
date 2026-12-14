@@ -1,12 +1,12 @@
 <template>
-  <VC_Handle :receipt-id="receiptId" :mode="mode" />
+  <VC_Handle :biz-pk="bizPk" :mode="mode" />
 </template>
 
 <script setup>
 import VC_Handle from '../VC/HandleVC/VC_Sa_CrmReceiptHandle.vue';
 
 defineProps({
-  receiptId: { type: String, default: null },
+  bizPk: { type: String, default: null },
   mode: { type: String, default: '' }
 });
 </script>

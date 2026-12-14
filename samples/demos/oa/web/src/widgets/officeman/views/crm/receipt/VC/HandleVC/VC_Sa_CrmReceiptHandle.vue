@@ -24,14 +24,14 @@ import { docStatusLabel, docStatusType, fmtTime, sailFail, type BizRow } from '@
 import { getReceipt, payWayLabel } from '@sail/api/crm';
 import { unpackSailResult } from '@sail/utils/sailResult';
 
-const props = defineProps<{ receiptId?: string | null; mode?: string }>();
+const props = defineProps<{ bizPk?: string | null; mode?: string }>();
 
 const loading = ref(false);
 const err = ref('');
 const row = ref<BizRow | null>(null);
 
 async function load() {
-  const id = String(props.receiptId || '').trim();
+  const id = String(props.bizPk || '').trim();
   row.value = null;
   if (!id) return;
   loading.value = true;
@@ -51,7 +51,7 @@ async function load() {
   }
 }
 
-watch(() => props.receiptId, load);
+watch(() => props.bizPk, load);
 onMounted(load);
 defineExpose({ reload: load, row });
 </script>

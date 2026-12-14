@@ -60,7 +60,7 @@ import { getTimeOff, timeOffKindLabel, updateTimeOff, type TimeOffRow } from '@s
 import { unpackSailResult } from '@sail/utils/sailResult';
 
 const props = defineProps<{
-  timeOffId?: string | null;
+  bizPk?: string | null;
   editable?: boolean;
   mode?: string;
 }>();
@@ -81,7 +81,7 @@ function applyEdit(r: TimeOffRow) {
 }
 
 async function load() {
-  const id = String(props.timeOffId || '').trim();
+  const id = String(props.bizPk || '').trim();
   if (!id) {
     row.value = null;
     return;
@@ -136,7 +136,7 @@ async function save() {
   }
 }
 
-watch(() => props.timeOffId, load);
+watch(() => props.bizPk, load);
 onMounted(load);
 
 defineExpose({ reload: load, row });

@@ -14,7 +14,7 @@
       </div>
     </header>
     <main class="sf-leave-detail__main">
-      <VC_LeaveHandle :leave-id="leaveId" :editable="canEdit" />
+      <VC_LeaveHandle :biz-pk="leaveId" :editable="canEdit" />
     </main>
   </div>
 </template>

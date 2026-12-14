@@ -5,10 +5,6 @@ export type FormViewType = 'component' | 'route' | 'url' | 'native' | 'none';
 export type BizFormRegistryEntry = {
   viewType: FormViewType;
   view: string;
-  /** 业务主键 prop */
-  bizPkProp: string;
-  /** 可编辑 prop；无则不传 */
-  editableProp?: string;
   /** 端覆盖（稀疏） */
   clients?: Partial<Record<'default' | 'pc' | 'app' | 'pad' | string, BizFormRegistryEntry>>;
 };
@@ -17,39 +13,30 @@ const exact: Record<string, BizFormRegistryEntry> = {
   timeoff: {
     viewType: 'component',
     view: 'widgets/sailflow/common/views/mine/oa/Page/Biz_Sa_TimeOffHandle.vue',
-    bizPkProp: 'timeOffId',
-    editableProp: 'editable',
     clients: {
       app: {
         viewType: 'route',
-        view: '/m/timeoff/detail?id={bizPk}&pi={pi}&taskId={taskId}',
-        bizPkProp: 'timeOffId',
-        editableProp: 'editable'
+        view: '/m/timeoff/detail?id={bizPk}&pi={pi}&taskId={taskId}'
       }
     }
   },
   sailleave: {
     viewType: 'component',
-    view: 'widgets/sailflow/common/views/mine/demo/Page/Biz_Sail_LeaveHandle.vue',
-    bizPkProp: 'leaveId',
-    editableProp: 'editable'
+    view: 'widgets/sailflow/common/views/mine/demo/Page/Biz_Sail_LeaveHandle.vue'
   },
   crmdeal: {
     viewType: 'component',
-    view: 'widgets/officeman/views/crm/deal/Page/Biz_Sa_CrmDealHandle.vue',
-    bizPkProp: 'dealId'
+    view: 'widgets/officeman/views/crm/deal/Page/Biz_Sa_CrmDealHandle.vue'
   },
   crmreceipt: {
     viewType: 'component',
-    view: 'widgets/officeman/views/crm/receipt/Page/Biz_Sa_CrmReceiptHandle.vue',
-    bizPkProp: 'receiptId'
+    view: 'widgets/officeman/views/crm/receipt/Page/Biz_Sa_CrmReceiptHandle.vue'
   }
 };
 
 const erpEntry: BizFormRegistryEntry = {
   viewType: 'component',
-  view: 'widgets/officeman/views/erp/bill/Page/Biz_Sa_ErpBillHandle.vue',
-  bizPkProp: 'billId'
+  view: 'widgets/officeman/views/erp/bill/Page/Biz_Sa_ErpBillHandle.vue'
 };
 
 function clientChain(client: string): string[] {
@@ -74,8 +61,7 @@ function pickClientSlice(
     return {
       viewType: slice.viewType || entry.viewType,
       view: slice.view || entry.view,
-      bizPkProp: slice.bizPkProp || entry.bizPkProp,
-      editableProp: slice.editableProp ?? entry.editableProp
+      clients: entry.clients
     };
   }
   return entry;

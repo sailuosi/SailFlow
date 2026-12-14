@@ -34,7 +34,7 @@ import { asOne, asRows, docStatusLabel, docStatusType, sailFail, type BizRow } f
 import { erpKindTitle, getBill, listBillLines } from '@sail/api/erp';
 import { unpackSailResult } from '@sail/utils/sailResult';
 
-const props = defineProps<{ billId?: string | null; mode?: string }>();
+const props = defineProps<{ bizPk?: string | null; mode?: string }>();
 
 const loading = ref(false);
 const err = ref('');
@@ -42,7 +42,7 @@ const row = ref<BizRow | null>(null);
 const lines = ref<BizRow[]>([]);
 
 async function load() {
-  const id = String(props.billId || '').trim();
+  const id = String(props.bizPk || '').trim();
   row.value = null;
   lines.value = [];
   if (!id) return;
@@ -66,7 +66,7 @@ async function load() {
   }
 }
 
-watch(() => props.billId, load);
+watch(() => props.bizPk, load);
 onMounted(load);
 defineExpose({ reload: load, row });
 </script>

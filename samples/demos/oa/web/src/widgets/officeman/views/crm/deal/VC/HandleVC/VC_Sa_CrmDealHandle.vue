@@ -33,7 +33,7 @@ import { asOne, asRows, docStatusLabel, docStatusType, sailFail, type BizRow } f
 import { getDeal, listDealLines } from '@sail/api/crm';
 import { unpackSailResult } from '@sail/utils/sailResult';
 
-const props = defineProps<{ dealId?: string | null; mode?: string }>();
+const props = defineProps<{ bizPk?: string | null; mode?: string }>();
 
 const loading = ref(false);
 const err = ref('');
@@ -41,7 +41,7 @@ const row = ref<BizRow | null>(null);
 const lines = ref<BizRow[]>([]);
 
 async function load() {
-  const id = String(props.dealId || '').trim();
+  const id = String(props.bizPk || '').trim();
   row.value = null;
   lines.value = [];
   if (!id) return;
@@ -65,7 +65,7 @@ async function load() {
   }
 }
 
-watch(() => props.dealId, load);
+watch(() => props.bizPk, load);
 onMounted(load);
 defineExpose({ reload: load, row });
 </script>

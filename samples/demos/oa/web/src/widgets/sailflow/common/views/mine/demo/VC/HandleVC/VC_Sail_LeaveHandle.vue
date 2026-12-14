@@ -59,7 +59,7 @@ import { getLeave, leaveStatusLabel, updateLeave, type LeaveRow } from '@sail/ap
 import { unpackSailResult } from '@sail/utils/sailResult';
 
 const props = defineProps<{
-  leaveId?: string | null;
+  bizPk?: string | null;
   editable?: boolean;
   mode?: string;
 }>();
@@ -93,7 +93,7 @@ function applyEdit(r: LeaveRow) {
 }
 
 async function load() {
-  const id = String(props.leaveId || '').trim();
+  const id = String(props.bizPk || '').trim();
   if (!id) {
     row.value = null;
     return;
@@ -148,7 +148,7 @@ async function save() {
   }
 }
 
-watch(() => props.leaveId, load);
+watch(() => props.bizPk, load);
 onMounted(load);
 
 defineExpose({ reload: load, row });
