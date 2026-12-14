@@ -1,6 +1,7 @@
 using System.Text.Json;
 using sailflow.biz.Approval;
 using SleveenAdmin.Sailflow.Biz.Crm;
+using SleveenAdmin.Sailflow.Biz.Hosting;
 using SleveenAdmin.Sailflow.FormBiz;
 
 namespace SleveenAdmin.Sailflow.Biz.Erp;
@@ -78,6 +79,13 @@ public abstract class ErpDocApprovalHandler : SailFormBizHandlerBase
         if (!Guid.TryParse(ctx.BizPK, out var id)) return;
         if (!Guid.TryParse(ctx.ProcessInstanceId, out var iid)) return;
         _docs.SetProcInst(_meta, id, iid, ctx.Kit);
+        _docs.ApplyFlowFields(_meta, id, new BizFlowFields.Patch
+        {
+            FlowStarted = 1,
+            ProcInstId = iid,
+            FlowNo = _meta.FormCode,
+            FlowProgress = BizFlowFields.FormatProgress(2, null)
+        }, ctx.Kit);
         ctx.Data = _docs.GetBundle(_meta, ctx.BizPK, ctx.Kit);
     }
 
@@ -93,6 +101,14 @@ public abstract class ErpDocApprovalHandler : SailFormBizHandlerBase
                 : 0;
         if (status <= 0) return;
         _docs.ApplyStatus(_meta, ctx.BizPK, status, ctx.Kit);
+        if (Guid.TryParse(ctx.BizPK, out var id))
+        {
+            _docs.ApplyFlowFields(_meta, id, new BizFlowFields.Patch
+            {
+                FlowProgress = BizFlowFields.FormatProgress(4, null),
+                FlowStarted = 1
+            }, ctx.Kit);
+        }
         if (status == BizDocStatus.Approved)
             _posting.PostIfNeeded(_meta, ctx.BizPK, ctx.Kit);
     }
@@ -103,6 +119,14 @@ public abstract class ErpDocApprovalHandler : SailFormBizHandlerBase
         if (ctx.Kit == null)
             throw new InvalidOperationException("Erp OnAborted requires ctx.Kit");
         _docs.ApplyStatus(_meta, ctx.BizPK, BizDocStatus.Aborted, ctx.Kit);
+        if (Guid.TryParse(ctx.BizPK, out var id))
+        {
+            _docs.ApplyFlowFields(_meta, id, new BizFlowFields.Patch
+            {
+                FlowProgress = BizFlowFields.FormatProgress(6, null),
+                FlowStarted = 1
+            }, ctx.Kit);
+        }
     }
 
     static SubmitPayload Parse(string? json)

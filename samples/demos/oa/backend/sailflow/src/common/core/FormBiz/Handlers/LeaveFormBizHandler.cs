@@ -1,5 +1,6 @@
 using System.Text.Json;
 using sailflow.biz.Approval;
+using SleveenAdmin.Sailflow.Biz.Hosting;
 using SleveenAdmin.Sailflow.Entity;
 using SleveenAdmin.Sailflow.Service;
 using SleveenAdmin.Sailflow.Utility;
@@ -72,6 +73,8 @@ public sealed class LeaveFormBizHandler(SailLeaveService leave) : SailFormBizHan
         if (ctx.Data is not SailLeaveEntity row) return;
         if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId)) return;
         row.ProcessInstanceId = SailId.Parse(ctx.ProcessInstanceId);
+        row.FlowStarted = 1;
+        row.FlowProgress = BizFlowFields.FormatProgress(2, null);
         leave.Update(row);
         ctx.Data = row;
     }

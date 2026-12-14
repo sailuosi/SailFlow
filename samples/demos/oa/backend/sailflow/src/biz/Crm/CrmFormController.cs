@@ -94,10 +94,21 @@ public class CrmFormController(
             return ResponseResult<object>.Error("billId / processInstanceId invalid");
 
         Guid? procDef = Guid.TryParse(processId, out var pd) ? pd : null;
+        var processCode = body.TryGetProperty("processCode", out var pcEl) ? pcEl.GetString()
+            : body.TryGetProperty("processKey", out var pkEl) ? pkEl.GetString()
+            : null;
+        var flowPatch = new BizFlowFields.Patch
+        {
+            FlowStarted = 1,
+            ProcInstId = iid,
+            FlowNo = string.IsNullOrWhiteSpace(processCode) ? null : processCode.Trim(),
+            FlowProgress = BizFlowFields.FormatProgress(2, null)
+        };
         if (string.Equals(formCode, CrmDealCodes.FormCode, StringComparison.OrdinalIgnoreCase))
         {
             docs.SetDealRunning(id, procDef, version);
             docs.SetDealProcInst(id, iid);
+            docs.ApplyDealFlowFields(id, flowPatch);
             return ResponseResult<object>.Success(docs.GetDealBundle(billId), "bound");
         }
 
@@ -105,6 +116,7 @@ public class CrmFormController(
         {
             docs.SetReceiptRunning(id, procDef, version);
             docs.SetReceiptProcInst(id, iid);
+            docs.ApplyReceiptFlowFields(id, flowPatch);
             return ResponseResult<object>.Success(new { billId, processInstanceId }, "bound");
         }
 

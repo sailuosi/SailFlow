@@ -1,5 +1,6 @@
 using System.Text.Json;
 using sailflow.biz.Approval;
+using SleveenAdmin.Sailflow.Biz.Hosting;
 using SleveenAdmin.Sailflow.FormBiz;
 
 namespace SleveenAdmin.Sailflow.Biz.TimeOff;
@@ -98,6 +99,8 @@ public sealed class TimeOffApproval(TimeOffService timeOff) : SailFormBizHandler
         if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId)) return;
         if (!Guid.TryParse(ctx.ProcessInstanceId, out var iid)) return;
         row.ProcInstId = iid;
+        row.FlowStarted = 1;
+        row.FlowProgress = BizFlowFields.FormatProgress(2, null);
         timeOff.Update(row);
         ctx.Data = row;
     }

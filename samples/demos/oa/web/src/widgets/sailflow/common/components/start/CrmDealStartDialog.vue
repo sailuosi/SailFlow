@@ -64,6 +64,7 @@ async function onStarted(payload: { processInstanceId: string; bind: StartBindCa
         dealId: props.dealId,
         processInstanceId: payload.processInstanceId,
         processId: payload.bind.ProcessId,
+        processCode: payload.bind.ProcessKey,
         version: payload.bind.Version
       });
       if (sailFail(data)) {

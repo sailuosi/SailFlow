@@ -44,6 +44,18 @@ public class TimeOffEntity
     [SooColumn(Name = "proc_inst_id", Tag = "sail.id")]
     public Guid? ProcInstId { get; set; }
 
+    [SooColumn(Name = "flow_no", Length = 64, CanBeNull = true, Caption = "流程编号")]
+    public string? FlowNo { get; set; }
+
+    [SooColumn(Name = "flow_progress", Length = 200, CanBeNull = true, Caption = "流程进度")]
+    public string? FlowProgress { get; set; }
+
+    [SooColumn(Name = "flow_biz_state", CanBeNull = true, Caption = "流程业务状态(节点bizState)")]
+    public int? FlowBizState { get; set; }
+
+    [SooColumn(Name = "flow_started", CanBeNull = true, Caption = "是否已启动流程")]
+    public int? FlowStarted { get; set; }
+
     [SooColumn(Name = "applied_at")]
     public DateTime? AppliedAt { get; set; }
 }

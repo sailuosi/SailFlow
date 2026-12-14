@@ -14,6 +14,8 @@
         <el-descriptions-item label="仓库">{{ row.WarehouseName || row.WhName || '-' }}</el-descriptions-item>
         <el-descriptions-item label="金额">{{ row.Amount ?? '-' }}</el-descriptions-item>
         <el-descriptions-item label="负责人">{{ row.OwnerName || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="流程进度">{{ row.FlowProgress || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="流程状态">{{ row.FlowBizState ?? '-' }}</el-descriptions-item>
         <el-descriptions-item label="备注" :span="2">{{ row.Remark || '-' }}</el-descriptions-item>
       </el-descriptions>
       <el-table :data="lines" size="small" border empty-text="无明细" class="sf-erp-bill-handle__lines">

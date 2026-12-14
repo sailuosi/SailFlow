@@ -37,6 +37,8 @@
         <vccol field="DocStatus" caption="状态" width="90px" type="text" disabled align="center" headerAlign="center">
           <template #default="cellp">{{ docLabel(cellp.row.DocStatus) }}</template>
         </vccol>
+        <vccol field="FlowProgress" caption="流程进度" width="160px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="FlowBizState" caption="流程状态" width="80px" type="number" align="center" headerAlign="center"></vccol>
         <vccol field="BillDate" caption="单据日" width="120px" type="datetime" align="center" headerAlign="center"></vccol>
       </vclist>
       <fmdialog v-model="diaEditOpened" size="big" @closed="closeRowEdit">

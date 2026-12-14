@@ -31,6 +31,8 @@
         <vccol field="SignUserName" caption="公司签约人" width="100px" type="text" align="center" headerAlign="center"></vccol>
         <vccol field="OwnerName" caption="负责人" width="90px" type="text" align="center" headerAlign="center"></vccol>
         <vccol field="DocStatus" caption="审批态" width="80px" type="number" align="center" headerAlign="center"></vccol>
+        <vccol field="FlowProgress" caption="流程进度" width="160px" type="text" align="center" headerAlign="center"></vccol>
+        <vccol field="FlowBizState" caption="流程状态" width="80px" type="number" align="center" headerAlign="center"></vccol>
         <vccol field="ContactLastTime" caption="最近跟进" width="140px" type="datetime" align="center" headerAlign="center"></vccol>
         <vccol field="Remark" caption="备注" width="140px" type="text" align="center" headerAlign="center"></vccol>
       </vclist>

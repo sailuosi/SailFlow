@@ -1,6 +1,7 @@
 using System.Data;
 using mooSQL.data;
 using SleveenAdmin.Foundation.Data;
+using SleveenAdmin.Sailflow.Biz.Hosting;
 
 namespace SleveenAdmin.Sailflow.Biz.Crm;
 
@@ -49,6 +50,13 @@ public sealed class CrmSaDocStore
 
     public void SetReceiptProcInst(Guid id, Guid procInstId)
         => SetProcInst(ReceiptTable, ReceiptOid, id, procInstId);
+
+    /// <summary>启流回写流程套件（Flow* + ProcInstId）。</summary>
+    public void ApplyDealFlowFields(Guid id, BizFlowFields.Patch patch)
+        => BizFlowFields.ApplySaColumns(BizSql(), DealTable, DealOid, id, patch);
+
+    public void ApplyReceiptFlowFields(Guid id, BizFlowFields.Patch patch)
+        => BizFlowFields.ApplySaColumns(BizSql(), ReceiptTable, ReceiptOid, id, patch);
 
     public void ApplyDealStatus(string bizPk, int status)
         => ApplyStatus(DealTable, DealOid, bizPk, status);

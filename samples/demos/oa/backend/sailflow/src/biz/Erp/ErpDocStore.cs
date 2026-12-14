@@ -2,6 +2,7 @@ using System.Data;
 using mooSQL.data;
 using sailflow.hosting;
 using SleveenAdmin.Sailflow.Biz.Crm;
+using SleveenAdmin.Sailflow.Biz.Hosting;
 
 namespace SleveenAdmin.Sailflow.Biz.Erp;
 
@@ -90,6 +91,9 @@ public sealed class ErpDocStore(SailClient sail)
             .where(meta.HeaderOid, id)
             .doUpdate();
     }
+
+    public void ApplyFlowFields(ErpDocCatalog.DocMeta meta, Guid id, BizFlowFields.Patch patch, SQLBuilder? kit = null)
+        => BizFlowFields.ApplySaColumns(kit ?? sail.UseRunSQL(), meta.HeaderTable, meta.HeaderOid, id, patch);
 
     public static Guid? AsGuid(object? v)
     {

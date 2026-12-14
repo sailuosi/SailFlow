@@ -100,6 +100,7 @@ export function afterDealStartBind(data: {
   dealId: string;
   processInstanceId: string;
   processId?: string;
+  processCode?: string;
   version?: string;
 }) {
   return request({
@@ -110,6 +111,8 @@ export function afterDealStartBind(data: {
       billId: data.dealId,
       processInstanceId: data.processInstanceId,
       processId: data.processId,
+      processCode: data.processCode,
+      processKey: data.processCode,
       version: data.version
     }
   });

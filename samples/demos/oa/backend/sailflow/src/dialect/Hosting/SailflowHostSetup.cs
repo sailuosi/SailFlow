@@ -16,6 +16,7 @@ using sailflow.hub.Hosting;
 using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Sailflow.Assignee;
 using SleveenAdmin.Sailflow.Auth;
+using SleveenAdmin.Sailflow.Biz.Hosting;
 using SleveenAdmin.Sailflow.BizMirror;
 using SleveenAdmin.Sailflow.ConditionVars;
 using SleveenAdmin.Sailflow.FormBiz;
@@ -122,6 +123,7 @@ public static class SailflowHostSetup
             .UseEndTextLocalize()
             .UseFlowEventFileLog()
             .UseApprovalBusinessForHostFormBiz()
+            .UseBizFlowFieldsHook()
             .UseBizMirrorHook()
             .UseNodePolicyTimeoutStamp()
             .UseNodePolicyAutoApproveHook()

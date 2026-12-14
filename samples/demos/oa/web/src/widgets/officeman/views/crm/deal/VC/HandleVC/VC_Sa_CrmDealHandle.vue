@@ -15,6 +15,8 @@
         <el-descriptions-item label="甲方">{{ row.SignPartyA || '-' }}</el-descriptions-item>
         <el-descriptions-item label="乙方">{{ row.SignPartyB || '-' }}</el-descriptions-item>
         <el-descriptions-item label="负责人">{{ row.OwnerName || row.OwnerId || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="流程进度">{{ row.FlowProgress || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="流程状态">{{ row.FlowBizState ?? '-' }}</el-descriptions-item>
         <el-descriptions-item label="备注">{{ row.Remark || '-' }}</el-descriptions-item>
       </el-descriptions>
       <el-table :data="lines" size="small" border empty-text="无明细" class="sf-crm-deal-handle__lines">

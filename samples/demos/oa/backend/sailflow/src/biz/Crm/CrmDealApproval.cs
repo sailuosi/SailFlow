@@ -1,5 +1,6 @@
 using System.Text.Json;
 using sailflow.biz.Approval;
+using SleveenAdmin.Sailflow.Biz.Hosting;
 using SleveenAdmin.Sailflow.FormBiz;
 
 namespace SleveenAdmin.Sailflow.Biz.Crm;
@@ -67,6 +68,12 @@ public sealed class CrmDealApproval(CrmSaDocStore docs) : SailFormBizHandlerBase
         if (!Guid.TryParse(ctx.BizPK, out var id)) return;
         if (!Guid.TryParse(ctx.ProcessInstanceId, out var iid)) return;
         docs.SetDealProcInst(id, iid);
+        docs.ApplyDealFlowFields(id, new BizFlowFields.Patch
+        {
+            FlowStarted = 1,
+            ProcInstId = iid,
+            FlowProgress = BizFlowFields.FormatProgress(2, null)
+        });
         ctx.Data = docs.GetDealBundle(ctx.BizPK);
     }
 
@@ -80,12 +87,28 @@ public sealed class CrmDealApproval(CrmSaDocStore docs) : SailFormBizHandlerBase
                 : 0;
         if (status <= 0) return;
         docs.ApplyDealStatus(ctx.BizPK, status);
+        if (Guid.TryParse(ctx.BizPK, out var id))
+        {
+            docs.ApplyDealFlowFields(id, new BizFlowFields.Patch
+            {
+                FlowProgress = BizFlowFields.FormatProgress(4, null),
+                FlowStarted = 1
+            });
+        }
     }
 
     public override void OnAborted(SailApprovalBusinessContext ctx)
     {
         if (string.IsNullOrWhiteSpace(ctx.BizPK)) return;
         docs.ApplyDealStatus(ctx.BizPK, BizDocStatus.Aborted);
+        if (Guid.TryParse(ctx.BizPK, out var id))
+        {
+            docs.ApplyDealFlowFields(id, new BizFlowFields.Patch
+            {
+                FlowProgress = BizFlowFields.FormatProgress(6, null),
+                FlowStarted = 1
+            });
+        }
     }
 
     static SubmitPayload Parse(string? json)

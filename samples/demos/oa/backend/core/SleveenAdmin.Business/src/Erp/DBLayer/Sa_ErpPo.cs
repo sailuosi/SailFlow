@@ -31,6 +31,14 @@ public class Sa_ErpPo
     public Guid? ProcInstId { get; set; }
     [SooColumn("ProcVer", Length = 32, CanBeNull = true)]
     public string? ProcVer { get; set; }
+    [SooColumn("FlowNo", Length = 64, CanBeNull = true, Caption = "流程编号")]
+    public string? FlowNo { get; set; }
+    [SooColumn("FlowProgress", Length = 200, CanBeNull = true, Caption = "流程进度")]
+    public string? FlowProgress { get; set; }
+    [SooColumn("FlowBizState", CanBeNull = true, Caption = "流程业务状态(节点bizState)")]
+    public int? FlowBizState { get; set; }
+    [SooColumn("FlowStarted", CanBeNull = true, Caption = "是否已启动流程")]
+    public int? FlowStarted { get; set; }
     [SooColumn("PartnerOID", CanBeNull = true)]
     public Guid? PartnerOID { get; set; }
     [SooColumn("PartnerName", Length = 200, CanBeNull = true)]
