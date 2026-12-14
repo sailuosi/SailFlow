@@ -6,7 +6,7 @@
         <el-button @click="router.push(CRM_DEAL_LIST_PATH)">列表</el-button>
         <el-button v-if="deal?.ProcInstId" type="primary" @click="goFlow">流程</el-button>
         <el-button v-if="editable" :loading="saving" type="primary" @click="saveHead">保存</el-button>
-        <el-button v-if="editable" :loading="submitting" @click="submit">提交审批</el-button>
+        <el-button v-if="editable" type="success" @click="openStartKit">提交审批</el-button>
       </div>
     </header>
     <main v-loading="loading" class="biz-page__main">
@@ -44,6 +44,14 @@
       </template>
     </main>
 
+    <CrmDealStartDialog
+      v-model="startVisible"
+      :deal-id="dealId"
+      :org-id="String(deal?.OrgId || '')"
+      :amount="Number(deal?.Amount ?? 0)"
+      @done="onStartDone"
+    />
+
     <el-dialog v-model="lineVisible" title="合同明细" width="480px" destroy-on-close>
       <el-form label-width="80px">
         <el-form-item label="产品">
@@ -70,8 +78,17 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { asOne, asRows, canDraftEdit, docStatusLabel, docStatusType, guidText, sailFail, type BizRow } from '@sail/api/bizDoc';
-import { CRM_DEAL_LIST_PATH, getDeal, listAccounts, listDealLines, listSkus, saveDeal, saveDealLine, submitDeal } from '@sail/api/crm';
+import {
+  CRM_DEAL_LIST_PATH,
+  getDeal,
+  listAccounts,
+  listDealLines,
+  listSkus,
+  saveDeal,
+  saveDealLine
+} from '@sail/api/crm';
 import { unpackSailResult } from '@sail/utils/sailResult';
+import CrmDealStartDialog from './CrmDealStartDialog.vue';
 
 defineOptions({ name: 'CrmDealDetailPage' });
 
@@ -80,13 +97,13 @@ const router = useRouter();
 const dealId = computed(() => String(route.query.id || '').trim());
 const loading = ref(false);
 const saving = ref(false);
-const submitting = ref(false);
 const err = ref('');
 const deal = ref<BizRow | null>(null);
 const lines = ref<BizRow[]>([]);
 const accounts = ref<BizRow[]>([]);
 const skus = ref<BizRow[]>([]);
 const lineVisible = ref(false);
+const startVisible = ref(false);
 const line = reactive<BizRow>({ SkuId: '', SkuName: '', Qty: 1, Price: 0, DiscountPct: 0, Remark: '', SortNo: 1 });
 
 const editable = computed(() => canDraftEdit(deal.value?.DocStatus));
@@ -213,26 +230,22 @@ async function saveLine() {
   }
 }
 
-async function submit() {
+async function openStartKit() {
   if (!dealId.value) return;
   if (editable.value) {
     const ok = await saveHead();
     if (!ok) return;
   }
-  submitting.value = true;
-  try {
-    const data = await submitDeal(dealId.value);
-    const packed = unpackSailResult(data);
-    if (sailFail(data)) {
-      ElMessage.error(packed.message || '提交失败');
-      return;
-    }
-    ElMessage.success('已提交审批');
-    await load();
-  } catch (e: unknown) {
-    ElMessage.error(e instanceof Error ? e.message : String(e));
-  } finally {
-    submitting.value = false;
+  startVisible.value = true;
+}
+
+async function onStartDone(payload: { processInstanceId: string }) {
+  await load();
+  if (payload.processInstanceId) {
+    router.push({
+      path: '/sail/process-detail',
+      query: { processInstanceId: payload.processInstanceId }
+    });
   }
 }
 

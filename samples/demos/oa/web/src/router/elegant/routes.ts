@@ -585,6 +585,12 @@ export const routes: AutoRouterRoute[] = [
     component: '_widgets_sailflow_common_views_manager_ops_SailReportPage',
   },
   {
+    name: '_widgets_sailflow_common_views_manager_ops_SailStartBindPage',
+    path: '/widgets/sailflow/common/views/manager/ops/SailStartBindPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_manager_ops_SailStartBindPage',
+  },
+  {
     name: '_widgets_sailflow_common_views_manager_process_Page_Biz_Sail_ProcessList',
     path: '/widgets/sailflow/common/views/manager/process/Page/Biz_Sail_ProcessList',
     layout: 'base',

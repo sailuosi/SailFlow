@@ -190,6 +190,7 @@ public static class SailHostSchemaInitializer
             .createTable<SailProcessAuthEntity>()
             .createTable<SailPublishedReleaseEntity>()
             .createTable<SailEffectiveSourceEntity>()
+            .createTable<SailStartBindEntity>()
             .createTable<SailTodoPortalRecordEntity>()
             .createTable<SailPreselectAssigneeEntity>()
             .createTable<SailPickedAssigneeEntity>()
@@ -230,6 +231,8 @@ public static class SailHostSchemaInitializer
             "source_pi_id", "created_at");
         TryCreateIndex(kit, "IX_sf_proc_relation_src_tgt", "sf_proc_relation",
             "source_pi_id", "target_pi_id");
+        TryCreateIndex(kit, "IX_sf_start_bind_biz_org", "sf_start_bind",
+            "biz_key", "org_id", "enabled", "sort_no");
         return wk.WorkingProgress?.ToString() ?? string.Empty;
     }
 

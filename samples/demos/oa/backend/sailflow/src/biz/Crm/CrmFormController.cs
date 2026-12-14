@@ -16,6 +16,7 @@ namespace SleveenAdmin.Sailflow.Biz.Crm;
 [Route("api/CrmForm")]
 public class CrmFormController(
     SailFormBizHost bizHost,
+    CrmSaDocStore docs,
     IOptions<OaBizHostOptions> opts) : ControllerBase
 {
     [HttpPost("submit")]
@@ -29,13 +30,19 @@ public class CrmFormController(
         if (string.IsNullOrWhiteSpace(formCode) || string.IsNullOrWhiteSpace(billId))
             return ResponseResult<object>.Error("formCode and billId required");
 
-        var processId = string.Equals(formCode, CrmDealCodes.FormCode, StringComparison.OrdinalIgnoreCase)
-            ? opts.Value.CrmDealProcessId
-            : string.Equals(formCode, CrmReceiptCodes.FormCode, StringComparison.OrdinalIgnoreCase)
-                ? opts.Value.CrmReceiptProcessId
-                : null;
+        // 优先客户端传入（StartBind 解析结果）；缺省回落宿主配置
+        var processId = body.TryGetProperty("processId", out var pidEl) ? pidEl.GetString() : null;
+        var version = body.TryGetProperty("version", out var verEl) ? verEl.GetString() : null;
         if (string.IsNullOrWhiteSpace(processId))
-            return ResponseResult<object>.Error("unknown formCode or OaBiz process id missing");
+        {
+            processId = string.Equals(formCode, CrmDealCodes.FormCode, StringComparison.OrdinalIgnoreCase)
+                ? opts.Value.CrmDealProcessId
+                : string.Equals(formCode, CrmReceiptCodes.FormCode, StringComparison.OrdinalIgnoreCase)
+                    ? opts.Value.CrmReceiptProcessId
+                    : null;
+        }
+        if (string.IsNullOrWhiteSpace(processId))
+            return ResponseResult<object>.Error("unknown formCode or processId missing");
 
         var payload = string.Equals(formCode, CrmDealCodes.FormCode, StringComparison.OrdinalIgnoreCase)
             ? JsonSerializer.Serialize(new { dealId = billId })
@@ -46,7 +53,7 @@ public class CrmFormController(
         {
             FormCode = formCode!,
             ProcessId = processId,
-            Version = "1",
+            Version = string.IsNullOrWhiteSpace(version) ? "1" : version!,
             UserId = uid,
             UserName = uname,
             PayloadJson = payload
@@ -61,5 +68,46 @@ public class CrmFormController(
             processInstanceId = ctx.ProcessInstanceId,
             item = ctx.Data
         });
+    }
+
+    /// <summary>
+    /// StartBind Kit 已启流后回写业务单据状态（不二次 Start）。
+    /// body: { formCode, billId, processId?, version?, processInstanceId }
+    /// </summary>
+    [HttpPost("afterStartBind")]
+    public ResponseResult<object> AfterStartBind([FromBody] JsonElement body)
+    {
+        var formCode = body.TryGetProperty("formCode", out var fc) ? fc.GetString() : null;
+        var billId = body.TryGetProperty("billId", out var bi) ? bi.GetString()
+            : body.TryGetProperty("dealId", out var di) ? di.GetString()
+            : null;
+        var processInstanceId = body.TryGetProperty("processInstanceId", out var pi)
+            ? pi.GetString()
+            : null;
+        var processId = body.TryGetProperty("processId", out var pidEl) ? pidEl.GetString() : null;
+        var version = body.TryGetProperty("version", out var verEl) ? verEl.GetString() : "1";
+
+        if (string.IsNullOrWhiteSpace(formCode) || string.IsNullOrWhiteSpace(billId)
+            || string.IsNullOrWhiteSpace(processInstanceId))
+            return ResponseResult<object>.Error("formCode, billId, processInstanceId required");
+        if (!Guid.TryParse(billId, out var id) || !Guid.TryParse(processInstanceId, out var iid))
+            return ResponseResult<object>.Error("billId / processInstanceId invalid");
+
+        Guid? procDef = Guid.TryParse(processId, out var pd) ? pd : null;
+        if (string.Equals(formCode, CrmDealCodes.FormCode, StringComparison.OrdinalIgnoreCase))
+        {
+            docs.SetDealRunning(id, procDef, version);
+            docs.SetDealProcInst(id, iid);
+            return ResponseResult<object>.Success(docs.GetDealBundle(billId), "bound");
+        }
+
+        if (string.Equals(formCode, CrmReceiptCodes.FormCode, StringComparison.OrdinalIgnoreCase))
+        {
+            docs.SetReceiptRunning(id, procDef, version);
+            docs.SetReceiptProcInst(id, iid);
+            return ResponseResult<object>.Success(new { billId, processInstanceId }, "bound");
+        }
+
+        return ResponseResult<object>.Error("unknown formCode");
     }
 }

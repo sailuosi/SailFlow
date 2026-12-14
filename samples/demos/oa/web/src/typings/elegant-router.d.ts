@@ -121,6 +121,7 @@ declare module "@elegant-router/types" {
     "_widgets_sailflow_common_views_manager_ops_SailOutboxPage": "/widgets/sailflow/common/views/manager/ops/SailOutboxPage";
     "_widgets_sailflow_common_views_manager_ops_SailPortalPushLogPage": "/widgets/sailflow/common/views/manager/ops/SailPortalPushLogPage";
     "_widgets_sailflow_common_views_manager_ops_SailReportPage": "/widgets/sailflow/common/views/manager/ops/SailReportPage";
+    "_widgets_sailflow_common_views_manager_ops_SailStartBindPage": "/widgets/sailflow/common/views/manager/ops/SailStartBindPage";
     "_widgets_sailflow_common_views_manager_process_Page_Biz_Sail_ProcessList": "/widgets/sailflow/common/views/manager/process/Page/Biz_Sail_ProcessList";
     "_widgets_sailflow_common_views_manager_process_SailProcessListPage": "/widgets/sailflow/common/views/manager/process/SailProcessListPage";
     "_widgets_sailflow_common_views_manager_process_SailProcessManagerPage": "/widgets/sailflow/common/views/manager/process/SailProcessManagerPage";

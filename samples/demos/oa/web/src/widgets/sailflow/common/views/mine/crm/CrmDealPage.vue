@@ -9,7 +9,13 @@
       </div>
     </header>
     <main class="biz-page__main">
-      <el-alert title="FormCode=CrmDeal · 先草稿再提交启流。仅草稿可删除。" type="info" show-icon :closable="false" class="biz-page__alert" />
+      <el-alert
+        title="FormCode=CrmDeal · 先草稿再经发起绑定启流。仅草稿可删除。"
+        type="info"
+        show-icon
+        :closable="false"
+        class="biz-page__alert"
+      />
       <el-alert v-if="err" :title="err" type="error" show-icon :closable="false" class="biz-page__alert" />
       <el-table v-loading="loading" :data="rows" stripe border empty-text="暂无合同">
         <el-table-column prop="DealNo" label="编号" width="160" />
@@ -24,7 +30,7 @@
         <el-table-column label="操作" width="240" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="goDetail(row)">详情</el-button>
-            <el-button v-if="canDraftEdit(row.DocStatus)" link type="primary" :loading="busy === String(row.DealId)" @click="submit(row)">提交</el-button>
+            <el-button v-if="canDraftEdit(row.DocStatus)" link type="primary" @click="openStart(row)">提交</el-button>
             <el-button v-if="Number(row.DocStatus) === 0" link type="danger" @click="remove(row)">删除</el-button>
             <el-button v-if="row.ProcInstId" link type="primary" @click="goFlow(row)">流程</el-button>
           </template>
@@ -36,7 +42,12 @@
         <el-form-item label="名称" required><el-input v-model="form.DealName" /></el-form-item>
         <el-form-item label="客户">
           <el-select v-model="form.AccountId" filterable clearable style="width: 100%" @change="onAccount">
-            <el-option v-for="a in accounts" :key="String(a.AccountId)" :label="a.AccountName" :value="String(a.AccountId)" />
+            <el-option
+              v-for="a in accounts"
+              :key="String(a.AccountId)"
+              :label="a.AccountName"
+              :value="String(a.AccountId)"
+            />
           </el-select>
         </el-form-item>
         <el-form-item label="金额"><el-input-number v-model="form.Amount" :min="0" /></el-form-item>
@@ -47,6 +58,14 @@
         <el-button type="primary" :loading="saving" @click="create">保存草稿</el-button>
       </template>
     </el-dialog>
+
+    <CrmDealStartDialog
+      v-model="startVisible"
+      :deal-id="startDealId"
+      :org-id="startOrgId"
+      :amount="startAmount"
+      @done="onStartDone"
+    />
   </div>
 </template>
 
@@ -55,21 +74,26 @@ import { onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { asRows, canDraftEdit, docStatusLabel, docStatusType, sailFail, type BizRow } from '@sail/api/bizDoc';
-import { CRM_DEAL_DETAIL_PATH, deleteDeal, listAccounts, listDeals, saveDeal, submitDeal } from '@sail/api/crm';
+import { CRM_DEAL_DETAIL_PATH, deleteDeal, listAccounts, listDeals, saveDeal } from '@sail/api/crm';
 import { unpackSailResult } from '@sail/utils/sailResult';
 import CrmNav from './CrmNav.vue';
+import CrmDealStartDialog from './CrmDealStartDialog.vue';
 
 defineOptions({ name: 'CrmDealPage' });
 
 const router = useRouter();
 const loading = ref(false);
 const saving = ref(false);
-const busy = ref('');
 const err = ref('');
 const rows = ref<BizRow[]>([]);
 const accounts = ref<BizRow[]>([]);
 const visible = ref(false);
 const form = reactive<BizRow>({ DealName: '', AccountId: '', AccountName: '', Amount: 0, Remark: '' });
+
+const startVisible = ref(false);
+const startDealId = ref('');
+const startOrgId = ref('');
+const startAmount = ref(0);
 
 async function load() {
   loading.value = true;
@@ -137,21 +161,25 @@ async function create() {
   }
 }
 
-async function submit(row: BizRow) {
-  busy.value = String(row.DealId);
-  try {
-    const data = await submitDeal(String(row.DealId));
-    const packed = unpackSailResult(data);
-    if (sailFail(data)) {
-      ElMessage.error(packed.message || '提交失败');
-      return;
-    }
-    ElMessage.success('已提交审批');
-    await load();
-  } catch (e: unknown) {
-    ElMessage.error(e instanceof Error ? e.message : String(e));
-  } finally {
-    busy.value = '';
+function openStart(row: BizRow) {
+  const id = String(row.DealId || '').trim();
+  if (!id) {
+    ElMessage.warning('缺少合同 Id');
+    return;
+  }
+  startDealId.value = id;
+  startOrgId.value = String(row.OrgId || '');
+  startAmount.value = Number(row.Amount) || 0;
+  startVisible.value = true;
+}
+
+async function onStartDone(payload: { processInstanceId: string }) {
+  await load();
+  if (payload.processInstanceId) {
+    router.push({
+      path: '/sail/process-detail',
+      query: { processInstanceId: payload.processInstanceId }
+    });
   }
 }
 

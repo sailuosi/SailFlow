@@ -1900,6 +1900,33 @@ public static class MenuSeedCatalog
             },
             new SysMenu
             {
+                Id = Guid.Parse("00000000-0000-0000-0000-0000000000A1"),
+                Pid = Guid.Parse("01A1B18F-6420-7728-906B-B783297D06AF"),
+                Type = 2,
+                Name = "sail_start_bind",
+                Title = "发起绑定",
+                Path = "/sail/start-bind",
+                Component = "widgets/sailflow/common/views/manager/ops/SailStartBindPage.vue",
+                Icon = "mdi:link-variant",
+                OrderNo = 15,
+                Permission = null,
+                IsHide = false,
+                CreateTime = now,
+                MenuCode = null,
+                MenuType = "1",
+                Redirect = null,
+                OutLink = null,
+                IsIframe = false,
+                IsKeepAlive = true,
+                IsAffix = false,
+                Status = 1,
+                Remark = null,
+                ExtPara = null,
+                MenuTheme = null,
+                IsApp = false
+            },
+            new SysMenu
+            {
                 Id = Guid.Parse("00000000-0000-0000-0000-000000000096"),
                 Pid = Guid.Parse("01A1B18F-6420-7728-906B-B783297D06AF"),
                 Type = 2,

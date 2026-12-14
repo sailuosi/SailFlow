@@ -99,7 +99,44 @@ public static class SailProductSeed
         n += EnsureMeta(kit, RefChildMetaId, RefChildProcessId, "1");
         n += EnsureMeta(kit, RefParentMetaId, RefParentProcessId, "1");
         n += EnsureMeta(kit, ComplexRouteMetaId, ComplexRouteProcessId, "1");
+        n += EnsureCrmDealStartBind(kit);
         return n;
+    }
+
+    /// <summary>合同样板发起绑定：CrmDeal → CRM_DEAL（公共边，幂等）。</summary>
+    public const string CrmDealStartBindBizKey = "CrmDeal";
+    public const string CrmDealStartBindProcessKey = "CRM_DEAL";
+    public const string CrmDealStartBindId = "a0e0e001-5eed-4000-8000-0000000000b1";
+
+    static int EnsureCrmDealStartBind(SQLBuilder kit)
+    {
+        var exists = kit.countBy<SailStartBindEntity>((c, t) =>
+        {
+            c.where(() => t.BizKey, CrmDealStartBindBizKey);
+            c.where(() => t.ProcessKey, CrmDealStartBindProcessKey);
+            c.where(() => t.OrgId, "");
+            c.where(() => t.MatchQuery, "");
+        });
+        if (exists > 0)
+            return 0;
+
+        kit.useRepo<SailStartBindEntity>().Insert(new SailStartBindEntity
+        {
+            Id = SailId.Parse(CrmDealStartBindId),
+            BizKey = CrmDealStartBindBizKey,
+            ProcessKey = CrmDealStartBindProcessKey,
+            SortNo = 0,
+            OrgId = "",
+            MatchQuery = "",
+            Alias = "合同审批",
+            Enabled = 1,
+            DefaultStartParams = "",
+            Tip = "合同草稿提交审批",
+            Description = "种子边：CrmDeal → CRM_DEAL；可在「发起绑定」管理页调整。",
+            Remark = "seed",
+            UpdatedAt = DateTime.UtcNow
+        });
+        return 1;
     }
 
     /// <summary>

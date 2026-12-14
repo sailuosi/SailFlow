@@ -95,6 +95,26 @@ export function submitDeal(id: string) {
   return post('SubmitDeal', { Id: id });
 }
 
+/** StartBind Kit 启流后回写合同状态（不二次 Start） */
+export function afterDealStartBind(data: {
+  dealId: string;
+  processInstanceId: string;
+  processId?: string;
+  version?: string;
+}) {
+  return request({
+    url: '/api/CrmForm/afterStartBind',
+    method: 'post',
+    data: {
+      formCode: 'CrmDeal',
+      billId: data.dealId,
+      processInstanceId: data.processInstanceId,
+      processId: data.processId,
+      version: data.version
+    }
+  });
+}
+
 export function listReceipts() {
   return post('ListReceipts');
 }

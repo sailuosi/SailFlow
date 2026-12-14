@@ -63,6 +63,8 @@ const SAIL_COMPONENT_PATH_ALIAS: Record<string, string> = {
     'widgets/sailflow/common/views/design/form/SailFormEditorPage.vue',
   'widgets/sailflow/views/ops/SailCategoryPage.vue':
     'widgets/sailflow/common/views/manager/ops/SailCategoryPage.vue',
+  'widgets/sailflow/views/ops/SailStartBindPage.vue':
+    'widgets/sailflow/common/views/manager/ops/SailStartBindPage.vue',
   'widgets/sailflow/views/ops/SailReportPage.vue':
     'widgets/sailflow/common/views/manager/ops/SailReportPage.vue',
   'widgets/sailflow/views/ops/SailOutboxPage.vue':

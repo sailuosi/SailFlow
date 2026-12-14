@@ -109,6 +109,7 @@ export const views: Record<RouteFileKey, RawRouteComponent> = {
   _widgets_sailflow_common_views_manager_ops_SailOutboxPage: () => import("@/widgets/sailflow/common/views/manager/ops/SailOutboxPage.vue"),
   _widgets_sailflow_common_views_manager_ops_SailPortalPushLogPage: () => import("@/widgets/sailflow/common/views/manager/ops/SailPortalPushLogPage.vue"),
   _widgets_sailflow_common_views_manager_ops_SailReportPage: () => import("@/widgets/sailflow/common/views/manager/ops/SailReportPage.vue"),
+  _widgets_sailflow_common_views_manager_ops_SailStartBindPage: () => import("@/widgets/sailflow/common/views/manager/ops/SailStartBindPage.vue"),
   _widgets_sailflow_common_views_manager_process_Page_Biz_Sail_ProcessList: () => import("@/widgets/sailflow/common/views/manager/process/Page/Biz_Sail_ProcessList.vue"),
   _widgets_sailflow_common_views_manager_process_SailProcessListPage: () => import("@/widgets/sailflow/common/views/manager/process/SailProcessListPage.vue"),
   _widgets_sailflow_common_views_manager_process_SailProcessManagerPage: () => import("@/widgets/sailflow/common/views/manager/process/SailProcessManagerPage.vue"),
