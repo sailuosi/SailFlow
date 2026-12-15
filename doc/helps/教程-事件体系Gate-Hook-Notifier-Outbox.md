@@ -31,7 +31,7 @@ Gate（推进落库前，可 Reject）
   - Gate / Hook：`FlowHookContext`（事务生命周期另有 `FailureException` / `ExecutedStatus` / `FailureMessage`）
   - Notifier：`TaskNotifyContext`
   - 二者均无「万能 FlowEventContext」；业务金额等请自行从业务库按 `AppInstanceId` / 实例 Id 读取。
-- **事务生命周期**：仅挂在 `CommitOnSuccess`；`Xxx(SQLBuilder kit,…)` 自带事务重载不唤起。详见 [专题-事务一致性.md](../sail/theme/专题-事务一致性.md) T9。
+- **事务生命周期**：仅挂在 `CommitOnSuccess`；`Xxx(SQLBuilder kit,…)` 自带事务重载不唤起。详见 [专题-事务一致性-引擎篇.md](../sail/theme/专题-事务一致性-引擎篇.md) T9。
 
 ---
 
