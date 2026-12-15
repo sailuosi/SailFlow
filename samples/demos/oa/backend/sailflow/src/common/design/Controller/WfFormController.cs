@@ -7,7 +7,6 @@ using sailflow.hub.Form;
 using sailflow.utils;
 using SleveenAdmin.Foundation.Auth;
 using SleveenAdmin.Sailflow.Entity;
-using SleveenAdmin.Sailflow.Hosting;
 using SleveenAdmin.Sailflow.Service;
 using SleveenAdmin.Sailflow.UnitScope;
 using SleveenAdmin.Sailflow.Utility;
@@ -134,7 +133,6 @@ public class WfFormController : ControllerBase
                 return ResponseResult.Error("delete failed or not found");
             _access.RequireAccess(User, form.AuthType, form.AuthId, form.AuthCode, write: true);
 
-            SailHostSchemaInitializer.EnsureHostTables(_sail);
             var clip = _sail.UseRunSQL().useClip();
             clip.from<SailProcessMetaEntity>(out var m);
             var formGuid = SailId.Require(id, nameof(id));

@@ -1,4 +1,5 @@
 using mooSQL.data;
+using SleveenAdmin.Foundation.Bootstrap;
 using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Foundation.Options;
@@ -11,8 +12,10 @@ using SleveenAdmin.Oa.TaskDomain.DBLayer;
 namespace SleveenAdmin.Oa.Hosting;
 
 [Scoped]
-public sealed class OaDbInitializer
+public sealed class OaDbInitializer : IDbDomainInitializer
 {
+    public string Key => "oa";
+
     private static readonly Type[] EntityTypes =
     [
         typeof(OaMailEntity),
@@ -41,14 +44,15 @@ public sealed class OaDbInitializer
 
     public OaDbInitializer(DBInsCash cash) => _cash = cash;
 
-    public Task InitializeAsync(DbInitDomainOptions options, CancellationToken cancellationToken = default)
+    public Task<string> InitializeAsync(DbInitDomainOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(options);
+        cancellationToken.ThrowIfCancellationRequested();
         if (!options.Enabled)
-            return Task.CompletedTask;
+            return Task.FromResult("oa: skipped (disabled)");
 
         var db = _cash.getInstance(MooSqlSetup.DefaultPosition);
         DbTableInit.EnsureEntities(db, EntityTypes, options.Incremental);
-        return Task.CompletedTask;
+        return Task.FromResult($"oa: tables ensured (incremental={options.Incremental})");
     }
 }

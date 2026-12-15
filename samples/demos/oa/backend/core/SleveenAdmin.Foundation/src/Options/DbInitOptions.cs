@@ -1,14 +1,14 @@
 namespace SleveenAdmin.Foundation.Options;
 
-/// <summary>应用侧库表初始化（配置节 <c>DbInit</c>）。流程库不在此节，见 <c>Sail:Host</c>。</summary>
+/// <summary>库表初始化（配置节 <c>DbInit</c>）。含应用域与 sail；默认关闭启动自动。</summary>
 public sealed class DbInitOptions
 {
     public const string SectionName = "DbInit";
 
-    /// <summary>启动后是否自动跑编排器。Dev 手动 API 不受此开关限制。</summary>
-    public bool Enabled { get; set; } = true;
+    /// <summary>启动后是否自动跑编排器。Dev 手动 API 不受此开关限制。仓库默认 false。</summary>
+    public bool Enabled { get; set; }
 
-    /// <summary>业务/宿主域；key 大小写不敏感：system / portal / ebook / erp / crm / oa。</summary>
+    /// <summary>域 key 大小写不敏感：system / portal / ebook / erp / crm / oa / sail。</summary>
     public Dictionary<string, DbInitDomainOptions> Domains { get; set; } =
         new(StringComparer.OrdinalIgnoreCase);
 }

@@ -95,14 +95,14 @@
   <header>
     <div>
       <h1>数据库初始化</h1>
-      <div class="hint" style="margin:4px 0 0">应用侧六域分卡 + 流程侧 Probe · 仅 Development</div>
+      <div class="hint" style="margin:4px 0 0">七域分卡（含 sail）· 默认不自动建表 · 仅 Development</div>
     </div>
     <span class="badge">DEV ONLY · 无鉴权</span>
   </header>
   <main>
     <section>
       <h2>当前状态</h2>
-      <div class="hint">来自 GET /api/dev/dbinit/status · 卡片勾选会按配置摘要预填</div>
+      <div class="hint">来自 GET /api/dev/dbinit/status · 卡片勾选会按配置摘要预填 · 仓库默认 DbInit.Enabled=false</div>
       <div id="status" class="status-grid"><div class="pill">加载中…</div></div>
       <div class="row" style="margin-top:12px">
         <button type="button" class="ghost" id="btnRefresh">刷新状态</button>
@@ -110,22 +110,23 @@
     </section>
 
     <section>
-      <h2>应用侧 · 分域</h2>
-      <div class="hint">每域独立 POST /api/dev/dbinit?domains=… · Seed 默认仅插入缺失行；SeedUpdate 才覆盖已有菜单等</div>
+      <h2>分域（推荐）</h2>
+      <div class="hint">每域独立 POST /api/dev/dbinit?domains=… · 流程表请点 <b>sail</b> 卡 · Seed 默认仅插入缺失行；SeedUpdate 才覆盖已有菜单等</div>
       <div id="domainCards" class="domain-grid"></div>
       <div class="row" style="margin-top:14px; margin-bottom:0">
         <button type="button" class="ghost" id="btnRunAllDomains">按各卡配置依次执行全部域</button>
         <button type="button" class="ghost" id="btnRunBiz">仅业务 crm+erp+oa</button>
         <button type="button" class="ghost" id="btnRunSystem">仅 system</button>
+        <button type="button" class="ghost" id="btnRunSail">仅 sail</button>
       </div>
     </section>
 
     <section>
-      <h2>流程侧 · Sail Probe</h2>
-      <div class="hint">POST /api/sail/Probe/init-db · seed 时含产品种子 + OA BPMN fixture</div>
+      <h2>兼容 · Sail Probe</h2>
+      <div class="hint">日常优先用上方 <b>sail</b> 卡。本钮 POST /api/sail/Probe/init-db（仅 Development）· seed 时含产品种子 + OA BPMN fixture</div>
       <div class="row">
         <label class="chk"><input type="checkbox" id="sailSeed" checked /> Seed fixtures</label>
-        <button type="button" id="btnSail">执行流程侧</button>
+        <button type="button" id="btnSail">Probe init-db</button>
         <button type="button" class="ghost" id="btnPing">Ping</button>
       </div>
     </section>
@@ -133,7 +134,7 @@
     <section>
       <h2>一键</h2>
       <div class="row">
-        <button type="button" class="danger" id="btnBoth">全部域 + 流程侧</button>
+        <button type="button" class="danger" id="btnBoth">七域全部（含 sail）</button>
       </div>
     </section>
 
@@ -147,9 +148,10 @@
       { key: 'system', desc: '用户/菜单/组织/权限等' },
       { key: 'portal', desc: '门户配置与页面' },
       { key: 'ebook', desc: '电子书/公文相关' },
-      { key: 'erp', desc: 'Sa_Erp* 业务表' },
-      { key: 'crm', desc: 'Sa_Crm* 业务表' },
-      { key: 'oa', desc: 'OA 宿主表' }
+      { key: 'erp', desc: 'Sa_Erp* 业务表（master）' },
+      { key: 'crm', desc: 'Sa_Crm* 业务表（master）' },
+      { key: 'oa', desc: 'OA 邮件/任务/会议（master）' },
+      { key: 'sail', desc: '流程引擎 + FormBiz 薄表（sailflow DB）' }
     ];
 
     // 无配置时的默认勾选（与编排器 DefaultDomain 接近）
@@ -159,7 +161,8 @@
       ebook: { incremental: true, seed: true, seedUpdate: false, force: true },
       erp: { incremental: true, seed: false, seedUpdate: false, force: true },
       crm: { incremental: true, seed: false, seedUpdate: false, force: true },
-      oa: { incremental: true, seed: false, seedUpdate: false, force: true }
+      oa: { incremental: true, seed: false, seedUpdate: false, force: true },
+      sail: { incremental: true, seed: false, seedUpdate: false, force: true }
     };
 
     const logEl = document.getElementById('log');
@@ -322,10 +325,10 @@
     document.getElementById('btnRunAllDomains').onclick = () => runDomains(DOMAINS.map(d => d.key));
     document.getElementById('btnRunBiz').onclick = () => runDomains(['crm', 'erp', 'oa']);
     document.getElementById('btnRunSystem').onclick = () => runDomain('system');
+    document.getElementById('btnRunSail').onclick = () => runDomain('sail');
     document.getElementById('btnBoth').onclick = async () => {
-      const a = await runDomains(DOMAINS.map(d => d.key));
-      const b = await runSail();
-      log('一键结束', { appOk: a, sailOk: b }, a && b);
+      const ok = await runDomains(DOMAINS.map(d => d.key));
+      log('一键结束', { ok }, ok);
     };
 
     refreshStatus();

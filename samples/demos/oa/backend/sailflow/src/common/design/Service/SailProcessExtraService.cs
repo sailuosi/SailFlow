@@ -4,7 +4,6 @@ using sailflow.hosting;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Sailflow.Dto;
 using SleveenAdmin.Sailflow.Entity;
-using SleveenAdmin.Sailflow.Hosting;
 using SleveenAdmin.Sailflow.Utility;
 
 namespace SleveenAdmin.Sailflow.Service;
@@ -30,7 +29,6 @@ public class SailProcessExtraService
         if (string.IsNullOrWhiteSpace(processId))
             return Defaults();
 
-        SailHostSchemaInitializer.EnsureHostTables(_sail);
         var ver = string.IsNullOrWhiteSpace(version) ? "1" : version.Trim();
         var clip = _sail.UseRunSQL().useClip();
         clip.from<SailProcessMetaEntity>(out var m);

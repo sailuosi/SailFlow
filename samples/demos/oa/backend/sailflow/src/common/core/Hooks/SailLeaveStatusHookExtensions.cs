@@ -1,18 +1,17 @@
 using sailflow.hosting;
 using sailflow.events;
 using sailflow.hooks;
-using SleveenAdmin.Sailflow.Hosting;
 using SleveenAdmin.Sailflow.Service;
 
 namespace SleveenAdmin.Sailflow.Hooks;
 
-/// <summary>请假样例 Status Hook：建表 + 完成/驳回/关闭回写。</summary>
+/// <summary>请假样例 Status Hook：完成/驳回/关闭回写（遗留；默认宿主改挂 UseApprovalBusiness）。</summary>
 public static class SailLeaveStatusHookExtensions
 {
     const string FeatureName = "sleveen.demo.leave.status";
 
     /// <summary>
-    /// 构建期注册：PostBuild 时 EnsureTable 并挂 <see cref="SailLeaveStatusHook"/>（Sync）。
+    /// 构建期注册：PostBuild 时挂 <see cref="SailLeaveStatusHook"/>（Sync）。
     /// </summary>
     public static SailClientBuilder UseLeaveStatusHook(this SailClientBuilder builder)
     {
@@ -40,7 +39,6 @@ public static class SailLeaveStatusHookExtensions
     static void Register(SailClient client)
     {
         var leave = new SailLeaveService(client);
-        try { SailHostSchemaInitializer.EnsureHostTables(client); } catch { /* Probe/init-db 可再补 */ }
 
         client.addHook(new SailLeaveStatusHook(leave), o =>
         {

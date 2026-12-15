@@ -19,8 +19,11 @@ public sealed class SailHostOptions
     /// <summary>true：进程启动时强制构建 SailClient；false：首次 Resolve 懒构建。</summary>
     public bool EagerBuild { get; set; } = false;
 
-    /// <summary>构建成功后是否初始化库表（进程内只成功执行一次）。</summary>
-    public bool InitSchema { get; set; } = true;
+    /// <summary>
+    /// 构建 SailClient 时是否自动 InitDb（进程内一次）。仓库默认 false；
+    /// 日常请走 <c>/dev/dbinit.html</c> 的 sail 域或 <c>DbInit.Enabled</c> 启动编排。
+    /// </summary>
+    public bool InitSchema { get; set; }
 
     /// <summary>建表后是否写入产品种子；与 InitSchema 分离。</summary>
     public bool Seed { get; set; } = false;

@@ -1,4 +1,5 @@
 using SleveenAdmin.Business.Portal.DBLayer;
+using SleveenAdmin.Foundation.Bootstrap;
 using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Foundation.Options;
@@ -7,7 +8,10 @@ using mooSQL.data;
 namespace SleveenAdmin.Business.Portal;
 
 [Scoped]
-public sealed class PortalDbInitializer {
+public sealed class PortalDbInitializer : IDbDomainInitializer
+{
+    public string Key => "portal";
+
     private static readonly Type[] EntityTypes =
     [
         typeof(SysPortal),
@@ -27,11 +31,12 @@ public sealed class PortalDbInitializer {
 
     public PortalDbInitializer(DBInsCash cash) => _cash = cash;
 
-    public Task InitializeAsync(DbInitDomainOptions options, CancellationToken cancellationToken = default)
+    public Task<string> InitializeAsync(DbInitDomainOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(options);
+        cancellationToken.ThrowIfCancellationRequested();
         if (!options.Enabled)
-            return Task.CompletedTask;
+            return Task.FromResult("portal: skipped (disabled)");
 
         var db = _cash.getInstance(MooSqlSetup.DefaultPosition);
         DbTableInit.EnsureEntities(db, EntityTypes, options.Incremental);
@@ -42,8 +47,10 @@ public sealed class PortalDbInitializer {
             EnsureHomePortPage(db);
             EnsureEbookHomeApplets(db);
             EnsureEbookHomePortal(db);
+            return Task.FromResult($"portal: tables ensured (incremental={options.Incremental}), seeded");
         }
-        return Task.CompletedTask;
+
+        return Task.FromResult($"portal: tables ensured (incremental={options.Incremental})");
     }
 
     /// <summary>确保存在 PP_Code=home 的门户页面，供首页 loadhomeportal 绑定。</summary>

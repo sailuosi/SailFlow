@@ -1,25 +1,14 @@
 {
   "DbInit": {
-    "Enabled": true,
+    "Enabled": false,
     "Domains": {
-      "system": { "Enabled": false, "Incremental": false, "Seed": false },
-      "portal": {
-        "Enabled": false,
-        "Incremental": false,
-        "Seed": true
-      },
-      "ebook": {
-        "Enabled": false,
-        "Incremental": false,
-        "Seed": false
-      },
-      "erp": {
-        "Enabled": false,
-        "Incremental": false,
-        "Seed": false
-      },
-      "crm":    { "Enabled": true, "Incremental": true, "Seed": false },
-      "oa":     { "Enabled": true, "Incremental": true, "Seed": false }
+      "system": { "Enabled": false, "Incremental": true, "Seed": false },
+      "portal": { "Enabled": false, "Incremental": true, "Seed": false },
+      "ebook": { "Enabled": false, "Incremental": true, "Seed": false },
+      "erp": { "Enabled": false, "Incremental": true, "Seed": false },
+      "crm": { "Enabled": false, "Incremental": true, "Seed": false },
+      "oa": { "Enabled": false, "Incremental": true, "Seed": false },
+      "sail": { "Enabled": false, "Incremental": true, "Seed": false }
     }
   }
 }

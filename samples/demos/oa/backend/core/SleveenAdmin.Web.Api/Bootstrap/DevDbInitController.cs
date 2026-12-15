@@ -107,7 +107,8 @@ public sealed class DevDbInitController : ControllerBase
                 ok = true,
                 skipped = result.Skipped,
                 reason = result.Reason,
-                domains = result.Domains
+                domains = result.Domains,
+                logs = result.Logs
             });
         }
         catch (Exception ex)

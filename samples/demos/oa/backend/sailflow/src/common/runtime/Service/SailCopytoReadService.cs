@@ -2,7 +2,6 @@ using mooSQL.data;
 using sailflow.hosting;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Sailflow.Entity;
-using SleveenAdmin.Sailflow.Hosting;
 using SleveenAdmin.Sailflow.Utility;
 
 namespace SleveenAdmin.Sailflow.Service;
@@ -16,11 +15,8 @@ public class SailCopytoReadService
     public SailCopytoReadService(SailClient sail) =>
         _sail = sail ?? throw new ArgumentNullException(nameof(sail));
 
-    public void EnsureTable() => SailHostSchemaInitializer.EnsureHostTables(_sail);
-
     public DateTime MarkRead(string processCopytoId, string userId)
     {
-        EnsureTable();
         if (string.IsNullOrWhiteSpace(processCopytoId))
             throw new ArgumentException("ProcessCopytoId required");
         if (string.IsNullOrWhiteSpace(userId))
@@ -54,7 +50,6 @@ public class SailCopytoReadService
 
     public Dictionary<string, DateTime?> MapReadTimes(IEnumerable<string> copytoIds, string userId)
     {
-        EnsureTable();
         var idKeys = copytoIds?
             .Where(x => !string.IsNullOrWhiteSpace(x))
             .Select(x => x.Trim())

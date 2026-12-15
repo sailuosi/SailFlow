@@ -3,7 +3,6 @@ using mooSQL.data;
 using sailflow.hosting;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Sailflow.Entity;
-using SleveenAdmin.Sailflow.Hosting;
 using SleveenAdmin.Sailflow.Utility;
 
 namespace SleveenAdmin.Sailflow.Service;
@@ -18,8 +17,6 @@ public class SailAdminOperationService
     public SailAdminOperationService(SailClient sail) =>
         _sail = sail ?? throw new ArgumentNullException(nameof(sail));
 
-    public void EnsureTable() => SailHostSchemaInitializer.EnsureHostTables(_sail);
-
     public void Write(
         string opType,
         string? processInstanceId,
@@ -31,7 +28,6 @@ public class SailAdminOperationService
         string? reason = null,
         object? payload = null)
     {
-        EnsureTable();
         var row = new SailAdminOperationEntity
         {
             Id = SailId.New(),
@@ -55,7 +51,6 @@ public class SailAdminOperationService
         int pageIndex,
         int pageSize)
     {
-        EnsureTable();
         pageSize = pageSize > 0 ? pageSize : 20;
         pageIndex = pageIndex > 0 ? pageIndex : 1;
         var clip = _sail.UseRunSQL().useClip();

@@ -63,14 +63,16 @@ public static class SailflowHostSetup
         });
         services.AddSingleton<UnifiedReportClient>();
 
-        // DBCash 经 AddMooSql 绑定；库表由 SailCash.EnsureSchemaOnce，不在 PostBuild 里反复 InitDb。
+        // DBCash 经 AddMooSql 绑定；日常建表走 AppDbInitOrchestrator 的 sail 域 / Probe。
+        // 仅当 Sail:Host:InitSchema=true 时才在单例构建时 EnsureSchemaOnce。
         services.AddSingleton(sp =>
         {
             var opts = sp.GetRequiredService<IOptions<SailHostOptions>>().Value;
             var pos = opts.RequireDbPosition();
             SailflowDefaults.DbPosition = pos;
             var client = SailCash.GetOrCreate(() => BuildClient(sp, configuration, pos));
-            SailCash.EnsureSchemaOnce(client, opts);
+            if (opts.InitSchema)
+                SailCash.EnsureSchemaOnce(client, opts);
             if (client.HookOutboxDrainCts == null)
                 client.HookOutboxDrainCts = HookOutboxDrainLoop.StartBackground(client, client.HookOutboxOptions);
             return client;

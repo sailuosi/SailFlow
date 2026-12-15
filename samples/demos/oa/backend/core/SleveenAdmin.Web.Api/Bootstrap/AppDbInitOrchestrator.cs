@@ -1,51 +1,31 @@
 using Microsoft.Extensions.Options;
-using SleveenAdmin.Business.Crm;
-using SleveenAdmin.Business.Erp;
-using SleveenAdmin.Business.Portal;
+using SleveenAdmin.Foundation.Bootstrap;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Foundation.Options;
-using SleveenAdmin.Oa.Hosting;
-using SleveenAdmin.Officeman.Ebook;
-using SleveenAdmin.System.Bootstrap;
 
 namespace SleveenAdmin.Web.Api.Bootstrap;
 
-/// <summary>应用侧库表唯一编排入口（system/portal/ebook/erp/crm/oa）。流程库不在此。</summary>
+/// <summary>库表唯一编排入口（system/portal/ebook/erp/crm/oa/sail）。</summary>
 [Scoped]
 public sealed class AppDbInitOrchestrator
 {
     public static readonly string[] AllDomainKeys =
-        ["system", "portal", "ebook", "erp", "crm", "oa"];
+        ["system", "portal", "ebook", "erp", "crm", "oa", "sail"];
 
     static readonly object Gate = new();
     static bool _done;
 
     readonly IOptions<DbInitOptions> _options;
-    readonly IDbInitializer _system;
-    readonly PortalDbInitializer _portal;
-    readonly EbookDbInitializer _ebook;
-    readonly ErpDbInitializer _erp;
-    readonly CrmDbInitializer _crm;
-    readonly OaDbInitializer _oa;
+    readonly Dictionary<string, IDbDomainInitializer> _initializers;
     readonly ILogger<AppDbInitOrchestrator> _log;
 
     public AppDbInitOrchestrator(
         IOptions<DbInitOptions> options,
-        IDbInitializer system,
-        PortalDbInitializer portal,
-        EbookDbInitializer ebook,
-        ErpDbInitializer erp,
-        CrmDbInitializer crm,
-        OaDbInitializer oa,
+        IEnumerable<IDbDomainInitializer> initializers,
         ILogger<AppDbInitOrchestrator> log)
     {
         _options = options;
-        _system = system;
-        _portal = portal;
-        _ebook = ebook;
-        _erp = erp;
-        _crm = crm;
-        _oa = oa;
+        _initializers = initializers.ToDictionary(i => i.Key, i => i, StringComparer.OrdinalIgnoreCase);
         _log = log;
     }
 
@@ -59,7 +39,7 @@ public sealed class AppDbInitOrchestrator
         var cfg = _options.Value;
         if (!cfg.Enabled)
         {
-            _log.LogInformation("DbInit.Enabled=false；跳过应用侧自动建表。");
+            _log.LogInformation("DbInit.Enabled=false；跳过自动建表。");
             return Task.FromResult(new AppDbInitResult { Skipped = true, Reason = "DbInit.Enabled=false" });
         }
 
@@ -78,6 +58,7 @@ public sealed class AppDbInitOrchestrator
         var cfg = _options.Value;
         var wanted = ResolveDomainKeys(request.Domains, cfg);
         var ran = new List<string>();
+        var logs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var key in wanted)
         {
@@ -107,14 +88,15 @@ public sealed class AppDbInitOrchestrator
                 "DbInit domain {Domain}: incremental={Incremental}, seed={Seed}, seedUpdate={SeedUpdate}",
                 key, effective.Incremental, effective.Seed, effective.SeedUpdate);
 
-            await RunDomainAsync(key, effective, cancellationToken).ConfigureAwait(false);
+            var domainLog = await RunDomainAsync(key, effective, cancellationToken).ConfigureAwait(false);
+            logs[key] = domainLog ?? string.Empty;
             ran.Add(key);
         }
 
         lock (Gate)
             _done = true;
 
-        return new AppDbInitResult { Domains = ran.ToArray() };
+        return new AppDbInitResult { Domains = ran.ToArray(), Logs = logs };
     }
 
     static string[] ResolveDomainKeys(string[]? requested, DbInitOptions cfg)
@@ -139,17 +121,13 @@ public sealed class AppDbInitOrchestrator
         _ => new DbInitDomainOptions { Enabled = true, Incremental = true, Seed = false }
     };
 
-    Task RunDomainAsync(string key, DbInitDomainOptions options, CancellationToken ct) =>
-        key.ToLowerInvariant() switch
-        {
-            "system" => _system.InitializeAsync(options, ct),
-            "portal" => _portal.InitializeAsync(options, ct),
-            "ebook" => _ebook.InitializeAsync(options, ct),
-            "erp" => _erp.InitializeAsync(options, ct),
-            "crm" => _crm.InitializeAsync(options, ct),
-            "oa" => _oa.InitializeAsync(options, ct),
-            _ => throw new ArgumentOutOfRangeException(nameof(key), key, "Unknown DbInit domain.")
-        };
+    async Task<string> RunDomainAsync(string key, DbInitDomainOptions options, CancellationToken ct)
+    {
+        if (!_initializers.TryGetValue(key, out var init))
+            throw new ArgumentOutOfRangeException(nameof(key), key, "Unknown DbInit domain.");
+
+        return await init.InitializeAsync(options, ct).ConfigureAwait(false);
+    }
 }
 
 public sealed class AppDbInitResult
@@ -157,4 +135,5 @@ public sealed class AppDbInitResult
     public bool Skipped { get; set; }
     public string? Reason { get; set; }
     public string[] Domains { get; set; } = [];
+    public Dictionary<string, string> Logs { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }

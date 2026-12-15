@@ -6,7 +6,6 @@ using sailflow.service;
 using SleveenAdmin.Foundation.Auth;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Sailflow.Entity;
-using SleveenAdmin.Sailflow.Hosting;
 using SleveenAdmin.Sailflow.UnitScope;
 using SleveenAdmin.Sailflow.Utility;
 
@@ -27,11 +26,8 @@ public class SailCategoryService
         _access = access ?? throw new ArgumentNullException(nameof(access));
     }
 
-    public void EnsureTable() => SailHostSchemaInitializer.EnsureHostTables(_sail);
-
     public List<SailProcessCategoryEntity> List(ClaimsPrincipal? user = null, string? unitId = null)
     {
-        EnsureTable();
         var clip = _sail.UseRunSQL().useClip();
         clip.from<SailProcessCategoryEntity>(out var c);
         clip.orderBy(() => c.SortOrder);
@@ -75,7 +71,6 @@ public class SailCategoryService
 
     public SailProcessCategoryEntity Save(SailProcessCategoryEntity row, ClaimsPrincipal? user = null)
     {
-        EnsureTable();
         if (string.IsNullOrWhiteSpace(row.Name))
             throw new ArgumentException("Name required");
 
@@ -132,7 +127,6 @@ public class SailCategoryService
 
     public int Delete(string idOrCode, ClaimsPrincipal? user = null)
     {
-        EnsureTable();
         var list = List(user: null);
         var idGuid = SailId.Parse(idOrCode);
         var hit = list.FirstOrDefault(x =>
@@ -149,7 +143,6 @@ public class SailCategoryService
     /// <summary>按传入 Id 顺序批量写 SortOrder（10、20、…）；仅更新本人有写权限的行。</summary>
     public int UpdateSortBatch(IReadOnlyList<string> ids, ClaimsPrincipal? user = null)
     {
-        EnsureTable();
         if (ids == null || ids.Count == 0) return 0;
         var all = List(user: null);
         var byId = all

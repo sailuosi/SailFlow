@@ -1,7 +1,6 @@
 using mooSQL.data;
 using sailflow.hosting;
 using SleveenAdmin.Foundation.DI;
-using SleveenAdmin.Sailflow.Hosting;
 
 namespace SleveenAdmin.Sailflow.Integration.UnifiedReport;
 
@@ -15,8 +14,6 @@ public sealed class SailTodoPortalRecordService
     public SailTodoPortalRecordService(SailClient sail) =>
         _sail = sail ?? throw new ArgumentNullException(nameof(sail));
 
-    public void EnsureTable() => SailHostSchemaInitializer.EnsureHostTables(_sail);
-
     public void Insert(
         string? taskId,
         string? scheduleId,
@@ -26,7 +23,6 @@ public sealed class SailTodoPortalRecordService
         bool success,
         string? resultMsg)
     {
-        EnsureTable();
         var row = new SailTodoPortalRecordEntity
         {
             Id = Guid.NewGuid().ToString("N"),
@@ -45,7 +41,6 @@ public sealed class SailTodoPortalRecordService
     /// <summary>是否已有成功推送流水（补推幂等）。</summary>
     public bool HasSuccessfulOp(string taskId, string opType)
     {
-        EnsureTable();
         if (string.IsNullOrWhiteSpace(taskId)) return false;
         var clip = _sail.UseRunSQL().useClip();
         clip.from<SailTodoPortalRecordEntity>(out var r);
@@ -61,7 +56,6 @@ public sealed class SailTodoPortalRecordService
         int pageIndex,
         int pageSize)
     {
-        EnsureTable();
         pageSize = pageSize > 0 ? pageSize : 20;
         pageIndex = pageIndex > 0 ? pageIndex : 1;
         var clip = _sail.UseRunSQL().useClip();

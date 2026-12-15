@@ -3,7 +3,6 @@ using sailflow.data;
 using sailflow.hosting;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Sailflow.Entity;
-using SleveenAdmin.Sailflow.Hosting;
 using SleveenAdmin.Sailflow.Utility;
 
 namespace SleveenAdmin.Sailflow.Service;
@@ -17,11 +16,8 @@ public class SailProcessRelationService
     public SailProcessRelationService(SailClient sail) =>
         _sail = sail ?? throw new ArgumentNullException(nameof(sail));
 
-    public void EnsureTable() => SailHostSchemaInitializer.EnsureHostTables(_sail);
-
     public IList<SailProcessRelationEntity> ListBySource(string sourcePiId)
     {
-        EnsureTable();
         if (string.IsNullOrWhiteSpace(sourcePiId))
             return new List<SailProcessRelationEntity>();
 
@@ -38,7 +34,6 @@ public class SailProcessRelationService
         string creatorId,
         string creatorName)
     {
-        EnsureTable();
         if (string.IsNullOrWhiteSpace(sourcePiId))
             throw new ArgumentException("SourcePiId required");
         var source = SailId.Require(sourcePiId, nameof(sourcePiId));
@@ -87,7 +82,6 @@ public class SailProcessRelationService
 
     public bool Delete(string id, string sourcePiId)
     {
-        EnsureTable();
         if (string.IsNullOrWhiteSpace(id) && string.IsNullOrWhiteSpace(sourcePiId))
             throw new ArgumentException("Id or SourcePiId required");
 
@@ -105,7 +99,6 @@ public class SailProcessRelationService
 
     public bool DeleteByPair(string sourcePiId, string targetPiId)
     {
-        EnsureTable();
         if (string.IsNullOrWhiteSpace(sourcePiId) || string.IsNullOrWhiteSpace(targetPiId))
             throw new ArgumentException("SourcePiId and TargetPiId required");
 
@@ -130,7 +123,6 @@ public class SailProcessRelationService
         int pageSize,
         bool involved = true)
     {
-        EnsureTable();
         if (string.IsNullOrWhiteSpace(userId))
             throw new ArgumentException("UserId required");
 

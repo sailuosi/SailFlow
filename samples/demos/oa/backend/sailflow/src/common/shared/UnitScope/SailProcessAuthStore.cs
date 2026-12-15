@@ -13,13 +13,14 @@ namespace SleveenAdmin.Sailflow.UnitScope;
 /// </summary>
 public static class SailProcessAuthStore
 {
-    public static void EnsureColumns(SailClient sail)
+    /// <summary>仅由 sail 域 Init 调用；业务请求路径禁止旁路 DDL。</summary>
+    public static void ApplyForDbInit()
     {
-        SailHostSchemaInitializer.EnsureHostTables(sail);
+        // Auth 列随 ProcessEntity / SailProcessAuthEntity 在 SailHostSchemaInitializer.Append* 中创建。
     }
 
     /// <summary>
-    /// 热读：不 Ensure、不回填 Update。Schema 由 InitDb / Write 保证。
+    /// 热读：不 Ensure、不回填 Update。Schema 由域 Init / Probe 保证。
     /// </summary>
     public static SailProcessAuthBag Read(SailClient sail, string processId, string version)
     {
@@ -91,7 +92,6 @@ public static class SailProcessAuthStore
     {
         if (auth == null || string.IsNullOrWhiteSpace(auth.ProcessId))
             throw new ArgumentException("ProcessId required");
-        EnsureColumns(sail);
         var ver = string.IsNullOrWhiteSpace(auth.Version) ? "1" : auth.Version;
         var entity = FindProcess(sail, auth.ProcessId, ver)
             ?? throw new InvalidOperationException($"process not found: {auth.ProcessId}/{ver}");

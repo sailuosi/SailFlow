@@ -8,7 +8,6 @@ using sailflow.utils;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Sailflow.Dto;
 using SleveenAdmin.Sailflow.Entity;
-using SleveenAdmin.Sailflow.Hosting;
 using SleveenAdmin.Sailflow.Utility;
 
 namespace SleveenAdmin.Sailflow.Service;
@@ -28,13 +27,10 @@ public class SailStartBindService
         _meta = meta ?? throw new ArgumentNullException(nameof(meta));
     }
 
-    public void EnsureTable() => SailHostSchemaInitializer.EnsureHostTables(_sail);
-
     #region 配置端 CRUD
 
     public List<SailStartBindEntity> List(string? bizKey = null, string? orgId = null, bool? enabledOnly = null)
     {
-        EnsureTable();
         var clip = _sail.UseRunSQL().useClip();
         clip.from<SailStartBindEntity>(out var e);
         if (!string.IsNullOrWhiteSpace(bizKey))
@@ -50,13 +46,11 @@ public class SailStartBindService
 
     public SailStartBindEntity? Get(Guid id)
     {
-        EnsureTable();
         return _sail.UseRunSQL().useRepo<SailStartBindEntity>().GetById(id);
     }
 
     public SailStartBindEntity Save(SailStartBindEntity body)
     {
-        EnsureTable();
         if (body == null) throw new ArgumentNullException(nameof(body));
 
         var bizKey = (body.BizKey ?? "").Trim();
@@ -97,7 +91,6 @@ public class SailStartBindService
 
     public int DeleteByIds(IEnumerable<Guid> ids)
     {
-        EnsureTable();
         var repo = _sail.UseRunSQL().useRepo<SailStartBindEntity>();
         var n = 0;
         foreach (var id in ids.Distinct())

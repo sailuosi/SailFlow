@@ -2,7 +2,6 @@ using mooSQL.data;
 using sailflow.hosting;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Sailflow.Entity;
-using SleveenAdmin.Sailflow.Hosting;
 using SleveenAdmin.Sailflow.Utility;
 
 namespace SleveenAdmin.Sailflow.Service;
@@ -16,11 +15,8 @@ public class SailUsersChooseService
     public SailUsersChooseService(SailClient sail) =>
         _sail = sail ?? throw new ArgumentNullException(nameof(sail));
 
-    void Ensure() => SailHostSchemaInitializer.EnsureHostTables(_sail);
-
     public List<SailUsersChooseEntity> ListMine(string ownerId, int top = 20)
     {
-        Ensure();
         if (string.IsNullOrWhiteSpace(ownerId))
             return new List<SailUsersChooseEntity>();
 
@@ -36,7 +32,6 @@ public class SailUsersChooseService
 
     public int Record(string ownerId, IEnumerable<(string UserId, string? UserName)> users)
     {
-        Ensure();
         if (string.IsNullOrWhiteSpace(ownerId))
             throw new ArgumentException("owner required");
 

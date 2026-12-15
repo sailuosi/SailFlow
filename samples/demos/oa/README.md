@@ -27,16 +27,20 @@ cd samples/demos/oa/web && npm install && npm run dev
 
 配置节：`OaBiz`（`Configuration/OaBiz.json`）。种子 BPMN：`backend/sailflow/samples/bpmn/demo/*.bpmn`。
 
-## 数据库初始化（双轨）
+## 数据库初始化（手动优先）
 
-| 轨 | 配置 | 自动入口 | 手动入口 |
-|----|------|----------|----------|
-| **应用侧**（system / portal / ebook / erp / crm / oa） | `Configuration/dbinit.json` → `DbInit` | 启动时若 `DbInit.Enabled=true` | Dev only：`POST /api/dev/dbinit` |
-| **流程侧**（引擎 + 产品表 + FormBiz 薄表） | `Configuration/SailHost.json` → `Sail:Host` | `SailCash.EnsureSchemaOnce`（`InitSchema`） | `POST /api/sail/Probe/init-db?seed=` |
-| **面板**（六域 + Probe，仅 Development） | — | — | `http://localhost:5000/dev/dbinit.html`（`GET /api/dev/dbinit/status`） |
+**唯一推荐入口（Development）**：`/dev/dbinit.html` → `POST /api/dev/dbinit`。
 
-域对象字段：`Enabled` / `Incremental`（缺列补齐） / `Seed` / `SeedUpdate`（默认 false：种子仅插入缺失行；true 才同步覆盖已有菜单等同 Id 行）。`Sa_Erp*` 只建在 master（erp 域），不进 sailflow 库。  
-`Sail:Host:Seed=true` 时额外导入 OA BPMN fixture（`FixtureBootstrap`）。业务请求路径与 Health **不会**改表结构。
+| 项 | 说明 |
+|----|------|
+| 七域 | `system` · `portal` · `ebook` · `erp` · `crm` · `oa` · **`sail`** |
+| 配置 | `Configuration/dbinit.json` → `DbInit`；仓库默认 **`Enabled=false`**、各域 **`Enabled=false`** |
+| 启动自动 | 仅当本机把 `DbInit.Enabled=true` 且域 `Enabled=true` 时，`AppDbInitOrchestrator.RunAutoAsync` 才跑 |
+| 流程表 | 点管理页 **sail** 卡（`SailDbDomainInitializer`）；`Sail:Host:InitSchema` 仓库默认 **false** |
+| 兼容 | `POST /api/sail/Probe/init-db` 仅 Development；日常用 sail 卡 |
+| 禁令 | 业务请求路径禁止 `EnsureTable` / 旁路 DDL；缺表提示指向 `/dev/dbinit.html` |
+
+域字段：`Incremental`（缺列补齐） / `Seed` / `SeedUpdate`（默认 false：仅插缺失行）。`Sa_Erp*` 只建在 master（erp 域），不进 sailflow 库。sail 域 `Seed=true` 时含产品种子 + OA BPMN fixture。
 
 ## 菜单与路由
 

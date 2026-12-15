@@ -10,7 +10,7 @@ namespace SleveenAdmin.Sailflow.Biz.Hosting;
 
 /// <summary>
 /// 流程侧种子附属：在 <c>Sail:Host:Seed=true</c> 时导入 OA 业务 BPMN（timeoff/crm/erp）。
-/// 仅应由 EnsureSchemaOnce / Probe init-db 触发，禁止业务请求路径调用。
+/// 仅应由 sail 域 Seed / Probe init-db / Host.Seed 触发，禁止业务请求路径调用。
 /// </summary>
 public static class SailFixtureSeed
 {

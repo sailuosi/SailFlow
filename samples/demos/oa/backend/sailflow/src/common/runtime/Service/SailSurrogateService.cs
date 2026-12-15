@@ -5,7 +5,6 @@ using sailflow.utils;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Sailflow.Assignee;
 using SleveenAdmin.Sailflow.Entity;
-using SleveenAdmin.Sailflow.Hosting;
 using SleveenAdmin.Sailflow.Utility;
 
 namespace SleveenAdmin.Sailflow.Service;
@@ -18,8 +17,6 @@ public class SailSurrogateService
 
     public SailSurrogateService(SailClient sail) =>
         _sail = sail ?? throw new ArgumentNullException(nameof(sail));
-
-    public void EnsureTable() => SailHostSchemaInitializer.EnsureHostTables(_sail);
 
     public SailSurrogateEntity? Get(string id)
     {
@@ -38,7 +35,6 @@ public class SailSurrogateService
         if (string.IsNullOrWhiteSpace(grantorId))
             return ([], 0);
 
-        EnsureTable();
         pageIndex = Math.Max(1, pageIndex);
         pageSize = Math.Clamp(pageSize, 1, 200);
 
@@ -65,7 +61,6 @@ public class SailSurrogateService
     {
         if (string.IsNullOrWhiteSpace(grantorId))
             return [];
-        EnsureTable();
         var clip = _sail.UseRunSQL().useClip();
         clip.from<SailSurrogateEntity>(out var s)
             .where(() => s.GrantorId, grantorId.Trim());
@@ -88,7 +83,6 @@ public class SailSurrogateService
         if (row.StartAt.HasValue && row.EndAt.HasValue && row.StartAt.Value > row.EndAt.Value)
             throw new ArgumentException("开始时间不能晚于结束时间");
 
-        EnsureTable();
         var now = DateTime.UtcNow;
         row.GrantorId = grantorId;
         row.GrantorName = grantorName ?? row.GrantorName;

@@ -27,7 +27,6 @@ public sealed class LeaveConditionPrepare : NextStepPrepare
             return;
 
         var leave = new SailLeaveService(ctx.Sail);
-        leave.EnsureTable();
         var row = leave.Get(bizPk);
         if (row == null)
             return;

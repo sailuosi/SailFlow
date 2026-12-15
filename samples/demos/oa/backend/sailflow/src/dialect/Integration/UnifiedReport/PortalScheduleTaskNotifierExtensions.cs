@@ -3,8 +3,6 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using sailflow.hosting;
 using sailflow.hooks;
-using SleveenAdmin.Sailflow.Hosting;
-
 namespace SleveenAdmin.Sailflow.Integration.UnifiedReport;
 
 /// <summary>
@@ -15,7 +13,7 @@ public static class PortalScheduleTaskNotifierExtensions
     const string FeatureName = "sleveen.portal.schedule.notifier";
 
     /// <summary>
-    /// 构建期注册 Reliable 档。未启用时 no-op；启用时挂 Outbox Drain，PostBuild 建表 + <c>addNotifier</c>。
+    /// 构建期注册 Reliable 档。未启用时 no-op；启用时挂 Outbox Drain，PostBuild <c>addNotifier</c>。
     /// </summary>
     public static SailClientBuilder UsePortalScheduleTaskNotifier(
         this SailClientBuilder builder,
@@ -58,7 +56,6 @@ public static class PortalScheduleTaskNotifierExtensions
     static void RegisterNotifier(SailClient client, IServiceProvider services)
     {
         var records = new SailTodoPortalRecordService(client);
-        try { SailHostSchemaInitializer.EnsureHostTables(client); } catch { /* Probe/init-db 可再补 */ }
 
         var notifier = new PortalScheduleTaskNotifier(
             client,

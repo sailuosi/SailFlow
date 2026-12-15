@@ -27,7 +27,6 @@ public sealed class LeaveFormBizHandler(SailLeaveService leave) : SailFormBizHan
 
     public override void OnQuery(SailApprovalBusinessContext ctx)
     {
-        leave.EnsureTable();
         if (string.IsNullOrWhiteSpace(ctx.BizPK))
         {
             ctx.Error = "BizPK required";
@@ -40,7 +39,6 @@ public sealed class LeaveFormBizHandler(SailLeaveService leave) : SailFormBizHan
 
     public override void OnSubmit(SailApprovalBusinessContext ctx)
     {
-        leave.EnsureTable();
         var req = ParsePayload(ctx.PayloadJson);
         if (req.Days <= 0)
         {

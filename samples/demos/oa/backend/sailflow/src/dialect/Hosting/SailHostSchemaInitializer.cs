@@ -13,8 +13,8 @@ using SleveenAdmin.Sailflow.Integration.UnifiedReport;
 namespace SleveenAdmin.Sailflow.Hosting;
 
 /// <summary>
-/// 宿主侧 Schema 唯一入口：核心流程表 + AI + 产品表 + 索引 + 可选种子。
-/// 建表不在 sailflow 包内；本类属于业务系统（sleveen-oa）。
+/// 宿主侧 Schema：核心流程表 + AI + 产品表 + 索引 + 可选种子。
+/// 日常入口：<c>SailDbDomainInitializer</c> / <c>/dev/dbinit.html</c>；兼容：Probe <c>init-db</c>。
 /// 任务明细读模型为 <c>TaskViewEntity</c>（Select+SooJoin），无需物理视图。
 /// </summary>
 public static class SailHostSchemaInitializer
@@ -25,6 +25,7 @@ public static class SailHostSchemaInitializer
         public int SeededRows { get; set; }
     }
 
+    /// <summary>Probe / 兼容入口：upsert 建表 + 可选种子。</summary>
     public static InitDbResult InitDb(SailClient client, bool seed = true, bool includeAi = true, bool registerAiExecutor = true)
     {
         ArgumentNullException.ThrowIfNull(client);
@@ -49,16 +50,14 @@ public static class SailHostSchemaInitializer
     {
         ArgumentNullException.ThrowIfNull(kit);
 
-        var progress = EnsureCoreTables(kit);
-        if (includeAi)
-            progress += EnsureAiTables(kit);
-        progress += EnsureProductTables(kit);
-        return progress;
+        var wk = UseSailColumnTypes(kit.useDBInit().upsertMode(), kit);
+        AppendAllTables(wk, includeAi);
+        EnsureAllIndexes(kit);
+        return wk.WorkingProgress?.ToString() ?? string.Empty;
     }
 
     /// <summary>
-    /// 旁路禁止 DDL。表结构仅允许 <see cref="InitDb"/> / <see cref="SailCash.EnsureSchemaOnce"/>。
-    /// 保留方法签名以免大量调用点编译失败；调用方应依赖启动或 Probe 初始化。
+    /// 旁路禁止 DDL。保留空实现以免清理前调用点编译失败；请走域 Init / Probe。
     /// </summary>
     public static string EnsureHostTables(SailClient client) => string.Empty;
 
@@ -66,45 +65,80 @@ public static class SailHostSchemaInitializer
     public static string EnsureHostTables(SQLBuilder kit) => string.Empty;
 
     /// <summary>
-    /// sail.id / sail.text 运行时登记。
-    /// SQLite 上 id 以 TEXT 落库：若绑 DataFam.Guid，findRowById 会把参数当 Guid 绑定，
-    /// 与 TEXT 主键比不上 → 列表能查到、GetById/运维面板却报「流程实例不存在」。
+    /// sail.id / sail.text 运行时登记（在已设定 mode 的 creator 上）。
+    /// SQLite 上 id 以 TEXT 落库：若绑 DataFam.Guid，findRowById 会把参数当 Guid 绑定失败。
     /// </summary>
-    static DBTableCreator UseSailColumnTypes(SQLBuilder kit)
+    public static DBTableCreator UseSailColumnTypes(DBTableCreator wk, SQLBuilder kit)
     {
+        ArgumentNullException.ThrowIfNull(wk);
+        ArgumentNullException.ThrowIfNull(kit);
         var isSqlite = kit.DBLive?.config?.dbType == DataBaseType.SQLite;
         var idFam = isSqlite ? DataFam.VarChar : DataFam.Guid;
-        return kit.useDBInit().upsertMode()
+        return wk
             .columnTypeByTag("sail.id", idFam)
             .columnTypeByTag("sail.text", DataFam.Text);
     }
 
-    static string EnsureCoreTables(SQLBuilder kit)
+    /// <summary>在已设定 mode 的 creator 上挂全部宿主表（供域 Init 基类调用）。</summary>
+    public static DBTableCreator AppendAllTables(DBTableCreator wk, bool includeAi = true)
     {
-        var wk = UseSailColumnTypes(kit)
-            .createTable<ProcessEntity>()
-            .createTable<ProcessInstanceEntity>()
-            .createTable<ActivityInstanceEntity>()
-            .createTable<TaskEntity>()
-            .createTable<TrackEntity>()
-            .createTable<VariableEntity>()
-            .createTable<ProcessVariableEntity>()
-            .createTable<LogEntity>()
-            .createTable<JobInfoEntity>()
-            .createTable<RuleSetEntity>()
-            .createTable<JobLogEntity>()
-            .createTable<HookOutboxEntity>()
-            .createTable<FormEntity>()
-            .createTable<FieldActivityEditEntity>()
-            .createTable<SailProcessCopytoEntity>();
-
-        EnsureHotPathIndexes(kit);
-        return wk.WorkingProgress?.ToString() ?? string.Empty;
+        AppendCoreTables(wk);
+        if (includeAi)
+            AppendAiTables(wk);
+        AppendProductTables(wk);
+        return wk;
     }
 
-    /// <summary>
-    /// 待办/实例热路径索引：DDLBuilder.hasIndex → setIndex → doCreateIndex（无 IF NOT EXISTS）。
-    /// </summary>
+    public static DBTableCreator AppendCoreTables(DBTableCreator wk) => wk
+        .createTable<ProcessEntity>()
+        .createTable<ProcessInstanceEntity>()
+        .createTable<ActivityInstanceEntity>()
+        .createTable<TaskEntity>()
+        .createTable<TrackEntity>()
+        .createTable<VariableEntity>()
+        .createTable<ProcessVariableEntity>()
+        .createTable<LogEntity>()
+        .createTable<JobInfoEntity>()
+        .createTable<RuleSetEntity>()
+        .createTable<JobLogEntity>()
+        .createTable<HookOutboxEntity>()
+        .createTable<FormEntity>()
+        .createTable<FieldActivityEditEntity>()
+        .createTable<SailProcessCopytoEntity>();
+
+    public static DBTableCreator AppendAiTables(DBTableCreator wk) => wk
+        .createTable<AiModelProviderEntity>()
+        .createTable<AiActivityConfigEntity>();
+
+    public static DBTableCreator AppendProductTables(DBTableCreator wk) => wk
+        .createTable<SailLeaveEntity>()
+        .createTable<SleveenAdmin.Sailflow.Biz.TimeOff.TimeOffEntity>()
+        .createTable<SleveenAdmin.Sailflow.Biz.PermRequest.PermRequestEntity>()
+        .createTable<SleveenAdmin.Sailflow.Biz.Erp.ErpVendorEntity>()
+        .createTable<SleveenAdmin.Sailflow.Biz.Erp.ErpCustomerEntity>()
+        .createTable<SleveenAdmin.Sailflow.Biz.Erp.ErpWarehouseEntity>()
+        .createTable<SleveenAdmin.Sailflow.Biz.Erp.ErpItemEntity>()
+        .createTable<SleveenAdmin.Sailflow.Biz.Erp.ErpAccountEntity>()
+        .createTable<SailProcessCategoryEntity>()
+        .createTable<SailProcessMetaEntity>()
+        .createTable<SailProcessAuthEntity>()
+        .createTable<SailPublishedReleaseEntity>()
+        .createTable<SailEffectiveSourceEntity>()
+        .createTable<SailStartBindEntity>()
+        .createTable<SailTodoPortalRecordEntity>()
+        .createTable<SailPreselectAssigneeEntity>()
+        .createTable<SailPickedAssigneeEntity>()
+        .createTable<SailSurrogateEntity>()
+        .createTable<SailProcessIdSeqEntity>()
+        .createTable<SailApprovalPhraseEntity>()
+        .createTable<SailUsersChooseEntity>()
+        .createTable<SailProcessFavoriteEntity>()
+        .createTable<SailCopytoReadEntity>()
+        .createTable<SailAdminOperationEntity>()
+        .createTable<SailProcessRelationEntity>()
+        .createTable<SailProcessAlertLogEntity>();
+
+    /// <summary>待办/实例热路径索引。</summary>
     public static void EnsureHotPathIndexes(SQLBuilder kit)
     {
         ArgumentNullException.ThrowIfNull(kit);
@@ -134,62 +168,11 @@ public static class SailHostSchemaInitializer
             "ho_status", "ho_nxt_retry_at");
     }
 
-    static void TryCreateIndex(SQLBuilder kit, string name, string table, params string[] columns)
+    /// <summary>产品表相关索引。</summary>
+    public static void EnsureProductIndexes(SQLBuilder kit)
     {
-        try
-        {
-            var ddl = kit.useDDL();
-            if (ddl.hasIndex(name))
-                return;
+        ArgumentNullException.ThrowIfNull(kit);
 
-            ddl.clear()
-                .setTable(table)
-                .setIndex(new List<string>(columns), name)
-                .doCreateIndex();
-        }
-        catch
-        {
-            // 缺表或权限不足时忽略
-        }
-    }
-
-    static string EnsureAiTables(SQLBuilder kit)
-    {
-        var wk = UseSailColumnTypes(kit)
-            .createTable<AiModelProviderEntity>()
-            .createTable<AiActivityConfigEntity>();
-        return wk.WorkingProgress?.ToString() ?? string.Empty;
-    }
-
-    static string EnsureProductTables(SQLBuilder kit)
-    {
-        var wk = UseSailColumnTypes(kit)
-            .createTable<SailLeaveEntity>()
-            .createTable<SleveenAdmin.Sailflow.Biz.TimeOff.TimeOffEntity>()
-            .createTable<SleveenAdmin.Sailflow.Biz.PermRequest.PermRequestEntity>()
-            .createTable<SleveenAdmin.Sailflow.Biz.Erp.ErpVendorEntity>()
-            .createTable<SleveenAdmin.Sailflow.Biz.Erp.ErpCustomerEntity>()
-            .createTable<SleveenAdmin.Sailflow.Biz.Erp.ErpWarehouseEntity>()
-            .createTable<SleveenAdmin.Sailflow.Biz.Erp.ErpItemEntity>()
-            .createTable<SleveenAdmin.Sailflow.Biz.Erp.ErpAccountEntity>()
-            .createTable<SailProcessCategoryEntity>()
-            .createTable<SailProcessMetaEntity>()
-            .createTable<SailProcessAuthEntity>()
-            .createTable<SailPublishedReleaseEntity>()
-            .createTable<SailEffectiveSourceEntity>()
-            .createTable<SailStartBindEntity>()
-            .createTable<SailTodoPortalRecordEntity>()
-            .createTable<SailPreselectAssigneeEntity>()
-            .createTable<SailPickedAssigneeEntity>()
-            .createTable<SailSurrogateEntity>()
-            .createTable<SailProcessIdSeqEntity>()
-            .createTable<SailApprovalPhraseEntity>()
-            .createTable<SailUsersChooseEntity>()
-            .createTable<SailProcessFavoriteEntity>()
-            .createTable<SailCopytoReadEntity>()
-            .createTable<SailAdminOperationEntity>()
-            .createTable<SailProcessRelationEntity>()
-            .createTable<SailProcessAlertLogEntity>();
         TryCreateIndex(kit, "IX_sf_preselect_pi_act", "sf_preselect_assignee",
             "process_instance_id", "activity_id");
         TryCreateIndex(kit, "IX_sf_preselect_pi_act_role", "sf_preselect_assignee",
@@ -220,7 +203,31 @@ public static class SailHostSchemaInitializer
             "source_pi_id", "target_pi_id");
         TryCreateIndex(kit, "IX_sf_start_bind_biz_org", "sf_start_bind",
             "biz_key", "org_id", "enabled", "sort_no");
-        return wk.WorkingProgress?.ToString() ?? string.Empty;
+    }
+
+    public static void EnsureAllIndexes(SQLBuilder kit)
+    {
+        EnsureHotPathIndexes(kit);
+        EnsureProductIndexes(kit);
+    }
+
+    static void TryCreateIndex(SQLBuilder kit, string name, string table, params string[] columns)
+    {
+        try
+        {
+            var ddl = kit.useDDL();
+            if (ddl.hasIndex(name))
+                return;
+
+            ddl.clear()
+                .setTable(table)
+                .setIndex(new List<string>(columns), name)
+                .doCreateIndex();
+        }
+        catch
+        {
+            // 缺表或权限不足时忽略
+        }
     }
 
     /// <summary>兼容旧调用：等价于 <see cref="SailProductSeed.EnsureAll"/>。</summary>

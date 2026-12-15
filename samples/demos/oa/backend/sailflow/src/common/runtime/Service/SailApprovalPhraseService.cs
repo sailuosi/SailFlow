@@ -2,7 +2,6 @@ using mooSQL.data;
 using sailflow.hosting;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Sailflow.Entity;
-using SleveenAdmin.Sailflow.Hosting;
 using SleveenAdmin.Sailflow.Utility;
 
 namespace SleveenAdmin.Sailflow.Service;
@@ -16,11 +15,8 @@ public class SailApprovalPhraseService
     public SailApprovalPhraseService(SailClient sail) =>
         _sail = sail ?? throw new ArgumentNullException(nameof(sail));
 
-    void Ensure() => SailHostSchemaInitializer.EnsureHostTables(_sail);
-
     public List<SailApprovalPhraseEntity> ListMine(string userId, bool enabledOnly = true)
     {
-        Ensure();
         if (string.IsNullOrWhiteSpace(userId))
             return new List<SailApprovalPhraseEntity>();
 
@@ -35,7 +31,6 @@ public class SailApprovalPhraseService
 
     public SailApprovalPhraseEntity Save(SailApprovalPhraseEntity row, string userId)
     {
-        Ensure();
         if (string.IsNullOrWhiteSpace(userId))
             throw new ArgumentException("user required");
         if (string.IsNullOrWhiteSpace(row.Content))
@@ -82,7 +77,6 @@ public class SailApprovalPhraseService
 
     public bool Delete(string id, string userId)
     {
-        Ensure();
         if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(userId))
             return false;
         var repo = _sail.UseRunSQL().useRepo<SailApprovalPhraseEntity>();
@@ -98,7 +92,6 @@ public class SailApprovalPhraseService
     /// <summary>按 ids 顺序重排（仅本人；未列出的保持原序靠后）。</summary>
     public int UpdateSortBatch(IReadOnlyList<string> ids, string userId)
     {
-        Ensure();
         if (ids == null || ids.Count == 0 || string.IsNullOrWhiteSpace(userId))
             return 0;
         var uid = userId.Trim();

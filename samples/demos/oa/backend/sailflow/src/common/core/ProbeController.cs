@@ -9,7 +9,7 @@ using SleveenAdmin.Sailflow.Hosting;
 
 namespace SleveenAdmin.Sailflow.Controller;
 
-/// <summary>探活 / InitDb；路由 api/sail/Probe。故意匿名，其余 Sailflow API 需登录。</summary>
+/// <summary>探活 / InitDb；路由 api/sail/Probe。Ping 匿名；init-db 仅 Development。</summary>
 [AllowAnonymous]
 [Route("api/sail/[controller]")]
 [ApiController]
@@ -55,10 +55,16 @@ public class ProbeController : ControllerBase
         }
     }
 
-    /// <summary>POST api/sail/Probe/init-db?seed=true — 流程库建表；seed 时含产品种子 + OA BPMN fixture。</summary>
+    /// <summary>
+    /// POST api/sail/Probe/init-db?seed=true — 流程库建表（仅 Development）。
+    /// 日常请优先用 /dev/dbinit.html 的 sail 域卡片。
+    /// </summary>
     [HttpPost("init-db")]
     public IActionResult InitDb([FromQuery] bool seed = true)
     {
+        if (!_env.IsDevelopment())
+            return NotFound();
+
         try
         {
             var result = SailHostSchemaInitializer.InitDb(_client, seed);

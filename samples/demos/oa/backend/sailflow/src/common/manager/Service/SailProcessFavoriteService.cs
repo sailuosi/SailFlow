@@ -3,7 +3,6 @@ using sailflow.data;
 using sailflow.hosting;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Sailflow.Entity;
-using SleveenAdmin.Sailflow.Hosting;
 using SleveenAdmin.Sailflow.Utility;
 
 namespace SleveenAdmin.Sailflow.Service;
@@ -17,11 +16,8 @@ public class SailProcessFavoriteService
     public SailProcessFavoriteService(SailClient sail) =>
         _sail = sail ?? throw new ArgumentNullException(nameof(sail));
 
-    void Ensure() => SailHostSchemaInitializer.EnsureHostTables(_sail);
-
     public List<SailProcessFavoriteEntity> ListMine(string userId)
     {
-        Ensure();
         if (string.IsNullOrWhiteSpace(userId)) return new List<SailProcessFavoriteEntity>();
         var clip = _sail.UseRunSQL().useClip();
         clip.from<SailProcessFavoriteEntity>(out var f)
@@ -32,7 +28,6 @@ public class SailProcessFavoriteService
 
     public SailProcessFavoriteEntity Add(string userId, string processId, string? processName, string? unitId)
     {
-        Ensure();
         if (string.IsNullOrWhiteSpace(userId)) throw new ArgumentException("user required");
         if (string.IsNullOrWhiteSpace(processId)) throw new ArgumentException("processId required");
 
@@ -64,7 +59,6 @@ public class SailProcessFavoriteService
 
     public bool Remove(string userId, string processId, string? unitId)
     {
-        Ensure();
         if (string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(processId))
             return false;
 
@@ -92,7 +86,6 @@ public class SailProcessFavoriteService
     /// <summary>当前用户最近发起过的流程（按 ProcessId 去重，时间倒序，最多 take）。</summary>
     public List<SailRecentStartItem> ListRecent(string userId, int take = 8)
     {
-        Ensure();
         if (string.IsNullOrWhiteSpace(userId)) return new List<SailRecentStartItem>();
         take = take < 1 ? 8 : Math.Min(take, 20);
 

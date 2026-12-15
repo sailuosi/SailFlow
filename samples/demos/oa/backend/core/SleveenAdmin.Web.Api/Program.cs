@@ -183,17 +183,17 @@ using (var scope = app.Services.CreateScope())
     var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DbInitializer");
     try
     {
-        // 应用侧：仅经 AppDbInitOrchestrator（DbInit.Enabled / Dev API）
+        // 七域（含 sail）仅经 AppDbInitOrchestrator（DbInit.Enabled / Dev API）
         var appDb = scope.ServiceProvider.GetRequiredService<AppDbInitOrchestrator>();
         var appResult = await appDb.RunAutoAsync();
         if (appResult.Skipped)
-            logger.LogInformation("App DbInit skipped: {Reason}", appResult.Reason);
+            logger.LogInformation("DbInit skipped: {Reason}", appResult.Reason);
         else
-            logger.LogInformation("App DbInit domains: {Domains}", string.Join(',', appResult.Domains));
+            logger.LogInformation("DbInit domains: {Domains}", string.Join(',', appResult.Domains));
 
         AuthorServices.Configure(scope.ServiceProvider.GetRequiredService<AuthCacheService>());
 
-        // 流程侧：SailCash.EnsureSchemaOnce（Sail:Host:InitSchema）；Seed 时含 FixtureBootstrap
+        // 兼容：仅当 Sail:Host:InitSchema/Seed 显式开启时解析 Client 并尝试 fixture
         try
         {
             _ = scope.ServiceProvider.GetService<SailClient>();
@@ -201,7 +201,7 @@ using (var scope = app.Services.CreateScope())
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Sail host schema/seed skipped.");
+            logger.LogWarning(ex, "Sail host resolve/seed skipped.");
         }
     }
     catch (Exception ex)

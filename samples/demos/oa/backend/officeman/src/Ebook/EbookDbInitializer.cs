@@ -1,4 +1,5 @@
 using mooSQL.data;
+using SleveenAdmin.Foundation.Bootstrap;
 using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Foundation.Options;
@@ -7,7 +8,10 @@ using SleveenAdmin.Officeman.Ebook.DBLayer;
 namespace SleveenAdmin.Officeman.Ebook;
 
 [Scoped]
-public sealed class EbookDbInitializer {
+public sealed class EbookDbInitializer : IDbDomainInitializer
+{
+    public string Key => "ebook";
+
     private static readonly Type[] EntityTypes =
     [
         typeof(Sa_EbCata),
@@ -21,17 +25,22 @@ public sealed class EbookDbInitializer {
 
     public EbookDbInitializer(DBInsCash cash) => _cash = cash;
 
-    public Task InitializeAsync(DbInitDomainOptions options, CancellationToken cancellationToken = default)
+    public Task<string> InitializeAsync(DbInitDomainOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(options);
+        cancellationToken.ThrowIfCancellationRequested();
         if (!options.Enabled)
-            return Task.CompletedTask;
+            return Task.FromResult("ebook: skipped (disabled)");
 
         var db = _cash.getInstance(MooSqlSetup.DefaultPosition);
         DbTableInit.EnsureEntities(db, EntityTypes, options.Incremental);
         if (options.Seed)
+        {
             EnsureDicts(db);
-        return Task.CompletedTask;
+            return Task.FromResult($"ebook: tables ensured (incremental={options.Incremental}), seeded");
+        }
+
+        return Task.FromResult($"ebook: tables ensured (incremental={options.Incremental})");
     }
 
     private static void EnsureDicts(DBInstance db)

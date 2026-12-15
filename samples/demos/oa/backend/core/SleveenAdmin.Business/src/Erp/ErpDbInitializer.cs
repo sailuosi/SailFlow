@@ -1,5 +1,6 @@
 using mooSQL.data;
 using SleveenAdmin.Business.Erp.DBLayer;
+using SleveenAdmin.Foundation.Bootstrap;
 using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Foundation.Options;
@@ -7,8 +8,10 @@ using SleveenAdmin.Foundation.Options;
 namespace SleveenAdmin.Business.Erp;
 
 [Scoped]
-public sealed class ErpDbInitializer(DBInsCash cash)
+public sealed class ErpDbInitializer(DBInsCash cash) : IDbDomainInitializer
 {
+    public string Key => "erp";
+
     static readonly Type[] EntityTypes =
     [
         typeof(Sa_ErpCategory), typeof(Sa_ErpUnit), typeof(Sa_ErpProduct),
@@ -28,15 +31,15 @@ public sealed class ErpDbInitializer(DBInsCash cash)
         typeof(Sa_ErpStock), typeof(Sa_ErpStockRecord),
     ];
 
-    public Task InitializeAsync(DbInitDomainOptions options, CancellationToken cancellationToken = default)
+    public Task<string> InitializeAsync(DbInitDomainOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(options);
+        cancellationToken.ThrowIfCancellationRequested();
         if (!options.Enabled)
-            return Task.CompletedTask;
+            return Task.FromResult("erp: skipped (disabled)");
 
         var db = cash.getInstance(MooSqlSetup.DefaultPosition);
         DbTableInit.EnsureEntities(db, EntityTypes, options.Incremental);
-        // Seed：暂无主数据种子实现
-        return Task.CompletedTask;
+        return Task.FromResult($"erp: tables ensured (incremental={options.Incremental})");
     }
 }

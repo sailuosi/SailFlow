@@ -1,5 +1,6 @@
 ﻿using mooSQL.data;
 using SleveenAdmin.Business.Crm.DBLayer;
+using SleveenAdmin.Foundation.Bootstrap;
 using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Foundation.Options;
@@ -7,8 +8,10 @@ using SleveenAdmin.Foundation.Options;
 namespace SleveenAdmin.Business.Crm;
 
 [Scoped]
-public sealed class CrmDbInitializer(DBInsCash cash)
+public sealed class CrmDbInitializer(DBInsCash cash) : IDbDomainInitializer
 {
+    public string Key => "crm";
+
     static readonly Type[] EntityTypes =
     [
         typeof(Sa_CrmLead), typeof(Sa_CrmAccount), typeof(Sa_CrmContact),
@@ -18,14 +21,15 @@ public sealed class CrmDbInitializer(DBInsCash cash)
         typeof(Sa_CrmPermission), typeof(Sa_CrmPoolConfig), typeof(Sa_CrmLimitConfig), typeof(Sa_CrmDealConfig),
     ];
 
-    public Task InitializeAsync(DbInitDomainOptions options, CancellationToken cancellationToken = default)
+    public Task<string> InitializeAsync(DbInitDomainOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(options);
+        cancellationToken.ThrowIfCancellationRequested();
         if (!options.Enabled)
-            return Task.CompletedTask;
+            return Task.FromResult("crm: skipped (disabled)");
 
         var db = cash.getInstance(MooSqlSetup.DefaultPosition);
         DbTableInit.EnsureEntities(db, EntityTypes, options.Incremental);
-        return Task.CompletedTask;
+        return Task.FromResult($"crm: tables ensured (incremental={options.Incremental})");
     }
 }

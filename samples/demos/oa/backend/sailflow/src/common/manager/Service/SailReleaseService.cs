@@ -7,7 +7,6 @@ using sailflow.hosting;
 using sailflow.service;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Sailflow.Entity;
-using SleveenAdmin.Sailflow.Hosting;
 using SleveenAdmin.Sailflow.UnitScope;
 using SleveenAdmin.Sailflow.Utility;
 
@@ -46,15 +45,8 @@ public class SailReleaseService
         _access = access;
     }
 
-    void EnsureTables()
-    {
-        SailHostSchemaInitializer.EnsureHostTables(_sail);
-        SailProcessAuthStore.EnsureColumns(_sail);
-    }
-
     public SailPublishedReleaseEntity? OnUsingStateChanged(string processId, string version, int usingState)
     {
-        EnsureTables();
         var ver = string.IsNullOrWhiteSpace(version) ? "1" : version;
         var process = _wf.GetProcessByVersion(processId, ver)
                       ?? throw new InvalidOperationException("process not found");
@@ -120,7 +112,6 @@ public class SailReleaseService
 
     public void PutRoute(string businessType, string unitId, string authType, string processId, string version, bool skipIfPaused)
     {
-        EnsureTables();
         var bt = businessType.Trim();
         var uid = unitId?.Trim() ?? "";
         var existing = FindRoute(bt, uid);
@@ -158,7 +149,6 @@ public class SailReleaseService
 
     public SailResolvedDefinition Resolve(string businessType, string unitId)
     {
-        EnsureTables();
         var bt = (businessType ?? "").Trim();
         if (string.IsNullOrWhiteSpace(bt))
             throw new InvalidOperationException("businessType required");
@@ -210,7 +200,6 @@ public class SailReleaseService
     public bool TryUseRelease(string processId, string version, out SailPublishedReleaseEntity? release)
     {
         release = null;
-        EnsureTables();
         var ver = string.IsNullOrWhiteSpace(version) ? "1" : version;
         var clip = _sail.UseRunSQL().useClip();
         clip.from<SailPublishedReleaseEntity>(out var r);
@@ -236,7 +225,6 @@ public class SailReleaseService
         SailProcessAuthBag? before,
         SailProcessAuthBag after)
     {
-        EnsureTables();
         var ver = string.IsNullOrWhiteSpace(version) ? "1" : version;
         var beforeType = (before?.AuthType ?? "").Trim();
         var afterType = (after.AuthType ?? "").Trim();
@@ -253,7 +241,6 @@ public class SailReleaseService
     /// <summary>删除或换归属时：移除 sf_effective_source 中指向该流程（可选版本）的行。</summary>
     public int ClearRoutesPointingTo(string processId, string? version = null)
     {
-        EnsureTables();
         if (string.IsNullOrWhiteSpace(processId)) return 0;
         var clip = _sail.UseRunSQL().useClip();
         clip.from<SailEffectiveSourceEntity>(out var e);

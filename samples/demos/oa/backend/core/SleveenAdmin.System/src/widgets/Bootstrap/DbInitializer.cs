@@ -1,3 +1,4 @@
+using SleveenAdmin.Foundation.Bootstrap;
 using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Foundation.Options;
@@ -25,8 +26,10 @@ using mooSQL.data.model;
 namespace SleveenAdmin.System.Bootstrap;
 
 [Scoped]
-public sealed class DbInitializer : IDbInitializer
+public sealed class DbInitializer : IDbDomainInitializer
 {
+    public string Key => "system";
+
     private static readonly Type[] EntityTypes =
     [
         typeof(SysUser),
@@ -64,11 +67,12 @@ public sealed class DbInitializer : IDbInitializer
 
     public DbInitializer(DBInsCash cash) => _cash = cash;
 
-    public Task InitializeAsync(DbInitDomainOptions options, CancellationToken cancellationToken = default)
+    public Task<string> InitializeAsync(DbInitDomainOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(options);
+        cancellationToken.ThrowIfCancellationRequested();
         if (!options.Enabled)
-            return Task.CompletedTask;
+            return Task.FromResult("system: skipped (disabled)");
 
         var db = _cash.getInstance(MooSqlSetup.DefaultPosition);
         var executor = new DBExecutor(db);
@@ -83,8 +87,10 @@ public sealed class DbInitializer : IDbInitializer
             EnsureMenusFromCatalog(db, options.SeedUpdate);
             EnsureDefaultTenant(db);
             EnsureAccessPolicySeeds(db);
+            return Task.FromResult($"system: tables ensured (incremental={options.Incremental}), seeded");
         }
-        return Task.CompletedTask;
+
+        return Task.FromResult($"system: tables ensured (incremental={options.Incremental})");
     }
 
     /// <summary>幂等补种访问策略 LogOnly 模板（编码已存在则跳过）。</summary>

@@ -15,10 +15,6 @@ export type LeaveRow = {
   CreatedAt?: string;
 };
 
-export function ensureLeaveTable() {
-  return request({ url: '/api/WfLeave/EnsureTable', method: 'post' });
-}
-
 export function createLeave(data: {
   UserId?: string;
   UserName?: string;

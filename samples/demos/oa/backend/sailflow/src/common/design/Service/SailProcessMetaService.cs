@@ -27,11 +27,8 @@ public class SailProcessMetaService
         _access = access ?? throw new ArgumentNullException(nameof(access));
     }
 
-    public void EnsureTable() => SailHostSchemaInitializer.EnsureHostTables(_sail);
-
     public SailProcessMetaEntity? GetMeta(string processId, string version)
     {
-        EnsureTable();
         var pid = SailId.Parse(processId);
         if (pid is null) return null;
         var ver = string.IsNullOrWhiteSpace(version) ? "1" : version;
@@ -74,7 +71,6 @@ public class SailProcessMetaService
         if (string.IsNullOrWhiteSpace(req.ProcessCode))
             throw new ArgumentException("ProcessCode required");
 
-        EnsureTable();
         var ver = string.IsNullOrWhiteSpace(req.Version) ? "1" : req.Version!.Trim();
         ValidateAuthFields(req, user);
         ProcessEntity process;
@@ -294,7 +290,6 @@ public class SailProcessMetaService
     {
         if (string.IsNullOrWhiteSpace(processId))
             throw new ArgumentException("ProcessId required");
-        EnsureTable();
         var ver = string.IsNullOrWhiteSpace(version) ? "1" : version.Trim();
         var process = _wf.GetProcessByVersion(processId.Trim(), ver)
                       ?? throw new InvalidOperationException("process not found");
@@ -324,7 +319,6 @@ public class SailProcessMetaService
     /// <summary>批量读取定义版本的 debug_mode（缺省 0）。</summary>
     public Dictionary<string, int> GetDebugModeMap(IEnumerable<(string ProcessId, string Version)> keys)
     {
-        EnsureTable();
         var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var list = keys?
             .Where(k => !string.IsNullOrWhiteSpace(k.ProcessId))

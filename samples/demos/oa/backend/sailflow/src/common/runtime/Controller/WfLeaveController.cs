@@ -57,21 +57,6 @@ public class WfLeaveController : ControllerBase
         public int Limit { get; set; } = 100;
     }
 
-    /// <summary>POST api/WfLeave/EnsureTable</summary>
-    [HttpPost]
-    public ResponseResult EnsureTable()
-    {
-        try
-        {
-            _leave.EnsureTable();
-            return ResponseResult.Success("ok");
-        }
-        catch (Exception ex)
-        {
-            return ResponseResult.Error(ex.Message);
-        }
-    }
-
     /// <summary>POST api/WfLeave/Create · Resolve(可选) + FormBiz OnSubmit + StartProcess</summary>
     [HttpPost]
     public async Task<ResponseResult<SailLeaveEntity>> Create([FromBody] LeaveCreateRequest? req)
@@ -145,7 +130,6 @@ public class WfLeaveController : ControllerBase
             if (req.Days <= 0)
                 return ResponseResult<SailLeaveEntity>.Error("Days must be > 0");
 
-            _leave.EnsureTable();
             var row = _leave.Get(req.Id!);
             if (row == null)
                 return ResponseResult<SailLeaveEntity>.Error("not found");
@@ -176,7 +160,6 @@ public class WfLeaveController : ControllerBase
     {
         try
         {
-            _leave.EnsureTable();
             query ??= new LeaveQuery();
             query.UserId = SailAuthIdentity.RequireAccount(User);
             var list = _leave.ListByUser(query.UserId, query.Limit <= 0 ? 100 : query.Limit);
@@ -194,7 +177,6 @@ public class WfLeaveController : ControllerBase
     {
         try
         {
-            _leave.EnsureTable();
             var row = _leave.Get(id);
             if (row == null) return ResponseResult<SailLeaveEntity>.Error("not found");
             return ResponseResult<SailLeaveEntity>.Success(row);
