@@ -1,7 +1,7 @@
 <Project>
   <!-- Local NuGet package versions (backend/nuget.config → local-packages/). -->
   <PropertyGroup>
-    <MooSqlExtPackageVersion>8.2.1.16</MooSqlExtPackageVersion>
+    <MooSqlExtPackageVersion>8.2.1.17</MooSqlExtPackageVersion>
     <SailflowBizPackageVersion>1.0.2</SailflowBizPackageVersion>
     <HangfireMooSqlPackageVersion>0.1.0</HangfireMooSqlPackageVersion>
   </PropertyGroup>
