@@ -172,8 +172,6 @@ public static class SailHostSchemaInitializer
             .createTable<SleveenAdmin.Sailflow.Biz.Erp.ErpWarehouseEntity>()
             .createTable<SleveenAdmin.Sailflow.Biz.Erp.ErpItemEntity>()
             .createTable<SleveenAdmin.Sailflow.Biz.Erp.ErpAccountEntity>()
-            .createTable<SleveenAdmin.Sailflow.Biz.Erp.ErpBillEntity>()
-            .createTable<SleveenAdmin.Sailflow.Biz.Erp.ErpBillLineEntity>()
             .createTable<SailProcessCategoryEntity>()
             .createTable<SailProcessMetaEntity>()
             .createTable<SailProcessAuthEntity>()

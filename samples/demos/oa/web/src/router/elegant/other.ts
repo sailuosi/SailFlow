@@ -92,7 +92,7 @@ const SAIL_COMPONENT_PATH_ALIAS: Record<string, string> = {
   'widgets/sailflow/common/views/mine/demo/DemoErpMastersPage.vue':
     'widgets/sailflow/common/views/mine/erp/ErpMastersPage.vue',
   'widgets/sailflow/common/views/mine/demo/DemoErpPage.vue':
-    'widgets/sailflow/common/views/mine/erp/ErpBillPage.vue',
+    'widgets/officeman/views/erp/po/Page/Biz_Sa_ErpPoList.vue',
   'widgets/sailflow/views/SailDesignerPage.vue':
     'widgets/sailflow/common/views/design/SailDesignerPage.vue',
   'widgets/sailflow/views/SailDesignerVuePage.vue':

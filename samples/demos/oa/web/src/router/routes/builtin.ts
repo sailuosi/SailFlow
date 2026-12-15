@@ -199,13 +199,6 @@ const builtinRoutes: CustomRoute[] = [
     () => import('@sail/views/mine/oa/TimeOffDetailPage.vue')
   ),
   sailJumpLayout(
-    'erp-bill-detail-layout',
-    '/erp/bill/detail',
-    'ErpBillDetail',
-    '单据详情',
-    () => import('@sail/views/mine/erp/ErpBillDetailPage.vue')
-  ),
-  sailJumpLayout(
     'sail-process-edit-layout',
     '/sail/process-edit',
     'sail_process_edit',

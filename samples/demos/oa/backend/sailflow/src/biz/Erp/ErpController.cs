@@ -4,16 +4,12 @@ using sailflow.utils;
 
 namespace SleveenAdmin.Sailflow.Biz.Erp;
 
-/// <summary>
-/// 旧薄栈（erp_bill）。正式 CRUD 见 Biz_Sa_Erp*；提交见 api/ErpForm/submit。
-/// </summary>
-[Obsolete("Use Biz_Sa_Erp* + api/ErpForm instead of erp_bill thin stack.")]
+/// <summary>ERP 演示主数据（erp_*）。单据 CRUD 见 Biz_Sa_Erp*；提交见 api/ErpForm/submit。</summary>
 [Authorize]
 [Route("api/[controller]/[action]/{id?}")]
 [ApiController]
 public class ErpController(ErpMasterService master) : ControllerBase
 {
-    const string Moved = "单据已迁到 biz/saerp*list 的 savefull/qlines。提交 POST api/ErpForm/submit { formCode, billId }。";
     [HttpPost]
     public ResponseResult<object> Masters()
     {
@@ -61,41 +57,6 @@ public class ErpController(ErpMasterService master) : ControllerBase
             title = x.Title
         }));
 
-    [HttpPost]
-    [Obsolete(Moved)]
-    public ResponseResult<object> ListBills([FromBody] KindRequest? _)
-        => ResponseResult<object>.Error(Moved);
-
-    [HttpGet]
-    [Obsolete(Moved)]
-    public ResponseResult<ErpBillEntity> GetBill(string? id)
-        => ResponseResult<ErpBillEntity>.Error(Moved);
-
-    [HttpPost]
-    [Obsolete(Moved)]
-    public ResponseResult<ErpBillEntity> SaveBill([FromBody] ErpBillEntity body)
-        => ResponseResult<ErpBillEntity>.Error(Moved);
-
-    [HttpPost]
-    [Obsolete(Moved)]
-    public ResponseResult<object> DeleteBill([FromBody] SubmitBillRequest? body)
-        => ResponseResult<object>.Error(Moved);
-
-    [HttpPost]
-    [Obsolete(Moved)]
-    public ResponseResult<object> ListBillLines([FromBody] SubmitBillRequest? body)
-        => ResponseResult<object>.Error(Moved);
-
-    [HttpPost]
-    [Obsolete(Moved)]
-    public ResponseResult<object> SaveBillLine([FromBody] ErpBillLineEntity body)
-        => ResponseResult<object>.Error(Moved);
-
-    [HttpPost]
-    [Obsolete(Moved)]
-    public ResponseResult<object> SubmitBill([FromBody] SubmitBillRequest? body)
-        => ResponseResult<object>.Error(Moved);
-
     ResponseResult<object> DeleteMaster(IdRequest? body, Func<string, bool> delete)
     {
         if (string.IsNullOrWhiteSpace(body?.Id))
@@ -105,7 +66,5 @@ public class ErpController(ErpMasterService master) : ControllerBase
             : ResponseResult<object>.Error("not found");
     }
 
-    public sealed class KindRequest { public string? Kind { get; set; } }
-    public sealed class SubmitBillRequest { public string? BillId { get; set; } }
     public sealed class IdRequest { public string? Id { get; set; } }
 }

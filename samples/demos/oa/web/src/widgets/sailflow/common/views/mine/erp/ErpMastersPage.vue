@@ -3,7 +3,7 @@
     <header class="biz-page__bar">
       <div class="biz-page__title">ERP 主数据</div>
       <div class="biz-page__actions">
-        <el-button @click="router.push({ path: ERP_BILL_LIST_PATH, query: { kind: 'po' } })">单据</el-button>
+        <el-button @click="router.push(ERP_PO_LIST_PATH)">单据</el-button>
         <el-button :loading="loading" @click="load">刷新</el-button>
         <el-button type="primary" @click="open()">新建</el-button>
       </div>
@@ -46,7 +46,7 @@ import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { asOne, asRows, guidText, sailFail, type BizRow } from '@sail/api/bizDoc';
 import {
-  ERP_BILL_LIST_PATH,
+  ERP_PO_LIST_PATH,
   deleteAccount,
   deleteCustomer,
   deleteItem,
