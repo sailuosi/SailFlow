@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using sailflow.biz.Approval;
 using sailflow.biz.Hosting;
 using sailflow.hosting;
 using SleveenAdmin.Foundation.Access;
@@ -50,8 +51,14 @@ public static class SailFormBizHostingExtensions
     public static SailClientBuilder UseFormBizLifecycleHook(this SailClientBuilder builder)
         => builder.UseApprovalBusinessForHostFormBiz();
 
-    /// <summary>显式挂载：OA 业务 + 请假兼容 + Dynamic → UseApprovalBusiness。</summary>
+    /// <summary>显式挂载：OA 业务 + 请假兼容 + Dynamic → UseApprovalBusiness（默认 Match=All）。</summary>
     public static SailClientBuilder UseApprovalBusinessForHostFormBiz(this SailClientBuilder builder)
+        => builder.UseApprovalBusinessForHostFormBiz(configure: null);
+
+    /// <summary>同上，并透传 <see cref="ApprovalBusinessOptions"/>（Match / ProcessCodes 等）。</summary>
+    public static SailClientBuilder UseApprovalBusinessForHostFormBiz(
+        this SailClientBuilder builder,
+        Action<ApprovalBusinessOptions>? configure)
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.AddApprovalBusiness(c => new TimeOffApproval(new TimeOffService(c)));
@@ -73,6 +80,6 @@ public static class SailFormBizHostingExtensions
 
         builder.AddApprovalBusiness(c => new LeaveFormBizHandler(new SailLeaveService(c)));
         builder.AddApprovalBusiness(_ => new DynamicFormBizHandler());
-        return builder.UseApprovalBusiness();
+        return builder.UseApprovalBusiness(configure);
     }
 }
