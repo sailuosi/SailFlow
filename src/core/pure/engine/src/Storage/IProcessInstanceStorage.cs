@@ -34,6 +34,7 @@ namespace sailflow.storage
         /// <summary>
         /// 仅更新状态及相关审计列；返回影响行数。
         /// <paramref name="endedDateTime"/> 非 null 时同步写 Ended*（Complete 场景）。
+        /// <paramref name="expectedCurrentState"/> 非 null 时 WHERE 须匹配旧状态（乐观条件更新）。
         /// </summary>
         int UpdateState(
             SQLBuilder kit,
@@ -43,7 +44,8 @@ namespace sailflow.storage
             string updatedUserName = null,
             DateTime? endedDateTime = null,
             string endedUserId = null,
-            string endedUserName = null);
+            string endedUserName = null,
+            short? expectedCurrentState = null);
 
         /// <summary>按 BizPK+ProcessId+Version 批量 Discard（含 RecordStatusInvalid）。</summary>
         int DiscardByVersion(

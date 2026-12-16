@@ -76,6 +76,23 @@ public class DefaultHookOutboxStorage : IHookOutboxStorage
         return clip.doUpdate();
     }
 
+    public virtual int CasMarkSucceeded(SQLBuilder kit, string id, DateTime updatedAtUtc)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        if (string.IsNullOrWhiteSpace(id))
+            return 0;
+
+        var clip = kit.useClip();
+        clip.setTable<HookOutboxEntity>(out var o)
+            .set(() => o.Status, HookOutboxStatus.Succeeded)
+            .setToNull(() => o.LeasedUntil)
+            .set(() => o.UpdatedAt, updatedAtUtc)
+            .where(() => o.HookOutboxId, id.Trim())
+            .where(() => o.Status, HookOutboxStatus.Processing);
+        return clip.doUpdate();
+    }
+
     public virtual void DeleteById(SQLBuilder kit, string id)
     {
         if (kit == null)

@@ -27,16 +27,19 @@ namespace sailflow.run{
                     && existing.TaskState != (short)TaskStateEnum.Closed))
                 tm.Complete(kit.useSQL(), this.TaskView.TaskId, base.CmdContext);
 
-            //取消当前其它处于办理状态的节点
-            //Cancel other nodes currently in processing status
+            // 仅取消当前流程实例下其它在办节点（勿按 BizPK 跨实例）
             var aim = Sail.ManagerFactory.Activities;
-            var runningList = aim.GetRunningActivityInstanceList(kit.useSQL(), base.CmdContext.BizPK, base.CmdContext.ProcessId, base.CmdContext.Version);
+            var piId = base.BackwardContext.BackwardFromActivityInstance.ProcessInstanceId
+                ?? base.ProcessInstanceId;
+            var runningList = aim.GetActivityInstanceList(kit.useSQL(), piId);
             foreach (var ai in runningList)
             {
-                if (ai.ActivityInstanceId != base.BackwardContext.BackwardFromActivityInstance.ActivityInstanceId)
-                {
-                    aim.Cancel(kit.useSQL(), ai.ActivityInstanceId, base.CmdContext);
-                }
+                if (ai.ActivityInstanceId == base.BackwardContext.BackwardFromActivityInstance.ActivityInstanceId)
+                    continue;
+                if (ai.ActivityState != (short)ActivityStateEnum.Ready
+                    && ai.ActivityState != (short)ActivityStateEnum.Running)
+                    continue;
+                aim.Cancel(kit.useSQL(), ai.ActivityInstanceId, base.CmdContext);
             }
 
             var nodeMediatorBackward = new NodeMediatorBackward(base.BackwardContext, kit, Sail);

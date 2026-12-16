@@ -122,10 +122,13 @@ namespace sailflow.data
 
         public void MarkSucceeded(SQLBuilder kit, HookOutboxEntity row)
         {
+            var now = DateTime.UtcNow;
+            var n = Storage.CasMarkSucceeded(kit, row.HookOutboxId, now);
+            if (n <= 0)
+                return;
             row.Status = HookOutboxStatus.Succeeded;
-            row.UpdatedAt = DateTime.UtcNow;
+            row.UpdatedAt = now;
             row.LeasedUntil = null;
-            Storage.Update(kit, row);
         }
 
         /// <summary>

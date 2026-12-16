@@ -80,13 +80,25 @@ public interface IRuntimeFactory
     IWfRuntime CreateRuntimeInstanceReject(
         FlowCommandContext context, ref WfExecutedResult result);
 
+    /// <summary>拒绝（与办理事务共用 kit）。</summary>
+    IWfRuntime CreateRuntimeInstanceReject(
+        FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result);
+
     /// <summary>关闭流程。</summary>
     IWfRuntime CreateRuntimeInstanceClose(
         FlowCommandContext context, ref WfExecutedResult result);
 
+    /// <summary>关闭流程（与办理事务共用 kit）。</summary>
+    IWfRuntime CreateRuntimeInstanceClose(
+        FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result);
+
     /// <summary>跳转。</summary>
     IWfRuntime CreateRuntimeInstanceJump(
         FlowCommandContext context, ref WfExecutedResult result);
+
+    /// <summary>跳转（与办理事务共用 kit）。</summary>
+    IWfRuntime CreateRuntimeInstanceJump(
+        FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result);
 
     /// <summary>加签。</summary>
     IWfRuntime CreateRuntimeInstanceSignForward(

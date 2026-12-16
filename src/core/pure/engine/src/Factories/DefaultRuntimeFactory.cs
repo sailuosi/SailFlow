@@ -200,14 +200,29 @@ public class DefaultRuntimeFactory : IRuntimeFactory
         => _instances.CreateRuntimeInstanceReject(context, ref result);
 
     /// <inheritdoc />
+    public virtual IWfRuntime CreateRuntimeInstanceReject(
+        FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result)
+        => _instances.CreateRuntimeInstanceReject(context, kit, ref result);
+
+    /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceClose(
         FlowCommandContext context, ref WfExecutedResult result)
         => _instances.CreateRuntimeInstanceClose(context, ref result);
 
     /// <inheritdoc />
+    public virtual IWfRuntime CreateRuntimeInstanceClose(
+        FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result)
+        => _instances.CreateRuntimeInstanceClose(context, kit, ref result);
+
+    /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceJump(
         FlowCommandContext context, ref WfExecutedResult result)
         => _instances.CreateRuntimeInstanceJump(context, ref result);
+
+    /// <inheritdoc />
+    public virtual IWfRuntime CreateRuntimeInstanceJump(
+        FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result)
+        => _instances.CreateRuntimeInstanceJump(context, kit, ref result);
 
     /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceSignForward(

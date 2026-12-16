@@ -161,6 +161,16 @@ namespace sailflow.signal
             foreach (var activityInstance in runningActivityInstanceList)
             {
                 var signalResult = SignalConsumedResult.Default();
+                // 幂等：非 Ready/Running 跳过（重投时已推进节点不再 RunAuto）
+                if (activityInstance.ActivityState != (short)ActivityStateEnum.Ready
+                    && activityInstance.ActivityState != (short)ActivityStateEnum.Running)
+                {
+                    signalResult.Status = SignalConsumedStatus.Success;
+                    signalResult.Message = "Skipped: activity not Ready/Running.";
+                    resultList.Add(signalResult);
+                    continue;
+                }
+
                 var context = GetContextFromActivityInstance(signalRunner, jobInfo, activityInstance);
                 var wfService = new WorkflowService(Sail);
                 var wfResult = wfService.RunProcessAuto(context);
@@ -168,15 +178,17 @@ namespace sailflow.signal
                 {
                     signalResult.Status = SignalConsumedStatus.Success;
                 }
+                else if (wfResult.ExceptionType == WfExceptionType.RunApp_NotInRunning)
+                {
+                    // 竞态下已推进：视为本节点成功，不拖垮整批
+                    signalResult.Status = SignalConsumedStatus.Success;
+                    signalResult.Message = wfResult.Message;
+                }
                 else
                 {
                     signalResult.Status = SignalConsumedStatus.Exception;
                     signalResult.Message = wfResult.Message;
-                }
-
-                if (signalResult.Status == SignalConsumedStatus.Exception
-                    || signalResult.Status == SignalConsumedStatus.Failed)
-                {
+                    resultList.Add(signalResult);
                     throw new WfSignalDelegationException(signalResult.Message);
                 }
                 resultList.Add(signalResult);

@@ -105,20 +105,38 @@ namespace sailflow.hooks
         }
 
         /// <summary>
-        /// 在调用方事务内认领；逐条处理使用独立连接/事务（不随 kit 一并回滚成功项）。
+        /// 认领始终使用独立短事务（忽略传入 kit，避免未提交事务上认领+投递自锁/回滚后重复投）。
         /// </summary>
         public int ProcessPending(SQLBuilder kit, int limit = 50) =>
             ProcessPending(kit, limit, Options.MaxAttempts);
 
         /// <summary>
-        /// ProcessPending。
+        /// ProcessPending（kit 参数保留兼容；认领不使用该连接）。
         /// </summary>
         public int ProcessPending(SQLBuilder kit, int limit, int maxAttempts)
         {
+            _ = kit; // 兼容旧签名；禁止在调用方未提交事务上 claim
             var om = Sail.ManagerFactory.HookOutbox;
-            var now = DateTime.UtcNow;
-            om.ReclaimStaleProcessing(kit, now.AddSeconds(-Options.ProcessingStaleSeconds), now);
-            var claimed = om.TryClaimPending(kit, limit, maxAttempts, Options.LeaseSeconds);
+            IList<HookOutboxEntity> claimed;
+            using (var claimKit = Sail.UseRunSQL())
+            {
+                claimKit.beginTransaction();
+                try
+                {
+                    var now = DateTime.UtcNow;
+                    om.ReclaimStaleProcessing(
+                        claimKit,
+                        now.AddSeconds(-Options.ProcessingStaleSeconds),
+                        now);
+                    claimed = om.TryClaimPending(claimKit, limit, maxAttempts, Options.LeaseSeconds);
+                    claimKit.commit();
+                }
+                catch
+                {
+                    throw;
+                }
+            }
+
             return Dispatcher.DispatchClaimedOutbox(claimed, maxAttempts);
         }
     }

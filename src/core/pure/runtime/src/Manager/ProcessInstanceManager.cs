@@ -376,10 +376,11 @@ namespace sailflow.data
         {
             var processInstance = GetById(kit, processInstanceId);
             var processState = (ProcessStateEnum)Enum.Parse(typeof(ProcessStateEnum), processInstance.ProcessState.ToString());
-            if ((processState | ProcessStateEnum.Running) == ProcessStateEnum.Running)
+            // 枚举是互斥状态值，禁止用按位或（Completed|Suspended==Suspended 会误放行）
+            if (processState == ProcessStateEnum.Running)
             {
                 var endedAt = DateTime.UtcNow;
-                Storage.UpdateState(
+                var n = Storage.UpdateState(
                     kit,
                     processInstanceId,
                     (short)ProcessStateEnum.Completed,
@@ -387,7 +388,10 @@ namespace sailflow.data
                     updatedUserName: context.UserName,
                     endedDateTime: endedAt,
                     endedUserId: context.UserId,
-                    endedUserName: context.UserName);
+                    endedUserName: context.UserName,
+                    expectedCurrentState: (short)ProcessStateEnum.Running);
+                if (n <= 0)
+                    throw FailThrow(new ProcessInstanceException(Sail.Messages.GetEngineMessage("processinstancemanager.complete.error")), "Complete");
                 processInstance.ProcessState = (short)ProcessStateEnum.Completed;
                 processInstance.EndedDateTime = endedAt;
                 processInstance.EndedUserId = context.UserId;
@@ -413,14 +417,17 @@ namespace sailflow.data
         {
             var bEntity = GetById(kit, processInstanceId);
             var processState = (ProcessStateEnum)Enum.Parse(typeof(ProcessStateEnum), bEntity.ProcessState.ToString());
-            if ((processState | ProcessStateEnum.Running) == ProcessStateEnum.Running)
+            if (processState == ProcessStateEnum.Running)
             {
-                Storage.UpdateState(
+                var n = Storage.UpdateState(
                     kit,
                     processInstanceId,
                     (short)ProcessStateEnum.Suspended,
                     context.UserId,
-                    context.UserName);
+                    context.UserName,
+                    expectedCurrentState: (short)ProcessStateEnum.Running);
+                if (n <= 0)
+                    throw FailThrow(new ProcessInstanceException(Sail.Messages.GetEngineMessage("processinstancemanager.suspend.error")), "Suspend");
                 bEntity.ProcessState = (short)ProcessStateEnum.Suspended;
                 bEntity.UpdatedDateTime = DateTime.UtcNow;
                 bEntity.UpdatedUserId = context.UserId;
@@ -442,14 +449,17 @@ namespace sailflow.data
         {
             var bEntity = GetById(kit, processInstanceId);
             var processState = (ProcessStateEnum)Enum.Parse(typeof(ProcessStateEnum), bEntity.ProcessState.ToString());
-            if ((processState | ProcessStateEnum.Suspended) == ProcessStateEnum.Suspended)
+            if (processState == ProcessStateEnum.Suspended)
             {
-                Storage.UpdateState(
+                var n = Storage.UpdateState(
                     kit,
                     processInstanceId,
                     (short)ProcessStateEnum.Running,
                     context.UserId,
-                    context.UserName);
+                    context.UserName,
+                    expectedCurrentState: (short)ProcessStateEnum.Suspended);
+                if (n <= 0)
+                    throw FailThrow(new ProcessInstanceException(Sail.Messages.GetEngineMessage("processinstancemanager.resume.error")), "Resume");
                 bEntity.ProcessState = (short)ProcessStateEnum.Running;
                 bEntity.UpdatedDateTime = DateTime.UtcNow;
                 bEntity.UpdatedUserId = context.UserId;

@@ -6,6 +6,7 @@ using sailflow.utils;
 using sailflow.events;
 using sailflow.factory;
 using sailflow.hooks;
+using sailflow.log;
 using sailflow.result;
 
 namespace sailflow.lanes
@@ -64,9 +65,35 @@ namespace sailflow.lanes
 
         WfExecutedResult ExecuteTerminateAsReject()
         {
-            // 计划定稿：Terminate 模式发 Terminate 成功事件；Message/Reason 标明来自驳回配置
+            // 与 Transition 一致：非 AdminOps 须带 TaskId 并过角色/沟通闸（TerminateLane 本身无此闸）
+            var result = WfExecutedResult.Default();
+            if (Context?.AdminOps != true)
+            {
+                if (string.IsNullOrWhiteSpace(Context?.TaskId))
+                {
+                    result.Status = WfExecutedStatus.Failed;
+                    result.ReasonCode = AssigneeRoleGuard.RoleCannotAdvance;
+                    result.Message = "RejectMode=Terminate requires TaskId unless AdminOps.";
+                    SailFailLog.ResultNotSuccess(Sail, SailLogCategories.Transition, nameof(RejectLane), result);
+                    return result;
+                }
+
+                if (!AssigneeRoleGuard.TryAllow(Sail, Kit, Context.TaskId, Operation, result, Context))
+                {
+                    SailFailLog.ResultNotSuccess(Sail, SailLogCategories.Transition, nameof(RejectLane), result);
+                    return result;
+                }
+
+                if (!ConsultPendingGuard.TryAllow(Sail, Kit, Context.TaskId, Operation, result))
+                {
+                    SailFailLog.ResultNotSuccess(Sail, SailLogCategories.Transition, nameof(RejectLane), result);
+                    return result;
+                }
+            }
+
+            // Terminate 模式发 Terminate 成功事件；Message/Reason 标明来自驳回配置
             var term = new TerminateLane(Sail, Kit, Context);
-            var result = term.Execute();
+            result = term.Execute();
             if (result.Status == WfExecutedStatus.Success)
             {
                 result.ReasonCode = RejectReasonCodes.RejectModeTerminate;
@@ -101,7 +128,7 @@ namespace sailflow.lanes
                 [resolved.ActivityId!] = resolved.Performers!
             };
 
-            var runtime = Sail.RuntimeFactory.CreateRuntimeInstanceReject(Context, ref result);
+            var runtime = Sail.RuntimeFactory.CreateRuntimeInstanceReject(Context, Kit, ref result);
             if (result.Status == WfExecutedStatus.Exception || runtime == null)
                 return false;
 

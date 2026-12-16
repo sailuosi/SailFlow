@@ -61,7 +61,8 @@ public class DefaultProcessInstanceStorage : IProcessInstanceStorage
         string updatedUserName = null,
         DateTime? endedDateTime = null,
         string endedUserId = null,
-        string endedUserName = null)
+        string endedUserName = null,
+        short? expectedCurrentState = null)
     {
         if (kit == null)
             throw new ArgumentNullException(nameof(kit));
@@ -73,6 +74,9 @@ public class DefaultProcessInstanceStorage : IProcessInstanceStorage
             .set(() => pi.ProcessState, newState)
             .set(() => pi.UpdatedDateTime, DateTime.UtcNow)
             .where(() => pi.ProcessInstanceId, processInstanceId.Trim());
+
+        if (expectedCurrentState != null)
+            clip.where(() => pi.ProcessState, expectedCurrentState.Value);
 
         if (!string.IsNullOrWhiteSpace(updatedUserId))
             clip.set(() => pi.UpdatedUserId, updatedUserId);

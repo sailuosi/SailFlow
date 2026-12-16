@@ -9,6 +9,7 @@ using sailflow.events;
 using sailflow.run;
 using sailflow.hosting;
 using sailflow.hooks;
+using sailflow.log;
 using mooSQL.data;
 
 using sailflow.lanes;
@@ -30,62 +31,137 @@ namespace sailflow.service
             Func<SQLBuilder, WfExecutedResult> action)
         {
             using var batchStage = NotifyBatchStageScope.Begin();
+            // 锁只包住办理+提交/回滚；提交后副作用在锁外，避免钩子回调用办理 API 死锁
+            var lease = InstanceExecutionLock.Acquire(ResolveInstanceLockKey(context));
             using var kit = Sail.UseRunSQL();
             kit.beginTransaction();
             WfExecutedResult result = null;
+            var committed = false;
             try
             {
                 result = action(kit);
                 if (result.Status == WfExecutedStatus.Success)
                 {
                     kit.commit();
-                    batchStage.AcceptToPool(Sail.NotifyBatchPool);
-                    FireTxLifecycle(context, EventFireTypeEnum.OnTransactionCommitted, result, null);
+                    committed = true;
                 }
                 else
                 {
                     batchStage.Discard();
-                    FireTxLifecycle(context, EventFireTypeEnum.OnTransactionFailed, result, null);
+                    SafeRollback(kit);
                 }
-                return result;
             }
             catch (Exception ex)
             {
                 batchStage.Discard();
+                SafeRollback(kit);
+                lease.Dispose();
+                lease = null;
                 FireTxLifecycle(context, EventFireTypeEnum.OnTransactionFailed, result, ex);
                 throw;
             }
+            finally
+            {
+                lease?.Dispose();
+            }
+
+            if (committed)
+            {
+                try
+                {
+                    batchStage.AcceptToPool(Sail.NotifyBatchPool);
+                    FireTxLifecycle(context, EventFireTypeEnum.OnTransactionCommitted, result, null);
+                }
+                catch (Exception postEx)
+                {
+                    Sail.Log?.Warning(
+                        SailLogCategories.Transition,
+                        "提交后副作用失败（库已提交）: {0}",
+                        postEx.Message);
+                }
+            }
+            else
+            {
+                FireTxLifecycle(context, EventFireTypeEnum.OnTransactionFailed, result, null);
+            }
+
+            return result;
         }
 
         private async Task<WfExecutedResult> CommitOnSuccessAsync(
             FlowCommandContext context,
-            Func<SQLBuilder, Task<WfExecutedResult>> action)
+            Func<SQLBuilder, Task<WfExecutedResult>> action,
+            CancellationToken cancellationToken = default)
         {
             using var batchStage = NotifyBatchStageScope.Begin();
+            var lease = await InstanceExecutionLock
+                .AcquireAsync(ResolveInstanceLockKey(context), cancellationToken)
+                .ConfigureAwait(false);
             using var kit = Sail.UseRunSQL();
             kit.beginTransaction();
             WfExecutedResult result = null;
+            var committed = false;
             try
             {
                 result = await action(kit).ConfigureAwait(false);
                 if (result.Status == WfExecutedStatus.Success)
                 {
                     kit.commit();
-                    batchStage.AcceptToPool(Sail.NotifyBatchPool);
-                    FireTxLifecycle(context, EventFireTypeEnum.OnTransactionCommitted, result, null);
+                    committed = true;
                 }
                 else
                 {
                     batchStage.Discard();
-                    FireTxLifecycle(context, EventFireTypeEnum.OnTransactionFailed, result, null);
+                    SafeRollback(kit);
                 }
-                return result;
             }
             catch (Exception ex)
             {
                 batchStage.Discard();
+                SafeRollback(kit);
+                lease.Dispose();
+                lease = null;
                 FireTxLifecycle(context, EventFireTypeEnum.OnTransactionFailed, result, ex);
                 throw;
+            }
+            finally
+            {
+                lease?.Dispose();
+            }
+
+            if (committed)
+            {
+                try
+                {
+                    batchStage.AcceptToPool(Sail.NotifyBatchPool);
+                    FireTxLifecycle(context, EventFireTypeEnum.OnTransactionCommitted, result, null);
+                }
+                catch (Exception postEx)
+                {
+                    Sail.Log?.Warning(
+                        SailLogCategories.Transition,
+                        "提交后副作用失败（库已提交）: {0}",
+                        postEx.Message);
+                }
+            }
+            else
+            {
+                FireTxLifecycle(context, EventFireTypeEnum.OnTransactionFailed, result, null);
+            }
+
+            return result;
+        }
+
+        static void SafeRollback(SQLBuilder kit)
+        {
+            try
+            {
+                if (kit != null && kit.InTransaction)
+                    kit.rollback();
+            }
+            catch
+            {
+                // dispose 仍会尽力收尾
             }
         }
 
@@ -103,12 +179,20 @@ namespace sailflow.service
             dispatcher.RunTxLifecycleHooks(ctx, eventType);
         }
 
+        /// <summary>
+        /// 实例锁键：优先 ProcessInstanceId；否则 BizPK。禁止退到流程定义 ProcessId。
+        /// </summary>
         static string ResolveInstanceLockKey(FlowCommandContext context)
-            => string.IsNullOrEmpty(context?.BizPK) ? context?.ProcessId : context.BizPK;
+        {
+            if (!string.IsNullOrEmpty(context?.ProcessInstanceId))
+                return "pi:" + context.ProcessInstanceId;
+            if (!string.IsNullOrEmpty(context?.BizPK))
+                return "biz:" + context.BizPK;
+            return null;
+        }
 
         /// <summary>
-        /// 办理动词 Async 共用：开事务 → await 实例锁 → 同步 Core → 成功则提交。
-        /// 范围收窄：除 Run/RunAuto 外，动词不扩 Factory 预载 async；Core 内勿再 Acquire。
+        /// 办理动词 Async 共用：实例锁包住事务提交（见 <see cref="CommitOnSuccessAsync"/>）。
         /// </summary>
         async Task<WfExecutedResult> RunVerbAsync(
             FlowCommandContext context,
@@ -116,28 +200,21 @@ namespace sailflow.service
             Func<SQLBuilder, FlowCommandContext, WfExecutedResult> core)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return await CommitOnSuccessAsync(context, async kit =>
-            {
-                WfExecutedResult result;
-                using (await InstanceExecutionLock.AcquireAsync(ResolveInstanceLockKey(context), cancellationToken)
-                    .ConfigureAwait(false))
+            return await CommitOnSuccessAsync(
+                context,
+                kit =>
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    result = core(kit, context);
-                }
-                return result;
-            }).ConfigureAwait(false);
+                    return Task.FromResult(core(kit, context));
+                },
+                cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>
         /// A1：动作骨架入口——事务 + 实例锁在 Service；Action 只吃已开 kit（无事务语义）。
         /// </summary>
         WfExecutedResult RunAction(FlowCommandContext context, Func<SQLBuilder, FlowCommandContext, WfExecutedResult> execute) =>
-            CommitOnSuccess(context, kit =>
-            {
-                using (InstanceExecutionLock.Acquire(ResolveInstanceLockKey(context)))
-                    return execute(kit, context);
-            });
+            CommitOnSuccess(context, kit => execute(kit, context));
 
         Task<WfExecutedResult> RunActionAsync(
             FlowCommandContext context,
@@ -237,16 +314,12 @@ namespace sailflow.service
             cancellationToken.ThrowIfCancellationRequested();
             return await CommitOnSuccessAsync(context, async kit =>
             {
-                using (await InstanceExecutionLock.AcquireAsync(ResolveInstanceLockKey(context), cancellationToken)
-                    .ConfigureAwait(false))
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var (runtime, factoryResult) = await Runtimes
-                        .CreateRuntimeInstanceAppRunningAsync(context, kit, cancellationToken)
-                        .ConfigureAwait(false);
-                    return new RunLane(Sail, kit, context).ExecuteWithRuntime(runtime, factoryResult);
-                }
-            }).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                var (runtime, factoryResult) = await Runtimes
+                    .CreateRuntimeInstanceAppRunningAsync(context, kit, cancellationToken)
+                    .ConfigureAwait(false);
+                return new RunLane(Sail, kit, context).ExecuteWithRuntime(runtime, factoryResult);
+            }, cancellationToken).ConfigureAwait(false);
         }
 
         #endregion
@@ -271,16 +344,12 @@ namespace sailflow.service
             cancellationToken.ThrowIfCancellationRequested();
             return await CommitOnSuccessAsync(context, async kit =>
             {
-                using (await InstanceExecutionLock.AcquireAsync(ResolveInstanceLockKey(context), cancellationToken)
-                    .ConfigureAwait(false))
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var (runtime, factoryResult) = await Runtimes
-                        .CreateRuntimeInstanceRunAutoAsync(context, kit, cancellationToken)
-                        .ConfigureAwait(false);
-                    return new RunAutoLane(Sail, kit, context).ExecuteWithRuntime(runtime, factoryResult);
-                }
-            }).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                var (runtime, factoryResult) = await Runtimes
+                    .CreateRuntimeInstanceRunAutoAsync(context, kit, cancellationToken)
+                    .ConfigureAwait(false);
+                return new RunAutoLane(Sail, kit, context).ExecuteWithRuntime(runtime, factoryResult);
+            }, cancellationToken).ConfigureAwait(false);
         }
 
         #endregion

@@ -176,14 +176,18 @@ namespace sailflow.run{
             TaskViewEntity taskView = null;
             var runningNode = aim.GetRunningNode(kit.useSQL(), context, out taskView);
 
-            // 以当前待办 Task.SignId 为准（活动 SignIds 仅汇总展示）
-            // Ownership by TaskView.SignId; activity SignIds is display-only aggregate.
+            // 以当前待办 Task.SignId 为准（活动 SignIds 仅汇总展示）；AdminOps 可代办
             var tmRun = _sail.ManagerFactory.Tasks;
-            if (taskView == null || tmRun.IsMine(taskView, context.UserId) == false)
+            if (taskView == null
+                || !TaskOwnershipGuard.TryAllowMineOrAdmin(
+                    _sail,
+                    taskView,
+                    context.UserId,
+                    context.AdminOps,
+                    result,
+                    WfExceptionType.RunApp_HasNoTask,
+                    _sail.Messages.GetEngineMessage("wfruntimemanagerfactory.CreateRuntimeInstanceAppRunning.nonetask.error")))
             {
-                result.Status = WfExecutedStatus.Exception;
-                result.ExceptionType = WfExceptionType.RunApp_HasNoTask;
-                result.Message = _sail.Messages.GetEngineMessage("wfruntimemanagerfactory.CreateRuntimeInstanceAppRunning.nonetask.error");
                 return rmins;
             }
 
@@ -260,13 +264,17 @@ namespace sailflow.run{
             var (runningNode, taskView) = await aim.GetRunningNodeAsync(kit, context, cancellationToken)
                 .ConfigureAwait(false);
 
-            // 以当前待办 Task.SignId 为准（活动 SignIds 仅汇总展示）
             var tmRunAsync = _sail.ManagerFactory.Tasks;
-            if (taskView == null || tmRunAsync.IsMine(taskView, context.UserId) == false)
+            if (taskView == null
+                || !TaskOwnershipGuard.TryAllowMineOrAdmin(
+                    _sail,
+                    taskView,
+                    context.UserId,
+                    context.AdminOps,
+                    result,
+                    WfExceptionType.RunApp_HasNoTask,
+                    _sail.Messages.GetEngineMessage("wfruntimemanagerfactory.CreateRuntimeInstanceAppRunning.nonetask.error")))
             {
-                result.Status = WfExecutedStatus.Exception;
-                result.ExceptionType = WfExceptionType.RunApp_HasNoTask;
-                result.Message = _sail.Messages.GetEngineMessage("wfruntimemanagerfactory.CreateRuntimeInstanceAppRunning.nonetask.error");
                 return (rmins, result);
             }
 
@@ -335,12 +343,33 @@ namespace sailflow.run{
             rmins.CmdContext = context;
 
             var aim = _sail.ManagerFactory.Activities;
-            var runningNode = aim.GetById(context.ActivityInstanceId);
+            var runningNode = kit != null
+                ? aim.GetById(kit, context.ActivityInstanceId)
+                : aim.GetById(context.ActivityInstanceId);
+
+            if (runningNode == null
+                || (runningNode.ActivityState != (short)ActivityStateEnum.Ready
+                    && runningNode.ActivityState != (short)ActivityStateEnum.Running))
+            {
+                result.Status = WfExecutedStatus.Exception;
+                result.ExceptionType = WfExceptionType.RunApp_NotInRunning;
+                result.Message = _sail.Messages.GetEngineMessage(
+                    "wfruntimemanagerfactory.CreateRuntimeInstanceAppRunning.notrunning.error");
+                return rmins;
+            }
 
             //用于流程注册事件时的流程实例ID提供
-            //Provide process instance Id for process registration events
-            var kitForPi = kit.useSQL();
-            var processInstance = _sail.ProcessInstances.GetById(kitForPi, runningNode.ProcessInstanceId);
+            ProcessInstanceEntity processInstance;
+            if (kit != null)
+            {
+                processInstance = _sail.ProcessInstances.GetById(kit.useSQL(), runningNode.ProcessInstanceId);
+            }
+            else
+            {
+                using var own = _sail.UseRunSQL();
+                processInstance = _sail.ProcessInstances.GetById(own, runningNode.ProcessInstanceId);
+            }
+
             rmins.ProcessInstanceId = runningNode.ProcessInstanceId;
             var processModel = _sail.ProcessModelFactory.CreateByProcess( processInstance.ProcessId, processInstance.Version);
             var activityResource = _sail.RuntimeFactory.CreateActivityResource(context,
@@ -381,6 +410,17 @@ namespace sailflow.run{
             var runningNode = await aim.GetByIdAsync(kit, context.ActivityInstanceId, cancellationToken)
                 .ConfigureAwait(false);
 
+            if (runningNode == null
+                || (runningNode.ActivityState != (short)ActivityStateEnum.Ready
+                    && runningNode.ActivityState != (short)ActivityStateEnum.Running))
+            {
+                result.Status = WfExecutedStatus.Exception;
+                result.ExceptionType = WfExceptionType.RunApp_NotInRunning;
+                result.Message = _sail.Messages.GetEngineMessage(
+                    "wfruntimemanagerfactory.CreateRuntimeInstanceAppRunning.notrunning.error");
+                return (rmins, result);
+            }
+
             var processInstance = await _sail.ProcessInstances
                 .GetByIdAsync(kit, runningNode.ProcessInstanceId, cancellationToken)
                 .ConfigureAwait(false);
@@ -403,6 +443,11 @@ namespace sailflow.run{
         /// 创建跳转实例信息
         /// </summary>
         public WfRuntimeManager CreateRuntimeInstanceJump(FlowCommandContext context,
+            ref WfExecutedResult result)
+            => CreateRuntimeInstanceJump(context, kit: null, ref result);
+
+        public WfRuntimeManager CreateRuntimeInstanceJump(FlowCommandContext context,
+            SQLBuilder kit,
             ref WfExecutedResult result)
         {
             var rmins = new WfRuntimeManagerJump();
@@ -435,7 +480,33 @@ namespace sailflow.run{
 
             var aim = _sail.ManagerFactory.Activities;
             TaskViewEntity taskView = null;
-            var runningNode = aim.GetRunningNode(context, out taskView);
+            var runningNode = kit != null
+                ? aim.GetRunningNode(kit, context, out taskView)
+                : aim.GetRunningNode(context, out taskView);
+
+            if (runningNode == null
+                || (runningNode.ActivityState != (short)ActivityStateEnum.Ready
+                    && runningNode.ActivityState != (short)ActivityStateEnum.Running))
+            {
+                result.Status = WfExecutedStatus.Exception;
+                result.ExceptionType = WfExceptionType.Jump_OtherError;
+                result.Message = _sail.Messages.GetEngineMessage(
+                    "wfruntimemanagerfactory.CreateRuntimeInstanceSendBack.nonerun.error");
+                return rmins;
+            }
+
+            if (taskView == null
+                || !TaskOwnershipGuard.TryAllowMineOrAdmin(
+                    _sail,
+                    taskView,
+                    context.UserId,
+                    context.AdminOps,
+                    result,
+                    WfExceptionType.RunApp_HasNoTask,
+                    _sail.Messages.GetEngineMessage("wfruntimemanagerfactory.CreateRuntimeInstanceAppRunning.nonetask.error")))
+            {
+                return rmins;
+            }
 
             rmins.TaskView = taskView;
             rmins.CmdContext.BizChannel = context.BizChannel;
@@ -444,6 +515,7 @@ namespace sailflow.run{
             rmins.CmdContext.UserId = context.UserId;
             rmins.CmdContext.UserName = context.UserName;
             rmins.CmdContext.NextActivityPerformers = context.NextActivityPerformers;
+            rmins.CmdContext.AdminOps = context.AdminOps;
 
             //用于流程注册时间调用时候的流程实例ID提供
             //Provide process instance Id for process registration events
@@ -463,6 +535,11 @@ namespace sailflow.run{
         /// 创建运行时实例对象
         /// </summary>
         public WfRuntimeManager CreateRuntimeInstanceReject(FlowCommandContext context,
+            ref WfExecutedResult result)
+            => CreateRuntimeInstanceReject(context, kit: null, ref result);
+
+        public WfRuntimeManager CreateRuntimeInstanceReject(FlowCommandContext context,
+            SQLBuilder kit,
             ref WfExecutedResult result)
         {
             var rmins = new WfRuntimeManagerReject();
@@ -493,7 +570,33 @@ namespace sailflow.run{
 
             var aim = _sail.ManagerFactory.Activities;
             TaskViewEntity taskView = null;
-            var runningNode = aim.GetRunningNode(context, out taskView);
+            var runningNode = kit != null
+                ? aim.GetRunningNode(kit, context, out taskView)
+                : aim.GetRunningNode(context, out taskView);
+
+            if (runningNode == null
+                || (runningNode.ActivityState != (short)ActivityStateEnum.Ready
+                    && runningNode.ActivityState != (short)ActivityStateEnum.Running))
+            {
+                result.Status = WfExecutedStatus.Exception;
+                result.ExceptionType = WfExceptionType.Jump_OtherError;
+                result.Message = _sail.Messages.GetEngineMessage(
+                    "wfruntimemanagerfactory.CreateRuntimeInstanceSendBack.nonerun.error");
+                return rmins;
+            }
+
+            if (taskView == null
+                || !TaskOwnershipGuard.TryAllowMineOrAdmin(
+                    _sail,
+                    taskView,
+                    context.UserId,
+                    context.AdminOps,
+                    result,
+                    WfExceptionType.RunApp_HasNoTask,
+                    _sail.Messages.GetEngineMessage("wfruntimemanagerfactory.CreateRuntimeInstanceAppRunning.nonetask.error")))
+            {
+                return rmins;
+            }
 
             rmins.TaskView = taskView;
             rmins.CmdContext = context;
@@ -601,6 +704,11 @@ namespace sailflow.run{
         /// </summary>
         public WfRuntimeManager CreateRuntimeInstanceClose(FlowCommandContext context,
             ref WfExecutedResult result)
+            => CreateRuntimeInstanceClose(context, kit: null, ref result);
+
+        public WfRuntimeManager CreateRuntimeInstanceClose(FlowCommandContext context,
+            SQLBuilder kit,
+            ref WfExecutedResult result)
         {
             var rmins = new WfRuntimeManagerClose();
             rmins.WfExecutedResult = result = new WfExecutedResult();
@@ -632,7 +740,83 @@ namespace sailflow.run{
 
             var aim = _sail.ManagerFactory.Activities;
             TaskViewEntity taskView = null;
-            var runningNode = aim.GetRunningNode(context, out taskView);
+            ActivityInstanceEntity runningNode = null;
+
+            // 有 TaskId：标准选型。无 TaskId：按 Biz/PI 取在办节点，供发起人撤销（多并行不因无本人待办抛 unique）
+            if (!string.IsNullOrWhiteSpace(context.TaskId))
+            {
+                runningNode = kit != null
+                    ? aim.GetRunningNode(kit, context, out taskView)
+                    : aim.GetRunningNode(context, out taskView);
+            }
+            else
+            {
+                SQLBuilder sql = kit;
+                SQLBuilder ownKit = null;
+                if (sql == null)
+                {
+                    ownKit = _sail.UseRunSQL();
+                    sql = ownKit;
+                }
+
+                try
+                {
+                    var list = aim.GetRunningActivityInstanceList(
+                            sql, context.BizPK, context.ProcessId, context.Version)
+                        .ToList();
+                    if (!string.IsNullOrEmpty(context.ProcessInstanceId))
+                    {
+                        list = list
+                            .Where(a => string.Equals(
+                                a.ProcessInstanceId,
+                                context.ProcessInstanceId,
+                                StringComparison.Ordinal))
+                            .ToList();
+                    }
+
+                    runningNode = list.FirstOrDefault();
+                    if (runningNode != null)
+                    {
+                        taskView = _sail.ManagerFactory.Tasks.GetTaskOfMineByActivityInstance(
+                            sql, runningNode.ActivityInstanceId, context.UserId);
+                    }
+                }
+                finally
+                {
+                    ownKit?.Dispose();
+                }
+            }
+
+            if (runningNode == null
+                || (runningNode.ActivityState != (short)ActivityStateEnum.Ready
+                    && runningNode.ActivityState != (short)ActivityStateEnum.Running))
+            {
+                result.Status = WfExecutedStatus.Exception;
+                result.ExceptionType = WfExceptionType.Jump_OtherError;
+                result.Message = _sail.Messages.GetEngineMessage(
+                    "wfruntimemanagerfactory.CreateRuntimeInstanceSendBack.nonerun.error");
+                return rmins;
+            }
+
+            ProcessInstanceEntity pi;
+            if (kit != null)
+                pi = _sail.ProcessInstances.GetById(kit, runningNode.ProcessInstanceId);
+            else
+                pi = _sail.ProcessInstances.GetById(runningNode.ProcessInstanceId);
+
+            if (!TaskOwnershipGuard.TryAllowMineOrAdmin(
+                    _sail,
+                    taskView,
+                    context.UserId,
+                    context.AdminOps,
+                    result,
+                    WfExceptionType.RunApp_HasNoTask,
+                    _sail.Messages.GetEngineMessage("wfruntimemanagerfactory.CreateRuntimeInstanceAppRunning.nonetask.error"),
+                    allowStarter: true,
+                    starterUserId: pi?.CreatedUserId))
+            {
+                return rmins;
+            }
 
             rmins.TaskView = taskView;
             rmins.CmdContext = context;
@@ -646,7 +830,9 @@ namespace sailflow.run{
             //Provide process instance Id for process registration time call
             rmins.ProcessInstanceId = runningNode.ProcessInstanceId;
 
-            var processModel = _sail.ProcessModelFactory.CreateByTask( taskView);
+            var processModel = taskView != null
+                ? _sail.ProcessModelFactory.CreateByTask(taskView)
+                : _sail.ProcessModelFactory.CreateByProcessInstance(pi);
             rmins.ProcessModel = processModel;
 
             var endActivityId = context.NextActivityPerformers.First().Key;
@@ -697,12 +883,16 @@ namespace sailflow.run{
                 return rmins;
             }
 
-            // 以当前待办 Task.SignId 为准（活动 SignIds 仅汇总展示）
-            if (taskView == null || _sail.ManagerFactory.Tasks.IsMine(taskView, context.UserId) == false)
+            if (taskView == null
+                || !TaskOwnershipGuard.TryAllowMineOrAdmin(
+                    _sail,
+                    taskView,
+                    context.UserId,
+                    context.AdminOps,
+                    result,
+                    WfExceptionType.Sendback_NotMineTask,
+                    _sail.Messages.GetEngineMessage("wfruntimemanagerfactory.CreateRuntimeInstanceSendBack.nonetask.error")))
             {
-                result.Status = WfExecutedStatus.Exception;
-                result.ExceptionType = WfExceptionType.Sendback_NotMineTask;
-                result.Message = _sail.Messages.GetEngineMessage("wfruntimemanagerfactory.CreateRuntimeInstanceSendBack.nonetask.error");
                 return rmins;
             }
 
@@ -885,11 +1075,16 @@ namespace sailflow.run{
             var tm = _sail.ManagerFactory.Tasks;
             var taskDone = tm.GetTaskView(context.TaskId);
 
-            if (tm.IsMine(taskDone, context.UserId) == false)
+            if (taskDone == null
+                || !TaskOwnershipGuard.TryAllowMineOrAdmin(
+                    _sail,
+                    taskDone,
+                    context.UserId,
+                    context.AdminOps,
+                    result,
+                    WfExceptionType.Sendback_NotMineTask,
+                    _sail.Messages.GetEngineMessage("wfruntimemanagerfactory.CreateRuntimeInstanceWithdraw.nonetask.error")))
             {
-                result.Status = WfExecutedStatus.Exception;
-                result.ExceptionType = WfExceptionType.Sendback_NotMineTask;
-                result.Message = _sail.Messages.GetEngineMessage("wfruntimemanagerfactory.CreateRuntimeInstanceWithdraw.nonetask.error");
                 return rmins;
             }
 
@@ -911,8 +1106,16 @@ namespace sailflow.run{
             //Get todo tasks
             var tim = _sail.ManagerFactory.Transitions;
             var nextStepList = tim.GetTargetActivityInstanceList(taskDone.ActivityInstanceId).ToList();
-            
-            ActivityInstanceEntity runningNode = nextStepList.Count > 0 ?  nextStepList[0] : null;
+
+            ActivityInstanceEntity runningNode = nextStepList.Count > 0 ? nextStepList[0] : null;
+            if (runningNode == null)
+            {
+                result.Status = WfExecutedStatus.Exception;
+                result.ExceptionType = WfExceptionType.Sendback_NotInRunning;
+                result.Message = _sail.Messages.GetEngineMessage("wfruntimemanagerfactory.CreateRuntimeInstanceWithdraw.nonerun.error");
+                return rmins;
+            }
+
             if (runningNode.ActivityType == (short)ActivityTypeEnum.MultiSignNode)
             {
                 using (var kit = _sail.UseRunSQL())
@@ -944,8 +1147,14 @@ namespace sailflow.run{
             }
 
             var taskToDo = tm.GetTaskViewByActivity(runningNode.ProcessInstanceId, runningNode.ActivityInstanceId);
-            context.UserId = taskToDo.SignId;
-            context.UserName = taskToDo.SignName;
+            if (taskToDo == null)
+            {
+                result.Status = WfExecutedStatus.Exception;
+                result.ExceptionType = WfExceptionType.Sendback_NotMineTask;
+                result.Message = _sail.Messages.GetEngineMessage("wfruntimemanagerfactory.CreateRuntimeInstanceWithdraw.nonetask.error");
+                return rmins;
+            }
+            // 保留撤回操作者 UserId/UserName，勿改写成下一节点办理人
 
             //获取上一步节点信息
             //Obtain the previous node information
@@ -1246,13 +1455,16 @@ namespace sailflow.run{
             TaskViewEntity taskView = null;
             var runningNode = aim.GetRunningNode(context, out taskView);
 
-            // 以当前待办 Task.SignId 为准（活动 SignIds 仅汇总展示）
-            var tm = _sail.ManagerFactory.Tasks;
-            if (taskView == null || tm.IsMine(taskView, context.UserId) == false)
+            if (taskView == null
+                || !TaskOwnershipGuard.TryAllowMineOrAdmin(
+                    _sail,
+                    taskView,
+                    context.UserId,
+                    context.AdminOps,
+                    result,
+                    WfExceptionType.RunApp_HasNoTask,
+                    _sail.Messages.GetEngineMessage("wfruntimemanagerfactory.CreateRuntimeInstanceSignForward.nonetask.error")))
             {
-                result.Status = WfExecutedStatus.Exception;
-                result.ExceptionType = WfExceptionType.RunApp_HasNoTask;
-                result.Message = _sail.Messages.GetEngineMessage("wfruntimemanagerfactory.CreateRuntimeInstanceSignForward.nonetask.error");
                 return rmins;
             }
 

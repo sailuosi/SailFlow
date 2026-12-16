@@ -45,7 +45,7 @@ namespace sailflow.lanes
         {
             ctx = null!;
             Context.NextActivityPerformers = TransitionNextPerformers.Fill(Sail, Context, _jumpOption);
-            var runtime = Sail.RuntimeFactory.CreateRuntimeInstanceJump(Context, ref result);
+            var runtime = Sail.RuntimeFactory.CreateRuntimeInstanceJump(Context, Kit, ref result);
             if (result.Status == WfExecutedStatus.Exception || runtime == null)
                 return false;
 

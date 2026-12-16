@@ -402,7 +402,10 @@ namespace sailflow.hooks
                 if (kit != null)
                     om.InsertPending(kit, row);
                 else
-                    om.InsertPending(Sail.UseRunSQL(), row);
+                {
+                    using var own = Sail.UseRunSQL();
+                    om.InsertPending(own, row);
+                }
 
                 Sail.CapabilityMetrics?.IncrementOutboxEnqueue();
                 log?.Message(
@@ -462,7 +465,10 @@ namespace sailflow.hooks
                     if (kit != null)
                         om.InsertPending(kit, row);
                     else
-                        om.InsertPending(Sail.UseRunSQL(), row);
+                    {
+                        using var own = Sail.UseRunSQL();
+                        om.InsertPending(own, row);
+                    }
 
                     Sail.CapabilityMetrics?.IncrementOutboxEnqueue();
                     log?.Message(
@@ -609,7 +615,10 @@ namespace sailflow.hooks
                 if (kit != null)
                     om.InsertPending(kit, row);
                 else
-                    om.InsertPending(Sail.UseRunSQL(), row);
+                {
+                    using var own = Sail.UseRunSQL();
+                    om.InsertPending(own, row);
+                }
 
                 Sail.CapabilityMetrics?.IncrementOutboxEnqueue();
                 log?.Message(
@@ -985,21 +994,42 @@ namespace sailflow.hooks
         {
             if (ctx == null || !string.IsNullOrEmpty(ctx.ProcessCode))
                 return;
-            ctx.ProcessCode = ResolveProcessCode(kit ?? Sail.UseRunSQL(), ctx.ProcessId, ctx.Version);
+            if (kit != null)
+            {
+                ctx.ProcessCode = ResolveProcessCode(kit, ctx.ProcessId, ctx.Version);
+                return;
+            }
+
+            using var own = Sail.UseRunSQL();
+            ctx.ProcessCode = ResolveProcessCode(own, ctx.ProcessId, ctx.Version);
         }
 
         private void EnsureProcessCode(SQLBuilder kit, TaskNotifyContext ctx)
         {
             if (ctx == null || !string.IsNullOrEmpty(ctx.ProcessCode))
                 return;
-            ctx.ProcessCode = ResolveProcessCode(kit ?? Sail.UseRunSQL(), ctx.ProcessId, ctx.Version);
+            if (kit != null)
+            {
+                ctx.ProcessCode = ResolveProcessCode(kit, ctx.ProcessId, ctx.Version);
+                return;
+            }
+
+            using var own = Sail.UseRunSQL();
+            ctx.ProcessCode = ResolveProcessCode(own, ctx.ProcessId, ctx.Version);
         }
 
         private void EnsureProcessCode(SQLBuilder kit, CopytoNotifyContext ctx)
         {
             if (ctx == null || !string.IsNullOrEmpty(ctx.ProcessCode))
                 return;
-            ctx.ProcessCode = ResolveProcessCode(kit ?? Sail.UseRunSQL(), ctx.ProcessId, ctx.Version);
+            if (kit != null)
+            {
+                ctx.ProcessCode = ResolveProcessCode(kit, ctx.ProcessId, ctx.Version);
+                return;
+            }
+
+            using var own = Sail.UseRunSQL();
+            ctx.ProcessCode = ResolveProcessCode(own, ctx.ProcessId, ctx.Version);
         }
 
         private static bool MatchesGate(GateRegistration gate, FlowHookContext ctx) =>

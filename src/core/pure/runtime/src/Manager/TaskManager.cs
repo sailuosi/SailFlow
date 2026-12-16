@@ -264,15 +264,16 @@ namespace sailflow.data
         /// </summary>
         public Boolean CheckTaskStateInRunningState(TaskViewEntity task)
         {
-            var isRunning = true;
-            if (task.TaskState == (short)TaskStateEnum.Completed)
-            {
-                isRunning = false;
-            }
-            else if (task.ActivityState == (short)ActivityStateEnum.Completed){
-                isRunning = false;
-            }
-            return isRunning;
+            if (task == null)
+                return false;
+            // 可推进：待办 Waiting|Reading 且活动 Ready|Running（闭态一律 false）
+            if (task.TaskState != (short)TaskStateEnum.Waiting
+                && task.TaskState != (short)TaskStateEnum.Reading)
+                return false;
+            if (task.ActivityState != (short)ActivityStateEnum.Ready
+                && task.ActivityState != (short)ActivityStateEnum.Running)
+                return false;
+            return true;
         }
 
         /// <summary>

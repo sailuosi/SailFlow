@@ -152,11 +152,13 @@ public class DefaultTaskStorage : ITaskStorage
         if (string.IsNullOrWhiteSpace(activityInstanceId))
             return 0;
 
+        // 仅取消 Waiting|Reading，保留已办历史态
         var clip = kit.useClip();
         clip.setTable<TaskEntity>(out var t)
             .set(() => t.TaskState, (short)48)
             .set(() => t.RecordStatusInvalid, (byte)1)
-            .where(() => t.ActivityInstanceId, activityInstanceId.Trim());
+            .where(() => t.ActivityInstanceId, activityInstanceId.Trim())
+            .whereIn(() => t.TaskState, OpenStates);
         return clip.doUpdate();
     }
 

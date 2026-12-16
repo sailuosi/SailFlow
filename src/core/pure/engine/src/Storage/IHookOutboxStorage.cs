@@ -30,6 +30,9 @@ namespace sailflow.storage
         /// <summary>CAS Processing→Pending，清空 LeasedUntil；返回影响行数。</summary>
         int CasResetProcessingToPending(SQLBuilder kit, string id, DateTime updatedAtUtc);
 
+        /// <summary>CAS Processing→Succeeded；返回影响行数（0 表示租约已丢/已被他人结案）。</summary>
+        int CasMarkSucceeded(SQLBuilder kit, string id, DateTime updatedAtUtc);
+
         /// <summary>按主键删除。</summary>
         void DeleteById(SQLBuilder kit, string id);
 
