@@ -282,6 +282,7 @@ public sealed class SailClientBuilder
         }
 
         SailFlowCapabilityExtensions.ApplyPendingRegistrations(client, Services);
+        SailNotifyBatchStoreExtensions.ApplyPendingStore(client, Services);
         SailEngineFactoryExtensions.ApplyPendingFactories(client, Services);
         SailIdExtensions.ApplyPending(client, Services);
 

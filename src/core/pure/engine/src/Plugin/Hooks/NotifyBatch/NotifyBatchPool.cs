@@ -19,6 +19,7 @@ namespace sailflow.hooks
         private readonly object _lanesGate = new();
         private readonly Action<string, string, object[]> _warn;
         private readonly Action<string, string, object[]> _debug;
+        private INotifyBatchStore _store;
         private int _disposed;
 
         /// <summary>测试/宿主可注入日志；默认 Trace。</summary>
@@ -28,6 +29,21 @@ namespace sailflow.hooks
         {
             _warn = warn ?? ((cat, fmt, args) => Trace.TraceWarning("[sailflow][" + cat + "] " + Format(fmt, args)));
             _debug = debug ?? ((cat, fmt, args) => Trace.TraceInformation("[sailflow][" + cat + "] " + Format(fmt, args)));
+        }
+
+        /// <summary>可选硬化 Store；null 则纯内存。</summary>
+        public INotifyBatchStore Store => _store;
+
+        /// <summary>挂载硬化 Store（C29）；不调 NotifyAsync。</summary>
+        public void UseStore(INotifyBatchStore store)
+        {
+            ArgumentNullException.ThrowIfNull(store);
+            Volatile.Write(ref _store, store);
+            lock (_lanesGate)
+            {
+                foreach (var lane in _lanes.Values)
+                    lane.BindStoreCallbacks(PersistBestEffort, CompleteBestEffort);
+            }
         }
 
         /// <summary>确保某批档通道的车道（注册时调用）。</summary>
@@ -45,12 +61,70 @@ namespace sailflow.hooks
                     return;
                 }
 
-                _lanes[registration.Name] = new NotifyBatchLane(registration, _warn, _debug);
+                var lane = new NotifyBatchLane(registration, _warn, _debug);
+                lane.BindStoreCallbacks(PersistBestEffort, CompleteBestEffort);
+                _lanes[registration.Name] = lane;
             }
         }
 
         /// <summary>提交后入队；非阻塞。未知通道记 Debug 并丢弃。</summary>
         public void Enqueue(string notifierName, TaskNotifyContext context)
+        {
+            EnqueueCore(notifierName, context, token: null, persist: true);
+        }
+
+        /// <summary>冷启动从 Store 灌入内存（已持久化，不再写 Store）。</summary>
+        public void EnqueueRecovered(NotifyBatchStoreItem item)
+        {
+            if (item?.Context == null || string.IsNullOrWhiteSpace(item.NotifierName))
+                return;
+            EnqueueCore(item.NotifierName, item.Context, item.Token, persist: false);
+        }
+
+        /// <summary>Recover + Dequeue 灌池（宿主冷启动可调）。</summary>
+        public async Task RecoverFromStoreAsync(CancellationToken ct = default)
+        {
+            var store = Volatile.Read(ref _store);
+            if (store == null)
+                return;
+
+            try
+            {
+                await store.RecoverAsync(ct).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _warn(
+                    SailLogCategories.Notifier,
+                    "批池 Store.Recover 失败: {0}",
+                    new object[] { ex.Message });
+            }
+
+            while (!ct.IsCancellationRequested)
+            {
+                List<NotifyBatchStoreItem> batch;
+                try
+                {
+                    batch = await store.DequeueAsync(100, ct).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    _warn(
+                        SailLogCategories.Notifier,
+                        "批池 Store.Dequeue 失败: {0}",
+                        new object[] { ex.Message });
+                    break;
+                }
+
+                if (batch == null || batch.Count == 0)
+                    break;
+
+                foreach (var item in batch)
+                    EnqueueRecovered(item);
+            }
+        }
+
+        void EnqueueCore(string notifierName, TaskNotifyContext context, string token, bool persist)
         {
             if (Volatile.Read(ref _disposed) == 1)
                 return;
@@ -70,7 +144,62 @@ namespace sailflow.hooks
                 }
             }
 
-            lane.Enqueue(context);
+            token ??= Guid.NewGuid().ToString("N");
+            lane.Enqueue(context, token, persist);
+        }
+
+        void PersistBestEffort(string notifierName, NotifyBatchPoolItem item)
+        {
+            var store = Volatile.Read(ref _store);
+            if (store == null || item == null)
+                return;
+
+            var row = new NotifyBatchStoreItem
+            {
+                Token = item.Token,
+                Context = item.Context,
+                EnqueuedAt = item.EnqueuedAt,
+                NotifierName = notifierName,
+            };
+
+            try
+            {
+                // 同步落盘，避免 Complete 早于 Enqueue 的竞态；失败不堵办理（已提交）
+                store.EnqueueAsync(new List<NotifyBatchStoreItem> { row }, CancellationToken.None)
+                    .GetAwaiter()
+                    .GetResult();
+            }
+            catch (Exception ex)
+            {
+                _warn(
+                    SailLogCategories.Notifier,
+                    "批池 Store.Enqueue 失败 名称={0} Token={1}: {2}",
+                    new object[] { notifierName, item.Token, ex.Message });
+            }
+        }
+
+        void CompleteBestEffort(IEnumerable<string> tokens)
+        {
+            var store = Volatile.Read(ref _store);
+            if (store == null || tokens == null)
+                return;
+
+            foreach (var token in tokens)
+            {
+                if (string.IsNullOrWhiteSpace(token))
+                    continue;
+                try
+                {
+                    store.CompleteAsync(token, CancellationToken.None).GetAwaiter().GetResult();
+                }
+                catch (Exception ex)
+                {
+                    _warn(
+                        SailLogCategories.Notifier,
+                        "批池 Store.Complete 失败 Token={0}: {1}",
+                        new object[] { token, ex.Message });
+                }
+            }
         }
 
         /// <summary>各车道待分发条数之和（测试）。</summary>
@@ -151,11 +280,12 @@ namespace sailflow.hooks
         }
     }
 
-    /// <summary>池内节点（EnqueuedAt 不进对外 TaskNotifyContext）。</summary>
+    /// <summary>池内节点（EnqueuedAt / Token 不进对外 TaskNotifyContext）。</summary>
     internal sealed class NotifyBatchPoolItem
     {
         public TaskNotifyContext Context { get; init; }
         public DateTimeOffset EnqueuedAt { get; init; }
+        public string Token { get; init; }
     }
 
     internal sealed class NotifyBatchLane : IDisposable
@@ -171,6 +301,8 @@ namespace sailflow.hooks
 
         private BatchNotifierRegistration _registration;
         private NotifyBatchOptions _options;
+        private Action<string, NotifyBatchPoolItem> _persist;
+        private Action<IEnumerable<string>> _complete;
         private int _inFlight;
         private long _dropped;
         private DateTimeOffset _lastEnqueueUtc = DateTimeOffset.UtcNow;
@@ -186,6 +318,14 @@ namespace sailflow.hooks
             _warn = warn;
             _debug = debug;
             _loop = Task.Run(() => LoopAsync(_cts.Token));
+        }
+
+        public void BindStoreCallbacks(
+            Action<string, NotifyBatchPoolItem> persist,
+            Action<IEnumerable<string>> complete)
+        {
+            _persist = persist;
+            _complete = complete;
         }
 
         public int PendingCount
@@ -214,13 +354,17 @@ namespace sailflow.hooks
             }
         }
 
-        public void Enqueue(TaskNotifyContext context)
+        public void Enqueue(TaskNotifyContext context, string token, bool persist)
         {
             var item = new NotifyBatchPoolItem
             {
                 Context = context,
                 EnqueuedAt = DateTimeOffset.UtcNow,
+                Token = token ?? Guid.NewGuid().ToString("N"),
             };
+
+            if (persist)
+                _persist?.Invoke(_registration.Name, item);
 
             List<NotifyBatchPoolItem> discarded = null;
             lock (_gate)
@@ -260,7 +404,10 @@ namespace sailflow.hooks
             if (discarded != null)
             {
                 foreach (var d in discarded)
+                {
                     LogDrop(d.Context, "池压≥3×Capacity，无法落入飞行窗");
+                    _complete?.Invoke(new[] { d.Token });
+                }
             }
         }
 
@@ -326,7 +473,7 @@ namespace sailflow.hooks
                 if (!CanStartBatchUnlocked(r.Items, out _))
                     _retries.Add(r);
                 else
-                    StartBatchUnlocked(r.Items, r.Attempt);
+                    StartBatchUnlocked(r.Items, r.Tokens, r.Attempt);
             }
         }
 
@@ -346,10 +493,10 @@ namespace sailflow.hooks
                     return;
 
                 var batch = TakeBatchUnlocked();
-                if (batch == null || batch.Count == 0)
+                if (batch.items == null || batch.items.Count == 0)
                     return;
 
-                StartBatchUnlocked(batch, attempt: 0);
+                StartBatchUnlocked(batch.items, batch.tokens, attempt: 0);
             }
         }
 
@@ -362,30 +509,31 @@ namespace sailflow.hooks
         }
 
         /// <summary>按入池序取一批；跳过与飞行中 PI 冲突的条目（留在队列保序）。</summary>
-        List<TaskNotifyContext> TakeBatchUnlocked()
+        (List<TaskNotifyContext> items, List<string> tokens) TakeBatchUnlocked()
         {
             var flushSize = Math.Max(1, _options.FlushSize);
             var taken = new List<TaskNotifyContext>(Math.Min(flushSize, _queue.Count));
+            var tokens = new List<string>(Math.Min(flushSize, _queue.Count));
             var removeIdx = new List<int>();
 
             for (var i = 0; i < _queue.Count && taken.Count < flushSize; i++)
             {
-                var ctx = _queue[i].Context;
-                var pi = ctx.ProcessInstanceId ?? string.Empty;
+                var row = _queue[i];
+                var pi = row.Context.ProcessInstanceId ?? string.Empty;
                 if (_inFlightPis.Contains(pi))
                     continue;
-                // 同批内可含同 PI；飞行中 PI 已在上方跳过
-                taken.Add(ctx);
+                taken.Add(row.Context);
+                tokens.Add(row.Token);
                 removeIdx.Add(i);
             }
 
             if (taken.Count == 0)
-                return null;
+                return (null, null);
 
             for (var i = removeIdx.Count - 1; i >= 0; i--)
                 _queue.RemoveAt(removeIdx[i]);
 
-            return taken;
+            return (taken, tokens);
         }
 
         bool CanStartBatchUnlocked(List<TaskNotifyContext> items, out HashSet<string> pis)
@@ -402,7 +550,7 @@ namespace sailflow.hooks
             return _inFlight < EffectiveMaxInFlightUnlocked();
         }
 
-        void StartBatchUnlocked(List<TaskNotifyContext> items, int attempt)
+        void StartBatchUnlocked(List<TaskNotifyContext> items, List<string> tokens, int attempt)
         {
             var pis = new HashSet<string>(StringComparer.Ordinal);
             foreach (var ctx in items)
@@ -415,7 +563,7 @@ namespace sailflow.hooks
             var handler = _registration.Handler;
             var name = _registration.Name;
             var title = _registration.Title;
-            _ = Task.Run(() => DispatchAsync(handler, name, title, items, pis, attempt));
+            _ = Task.Run(() => DispatchAsync(handler, name, title, items, tokens, pis, attempt));
         }
 
         async Task DispatchAsync(
@@ -423,6 +571,7 @@ namespace sailflow.hooks
             string name,
             string title,
             List<TaskNotifyContext> items,
+            List<string> tokens,
             HashSet<string> pis,
             int attempt)
         {
@@ -442,7 +591,10 @@ namespace sailflow.hooks
             try
             {
                 if (result.Outcome == NotifyOutcomeKind.Success)
+                {
+                    _complete?.Invoke(tokens);
                     return;
+                }
 
                 if (result.Outcome == NotifyOutcomeKind.RetryableFailure && attempt < 3)
                 {
@@ -452,6 +604,7 @@ namespace sailflow.hooks
                         _retries.Add(new RetryBatch
                         {
                             Items = items,
+                            Tokens = tokens,
                             Attempt = attempt + 1,
                             DueUtc = DateTimeOffset.UtcNow.AddSeconds(delaySec),
                         });
@@ -465,6 +618,7 @@ namespace sailflow.hooks
                 }
 
                 LogPermanent(name, title, items, result, uncaught);
+                _complete?.Invoke(tokens);
             }
             finally
             {
@@ -543,6 +697,7 @@ namespace sailflow.hooks
         sealed class RetryBatch
         {
             public List<TaskNotifyContext> Items { get; init; }
+            public List<string> Tokens { get; init; }
             public int Attempt { get; init; }
             public DateTimeOffset DueUtc { get; init; }
         }

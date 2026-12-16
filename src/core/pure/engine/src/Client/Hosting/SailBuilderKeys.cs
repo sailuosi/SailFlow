@@ -75,6 +75,8 @@ public static class SailBuilderKeys
     /// FlowCapabilities。
     /// </summary>
     public static readonly object FlowCapabilities = new();
+    /// <summary>批档通知硬化 Store（UseNotifyBatchStore）。</summary>
+    public static readonly object NotifyBatchStore = new();
     /// <summary>
     /// HookOutboxDrain。
     /// </summary>

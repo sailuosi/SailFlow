@@ -6,6 +6,7 @@ using sailflow.hub.Form;
 using sailflow.hub.Resource;
 using sailflow.utils;
 using sailflow.events;
+using sailflow.hooks;
 using sailflow.data;
 using sailflow.result;
 using sailflow.xml;
@@ -175,6 +176,16 @@ namespace sailflow.service
         WfExecutedResult TransferProcess(FlowCommandContext context);
         /// <summary>转办的异步版本。</summary>
         Task<WfExecutedResult> TransferProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// 办理统一壳：对 <paramref name="items"/> 逐条调既有单笔 Lane（同 PI 串行；跨实例有限并行）。
+        /// 入参与单笔同构；结果为逐条账本，与通知 Outcome 分簿。会签席不另禁批（C30）。
+        /// </summary>
+        Task<BulkExecutedResult> ExecuteAsync(
+            FlowOperation operation,
+            List<FlowCommandContext> items,
+            BulkExecuteOptions opts = null,
+            CancellationToken cancellationToken = default);
 
         /// <summary>
         /// 减签：取消指定办理人在本节点的未办待办，不发生节点流转。
