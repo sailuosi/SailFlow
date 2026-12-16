@@ -492,7 +492,7 @@ namespace sailflow.hooks
             var scope = NotifyBatchStageScope.Current;
             if (scope == null)
             {
-                Sail.Log?.Debug(
+                Sail.Log?.Warning(
                     SailLogCategories.Notifier,
                     "批档暂存跳过（无 CommitOnSuccess Scope）种类={0} 待办={1}",
                     ctx.Kind,

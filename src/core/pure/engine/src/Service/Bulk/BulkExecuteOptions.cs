@@ -11,6 +11,7 @@ namespace sailflow.service
 
         /// <summary>
         /// 可选收紧：同流程定义（优先 ProcessCode，否则 ProcessId）也串行；默认 false。
+        /// 缺 ProcessCode/ProcessId 时回退按 ProcessInstanceId 分组（与默认路径一致）。
         /// </summary>
         public bool SerializeByProcessCode { get; set; }
     }

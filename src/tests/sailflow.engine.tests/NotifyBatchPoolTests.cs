@@ -215,6 +215,95 @@ public sealed class NotifyBatchPoolTests
         Assert.Null(NotifyBatchStageScope.Current);
     }
 
+    [Fact]
+    public async Task Empty_PI_items_do_not_block_each_other()
+    {
+        var seen = new ConcurrentQueue<string>();
+        var gate = new SemaphoreSlim(0, 1);
+        using var pool = new NotifyBatchPool();
+        pool.EnsureLane(CreateReg("bulk", o =>
+        {
+            o.FlushSize = 1;
+            o.FlushInterval = TimeSpan.FromSeconds(30);
+            o.PoolCapacity = 100;
+            o.MaxInFlight = 4;
+        }, async (items, ct) =>
+        {
+            foreach (var item in items)
+                seen.Enqueue(item.TaskId!);
+            if (items[0].TaskId == "a")
+                await gate.WaitAsync(ct);
+            return NotifyResult.Ok();
+        }));
+
+        pool.Enqueue("bulk", Ctx(null!, "a"));
+        pool.Enqueue("bulk", Ctx("", "b"));
+
+        await Task.Delay(150);
+        Assert.Contains("a", seen);
+        Assert.Contains("b", seen); // tok: keys — empty PI must not mutual-exclude
+
+        gate.Release();
+        await pool.WaitDrainAsync(TimeSpan.FromSeconds(3));
+    }
+
+    [Fact]
+    public void Dropped_item_never_enqueued_does_not_persist()
+    {
+        var store = new CountingNotifyBatchStore();
+        var started = new ManualResetEventSlim(false);
+        var release = new ManualResetEventSlim(false);
+        using var pool = new NotifyBatchPool();
+        pool.UseStore(store);
+        pool.EnsureLane(CreateReg("bulk", o =>
+        {
+            o.FlushSize = 1;
+            o.FlushInterval = TimeSpan.FromSeconds(60);
+            o.PoolCapacity = 2;
+            o.MaxInFlight = 1;
+        }, async (_, ct) =>
+        {
+            started.Set();
+            release.Wait(ct);
+            return NotifyResult.Ok();
+        }));
+
+        pool.Enqueue("bulk", Ctx("pi-same", "hold"));
+        Assert.True(started.Wait(TimeSpan.FromSeconds(2)));
+
+        for (var i = 0; i < 6; i++)
+            pool.Enqueue("bulk", Ctx("pi-same", "t" + i));
+
+        // 等待已入队条目的火忘 Persist 落定
+        Thread.Sleep(200);
+        var before = store.EnqueueCalls;
+        pool.Enqueue("bulk", Ctx("pi-same", "drop-me"));
+        Assert.True(pool.DroppedCount >= 1);
+        Thread.Sleep(100);
+        // 未入队的丢弃条不得 Persist
+        Assert.Equal(before, store.EnqueueCalls);
+
+        release.Set();
+    }
+
+    sealed class CountingNotifyBatchStore : INotifyBatchStore
+    {
+        public int EnqueueCalls { get; private set; }
+
+        public Task EnqueueAsync(List<NotifyBatchStoreItem> items, CancellationToken ct)
+        {
+            EnqueueCalls += items?.Count ?? 0;
+            return Task.CompletedTask;
+        }
+
+        public Task<List<NotifyBatchStoreItem>> DequeueAsync(int maxCount, CancellationToken ct) =>
+            Task.FromResult(new List<NotifyBatchStoreItem>());
+
+        public Task CompleteAsync(string batchToken, CancellationToken ct) => Task.CompletedTask;
+
+        public Task<int> RecoverAsync(CancellationToken ct) => Task.FromResult(0);
+    }
+
     static BatchNotifierRegistration CreateReg(
         string name,
         Action<NotifyBatchOptions> configure,

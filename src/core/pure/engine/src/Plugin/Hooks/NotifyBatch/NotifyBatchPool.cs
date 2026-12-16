@@ -162,20 +162,22 @@ namespace sailflow.hooks
                 NotifierName = notifierName,
             };
 
-            try
+            // 火忘：不堵 CommitOnSuccess；宿主须忽略已 Complete 的迟到 Enqueue
+            _ = Task.Run(async () =>
             {
-                // 同步落盘，避免 Complete 早于 Enqueue 的竞态；失败不堵办理（已提交）
-                store.EnqueueAsync(new List<NotifyBatchStoreItem> { row }, CancellationToken.None)
-                    .GetAwaiter()
-                    .GetResult();
-            }
-            catch (Exception ex)
-            {
-                _warn(
-                    SailLogCategories.Notifier,
-                    "批池 Store.Enqueue 失败 名称={0} Token={1}: {2}",
-                    new object[] { notifierName, item.Token, ex.Message });
-            }
+                try
+                {
+                    await store.EnqueueAsync(new List<NotifyBatchStoreItem> { row }, CancellationToken.None)
+                        .ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    _warn(
+                        SailLogCategories.Notifier,
+                        "批池 Store.Enqueue 失败 名称={0} Token={1}: {2}",
+                        new object[] { notifierName, item.Token, ex.Message });
+                }
+            });
         }
 
         void CompleteBestEffort(IEnumerable<string> tokens)
@@ -188,18 +190,31 @@ namespace sailflow.hooks
             {
                 if (string.IsNullOrWhiteSpace(token))
                     continue;
-                try
+                var t = token;
+                _ = Task.Run(async () =>
                 {
-                    store.CompleteAsync(token, CancellationToken.None).GetAwaiter().GetResult();
-                }
-                catch (Exception ex)
-                {
-                    _warn(
-                        SailLogCategories.Notifier,
-                        "批池 Store.Complete 失败 Token={0}: {1}",
-                        new object[] { token, ex.Message });
-                }
+                    try
+                    {
+                        await store.CompleteAsync(t, CancellationToken.None).ConfigureAwait(false);
+                    }
+                    catch (Exception ex)
+                    {
+                        _warn(
+                            SailLogCategories.Notifier,
+                            "批池 Store.Complete 失败 Token={0}: {1}",
+                            new object[] { t, ex.Message });
+                    }
+                });
             }
+        }
+
+        /// <summary>飞行/组批键：有 PI 用 pi:；空 PI 用 tok:Token，避免互串。</summary>
+        internal static string FlightKey(TaskNotifyContext ctx, string token)
+        {
+            var pi = ctx?.ProcessInstanceId;
+            if (!string.IsNullOrEmpty(pi))
+                return "pi:" + pi;
+            return "tok:" + (token ?? string.Empty);
         }
 
         /// <summary>各车道待分发条数之和（测试）。</summary>
@@ -363,10 +378,8 @@ namespace sailflow.hooks
                 Token = token ?? Guid.NewGuid().ToString("N"),
             };
 
-            if (persist)
-                _persist?.Invoke(_registration.Name, item);
-
             List<NotifyBatchPoolItem> discarded = null;
+            var enqueued = false;
             lock (_gate)
             {
                 if (Volatile.Read(ref _disposed) == 1)
@@ -381,11 +394,13 @@ namespace sailflow.hooks
 
                 if (_queue.Count >= hard)
                 {
+                    // 本条未入队：不 Persist，仅丢弃日志
                     discarded = new List<NotifyBatchPoolItem> { item };
                 }
                 else
                 {
                     _queue.Add(item);
+                    enqueued = true;
                     if (_queue.Count >= hard)
                         TryStartDispatchUnlocked(force: true);
 
@@ -401,11 +416,18 @@ namespace sailflow.hooks
                 }
             }
 
+            // 仅确认入队后再 Persist（火忘）
+            if (enqueued && persist)
+                _persist?.Invoke(_registration.Name, item);
+
             if (discarded != null)
             {
                 foreach (var d in discarded)
                 {
                     LogDrop(d.Context, "池压≥3×Capacity，无法落入飞行窗");
+                    // 本条因 hard 未入队：未 Persist，不 Complete；队头挤出：已入队可能已 Persist → Complete
+                    if (ReferenceEquals(d, item) && !enqueued)
+                        continue;
                     _complete?.Invoke(new[] { d.Token });
                 }
             }
@@ -470,7 +492,7 @@ namespace sailflow.hooks
                 if (r.DueUtc > now)
                     continue;
                 _retries.RemoveAt(i);
-                if (!CanStartBatchUnlocked(r.Items, out _))
+                if (!CanStartBatchUnlocked(r.Items, r.Tokens, out _))
                     _retries.Add(r);
                 else
                     StartBatchUnlocked(r.Items, r.Tokens, r.Attempt);
@@ -508,7 +530,7 @@ namespace sailflow.hooks
             return Math.Max(1, max);
         }
 
-        /// <summary>按入池序取一批；跳过与飞行中 PI 冲突的条目（留在队列保序）。</summary>
+        /// <summary>按入池序取一批；跳过与飞行中 FlightKey 冲突的条目（留在队列保序）。</summary>
         (List<TaskNotifyContext> items, List<string> tokens) TakeBatchUnlocked()
         {
             var flushSize = Math.Max(1, _options.FlushSize);
@@ -519,8 +541,8 @@ namespace sailflow.hooks
             for (var i = 0; i < _queue.Count && taken.Count < flushSize; i++)
             {
                 var row = _queue[i];
-                var pi = row.Context.ProcessInstanceId ?? string.Empty;
-                if (_inFlightPis.Contains(pi))
+                var key = NotifyBatchPool.FlightKey(row.Context, row.Token);
+                if (_inFlightPis.Contains(key))
                     continue;
                 taken.Add(row.Context);
                 tokens.Add(row.Token);
@@ -536,15 +558,18 @@ namespace sailflow.hooks
             return (taken, tokens);
         }
 
-        bool CanStartBatchUnlocked(List<TaskNotifyContext> items, out HashSet<string> pis)
+        bool CanStartBatchUnlocked(
+            List<TaskNotifyContext> items,
+            List<string> tokens,
+            out HashSet<string> keys)
         {
-            pis = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var ctx in items)
+            keys = new HashSet<string>(StringComparer.Ordinal);
+            for (var i = 0; i < items.Count; i++)
             {
-                var pi = ctx.ProcessInstanceId ?? string.Empty;
-                if (_inFlightPis.Contains(pi))
+                var key = NotifyBatchPool.FlightKey(items[i], tokens[i]);
+                if (_inFlightPis.Contains(key))
                     return false;
-                pis.Add(pi);
+                keys.Add(key);
             }
 
             return _inFlight < EffectiveMaxInFlightUnlocked();
@@ -552,18 +577,18 @@ namespace sailflow.hooks
 
         void StartBatchUnlocked(List<TaskNotifyContext> items, List<string> tokens, int attempt)
         {
-            var pis = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var ctx in items)
-                pis.Add(ctx.ProcessInstanceId ?? string.Empty);
+            var keys = new HashSet<string>(StringComparer.Ordinal);
+            for (var i = 0; i < items.Count; i++)
+                keys.Add(NotifyBatchPool.FlightKey(items[i], tokens[i]));
 
-            foreach (var pi in pis)
-                _inFlightPis.Add(pi);
+            foreach (var key in keys)
+                _inFlightPis.Add(key);
             _inFlight++;
 
             var handler = _registration.Handler;
             var name = _registration.Name;
             var title = _registration.Title;
-            _ = Task.Run(() => DispatchAsync(handler, name, title, items, tokens, pis, attempt));
+            _ = Task.Run(() => DispatchAsync(handler, name, title, items, tokens, keys, attempt));
         }
 
         async Task DispatchAsync(
@@ -572,7 +597,7 @@ namespace sailflow.hooks
             string title,
             List<TaskNotifyContext> items,
             List<string> tokens,
-            HashSet<string> pis,
+            HashSet<string> flightKeys,
             int attempt)
         {
             NotifyResult result = null;
@@ -596,6 +621,7 @@ namespace sailflow.hooks
                     return;
                 }
 
+                // Retryable：再投最多 3 次（总调用 ≤4）
                 if (result.Outcome == NotifyOutcomeKind.RetryableFailure && attempt < 3)
                 {
                     var delaySec = 1 << attempt; // 1,2,4
@@ -625,8 +651,8 @@ namespace sailflow.hooks
                 lock (_gate)
                 {
                     _inFlight = Math.Max(0, _inFlight - 1);
-                    foreach (var pi in pis)
-                        _inFlightPis.Remove(pi);
+                    foreach (var key in flightKeys)
+                        _inFlightPis.Remove(key);
                     TryStartDispatchUnlocked(force: _queue.Count >= _options.PoolCapacity);
                 }
             }

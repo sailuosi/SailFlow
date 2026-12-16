@@ -20,8 +20,41 @@ public sealed class NotifyBatchStoreTests
 
         pool.Enqueue("bulk", Ctx("pi-1", "t1"));
         await pool.WaitDrainAsync(TimeSpan.FromSeconds(3));
+        await WaitUntilAsync(() => store.CompletedCount >= 1, TimeSpan.FromSeconds(3));
         Assert.Equal(0, store.PendingCount);
-        Assert.True(store.CompletedCount >= 1);
+        Assert.Equal(0, store.ProcessingCount);
+    }
+
+    [Fact]
+    public async Task Recover_after_dequeue_without_complete_replays()
+    {
+        var store = new InMemoryNotifyBatchStore();
+        await store.EnqueueAsync(
+            new List<NotifyBatchStoreItem>
+            {
+                new()
+                {
+                    Token = "tok-claim",
+                    NotifierName = "bulk",
+                    EnqueuedAt = DateTimeOffset.UtcNow,
+                    Context = Ctx("pi-1", "claimed"),
+                },
+            },
+            CancellationToken.None);
+
+        var claimed = await store.DequeueAsync(10, CancellationToken.None);
+        Assert.Single(claimed);
+        Assert.Equal(0, store.PendingCount);
+        Assert.Equal(1, store.ProcessingCount);
+
+        var recovered = await store.RecoverAsync(CancellationToken.None);
+        Assert.Equal(1, recovered);
+        Assert.Equal(1, store.PendingCount);
+        Assert.Equal(0, store.ProcessingCount);
+
+        var again = await store.DequeueAsync(10, CancellationToken.None);
+        Assert.Single(again);
+        Assert.Equal("tok-claim", again[0].Token);
     }
 
     [Fact]
@@ -86,8 +119,21 @@ public sealed class NotifyBatchStoreTests
 
         pool.Enqueue("bulk", Ctx("pi-1", "t1"));
         await pool.WaitDrainAsync(TimeSpan.FromSeconds(5));
-        Assert.True(store.CompletedCount >= 1);
+        await WaitUntilAsync(() => store.CompletedCount >= 1, TimeSpan.FromSeconds(3));
         Assert.Equal(2, n);
+    }
+
+    static async Task WaitUntilAsync(Func<bool> pred, TimeSpan timeout)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (sw.Elapsed < timeout)
+        {
+            if (pred())
+                return;
+            await Task.Delay(20);
+        }
+
+        Assert.True(pred(), "condition not met before timeout");
     }
 
     static BatchNotifierRegistration CreateReg(

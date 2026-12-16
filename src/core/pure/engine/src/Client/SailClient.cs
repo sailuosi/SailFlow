@@ -233,6 +233,16 @@ public partial class SailClient
             debug: (cat, fmt, args) => Log?.Debug(cat, fmt, args));
 
     /// <summary>
+    /// 释放批档通知池并置空；下次访问 <see cref="NotifyBatchPool"/> 可惰性重建。
+    /// 宿主停机或测试 TearDown 与 Drain 取消一并调用。
+    /// </summary>
+    public void disposeNotifyBatchPool()
+    {
+        var pool = Interlocked.Exchange(ref _notifyBatchPool, null);
+        pool?.Dispose();
+    }
+
+    /// <summary>
     /// Build 时登记的已装能力快照（UseXxx / ProvideFeature）。宿主探针可读；手动 new 的 Client 为空。
     /// </summary>
     public IReadOnlyList<SailInstalledFeature> InstalledFeatures { get; internal set; } =
