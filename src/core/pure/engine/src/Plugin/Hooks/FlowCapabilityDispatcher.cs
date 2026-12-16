@@ -414,14 +414,28 @@ namespace sailflow.hooks
             }
         }
 
-        /// <summary>待办 Notifier 默认 AsyncOutbox。</summary>
+        /// <summary>待办 Notifier 默认 AsyncOutbox；批档走暂存袋（提交后入池）。</summary>
         public void EnqueueTaskNotifiers(SQLBuilder kit, TaskNotifyContext ctx)
         {
-            if (ctx == null || Registry.Notifiers.Count == 0)
+            if (ctx == null)
+                return;
+
+            var hasSingle = Registry.Notifiers.Count > 0;
+            var hasBatch = Registry.BatchNotifiers.Count > 0;
+            if (!hasSingle && !hasBatch)
                 return;
 
             EnsureProcessCode(kit, ctx);
 
+            if (hasSingle)
+                EnqueueSingleTaskNotifiers(kit, ctx);
+
+            if (hasBatch)
+                StageBatchTaskNotifiers(ctx);
+        }
+
+        void EnqueueSingleTaskNotifiers(SQLBuilder kit, TaskNotifyContext ctx)
+        {
             var om = Sail.ManagerFactory.HookOutbox;
             var log = Sail.Log;
             foreach (var notifier in Registry.Notifiers)
@@ -469,6 +483,35 @@ namespace sailflow.hooks
                         ctx.TaskId ?? "-");
                     throw;
                 }
+            }
+        }
+
+        /// <summary>批档：事务内暂存；无 Scope（裸 kit）则不入池。</summary>
+        void StageBatchTaskNotifiers(TaskNotifyContext ctx)
+        {
+            var scope = NotifyBatchStageScope.Current;
+            if (scope == null)
+            {
+                Sail.Log?.Debug(
+                    SailLogCategories.Notifier,
+                    "批档暂存跳过（无 CommitOnSuccess Scope）种类={0} 待办={1}",
+                    ctx.Kind,
+                    ctx.TaskId ?? "-");
+                return;
+            }
+
+            foreach (var notifier in Registry.BatchNotifiers)
+            {
+                if (!MatchesBatchNotifier(notifier, ctx))
+                    continue;
+
+                scope.Stage(notifier.Name, ctx);
+                Sail.Log?.Debug(
+                    SailLogCategories.Notifier,
+                    "批档暂存 名称={0} 种类={1} 待办={2}",
+                    CapabilityPluginNames.Display(notifier.Name, notifier.Title),
+                    ctx.Kind,
+                    ctx.TaskId ?? "-");
             }
         }
 
@@ -976,6 +1019,15 @@ namespace sailflow.hooks
             if (notifier.TaskKinds == null || notifier.TaskKinds.Length == 0 || !notifier.TaskKinds.Contains(ctx.Kind))
                 return false;
             return FlowCapabilityMatch.MatchesProcess(notifier.Match, notifier.ProcessCodes, notifier.ProcessIds, ctx.ProcessCode, ctx.ProcessId)
+                   && FlowCapabilityMatch.MatchesActivity(notifier.ActivityCodes, ctx.ActivityCode);
+        }
+
+        private static bool MatchesBatchNotifier(BatchNotifierRegistration notifier, TaskNotifyContext ctx)
+        {
+            if (notifier.TaskKinds == null || notifier.TaskKinds.Length == 0 || !notifier.TaskKinds.Contains(ctx.Kind))
+                return false;
+            return FlowCapabilityMatch.MatchesProcess(
+                       notifier.Match, notifier.ProcessCodes, notifier.ProcessIds, ctx.ProcessCode, ctx.ProcessId)
                    && FlowCapabilityMatch.MatchesActivity(notifier.ActivityCodes, ctx.ActivityCode);
         }
 

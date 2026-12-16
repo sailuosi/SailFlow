@@ -220,10 +220,17 @@ public partial class SailClient
     public HookOutboxOptions HookOutboxOptions { get; set; } = new();
 
     private NotifierThrottleHub _notifierThrottleHub;
+    private NotifyBatchPool _notifyBatchPool;
 
     /// <summary>Notifier Outbox 消费侧 <see cref="NotifyThrottleOptions"/> 枢纽（按 handler 名分车道）。</summary>
     public NotifierThrottleHub NotifierThrottleHub =>
         _notifierThrottleHub ??= new NotifierThrottleHub();
+
+    /// <summary>批档通知 Client 池（AddNotifys；提交后入池；无 FlushNow）。</summary>
+    public NotifyBatchPool NotifyBatchPool =>
+        _notifyBatchPool ??= new NotifyBatchPool(
+            warn: (cat, fmt, args) => Log?.Warning(cat, fmt, args),
+            debug: (cat, fmt, args) => Log?.Debug(cat, fmt, args));
 
     /// <summary>
     /// Build 时登记的已装能力快照（UseXxx / ProvideFeature）。宿主探针可读；手动 new 的 Client 为空。
@@ -424,6 +431,13 @@ public partial class SailClient
     public SailClient addNotifier(ITaskNotifier notifier, HookRegistrationOptions options = null)
     {
         Capabilities.RegisterNotifier(notifier, options ?? new HookRegistrationOptions());
+        return this;
+    }
+
+    /// <summary>追加批档待办 Notifier（同名后注册覆盖；提交后入池）。</summary>
+    public SailClient addNotifys(ITaskNotifys notifier, NotifyBatchOptions options = null)
+    {
+        Capabilities.RegisterBatchNotifier(notifier, options ?? new NotifyBatchOptions());
         return this;
     }
 

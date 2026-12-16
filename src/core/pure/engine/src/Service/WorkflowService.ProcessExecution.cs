@@ -8,6 +8,7 @@ using sailflow.result;
 using sailflow.events;
 using sailflow.run;
 using sailflow.hosting;
+using sailflow.hooks;
 using mooSQL.data;
 
 using sailflow.lanes;
@@ -28,6 +29,7 @@ namespace sailflow.service
             FlowCommandContext context,
             Func<SQLBuilder, WfExecutedResult> action)
         {
+            using var batchStage = NotifyBatchStageScope.Begin();
             using var kit = Sail.UseRunSQL();
             kit.beginTransaction();
             WfExecutedResult result = null;
@@ -37,16 +39,19 @@ namespace sailflow.service
                 if (result.Status == WfExecutedStatus.Success)
                 {
                     kit.commit();
+                    batchStage.AcceptToPool(Sail.NotifyBatchPool);
                     FireTxLifecycle(context, EventFireTypeEnum.OnTransactionCommitted, result, null);
                 }
                 else
                 {
+                    batchStage.Discard();
                     FireTxLifecycle(context, EventFireTypeEnum.OnTransactionFailed, result, null);
                 }
                 return result;
             }
             catch (Exception ex)
             {
+                batchStage.Discard();
                 FireTxLifecycle(context, EventFireTypeEnum.OnTransactionFailed, result, ex);
                 throw;
             }
@@ -56,6 +61,7 @@ namespace sailflow.service
             FlowCommandContext context,
             Func<SQLBuilder, Task<WfExecutedResult>> action)
         {
+            using var batchStage = NotifyBatchStageScope.Begin();
             using var kit = Sail.UseRunSQL();
             kit.beginTransaction();
             WfExecutedResult result = null;
@@ -65,16 +71,19 @@ namespace sailflow.service
                 if (result.Status == WfExecutedStatus.Success)
                 {
                     kit.commit();
+                    batchStage.AcceptToPool(Sail.NotifyBatchPool);
                     FireTxLifecycle(context, EventFireTypeEnum.OnTransactionCommitted, result, null);
                 }
                 else
                 {
+                    batchStage.Discard();
                     FireTxLifecycle(context, EventFireTypeEnum.OnTransactionFailed, result, null);
                 }
                 return result;
             }
             catch (Exception ex)
             {
+                batchStage.Discard();
                 FireTxLifecycle(context, EventFireTypeEnum.OnTransactionFailed, result, ex);
                 throw;
             }

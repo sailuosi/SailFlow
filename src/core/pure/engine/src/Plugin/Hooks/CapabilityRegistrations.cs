@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using sailflow.events;
@@ -130,6 +131,40 @@ namespace sailflow.hooks
 
         /// <summary>Outbox 消费侧进程内限流；null 则 Drain 直调 Handler。</summary>
         public NotifyThrottleOptions InProcessThrottle { get; init; }
+    }
+
+    /// <summary>批档待办 Notifier 的一条注册（任务种类、池参数与处理器）。</summary>
+    public sealed class BatchNotifierRegistration
+    {
+        /// <summary>注册名。</summary>
+        public string Name { get; init; }
+
+        /// <summary>中文显示名（日志）。</summary>
+        public string Title { get; init; }
+
+        /// <summary>调度顺序。</summary>
+        public int Order { get; init; }
+
+        /// <summary>匹配模式。</summary>
+        public HookMatch Match { get; init; }
+
+        /// <summary>按流程编码过滤。</summary>
+        public string[] ProcessCodes { get; init; }
+
+        /// <summary>按流程 Id 过滤。</summary>
+        public string[] ProcessIds { get; init; }
+
+        /// <summary>按活动编码过滤。</summary>
+        public string[] ActivityCodes { get; init; }
+
+        /// <summary>任务种类；未配则不推送。</summary>
+        public TaskNotifyKind[] TaskKinds { get; init; }
+
+        /// <summary>批档处理器。</summary>
+        public ITaskNotifys Handler { get; init; }
+
+        /// <summary>池参数（FlushSize / Idle / Capacity / MaxInFlight）。</summary>
+        public NotifyBatchOptions Options { get; init; }
     }
 
     /// <summary>抄送 Notifier 的一条注册（抄送种类、模式与处理器）。</summary>
@@ -264,6 +299,27 @@ namespace sailflow.hooks
         public string Name { get; }
         public string Title { get; }
         public Task NotifyAsync(TaskNotifyContext ctx, CancellationToken ct) => _notify(ctx, ct);
+    }
+
+    internal sealed class DelegateTaskNotifys : ITaskNotifys
+    {
+        private readonly Func<List<TaskNotifyContext>, CancellationToken, Task<NotifyResult>> _notify;
+
+        public DelegateTaskNotifys(
+            string name,
+            Func<List<TaskNotifyContext>, CancellationToken, Task<NotifyResult>> notify,
+            string title = null)
+        {
+            Name = name;
+            Title = title;
+            _notify = notify ?? throw new ArgumentNullException(nameof(notify));
+        }
+
+        public string Name { get; }
+        public string Title { get; }
+
+        public Task<NotifyResult> NotifyAsync(List<TaskNotifyContext> items, CancellationToken ct) =>
+            _notify(items, ct);
     }
 
     internal sealed class DelegateCopytoNotifier : ICopytoNotifier

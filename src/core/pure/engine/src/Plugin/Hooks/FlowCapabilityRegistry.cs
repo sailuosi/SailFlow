@@ -13,6 +13,8 @@ namespace sailflow.hooks
         private readonly Dictionary<string, GateRegistration> _gates = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, HookRegistration> _hooks = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, NotifierRegistration> _notifiers = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, BatchNotifierRegistration> _batchNotifiers =
+            new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, CopytoNotifierRegistration> _copytoNotifiers =
             new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, ProcessInstanceCreateHookRegistration> _createHooks =
@@ -43,6 +45,11 @@ namespace sailflow.hooks
         /// Notifiers。
         /// </summary>
         public IReadOnlyCollection<NotifierRegistration> Notifiers => _notifiers.Values.OrderBy(n => n.Order).ToList();
+
+        /// <summary>批档 Notifiers（Client 池；与 <see cref="Notifiers"/> 分簿）。</summary>
+        public IReadOnlyCollection<BatchNotifierRegistration> BatchNotifiers =>
+            _batchNotifiers.Values.OrderBy(n => n.Order).ToList();
+
         /// <summary>
         /// 获取或设置 CopytoNotifiers。
         /// </summary>
@@ -123,7 +130,36 @@ namespace sailflow.hooks
             if (_notifiers.ContainsKey(registration.Name))
                 TraceWarning($"Notifier '{registration.Name}' overwritten by a later registration.");
 
+            if (_batchNotifiers.ContainsKey(registration.Name))
+                TraceWarning(
+                    $"Notifier '{registration.Name}' also registered as batch (AddNotifys); prefer one track (C4).");
+
             _notifiers[registration.Name] = registration;
+        }
+
+        /// <summary>注册批档 Notifier（提交后入 Client 池）。</summary>
+        public void RegisterBatchNotifier(ITaskNotifys notifier, NotifyBatchOptions options = null)
+        {
+            ArgumentNullException.ThrowIfNull(notifier);
+            RegisterBatchNotifier(BuildBatchNotifierRegistration(notifier, options ?? new NotifyBatchOptions()));
+        }
+
+        /// <summary>注册批档 Notifier。</summary>
+        public void RegisterBatchNotifier(BatchNotifierRegistration registration)
+        {
+            ArgumentNullException.ThrowIfNull(registration);
+            if (string.IsNullOrWhiteSpace(registration.Name))
+                throw new ArgumentException("BatchNotifier Name is required.", nameof(registration));
+
+            if (_batchNotifiers.ContainsKey(registration.Name))
+                TraceWarning($"BatchNotifier '{registration.Name}' overwritten by a later registration.");
+
+            if (_notifiers.ContainsKey(registration.Name))
+                TraceWarning(
+                    $"BatchNotifier '{registration.Name}' also registered as single Notifier; prefer one track (C4).");
+
+            _batchNotifiers[registration.Name] = registration;
+            Client.NotifyBatchPool.EnsureLane(registration);
         }
 
         /// <summary>
@@ -221,6 +257,27 @@ namespace sailflow.hooks
                 Handler = notifier,
                 InProcessThrottle = o.InProcessThrottle,
             };
+
+        internal static BatchNotifierRegistration BuildBatchNotifierRegistration(
+            ITaskNotifys notifier,
+            NotifyBatchOptions o)
+        {
+            o ??= new NotifyBatchOptions();
+            o.Normalized();
+            return new BatchNotifierRegistration
+            {
+                Name = notifier.Name,
+                Title = CapabilityPluginNames.ResolveTitle(o.Title, notifier.Title),
+                Order = o.Order,
+                Match = o.Match,
+                ProcessCodes = o.ProcessCodes,
+                ProcessIds = o.ProcessIds,
+                ActivityCodes = o.ActivityCodes,
+                TaskKinds = o.TaskKinds,
+                Handler = notifier,
+                Options = o,
+            };
+        }
 
         internal static CopytoNotifierRegistration BuildCopytoNotifierRegistration(
             ICopytoNotifier notifier,

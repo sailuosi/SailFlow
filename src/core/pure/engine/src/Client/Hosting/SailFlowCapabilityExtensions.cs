@@ -391,6 +391,45 @@ public static class SailFlowCapabilityExtensions
     }
 
     /// <summary>
+    /// 追加批档待办 Notifier（提交后入 Client 池；整包 <c>NotifyAsync(list)</c> + Outcome）。
+    /// 与 <see cref="AddNotifier(ISailCollection, ITaskNotifier, Action{HookRegistrationOptions})"/> 分档，勿双挂同一业务实现（C4）。
+    /// </summary>
+    /// <param name="services">引擎服务集合。</param>
+    /// <param name="notifier">批档实例。</param>
+    /// <param name="configure">须声明 TaskKinds；可覆写 FlushSize / Idle / Capacity / MaxInFlight。</param>
+    public static ISailCollection AddNotifys(
+        this ISailCollection services,
+        ITaskNotifys notifier,
+        Action<NotifyBatchOptions> configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(notifier);
+        var options = new NotifyBatchOptions();
+        configure?.Invoke(options);
+        GetPending(services).Add(r => r.RegisterBatchNotifier(notifier, options));
+        services.ProvideFeature(SailFeatureNames.TaskNotifys, order: 32);
+        return services;
+    }
+
+    /// <summary>追加无参构造批档 Notifier。</summary>
+    public static ISailCollection AddNotifys<TNotifys>(
+        this ISailCollection services,
+        Action<NotifyBatchOptions> configure = null)
+        where TNotifys : class, ITaskNotifys, new()
+        => services.AddNotifys(new TNotifys(), configure);
+
+    /// <summary>以委托形式追加批档 Notifier。</summary>
+    public static ISailCollection AddNotifys(
+        this ISailCollection services,
+        string name,
+        Func<List<TaskNotifyContext>, CancellationToken, Task<NotifyResult>> notify,
+        Action<NotifyBatchOptions> configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(notify);
+        return services.AddNotifys(new DelegateTaskNotifys(name, notify), configure);
+    }
+
+    /// <summary>
     /// Builder 轨：追加 Gate 实例（转调 Collection 重载）。
     /// </summary>
     public static SailClientBuilder AddGate(
@@ -465,6 +504,37 @@ public static class SailFlowCapabilityExtensions
         return builder;
     }
 
+    /// <summary>Builder 轨：追加批档 Notifier。</summary>
+    public static SailClientBuilder AddNotifys(
+        this SailClientBuilder builder,
+        ITaskNotifys notifier,
+        Action<NotifyBatchOptions> configure = null)
+    {
+        builder.Services.AddNotifys(notifier, configure);
+        return builder;
+    }
+
+    /// <summary>Builder 轨：无参构造批档 Notifier。</summary>
+    public static SailClientBuilder AddNotifys<TNotifys>(
+        this SailClientBuilder builder,
+        Action<NotifyBatchOptions> configure = null)
+        where TNotifys : class, ITaskNotifys, new()
+    {
+        builder.Services.AddNotifys<TNotifys>(configure);
+        return builder;
+    }
+
+    /// <summary>Builder 轨：委托形式追加批档 Notifier。</summary>
+    public static SailClientBuilder AddNotifys(
+        this SailClientBuilder builder,
+        string name,
+        Func<List<TaskNotifyContext>, CancellationToken, Task<NotifyResult>> notify,
+        Action<NotifyBatchOptions> configure = null)
+    {
+        builder.Services.AddNotifys(name, notify, configure);
+        return builder;
+    }
+
     /// <summary>
     /// 构建后补挂 Gate：直接写入已组装 <see cref="SailClient.Capabilities"/>（不经 pending）。
     /// </summary>
@@ -496,6 +566,20 @@ public static class SailFlowCapabilityExtensions
     {
         ArgumentNullException.ThrowIfNull(client);
         client.Capabilities.RegisterNotifier(notifier, ApplyOptions(configure));
+        return client;
+    }
+
+    /// <summary>构建后补挂批档 Notifier（直接注册到 Client）。</summary>
+    public static SailClient addNotifys(
+        this SailClient client,
+        ITaskNotifys notifier,
+        Action<NotifyBatchOptions> configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        ArgumentNullException.ThrowIfNull(notifier);
+        var options = new NotifyBatchOptions();
+        configure?.Invoke(options);
+        client.Capabilities.RegisterBatchNotifier(notifier, options);
         return client;
     }
 
