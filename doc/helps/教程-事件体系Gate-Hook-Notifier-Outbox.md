@@ -3,6 +3,7 @@
 > 状态：对照 **Phase 1–3b 已落地代码**（`sailflow.hooks` + `sailflow.msg`）整理的使用教程，非设计草案。  
 > 设计全文：[特性设计-回调与事件.md](../sail/特性设计-回调与事件.md) · 能力基线：[特性说明-引擎能力基线.md](../sail/特性说明-引擎能力基线.md)  
 > 产品专题（待办推送）：[OA/专题-待办推送.md](../sail/OA/专题-待办推送.md)  
+> 批档通知 / 办理壳（高负荷）：[特性设计-回调与事件.md §9.1b](../sail/特性设计-回调与事件.md) · [特性说明-副作用可靠性.md §6.3](../sail/特性说明-副作用可靠性.md)（`AddNotifys` / `ExecuteAsync`；与本教程低延迟 `AddNotifier`+Outbox **分档**）  
 > 源码主目录：`src/core/pure/engine/src/Plugin/Hooks/` · Outbox 表实体：`HookOutboxEntity`（`sf_hook_outbox`）
 
 ---
