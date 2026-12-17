@@ -1,3 +1,4 @@
+using System;
 using System.Text.Json.Serialization;
 using mooSQL.data;
 using sailflow.utils;
@@ -52,5 +53,17 @@ namespace sailflow.hooks
         /// </summary>
         [JsonIgnore]
         public SQLBuilder Kit { get; set; }
+
+        /// <summary>
+        /// 创建钩子取同事务 kit：无 kit 直接失败，禁止 <c>UseRunSQL</c> 回落。
+        /// </summary>
+        public SQLBuilder RequireKit(string? consumer = null)
+        {
+            if (Kit != null)
+                return Kit;
+            var who = string.IsNullOrWhiteSpace(consumer) ? "ProcessInstanceCreateHook" : consumer.Trim();
+            throw new InvalidOperationException(
+                $"{who} requires ProcessInstanceCreateContext.Kit (same transaction); do not fall back to UseRunSQL.");
+        }
     }
 }

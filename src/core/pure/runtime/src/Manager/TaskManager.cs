@@ -508,24 +508,6 @@ namespace sailflow.data
             Update(kit, task);
         }
 
-        public void SetTaskRead(FlowCommandContext context)
-        {
-            using (var kit = Sail.UseRunSQL())
-            {
-                kit.beginTransaction();
-                try
-                {
-                    SetTaskRead(kit, context);
-                    kit.commit();
-                }
-                catch (System.Exception e)
-                {
-                    throw FailThrow(new WorkflowException(
-                        Sail.Messages.GetEngineMessage("taskmanager.settaskread.error", e.Message), e), "SetTaskRead");
-                }
-            }
-        }
-
         public void SetTaskRead(SQLBuilder kit, FlowCommandContext context)
         {
             if (kit == null)
@@ -1868,7 +1850,7 @@ namespace sailflow.data
 
         public bool Delete(string taskId)
         {
-            var kit = Sail.UseRunSQL();
+            using var kit = Sail.UseRunSQL();
             return Delete(kit, taskId);
         }
 

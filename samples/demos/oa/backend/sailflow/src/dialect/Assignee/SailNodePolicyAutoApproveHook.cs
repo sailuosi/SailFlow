@@ -36,6 +36,7 @@ public sealed class SailNodePolicyAutoApproveHook(SailClient sail) : FlowHookBas
         if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
             return;
 
+        _ = ctx.RequireKit(Name);
         try
         {
             EnqueueForReadyWaitingTasks(ctx);
@@ -52,7 +53,7 @@ public sealed class SailNodePolicyAutoApproveHook(SailClient sail) : FlowHookBas
 
     void EnqueueForReadyWaitingTasks(FlowHookContext ctx)
     {
-        var kit = ctx.Kit ?? sail.UseRunSQL();
+        var kit = ctx.RequireKit(Name);
         var tasks = LoadReadyWaitingTasks(kit, ctx.ProcessInstanceId, ctx.ActivityInstanceId);
         if (tasks.Count == 0)
             return;
@@ -125,7 +126,7 @@ public sealed class SailNodePolicyAutoApproveHook(SailClient sail) : FlowHookBas
         if (anchors.Count == 0)
             return;
 
-        new HookOutboxAutoApproveAnchorStore().Enqueue(sail, anchors, ctx.Kit);
+        new HookOutboxAutoApproveAnchorStore().Enqueue(sail, anchors, kit);
         sail.Log?.Message(
             SailLogCategories.SyncHook,
             "name={0} enqueued {1} anchor(s) PI={2} Event={3}",

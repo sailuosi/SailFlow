@@ -90,6 +90,19 @@ namespace sailflow.hooks
         public SQLBuilder Kit { get; set; }
 
         /// <summary>
+        /// Sync FailFast 钩子取同事务 kit：无 kit 直接失败，禁止 <c>UseRunSQL</c> 回落。
+        /// BestEffort / AsyncOutbox 回放 / 事务生命周期（Kit 恒空）勿调用本方法。
+        /// </summary>
+        public SQLBuilder RequireKit(string? consumer = null)
+        {
+            if (Kit != null)
+                return Kit;
+            var who = string.IsNullOrWhiteSpace(consumer) ? "Sync hook" : consumer.Trim();
+            throw new InvalidOperationException(
+                $"{who} requires FlowHookContext.Kit (same transaction); do not fall back to UseRunSQL.");
+        }
+
+        /// <summary>
         /// 事务生命周期失败钩子：导致未提交的异常（有则填）。
         /// 仅 <see cref="EventFireTypeEnum.OnTransactionFailed"/>；不进 Outbox。
         /// </summary>

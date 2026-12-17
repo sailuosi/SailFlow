@@ -92,7 +92,7 @@ Conn1 (流转 kit)          Conn2 (UseRunSQL / 无 kit API)
 ## 5. 代码评审检查单（新 Sync 钩子）
 
 - [ ] 注册为 `HookMode.Sync` 是否必要？可延后 → `AsyncOutbox`。  
-- [ ] 凡读/写 `sf_*` 流程表：是否使用 `ctx.Kit`（或 Create 钩子的 `ctx.Kit`）？  
+- [ ] 凡读/写 `sf_*` 流程表：是否 `ctx.RequireKit(Name)`（Create 同）？禁止 Sync 上 `?? UseRunSQL`。  
 - [ ] 是否调用无 kit 的 `WorkflowService` / Manager 重载？有则改为 kit 重载或直接用 kit。  
 - [ ] 是否存在空 `catch { }`？至少打日志。  
 - [ ] Sync 内是否同步 HTTP/长等？应改为 Outbox。  
@@ -107,15 +107,19 @@ Conn1 (流转 kit)          Conn2 (UseRunSQL / 无 kit API)
 var wf = new WorkflowService(sail);
 wf.SaveProcessVariable(entity);           // 内部 UseRunSQL
 sail.UseRunSQL().findRowById<ProcessInstanceEntity>(piId);
+var kit = ctx.Kit ?? sail.UseRunSQL();    // Sync FailFast 禁止回落
 
-// ✅
-var kit = ctx.Kit ?? sail.UseRunSQL();    // 无 kit 时才独立连接（如 Outbox 回放）
+// ✅ Sync FailFast / Create
+var kit = ctx.RequireKit(Name);           // 无 kit 直接失败
 var db = kit.useSQL();
 wf.SaveProcessVariable(db, entity);       // kit 重载
 db.findRowById<ProcessInstanceEntity>(piId);
+
+// ✅ BestEffort / AsyncOutbox 回放 / 事务生命周期（Kit 可空）
+var kit = ctx.Kit ?? sail.UseRunSQL();
 ```
 
-引擎侧持续补齐 kit 重载；宿主侧以检查单约束，**不做**运行时强制禁连（见治理专题 D3）。
+引擎提供 `RequireKit`；宿主 Sync 必须调用。BestEffort / Outbox 旁路才允许独立连接（见治理专题 D3；P2-R1-4）。
 
 ---
 

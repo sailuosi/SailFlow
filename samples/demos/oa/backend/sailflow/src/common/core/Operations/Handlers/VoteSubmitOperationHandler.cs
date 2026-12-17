@@ -8,8 +8,8 @@ using SleveenAdmin.Sailflow.Utility;
 namespace SleveenAdmin.Sailflow.Operations.Handlers;
 
 /// <summary>
-/// 票签提交：与 Approve 同 RunProcess 路径；可观测 VerbId=VoteSubmit（C15）。
-/// 宿主校验态度 Yes|No|None；席位由引擎 SeatApprovalResolver 写入。
+/// 票签提交：与 Approve 同 <c>RunProcess</c>（<c>FlowOperation.Run</c>），经 <c>ConsultPendingGuard</c>；
+/// 可观测 VerbId=VoteSubmit（C15）。宿主校验态度 Yes|No|None；席位由引擎 SeatApprovalResolver 写入。
 /// </summary>
 public sealed class VoteSubmitOperationHandler(IWorkflowService wf, SailClient sail) : ISailOperationHandler
 {

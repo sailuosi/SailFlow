@@ -22,7 +22,8 @@ public sealed class SailProcessExtraCreateHook(SailClient sail) : ProcessInstanc
         if (ctx?.Instance == null || ctx.Process == null)
             return;
 
-        var extra = LoadExtra(ctx.Kit, ctx.Process.ProcessId, ctx.Process.Version);
+        var kit = ctx.RequireKit(Name);
+        var extra = LoadExtra(kit, ctx.Process.ProcessId, ctx.Process.Version);
         var formValues = ToBagMap(ctx.Context?.Conditions);
         var bag = SailProcessExtraTemplate.BuildBagBag(
             ctx.Instance.ProcessName,
@@ -35,7 +36,7 @@ public sealed class SailProcessExtraCreateHook(SailClient sail) : ProcessInstanc
             formValues);
 
         // Title：优先 BPMN sf:titleRule（设计器齿轮），回落 extra_json.titleSetting
-        var xmlRule = SailTitleRuleCatalog.Parse(LoadProcessXml(ctx.Kit, ctx.Process.ProcessId, ctx.Process.Version));
+        var xmlRule = SailTitleRuleCatalog.Parse(LoadProcessXml(kit, ctx.Process.ProcessId, ctx.Process.Version));
         if (xmlRule is { Enable: true } && !string.IsNullOrWhiteSpace(xmlRule.Template))
         {
             var title = SailProcessExtraTemplate.Replace(xmlRule.Template, bag).Trim();
@@ -65,7 +66,6 @@ public sealed class SailProcessExtraCreateHook(SailClient sail) : ProcessInstanc
         if (!extra.ProcessIdRule.Enable)
             return;
 
-        var kit = ctx.Kit ?? sail.UseRunSQL();
         var processNo = NextProcessNo(kit, ctx.Process.ProcessId, extra.ProcessIdRule);
         if (string.IsNullOrWhiteSpace(processNo))
             return;
@@ -76,43 +76,30 @@ public sealed class SailProcessExtraCreateHook(SailClient sail) : ProcessInstanc
             ctx.Instance.BizCode = processNo;
     }
 
-    SailProcessExtraDto LoadExtra(SQLBuilder? kit, string? processId, string? version)
+    SailProcessExtraDto LoadExtra(SQLBuilder kit, string? processId, string? version)
         => SailProcessExtraService.Parse(LoadExtraJson(kit, processId, version));
 
-    string? LoadExtraJson(SQLBuilder? kit, string? processId, string? version)
+    string? LoadExtraJson(SQLBuilder kit, string? processId, string? version)
     {
         if (string.IsNullOrWhiteSpace(processId))
             return null;
         var ver = string.IsNullOrWhiteSpace(version) ? "1" : version;
-        // 同事务优先；无 kit 时（极少）再独立连接
-        var owned = kit == null;
-        var db = kit?.useSQL() ?? sail.UseRunSQL();
-        try
-        {
-            var clip = db.useClip();
-            clip.from<SailProcessMetaEntity>(out var m);
-            clip.where(() => m.ProcessId, SailId.Parse(processId));
-            clip.where(() => m.Version, ver);
-            return clip.select(m).queryList().FirstOrDefault()?.ExtraJson;
-        }
-        finally
-        {
-            if (owned)
-                db.Dispose();
-        }
+        var db = kit.useSQL();
+        var clip = db.useClip();
+        clip.from<SailProcessMetaEntity>(out var m);
+        clip.where(() => m.ProcessId, SailId.Parse(processId));
+        clip.where(() => m.Version, ver);
+        return clip.select(m).queryList().FirstOrDefault()?.ExtraJson;
     }
 
-    string? LoadProcessXml(SQLBuilder? kit, string? processId, string? version)
+    string? LoadProcessXml(SQLBuilder kit, string? processId, string? version)
     {
         if (string.IsNullOrWhiteSpace(processId))
             return null;
         try
         {
             var ver = string.IsNullOrWhiteSpace(version) ? "1" : version;
-            var wf = new WorkflowService(sail);
-            return kit != null
-                ? wf.GetProcessFile(kit, processId.Trim(), ver)?.XmlContent
-                : wf.GetProcessFile(processId.Trim(), ver)?.XmlContent;
+            return new WorkflowService(sail).GetProcessFile(kit, processId.Trim(), ver)?.XmlContent;
         }
         catch
         {

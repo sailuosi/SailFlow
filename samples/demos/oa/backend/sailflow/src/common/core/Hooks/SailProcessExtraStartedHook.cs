@@ -28,9 +28,10 @@ public sealed class SailProcessExtraStartedHook(SailClient sail) : FlowHookBase
         if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId) || string.IsNullOrWhiteSpace(ctx.ProcessId))
             return;
 
+        // 无 kit 必须 FailFast，不可吞进下面的业务 catch
+        var kit = ctx.RequireKit(Name);
         try
         {
-            var kit = ctx.Kit ?? sail.UseRunSQL();
             var db = kit.useSQL();
             var version = string.IsNullOrWhiteSpace(ctx.Version) ? "1" : ctx.Version;
             var extra = SailProcessExtraService.Parse(LoadExtraJson(db, ctx.ProcessId, version));

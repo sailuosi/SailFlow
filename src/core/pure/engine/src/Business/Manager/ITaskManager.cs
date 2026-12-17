@@ -114,10 +114,7 @@ public interface ITaskManager
     /// <summary>设置任务类型（引擎内部）。</summary>
     internal void SetTaskType(SQLBuilder kit, string taskId, TaskTypeEnum taskType);
 
-    /// <summary>标记办理待办已阅并进入阅读中，同时把节点令牌标为运行（自开连接）。</summary>
-    void SetTaskRead(FlowCommandContext context);
-
-    /// <summary>同事务：标记办理待办已阅并进入阅读中。</summary>
+    /// <summary>同事务：标记办理待办已阅并进入阅读中（须由 Service/Commit 路径传入 kit）。</summary>
     void SetTaskRead(SQLBuilder kit, FlowCommandContext context);
 
     /// <summary>按指定结束态结束办理待办并落库（共用事务 kit）。</summary>
@@ -253,7 +250,7 @@ public interface ITaskManager
     /// <summary>按多个节点令牌关闭打开的办理待办（共用事务 kit）。</summary>
     void CloseOpenApproverTasksOnActivityIds( SQLBuilder kit, string processInstanceId, IEnumerable<string> activityInstanceIds, FlowCommandContext context, string endType = null);
 
-    /// <summary>删除办理待办（自开连接）。</summary>
+    /// <summary>删除办理待办（自开连接并 Dispose；无实例锁，并发场景请走带 kit 的外层事务）。</summary>
     bool Delete(string taskId);
 
     /// <summary>删除办理待办（共用事务 kit）。</summary>

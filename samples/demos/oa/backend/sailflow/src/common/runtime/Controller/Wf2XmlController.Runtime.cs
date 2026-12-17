@@ -1917,20 +1917,10 @@ public partial class Wf2XmlController
                 b.Enable = true;
                 continue;
             }
-            if (IsConsultLockedButton(b.Id))
+            if (ConsultPendingGuard.IsWorkbenchButtonLocked(b.Id))
                 b.Enable = false;
         }
     }
-
-    /// <summary>
-    /// 与引擎 <c>ConsultPendingGuard.LockedOperations</c> 对齐的办理条裁剪。
-    /// VoteSubmit≡Run；不含 Urge/Consult/Acknowledge/RecallConsult。
-    /// </summary>
-    static bool IsConsultLockedButton(string? id) =>
-        id is "Approve" or "VoteSubmit" or "Reject" or "SendBack" or "SignForward"
-            or "RemoveAssignee" or "ChangeAssignee" or "AddAssignee" or "AddAssist" or "AddInform"
-            or "TakeOn" or "Transfer" or "Delegate"
-            or "Revise" or "Resend" or "Jump" or "Close";
 
     /// <summary>认领：仅 Leave=Race/GroupRace 且存在同伴打开待办时启用 TakeOn。</summary>
     void ApplyTakeOnWorkbenchState(ApprovalWorkbenchDto dto, TaskViewEntity task)

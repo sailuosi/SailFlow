@@ -56,6 +56,7 @@ public sealed class SailProcessAlertEndNotifyHook : BestEffortFlowHookBase<SailP
         if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId) || string.IsNullOrWhiteSpace(ctx.ProcessId))
             return false;
 
+        // BestEffort：允许无 kit 时独立连接
         var kit = ctx.Kit ?? _sail.UseRunSQL();
         var pi = kit.useSQL().useRepo<ProcessInstanceEntity, string>().GetById(ctx.ProcessInstanceId);
         if (pi == null || string.IsNullOrWhiteSpace(pi.CreatedUserId))

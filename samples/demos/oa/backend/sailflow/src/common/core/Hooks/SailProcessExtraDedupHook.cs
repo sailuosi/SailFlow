@@ -34,9 +34,9 @@ public sealed class SailProcessExtraDedupHook(SailClient sail) : FlowHookBase
         if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId) || string.IsNullOrWhiteSpace(ctx.ProcessId))
             return;
 
+        var kit = ctx.RequireKit(Name);
         try
         {
-            var kit = ctx.Kit ?? sail.UseRunSQL();
             var version = string.IsNullOrWhiteSpace(ctx.Version) ? ResolveVersion(kit, ctx) : ctx.Version!;
             var extra = SailProcessExtraService.Parse(LoadExtraJson(kit, ctx.ProcessId, version));
             if (extra.AutoApprovalType is not (1 or 2))
@@ -95,7 +95,7 @@ public sealed class SailProcessExtraDedupHook(SailClient sail) : FlowHookBase
             if (anchors.Count == 0)
                 return;
 
-            new HookOutboxAutoApproveAnchorStore().Enqueue(sail, anchors, ctx.Kit);
+            new HookOutboxAutoApproveAnchorStore().Enqueue(sail, anchors, kit);
             sail.Log?.Message(
                 SailLogCategories.SyncHook,
                 "name={0} enqueued {1} anchor(s) PI={2} Type={3}",

@@ -22,9 +22,10 @@ public sealed class BizFlowFieldsHook(SailClient sail) : FlowHookBase
         if (string.IsNullOrWhiteSpace(ctx.BizChannel) || string.IsNullOrWhiteSpace(ctx.BizPK))
             return;
 
-        var state = BizFlowFieldsRouter.TryResolveProcessState(ctx.Kit, ctx.ProcessInstanceId)
+        var kit = ctx.RequireKit(Name);
+        var state = BizFlowFieldsRouter.TryResolveProcessState(kit, ctx.ProcessInstanceId)
                     ?? (short)ProcessStateEnum.Running;
-        var activityName = BizFlowFieldsRouter.TryResolveActivityName(ctx.Kit, ctx.TaskId, ctx.ActivityInstanceId)
+        var activityName = BizFlowFieldsRouter.TryResolveActivityName(kit, ctx.TaskId, ctx.ActivityInstanceId)
                            ?? ctx.ActivityCode;
         var progress = BizFlowFields.FormatProgress(state, activityName);
         int? bizState = ctx.ActivityBizState != 0 ? ctx.ActivityBizState : null;
@@ -37,6 +38,6 @@ public sealed class BizFlowFieldsHook(SailClient sail) : FlowHookBase
             FlowStarted = 1
         };
 
-        _router.Apply(ctx.BizChannel, ctx.BizPK, patch, ctx.Kit);
+        _router.Apply(ctx.BizChannel, ctx.BizPK, patch, kit);
     }
 }

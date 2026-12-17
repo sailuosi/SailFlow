@@ -30,6 +30,8 @@ public sealed class SailNodePolicyTimeoutStampHook(SailClient sail) : FlowHookBa
         if (string.IsNullOrWhiteSpace(ctx.ProcessId))
             return;
 
+        // Sync：无 kit FailFast；业务打戳失败仍可吞
+        _ = ctx.RequireKit(Name);
         try
         {
             if (ctx.EventType == EventFireTypeEnum.OnTaskCreated)
@@ -47,15 +49,12 @@ public sealed class SailNodePolicyTimeoutStampHook(SailClient sail) : FlowHookBa
         }
     }
 
-    /// <summary>优先用流转事务 kit；无 kit（如 Outbox 回放）再开连接。</summary>
-    SQLBuilder ResolveKit(FlowHookContext ctx) => ctx.Kit ?? sail.UseRunSQL();
-
     void StampOnActivity(FlowHookContext ctx)
     {
         if (string.IsNullOrWhiteSpace(ctx.ActivityInstanceId) || string.IsNullOrWhiteSpace(ctx.ActivityId))
             return;
 
-        var kit = ResolveKit(ctx);
+        var kit = ctx.RequireKit(Name);
         var policy = LoadPolicy(kit, ctx);
         if (policy == null || !policy.TimeoutHandlerEnable)
             return;
@@ -84,7 +83,7 @@ public sealed class SailNodePolicyTimeoutStampHook(SailClient sail) : FlowHookBa
         if (string.IsNullOrWhiteSpace(ctx.TaskId))
             return;
 
-        var kit = ResolveKit(ctx);
+        var kit = ctx.RequireKit(Name);
         var task = kit.useRepo<TaskEntity, string>().GetById(ctx.TaskId);
         if (task == null || string.IsNullOrWhiteSpace(task.ActivityInstanceId))
             return;

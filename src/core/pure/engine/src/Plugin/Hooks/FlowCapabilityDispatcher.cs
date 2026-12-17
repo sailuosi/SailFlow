@@ -105,6 +105,8 @@ namespace sailflow.hooks
         /// <summary>
         /// Sync Hook，FailFast。始终同线程执行（有 kit 时连接不可跨线程）。
         /// 软超时在 <c>Handle</c> 返回后判定；进度日志 BEGIN/END 经 <see cref="SailClient.Log"/>。
+        /// <paramref name="kit"/> 应为办理事务连接；读写引擎库的钩子须 <see cref="FlowHookContext.RequireKit"/>，禁止另开连接。
+        /// 单测可传 null（仅无 DB 的钩子）；生产路径由 Pipeline 传入 kit。
         /// </summary>
         public void RunSyncHooks(SQLBuilder kit, FlowHookContext ctx, EventFireTypeEnum eventType)
         {
@@ -120,6 +122,14 @@ namespace sailflow.hooks
             var log = Sail.Log;
             var warnMs = Sail.CapabilityOptions?.SyncHookWarnMs ?? 0;
             var kitPresent = kit != null;
+            if (!kitPresent)
+            {
+                log?.Warning(
+                    SailLogCategories.SyncHook,
+                    "RunSyncHooks kit=null event={0} PI={1} — DB Sync hooks must RequireKit (no UseRunSQL fallback)",
+                    eventType,
+                    ctx.ProcessInstanceId ?? "-");
+            }
 
             foreach (var hook in Registry.Hooks.Where(h => h.Mode == HookMode.Sync))
             {

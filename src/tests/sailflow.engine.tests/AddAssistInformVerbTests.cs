@@ -78,18 +78,12 @@ public class AddAssistInformVerbTests
     [Fact]
     public void ConsultPendingGuard_locks_AddAssist_and_AddInform()
     {
-        var field = typeof(ConsultPendingGuard)
-            .GetField("LockedOperations",
-                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
-        Assert.NotNull(field);
-        var locked = Assert.IsAssignableFrom<System.Collections.Generic.HashSet<FlowOperation>>(
-            field!.GetValue(null));
-        Assert.Contains(FlowOperation.AddAssist, locked);
-        Assert.Contains(FlowOperation.AddInform, locked);
-        Assert.Contains(FlowOperation.AddAssignee, locked);
+        Assert.True(ConsultPendingGuard.IsOperationLocked(FlowOperation.AddAssist));
+        Assert.True(ConsultPendingGuard.IsOperationLocked(FlowOperation.AddInform));
+        Assert.True(ConsultPendingGuard.IsOperationLocked(FlowOperation.AddAssignee));
         // 阅办/收回沟通本身不在封锁集
-        Assert.DoesNotContain(FlowOperation.Acknowledge, locked);
-        Assert.DoesNotContain(FlowOperation.RecallConsult, locked);
+        Assert.False(ConsultPendingGuard.IsOperationLocked(FlowOperation.Acknowledge));
+        Assert.False(ConsultPendingGuard.IsOperationLocked(FlowOperation.RecallConsult));
     }
 
     [Fact]

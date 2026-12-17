@@ -50,6 +50,7 @@ public sealed class SailProcessExtraHttpTriggerHook : BestEffortFlowHookBase<Sai
 
         try
         {
+            // BestEffort：允许无 kit 时独立连接（入队阶段通常已有 Sync kit）
             var kit = ctx.Kit ?? _sail.UseRunSQL();
             var version = string.IsNullOrWhiteSpace(ctx.Version)
                 ? ResolveVersion(kit, ctx.ProcessInstanceId)
