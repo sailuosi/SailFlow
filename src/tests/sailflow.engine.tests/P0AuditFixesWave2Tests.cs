@@ -98,6 +98,27 @@ public sealed class P0AuditFixesWave2Tests
         }
     }
 
+    [Fact]
+    public void SubProcess_SignTogether_CreateMultipleInstance_all_or_nothing_on_seat_fail()
+    {
+        var root = FindRepoRoot();
+        foreach (var rel in new[]
+                 {
+                     "src/core/pure/engine/src/Core/Pattern/NodeMediatorSubProcess.cs",
+                     "src/core/pure/engine/src/Core/Pattern/NodeMediatorSubProcessNested.cs"
+                 })
+        {
+            var path = Path.Combine(root, rel.Replace('/', Path.DirectorySeparatorChar));
+            var text = File.ReadAllText(path);
+            var idx = text.IndexOf("internal new void CreateMultipleInstance", StringComparison.Ordinal);
+            Assert.True(idx > 0, "CreateMultipleInstance missing in " + rel);
+            var body = text.Substring(idx, Math.Min(5500, text.Length - idx));
+            Assert.Contains("全有或全无", body);
+            Assert.Contains("WfExecutedStatus.Success", body);
+            Assert.Contains("previousInvokedAi", body);
+        }
+    }
+
     // ---- P0-N3 GetOrCreateJoinPending 契约 ----
 
     [Fact]

@@ -344,65 +344,83 @@ namespace sailflow.run{
                 activityResource.Context,
                 kit);
 
-            //插入会签子节点实例数据
-            ActivityInstanceEntity entity = new ActivityInstanceEntity();
-            for (short i = 0; i < plist.Count; i++)
+            // 插入会签子节点并启动子 PI：全有或全无（任一座失败抛错，由父事务 kit 整批回滚）
+            var subProcessNode = (SubProcessNode)toActivity.Node;
+            var previousInvokedAi = subProcessNode.ActivityInstance;
+            try
             {
-                entity = base.IActivityInstanceManager.CreateActivityInstanceObject(toActivityInstance);
-                entity.SignIds = plist[i].UserId;
-                entity.SignNames = plist[i].UserName;
-                entity.GroupId = plist[i].GroupId;
-                entity.GroupName = plist[i].GroupName;
-                entity.GroupRole = plist[i].GroupRole;
-                entity.UnitId = plist[i].UnitId;
-                entity.UnitCode = plist[i].UnitCode;
-                entity.UnitName = plist[i].UnitName;
-                entity.Weight = plist[i].Weight > 0 ? plist[i].Weight : 1m;
-                entity.ProxySignId = plist[i].ProxySignId;
-                entity.MainActInstanceId = toActivityInstance.ActivityInstanceId;
-                entity.CompleteOrder = (short)(i + 1);
-
-                //只有第一个节点处于运行状态，其它节点挂起
-                //仅第一个节点运行，其余节点挂起
-                if ((i > 0) && (toActivity.MultiSignDetail.MergeType == MergeTypeEnum.Sequence))
+                for (short i = 0; i < plist.Count; i++)
                 {
-                    entity.ActivityState = (short)ActivityStateEnum.Suspended;
+                    var entity = base.IActivityInstanceManager.CreateActivityInstanceObject(toActivityInstance);
+                    entity.SignIds = plist[i].UserId;
+                    entity.SignNames = plist[i].UserName;
+                    entity.GroupId = plist[i].GroupId;
+                    entity.GroupName = plist[i].GroupName;
+                    entity.GroupRole = plist[i].GroupRole;
+                    entity.UnitId = plist[i].UnitId;
+                    entity.UnitCode = plist[i].UnitCode;
+                    entity.UnitName = plist[i].UnitName;
+                    entity.Weight = plist[i].Weight > 0 ? plist[i].Weight : 1m;
+                    entity.ProxySignId = plist[i].ProxySignId;
+                    entity.MainActInstanceId = toActivityInstance.ActivityInstanceId;
+                    entity.CompleteOrder = (short)(i + 1);
+
+                    // 只有第一个节点处于运行状态，其它节点挂起
+                    if ((i > 0) && (toActivity.MultiSignDetail.MergeType == MergeTypeEnum.Sequence))
+                    {
+                        entity.ActivityState = (short)ActivityStateEnum.Suspended;
+                    }
+
+                    entity.ActivityInstanceId = base.IActivityInstanceManager.Insert(kit, entity);
+
+                    base.ITaskManager.Insert(kit, entity, plist[i], activityResource.Context);
+
+                    // 启动子流程：必须复用父事务 kit，禁止另开连接
+                    subProcessNode.ActivityInstance = entity;
+                    var subContext = CreateSubProcessContext(activityResource.Context, plist[i], kit);
+
+                    WfExecutedResult startedResult = WfExecutedResult.Default();
+                    // 每子流程仅传本席办理人（对齐 CreateSubProcessNode）；禁止全员 plist
+                    var seatPerformers = new PerformerList { plist[i] };
+                    var runtimeInstance = Sail.RuntimeFactory.CreateRuntimeInstanceStartupSub(
+                        subContext,
+                        processInstance,
+                        subProcessNode,
+                        seatPerformers,
+                        kit,
+                        ref startedResult);
+
+                    if (runtimeInstance.WfExecutedResult.Status == WfExecutedStatus.Exception)
+                    {
+                        throw new WfRuntimeException(
+                            runtimeInstance.WfExecutedResult.Message
+                            ?? "Nested sub-process SignTogether create failed at seat " + (i + 1));
+                    }
+
+                    runtimeInstance.Execute(kit);
+
+                    // Execute 可能吞 WfAssigneeException 只写 Status——任一座非 Success 必须中断，禁止留下已启动席
+                    if (runtimeInstance.WfExecutedResult.Status != WfExecutedStatus.Success)
+                    {
+                        throw new WfRuntimeException(
+                            runtimeInstance.WfExecutedResult.Message
+                            ?? "Nested sub-process SignTogether startup failed at seat " + (i + 1)
+                            + ". Status=" + runtimeInstance.WfExecutedResult.Status);
+                    }
+
+                    // 串行会签时仅第一个子流程运行，其余子流程挂起
+                    if ((i > 0) && (toActivity.MultiSignDetail.MergeType == MergeTypeEnum.Sequence))
+                    {
+                        base.IProcessInstanceManager.Suspend(
+                            kit,
+                            startedResult.ProcessInstanceIdStarted,
+                            subContext);
+                    }
                 }
-
-                entity.ActivityInstanceId = base.IActivityInstanceManager.Insert(kit, entity);
-
-                base.ITaskManager.Insert(kit, entity, plist[i], activityResource.Context);
-
-                //启动子流程：必须复用父事务 kit，禁止另开连接
-                var subProcessNode = (SubProcessNode)toActivity.Node;
-                subProcessNode.ActivityInstance = entity;   
-                FlowCommandContext subContext = CreateSubProcessContext(activityResource.Context, 
-                    plist[i],
-                    kit);
-
-                WfExecutedResult startedResult = WfExecutedResult.Default();
-                // 每子流程仅传本席办理人（对齐 CreateSubProcessNode）；禁止全员 plist
-                var seatPerformers = new PerformerList { plist[i] };
-                var runtimeInstance = Sail.RuntimeFactory.CreateRuntimeInstanceStartupSub(subContext,
-                    processInstance,
-                    subProcessNode,
-                    seatPerformers,
-                    kit,
-                    ref startedResult);
-
-                if (runtimeInstance.WfExecutedResult.Status == WfExecutedStatus.Exception)
-                {
-                    throw new WfRuntimeException(runtimeInstance.WfExecutedResult.Message);
-                }
-                runtimeInstance.Execute(kit);
-
-                //如果是串行会签，只有第一个子流程可以运行，其它子流程处于挂起状态
-                //串行会签时仅第一个子流程运行，其余子流程挂起
-                if ((i > 0) && (toActivity.MultiSignDetail.MergeType == MergeTypeEnum.Sequence))
-                {
-                    base.IProcessInstanceManager.Suspend(kit,
-                        startedResult.ProcessInstanceIdStarted, subContext);
-                }
+            }
+            finally
+            {
+                subProcessNode.ActivityInstance = previousInvokedAi;
             }
         }
 
