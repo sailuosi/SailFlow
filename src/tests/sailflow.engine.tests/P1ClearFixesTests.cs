@@ -8,11 +8,19 @@ namespace sailflow.engine.tests;
 public sealed class P1ClearFixesTests
 {
     [Fact]
-    public void IActivityInstanceStorage_EndState_and_UpdateApprovalStatus_exist()
+    public void IActivityInstanceStorage_EndState_exists()
     {
-        var t = typeof(IActivityInstanceStorage);
-        Assert.NotNull(t.GetMethod("EndState"));
-        Assert.NotNull(t.GetMethod("UpdateApprovalStatus"));
+        Assert.NotNull(typeof(IActivityInstanceStorage).GetMethod("EndState"));
+    }
+
+    [Fact]
+    public void AgreeTask_RefuseTask_removed_from_IWorkflowService()
+    {
+        var names = typeof(sailflow.service.IWorkflowService).GetMethods()
+            .Select(m => m.Name)
+            .ToHashSet(StringComparer.Ordinal);
+        Assert.DoesNotContain("AgreeTask", names);
+        Assert.DoesNotContain("RefuseTask", names);
     }
 
     [Fact]
@@ -75,15 +83,16 @@ public sealed class P1ClearFixesTests
     }
 
     [Fact]
-    public void ActivityInstanceManager_Agree_uses_UpdateApprovalStatus()
+    public void ActivityInstanceManager_has_no_Agree_Refuse_Abstain_by_task()
     {
-        var path = Path.Combine(
-            FindRepoRoot(),
-            "src", "core", "pure", "runtime", "src", "Manager", "ActivityInstanceManager.cs");
-        var text = File.ReadAllText(path);
-        Assert.Contains("WriteApprovalStatus", text);
-        Assert.Contains("UpdateApprovalStatus", text);
-        Assert.Contains("Activity instance not found for task", text);
+        var names = typeof(IActivityInstanceManager).GetMethods()
+            .Where(m => m.DeclaringType == typeof(IActivityInstanceManager))
+            .Select(m => m.Name)
+            .ToHashSet(StringComparer.Ordinal);
+        Assert.DoesNotContain("Agree", names);
+        Assert.DoesNotContain("Refuse", names);
+        Assert.DoesNotContain("Abstain", names);
+        Assert.Contains("SetApprovalStatus", names);
     }
 
     [Fact]

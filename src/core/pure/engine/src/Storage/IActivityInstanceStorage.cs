@@ -149,14 +149,6 @@ namespace sailflow.storage
             string endedUserId = null,
             string endedUserName = null);
 
-        /// <summary>仅更新 ApprovalStatus + Updated*（Agree/Refuse/Abstain 热路径，勿整行 Update）。</summary>
-        int UpdateApprovalStatus(
-            SQLBuilder kit,
-            string activityInstanceId,
-            short approvalStatus,
-            string updatedUserId = null,
-            string updatedUserName = null);
-
         /// <summary>
         /// 条件取消单节点：仅当当前态 ∈ Ready/Running/Suspended。
         /// </summary>

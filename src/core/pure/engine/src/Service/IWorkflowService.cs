@@ -269,11 +269,6 @@ namespace sailflow.service
         /// <summary>收回沟通的异步版本。</summary>
         Task<WfExecutedResult> RecallConsultProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default);
 
-        /// <summary>标记任务同意（审批决策）。</summary>
-        void AgreeTask(string taskId);
-        /// <summary>标记任务拒绝（审批决策）。</summary>
-        void RefuseTask(string taskId);
-
         /// <summary>挂起：<c>context.TaskId</c> 定位实例；走 Lifecycle 动作骨架（Gate/Hook）。</summary>
         WfExecutedResult SuspendProcess(FlowCommandContext context);
         /// <summary>挂起的异步版本。</summary>

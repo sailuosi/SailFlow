@@ -259,19 +259,6 @@ namespace sailflow.service
                 return execute();
         }
 
-        /// <summary>短事务 + 实例锁（无 WfExecutedResult 包装的轻量 mutation）。</summary>
-        void CommitLightMutation(FlowCommandContext context, Action<SQLBuilder> action)
-        {
-            CommitOnSuccess(
-                context,
-                kit =>
-                {
-                    action(kit);
-                    return new WfExecutedResult { Status = WfExecutedStatus.Success };
-                },
-                requireProcessInstanceId: true);
-        }
-
         /// <summary>
         /// 办理动词 Async 共用：实例锁包住事务提交（见 <see cref="CommitOnSuccessAsync"/>）。
         /// </summary>
@@ -827,52 +814,6 @@ namespace sailflow.service
         public Task<WfExecutedResult> TerminateProcessAsync(FlowCommandContext terminator, CancellationToken cancellationToken = default)
             => RunActionAsync(terminator, cancellationToken, (kit, r) => new TerminateLane(Sail, kit, r).Execute());
 
-        #endregion
-
-        #region Task Approval Agree Refuse
-        /// <summary>
-        /// Agree
-        /// 同意
-        /// </summary>
-        public void AgreeTask(string taskId)
-        {
-            var context = BuildTaskMutationContext(taskId)
-                          ?? throw new ArgumentException(
-                              "Task not found or missing process instance.",
-                              nameof(taskId));
-            var aim = Sail.ManagerFactory.Activities;
-            CommitLightMutation(context, kit => aim.Agree(kit, taskId));
-        }
-
-
-        /// <summary>
-        /// Refuse
-        /// 拒绝
-        /// </summary>
-        public void RefuseTask(string taskId)
-        {
-            var context = BuildTaskMutationContext(taskId)
-                          ?? throw new ArgumentException(
-                              "Task not found or missing process instance.",
-                              nameof(taskId));
-            var aim = Sail.ManagerFactory.Activities;
-            CommitLightMutation(context, kit => aim.Refuse(kit, taskId));
-        }
-
-        FlowCommandContext BuildTaskMutationContext(string taskId)
-        {
-            if (string.IsNullOrWhiteSpace(taskId))
-                return null;
-            using var kit = Sail.UseRunSQL();
-            var task = Sail.ManagerFactory.Tasks.GetTask(kit, taskId.Trim());
-            if (task == null || string.IsNullOrWhiteSpace(task.ProcessInstanceId))
-                return null;
-            return new FlowCommandContext
-            {
-                ProcessInstanceId = task.ProcessInstanceId,
-                TaskId = taskId.Trim()
-            };
-        }
         #endregion
     }
 }

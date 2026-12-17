@@ -432,32 +432,6 @@ public class DefaultActivityInstanceStorage : IActivityInstanceStorage
         return clip.doUpdate();
     }
 
-    public virtual int UpdateApprovalStatus(
-        SQLBuilder kit,
-        string activityInstanceId,
-        short approvalStatus,
-        string updatedUserId = null,
-        string updatedUserName = null)
-    {
-        if (kit == null)
-            throw new ArgumentNullException(nameof(kit));
-        if (string.IsNullOrWhiteSpace(activityInstanceId))
-            return 0;
-
-        var clip = kit.useClip();
-        clip.setTable<ActivityInstanceEntity>(out var ai)
-            .set(() => ai.ApprovalStatus, approvalStatus)
-            .set(() => ai.UpdatedDateTime, DateTime.UtcNow)
-            .where(() => ai.ActivityInstanceId, activityInstanceId.Trim());
-
-        if (!string.IsNullOrWhiteSpace(updatedUserId))
-            clip.set(() => ai.UpdatedUserId, updatedUserId);
-        if (!string.IsNullOrWhiteSpace(updatedUserName))
-            clip.set(() => ai.UpdatedUserName, updatedUserName);
-
-        return clip.doUpdate();
-    }
-
     public virtual int CancelOpen(
         SQLBuilder kit,
         string activityInstanceId,

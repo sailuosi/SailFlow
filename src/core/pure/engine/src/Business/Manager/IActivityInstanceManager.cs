@@ -203,12 +203,6 @@ public interface IActivityInstanceManager
     /// <summary>空态时写入显式席位（Agreed/Refused/Abstain）；已有非 Null 不覆盖。</summary>
     void SetApprovalStatus(SQLBuilder kit, string activityInstanceId, ApprovalStatusEnum status);
 
-    /// <summary>按办理待办把所挂节点令牌席位写成弃权（自开连接）。</summary>
-    void Abstain(string taskId);
-
-    /// <summary>按办理待办把所挂节点令牌席位写成弃权（共用事务 kit）。</summary>
-    void Abstain(SQLBuilder kit, string taskId);
-
     /// <summary>把分叉与汇聚之间的任务节点令牌标为阻止且不可重入（共用事务 kit）。</summary>
     void UpdateActivityInstanceBlockedBetweenSplitJoin(SQLBuilder kit, Activity gatewayActivity, ActivityInstanceEntity gatewayInstance, IProcessModel processModel);
 
@@ -247,18 +241,6 @@ public interface IActivityInstanceManager
 
     /// <summary>删除节点令牌（共用事务 kit）。</summary>
     void Delete(SQLBuilder kit, string activityInstanceId);
-
-    /// <summary>按办理待办把所挂节点令牌席位写成同意（自开连接）。</summary>
-    void Agree(string taskId);
-
-    /// <summary>按办理待办把所挂节点令牌席位写成同意（共用事务 kit）。</summary>
-    void Agree(SQLBuilder kit, string taskId);
-
-    /// <summary>按办理待办把所挂节点令牌席位写成拒绝（自开连接）。</summary>
-    void Refuse(string taskId);
-
-    /// <summary>按办理待办把所挂节点令牌席位写成拒绝（共用事务 kit）。</summary>
-    void Refuse(SQLBuilder kit, string taskId);
 
     /// <summary>判定节点令牌通过结果：子令牌走会签离开，否则按席位（共用事务 kit）。</summary>
     NodePassedResult CheckActivityInstancePassedResult(SQLBuilder kit, string activityInstanceId);
