@@ -517,23 +517,33 @@ namespace sailflow.run{
                     mediatorResult.Add(missing);
                     throw new WfRuntimeException(msg);
                 }
-                else if (nodeExecutedResult.Status == NodeAutoExecutedStatus.Failed
-                         && !string.IsNullOrEmpty(nodeExecutedResult.Message)
-                         && nodeExecutedResult.Message.IndexOf(
-                             JoinLateArrivalGate.ReasonJoinAlreadyLeft,
-                             StringComparison.OrdinalIgnoreCase) >= 0)
+                else if (nodeExecutedResult.Status == NodeAutoExecutedStatus.Failed)
                 {
-                    var msg = Sail.Messages.GetEngineMessage(
-                        "nodemediator.GetNodeMediatedMessage.joinLateArrivalRejected.warn");
+                    // P2-N21：管道 Reject / lateArrival Reject 均为 Failed，禁止映射成 OrJoin「等待他人」
+                    var raw = nodeExecutedResult.Message ?? string.Empty;
+                    var isAlreadyLeft = raw.IndexOf(
+                        JoinLateArrivalGate.ReasonJoinAlreadyLeft,
+                        StringComparison.OrdinalIgnoreCase) >= 0;
+                    var reason = TryExtractReasonCode(raw)
+                                 ?? (isAlreadyLeft
+                                     ? WfExceptionType.JoinAlreadyLeft
+                                     : WfExceptionType.JoinRejected);
+                    var feedback = isAlreadyLeft
+                                   || string.Equals(reason, WfExceptionType.JoinAlreadyLeft, StringComparison.OrdinalIgnoreCase)
+                        ? WfNodeMediatedFeedback.JoinLateArrivalRejected
+                        : WfNodeMediatedFeedback.JoinPolicyRejected;
+                    var msg = isAlreadyLeft
+                        ? Sail.Messages.GetEngineMessage(
+                            "nodemediator.GetNodeMediatedMessage.joinLateArrivalRejected.warn")
+                        : null;
                     if (string.IsNullOrWhiteSpace(msg))
-                        msg = nodeExecutedResult.Message;
-                    var rejected = WfNodeMediatedResult.CreateNodeMediatedResultWithException(
-                        WfNodeMediatedFeedback.JoinLateArrivalRejected);
-                    rejected.ReasonCode = WfExceptionType.JoinAlreadyLeft;
-                    rejected.ExceptionType = WfExceptionType.JoinAlreadyLeft;
+                        msg = string.IsNullOrWhiteSpace(raw) ? "Join rejected." : raw;
+                    var rejected = WfNodeMediatedResult.CreateNodeMediatedResultWithException(feedback);
+                    rejected.ReasonCode = reason;
+                    rejected.ExceptionType = reason;
                     rejected.Message = msg;
                     mediatorResult.Add(rejected);
-                    throw new WfRuntimeException(msg + " ReasonCode=" + WfExceptionType.JoinAlreadyLeft);
+                    throw new WfRuntimeException(msg + " ReasonCode=" + reason);
                 }
                 else
                 {
@@ -1510,22 +1520,13 @@ namespace sailflow.run{
                         AllowSameAsStarterPolicy = activityResource.AllowSameAsStarterPolicy
                     };
 
-                    PerformerList resolved;
-                    bool handled;
-                    try
-                    {
-                        handled = pipeline.TryResolveBySpec(
-                            spec.Type,
-                            spec.SelectModel,
-                            spec.Params,
-                            invoke,
-                            out resolved);
-                    }
-                    catch (WfAssigneeException) when (!isHost)
-                    {
-                        // 非主办：解析失败/未注册 → 跳过，不拖垮发送
-                        continue;
-                    }
+                    // P2-N18：Spec/Resolver 异常一律上抛；仅 empty（!handled / 空列表）可跳过非主办
+                    var handled = pipeline.TryResolveBySpec(
+                        spec.Type,
+                        spec.SelectModel,
+                        spec.Params,
+                        invoke,
+                        out var resolved);
 
                     if (isHost)
                         hostHandled = handled;
@@ -1807,12 +1808,33 @@ namespace sailflow.run{
                     ?? Sail.Messages.GetEngineMessage(
                         "nodemediator.GetNodeMediatedMessage.joinLateArrivalRejected.warn");
             }
+            else if (WfNodeMediatedResult.Feedback == WfNodeMediatedFeedback.JoinPolicyRejected)
+            {
+                message = WfNodeMediatedResult.Message
+                    ?? "Join policy rejected. ReasonCode=" + WfExceptionType.JoinRejected;
+            }
             else if (WfNodeMediatedResult.Feedback == WfNodeMediatedFeedback.EOrJoinPassTypeRequired)
             {
                 message = WfNodeMediatedResult.Message
                     ?? "EOrJoin requires JoinPassType Count or Forced. ReasonCode=EOrJoinPassTypeRequired";
             }
             return message;
+        }
+
+        /// <summary>从 Message 尾部解析 <c>ReasonCode=Xxx</c>。</summary>
+        static string TryExtractReasonCode(string message)
+        {
+            if (string.IsNullOrWhiteSpace(message))
+                return null;
+            const string marker = "ReasonCode=";
+            var idx = message.LastIndexOf(marker, StringComparison.OrdinalIgnoreCase);
+            if (idx < 0)
+                return null;
+            var code = message.Substring(idx + marker.Length).Trim();
+            if (string.IsNullOrEmpty(code))
+                return null;
+            var cut = code.IndexOfAny(new[] { ' ', ';', ',', '\r', '\n' });
+            return cut < 0 ? code : code.Substring(0, cut);
         }
     }
 }

@@ -186,6 +186,13 @@ public partial class SailClient
     /// <summary>Gate / Hook 行为（Sync 软超时回退、WarnMs 等）。</summary>
     public FlowCapabilityOptions CapabilityOptions { get; set; } = new();
 
+    /// <summary>
+    /// 为 true 时：仅 <c>FlowCommandContext.ElevateAdminOps</c>（可信标记）才承认运维位；
+    /// 裸设 <c>AdminOps=true</c>（含 HTTP 直绑 Context）在入口被剥离。默认 false（Job/测试兼容）。
+    /// 投影宿主建议开启，并统一走 <c>SailFlowCommandRequest.ToManageContext</c>。
+    /// </summary>
+    public bool RequireTrustedAdminOps { get; set; }
+
     /// <summary>运行时诊断日志最低级别等（与 <see cref="Log"/> 配套）。</summary>
     public SailLogOptions LogOptions { get; set; } = new();
 

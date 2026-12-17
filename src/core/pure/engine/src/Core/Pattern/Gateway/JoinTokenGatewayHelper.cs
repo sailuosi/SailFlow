@@ -118,7 +118,17 @@ internal static class JoinTokenGatewayHelper
             throw new ArgumentNullException(nameof(decision));
 
         if (decision.IsReject)
-            return NodeAutoExecutedResult.CreateGatewayExecutedResult(NodeAutoExecutedStatus.Failed);
+        {
+            var reason = string.IsNullOrWhiteSpace(decision.ReasonCode)
+                ? JoinLateArrivalGate.ReasonJoinAlreadyLeft
+                : decision.ReasonCode.Trim();
+            var failed = NodeAutoExecutedResult.CreateGatewayExecutedResult(NodeAutoExecutedStatus.Failed);
+            var detail = string.IsNullOrWhiteSpace(decision.Message)
+                ? "Join policy rejected."
+                : decision.Message.Trim();
+            failed.Message = detail + " ReasonCode=" + reason;
+            return failed;
+        }
 
         if (decision.IsDepart)
         {

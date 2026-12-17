@@ -81,8 +81,9 @@ public sealed class SailFlowCommandRequest
             RowPara = RowPara,
             UserId = userId,
             UserName = string.IsNullOrWhiteSpace(userName) ? userId : userName,
-            AdminOps = adminOps,
         };
+        if (adminOps)
+            ctx.ElevateAdminOps();
         if (Conditions != null)
             ctx.Conditions = Conditions;
         ctx.ApplyBizData();

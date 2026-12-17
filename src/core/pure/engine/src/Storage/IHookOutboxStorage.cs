@@ -37,6 +37,15 @@ namespace sailflow.storage
             DateTime nowUtc,
             DateTime staleBeforeUtc);
 
+        /// <summary>
+        /// CAS Processing→Pending（须匹配租约，与 MarkFailed/Succeeded 同谓词）；返回影响行数。
+        /// </summary>
+        int CasResetProcessingByLease(
+            SQLBuilder kit,
+            string id,
+            DateTime updatedAtUtc,
+            DateTime? expectedLeasedUntilUtc);
+
         /// <summary>CAS Processing→Succeeded（须匹配租约）；返回影响行数。</summary>
         int CasMarkSucceeded(
             SQLBuilder kit,

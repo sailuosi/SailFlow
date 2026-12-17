@@ -22,6 +22,7 @@ public sealed class P0AuditFixesTests
         Assert.Equal("alice", ctx.UserId);
         Assert.Equal("Alice", ctx.UserName);
         Assert.False(ctx.AdminOps);
+        Assert.False(ctx.AdminOpsTrusted);
         Assert.Equal("t1", ctx.TaskId);
         Assert.Equal("pi1", ctx.ProcessInstanceId);
     }
@@ -31,6 +32,7 @@ public sealed class P0AuditFixesTests
     {
         var ctx = new SailFlowCommandRequest().ToManageContext("ops", "Ops");
         Assert.True(ctx.AdminOps);
+        Assert.True(ctx.AdminOpsTrusted);
         Assert.Equal("ops", ctx.UserId);
     }
 

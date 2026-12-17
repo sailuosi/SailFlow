@@ -82,6 +82,11 @@ namespace sailflow.result
         EOrJoinPassTypeRequired = 19,
 
         /// <summary>
+        /// Join 管道 Reject（非等待他人；含 BadThreshold 等）。
+        /// </summary>
+        JoinPolicyRejected = 20,
+
+        /// <summary>
         /// 其它未知因素需调试
         /// </summary>
         OtherUnknownReasonToDebug = 16,

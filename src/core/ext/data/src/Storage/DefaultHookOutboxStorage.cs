@@ -84,6 +84,31 @@ public class DefaultHookOutboxStorage : IHookOutboxStorage
         return clip.doUpdate();
     }
 
+    public virtual int CasResetProcessingByLease(
+        SQLBuilder kit,
+        string id,
+        DateTime updatedAtUtc,
+        DateTime? expectedLeasedUntilUtc)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        if (string.IsNullOrWhiteSpace(id))
+            return 0;
+
+        var clip = kit.useClip();
+        clip.setTable<HookOutboxEntity>(out var o)
+            .set(() => o.Status, HookOutboxStatus.Pending)
+            .setToNull(() => o.LeasedUntil)
+            .set(() => o.UpdatedAt, updatedAtUtc)
+            .where(() => o.HookOutboxId, id.Trim())
+            .where(() => o.Status, HookOutboxStatus.Processing);
+        if (expectedLeasedUntilUtc == null)
+            clip.where(() => o.LeasedUntil == null);
+        else
+            clip.where(() => o.LeasedUntil, expectedLeasedUntilUtc.Value);
+        return clip.doUpdate();
+    }
+
     public virtual int CasMarkSucceeded(
         SQLBuilder kit,
         string id,

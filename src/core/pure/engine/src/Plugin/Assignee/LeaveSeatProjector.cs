@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using sailflow.utils;
 using sailflow.data;
@@ -28,9 +29,10 @@ namespace sailflow.assignee
                     continue;
 
                 ActivityInstanceEntity ai = null;
-                if (activityById != null
-                    && !string.IsNullOrEmpty(t.ActivityInstanceId))
-                    activityById.TryGetValue(t.ActivityInstanceId, out ai);
+                var hasAi = activityById != null
+                            && !string.IsNullOrEmpty(t.ActivityInstanceId)
+                            && activityById.TryGetValue(t.ActivityInstanceId, out ai)
+                            && ai != null;
 
                 var state = t.TaskState ?? 0;
                 var closed = state == (short)TaskStateEnum.Closed
@@ -42,12 +44,29 @@ namespace sailflow.assignee
                 var abstain = false;
                 if (completed)
                 {
-                    if (ai != null && ai.ApprovalStatus == (short)ApprovalStatusEnum.Refused)
+                    // P2-N16：缺 AI 映射时禁止默认 Agreed（脏数据/映射缺口勿乐观计票）
+                    if (!hasAi)
+                    {
+                        Trace.TraceWarning(
+                            "[LeaveSeat] completed task without AI map; skip Agreed. TaskId={0} ActivityInstanceId={1}",
+                            t.TaskId ?? "-",
+                            t.ActivityInstanceId ?? "-");
+                    }
+                    else if (ai.ApprovalStatus == (short)ApprovalStatusEnum.Refused)
                         refused = true;
-                    else if (ai != null && ai.ApprovalStatus == (short)ApprovalStatusEnum.Abstain)
+                    else if (ai.ApprovalStatus == (short)ApprovalStatusEnum.Abstain)
                         abstain = true;
-                    else
+                    else if (ai.ApprovalStatus == (short)ApprovalStatusEnum.Agreed
+                             || ai.ApprovalStatus == (short)ApprovalStatusEnum.Null
+                             || ai.ApprovalStatus == 0)
                         agreed = true;
+                    else
+                    {
+                        Trace.TraceWarning(
+                            "[LeaveSeat] completed task with unknown ApprovalStatus={0}; skip Agreed. TaskId={1}",
+                            ai.ApprovalStatus,
+                            t.TaskId ?? "-");
+                    }
                 }
 
                 list.Add(new LeaveSeatSnapshot

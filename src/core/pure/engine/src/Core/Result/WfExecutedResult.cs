@@ -391,8 +391,17 @@ namespace sailflow.result
         /// <summary>汇聚已离开，迟到令牌明确拒绝（lateArrival=Reject）。</summary>
         public const string JoinAlreadyLeft = "JoinAlreadyLeft";
 
+        /// <summary>Join 管道 Reject（非等待他人）。</summary>
+        public const string JoinRejected = "JoinRejected";
+
+        /// <summary>NodeMediatorBackward 误入 ExecuteWorkItem（应永不路由）。</summary>
+        public const string BackwardMediator_ExecuteNotAllowed = "BackwardMediator_ExecuteNotAllowed";
+
         /// <summary>EOrJoin 未配置 JoinPassType。</summary>
         public const string EOrJoinPassTypeRequired = "EOrJoinPassTypeRequired";
+
+        /// <summary>RequireTrustedAdminOps 开启时，未 Elevate 的 AdminOps 被拒绝。</summary>
+        public const string AdminOpsNotTrusted = "AdminOpsNotTrusted";
 
         // 改派
         /// <summary>

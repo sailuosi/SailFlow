@@ -108,16 +108,23 @@ namespace sailflow.data
             return reclaimed;
         }
 
+        /// <summary>
+        /// 把指定 Processing 行改回 Pending；须匹配当前租约（P2-N19），避免踩新 claim。
+        /// </summary>
         public void ResetProcessing(SQLBuilder kit, string id)
         {
             var row = Storage.GetById(kit, id);
             if (row == null || row.Status != HookOutboxStatus.Processing)
                 return;
 
+            var now = DateTime.UtcNow;
+            var lease = row.LeasedUntil;
+            if (Storage.CasResetProcessingByLease(kit, row.HookOutboxId, now, lease) <= 0)
+                return;
+
             row.Status = HookOutboxStatus.Pending;
             row.LeasedUntil = null;
-            row.UpdatedAt = DateTime.UtcNow;
-            Storage.Update(kit, row);
+            row.UpdatedAt = now;
         }
 
         public bool MarkSucceeded(SQLBuilder kit, HookOutboxEntity row)

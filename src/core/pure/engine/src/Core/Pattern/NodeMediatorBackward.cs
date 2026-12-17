@@ -1,6 +1,7 @@
 using System;
 using sailflow.utils;
 using sailflow.data;
+using sailflow.result;
 using mooSQL.data;
 using sailflow.hosting;
 using sailflow.run;
@@ -8,6 +9,8 @@ using sailflow.run;
 namespace sailflow.run{
     /// <summary>
     /// 退回处理时的节点调节器（Reject / Reverse）。
+    /// 仅由 RuntimeManager 调用 <see cref="CreateBackwardActivityTaskTransitionInstance"/>；
+    /// <b>不进入</b> ContinueForward / MediatorFactory 办理轨。
     /// 会签/多实例 SendBack 已迁至 <c>NodeSendBack*</c>，勿在此恢复 MI 创建方法。
     /// </summary>
     internal class NodeMediatorBackward : NodeMediator
@@ -17,9 +20,14 @@ namespace sailflow.run{
         {
         }
 
+        /// <summary>
+        /// 抽象要求实现；误入办理轨即失败（P3-6）。正式路径只建落点，不 Execute。
+        /// </summary>
         public override void ExecuteWorkItem(ActivityInstanceEntity activityInstance)
         {
-            throw new NotImplementedException();
+            throw new WfRuntimeException(
+                "NodeMediatorBackward must not ExecuteWorkItem; Reject/Reverse only call CreateBackwardActivityTaskTransitionInstance. ReasonCode="
+                + WfExceptionType.BackwardMediator_ExecuteNotAllowed);
         }
 
         /// <summary>

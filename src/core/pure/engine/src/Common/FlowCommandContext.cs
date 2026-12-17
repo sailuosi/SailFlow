@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Serialization;
 
 namespace sailflow.utils
 {
@@ -181,8 +182,33 @@ namespace sailflow.utils
         public string RowPara { get; set; }
 
         /// <summary>
-        /// 运维代操作：跳过「仅本人待办」等个人门禁（由宿主 Admin* API 置位；普通办理勿设）。
+        /// 运维代操作：跳过「仅本人待办」等个人门禁。
+        /// <para>
+        /// 红线：HTTP 禁止直绑本袋伪造本字段；宿主用 <c>SailFlowCommandRequest.ToManageContext</c>
+        /// / <see cref="ElevateAdminOps"/>。开启 <c>SailClient.RequireTrustedAdminOps</c> 时，
+        /// 仅 <see cref="AdminOpsTrusted"/> 为真才生效。
+        /// </para>
         /// </summary>
         public bool AdminOps { get; set; }
+
+        /// <summary>
+        /// 运维位可信标记（仅 <see cref="ElevateAdminOps"/> 置位；序列化忽略，防 HTTP 直绑伪造）。
+        /// </summary>
+        [JsonIgnore]
+        public bool AdminOpsTrusted { get; private set; }
+
+        /// <summary>宿主运维入口 / Job：置 <see cref="AdminOps"/> 并标记可信。</summary>
+        public void ElevateAdminOps()
+        {
+            AdminOps = true;
+            AdminOpsTrusted = true;
+        }
+
+        /// <summary>清除运维位与可信标记。</summary>
+        public void ClearAdminOps()
+        {
+            AdminOps = false;
+            AdminOpsTrusted = false;
+        }
     }
 }

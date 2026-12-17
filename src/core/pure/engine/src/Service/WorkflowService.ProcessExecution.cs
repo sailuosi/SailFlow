@@ -41,6 +41,7 @@ namespace sailflow.service
             Func<SQLBuilder, WfExecutedResult> action,
             bool requireProcessInstanceId = true)
         {
+            SanitizeUntrustedAdminOps(context);
             if (requireProcessInstanceId)
             {
                 var missing = FailIfProcessInstanceMissing(context);
@@ -119,6 +120,7 @@ namespace sailflow.service
             CancellationToken cancellationToken = default,
             bool requireProcessInstanceId = true)
         {
+            SanitizeUntrustedAdminOps(context);
             if (requireProcessInstanceId)
             {
                 var missing = FailIfProcessInstanceMissing(context);
@@ -282,6 +284,7 @@ namespace sailflow.service
             FlowCommandContext context,
             Func<WfExecutedResult> execute)
         {
+            SanitizeUntrustedAdminOps(context);
             var missing = FailIfProcessInstanceMissing(context);
             if (missing != null)
                 return missing;
@@ -290,6 +293,24 @@ namespace sailflow.service
                 return notTx;
             using (InstanceExecutionLock.Acquire(ResolveInstanceLockKey(context, allowBizFallback: false)))
                 return execute();
+        }
+
+        /// <summary>
+        /// P2-N22：RequireTrustedAdminOps 时剥离未 Elevate 的 AdminOps（防 HTTP 直绑伪造）。
+        /// </summary>
+        void SanitizeUntrustedAdminOps(FlowCommandContext context)
+        {
+            if (context?.AdminOps != true)
+                return;
+            if (Sail?.RequireTrustedAdminOps != true)
+                return;
+            if (context.AdminOpsTrusted)
+                return;
+
+            Sail.Log?.Warning(
+                SailLogCategories.Guard,
+                "AdminOps stripped: RequireTrustedAdminOps=true but AdminOpsTrusted=false. Use ElevateAdminOps / ToManageContext.");
+            context.ClearAdminOps();
         }
 
         /// <summary>

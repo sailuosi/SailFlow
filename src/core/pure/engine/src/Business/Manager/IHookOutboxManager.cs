@@ -45,7 +45,7 @@ public interface IHookOutboxManager
     /// <summary>回收租约过期或陈旧的处理中行，改回待投递（共用事务 kit）。</summary>
     int ReclaimStaleProcessing(SQLBuilder kit, DateTime staleBeforeUtc, DateTime? nowUtc = null);
 
-    /// <summary>把指定处理中行改回待投递并清租约（共用事务 kit）。</summary>
+    /// <summary>把指定处理中行改回待投递并清租约（须匹配当前租约 CAS；共用事务 kit）。</summary>
     void ResetProcessing(SQLBuilder kit, string id);
 
     /// <summary>标为成功并清租约（共用事务 kit）；CAS 未命中返回 false。</summary>
