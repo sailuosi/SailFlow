@@ -24,9 +24,9 @@ namespace sailflow.run{
             int splitCount = 0;
             int joinCount = 0;
             Activity splitActivity = this.ProcessModel.GetBackwardGatewayActivity(gatewayActivity, ref joinCount, ref splitCount);
-            ActivityInstanceEntity splitActivityInstance = base.IActivityInstanceManager.GetActivityInstanceLatest(kit.useSQL(), processInstanceId, splitActivity.ActivityId);
+            ActivityInstanceEntity splitActivityInstance = base.IActivityInstanceManager.GetActivityInstanceLatest(kit, processInstanceId, splitActivity.ActivityId);
 
-            return base.IActivityInstanceManager.GetGatewayInstanceCountByTransition(kit.useSQL(), splitActivity.ActivityId, splitActivityInstance.ActivityInstanceId, processInstanceId);
+            return base.IActivityInstanceManager.GetGatewayInstanceCountByTransition(kit, splitActivity.ActivityId, splitActivityInstance.ActivityInstanceId, processInstanceId);
         }
 
         public NodeAutoExecutedResult CompleteAutomaticlly(ProcessInstanceEntity processInstance,
@@ -37,7 +37,7 @@ namespace sailflow.run{
             SQLBuilder kit)
         {
             ActivityInstanceEntity joinNode = base.IActivityInstanceManager.GetActivityJoinPending(
-                kit.useSQL(), processInstance.ProcessInstanceId, base.GatewayActivity.ActivityId);
+                kit, processInstance.ProcessInstanceId, base.GatewayActivity.ActivityId);
 
             int tokensHad;
             int tokensRequired;
@@ -83,7 +83,7 @@ namespace sailflow.run{
                 joinNode.TokensHad = tokensHad;
                 base.GatewayActivityInstance = joinNode;
 
-                base.IActivityInstanceManager.IncreaseTokensHad(kit.useSQL(), base.GatewayActivityInstance.ActivityInstanceId, context);
+                base.IActivityInstanceManager.IncreaseTokensHad(kit, base.GatewayActivityInstance.ActivityInstanceId, context);
                 base.InsertTransitionInstance(processInstance,
                     transitionId,
                     fromActivityInstance,

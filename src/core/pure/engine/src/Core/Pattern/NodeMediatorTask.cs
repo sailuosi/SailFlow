@@ -63,10 +63,10 @@ namespace sailflow.run{
             if (taskId != null)
             {
                 if (base.ITaskManager.TryCompleteAsDelegationReturn(
-                        kit.useSQL(), taskId, activityResource.Context))
+                        kit, taskId, activityResource.Context))
                     return false;
 
-                base.ITaskManager.Complete(kit.useSQL(), taskId, activityResource.Context);
+                base.ITaskManager.Complete(kit, taskId, activityResource.Context);
             }
 
             var from = base.LinkContext.FromActivityInstance;
@@ -75,9 +75,9 @@ namespace sailflow.run{
 
             // 多席 / 有 Leave / 有直属加签子：走 TryCanLeave，勿盲 Complete
             var children = base.IActivityInstanceManager.GetValidActivityInstanceListOfMI(
-                kit.useSQL(), from.ActivityInstanceId, from.ProcessInstanceId);
+                kit, from.ActivityInstanceId, from.ProcessInstanceId);
             var directTasks = base.ITaskManager.GetTaskListByActivity(
-                kit.useSQL(), from.ProcessInstanceId, from.ActivityInstanceId);
+                kit, from.ProcessInstanceId, from.ActivityInstanceId);
             var approverTasks = directTasks
                 .Where(t => t != null && AssigneeRoleHelper.EntersLeaveSeats(t.AssigneeRole))
                 .ToList();
@@ -89,7 +89,7 @@ namespace sailflow.run{
             {
                 ApplySeatApprovalBeforeLeave(kit, from, activityResource);
                 var passed = base.IActivityInstanceManager.EvaluateLeaveOnActivity(
-                    kit.useSQL(), from, from);
+                    kit, from, from);
 
                 if (passed == NodePassedTypeEnum.NeedToBeMoreApproved
                     || passed == NodePassedTypeEnum.Default)
@@ -124,7 +124,7 @@ namespace sailflow.run{
             Boolean isParallel = false;
             if (fromActivityInstance.ActivityType == (short)ActivityTypeEnum.GatewayNode)
             {
-                var processModel = Sail.ProcessModelFactory.CreateByProcessInstance(kit.useSQL(), processInstance);
+                var processModel = Sail.ProcessModelFactory.CreateByProcessInstance(kit, processInstance);
                 var activityNode = processModel.GetActivity(fromActivityInstance.ActivityId);
                 isParallel = processModel.IsAndSplitMI(activityNode);
             }
@@ -147,9 +147,9 @@ namespace sailflow.run{
                     entity.UnitName = plist[i].UnitName;
                     entity.ActivityState = (short)ActivityStateEnum.Ready;
 
-                    entity.ActivityInstanceId = base.IActivityInstanceManager.Insert(kit.useSQL(), entity);
+                    entity.ActivityInstanceId = base.IActivityInstanceManager.Insert(kit, entity);
 
-                    base.ITaskManager.Insert(kit.useSQL(), entity, plist[i], activityResource.Context);
+                    base.ITaskManager.Insert(kit, entity, plist[i], activityResource.Context);
 
                     InsertTransitionInstance(processInstance,
                         transitionId,
@@ -170,7 +170,7 @@ namespace sailflow.run{
                 toActivityInstance.ActivityState = (short)ActivityStateEnum.Ready;
                 toActivityInstance = GenerateActivitySignInfo(toActivityInstance, activityResource);
 
-                base.IActivityInstanceManager.Insert(kit.useSQL(), toActivityInstance);
+                base.IActivityInstanceManager.Insert(kit, toActivityInstance);
 
                 base.CreateNewTask(toActivityInstance, activityResource, kit);
                 InsertTransitionInstance(processInstance,
@@ -206,7 +206,7 @@ namespace sailflow.run{
         {
             if (fromActivityInstance.BackSrcActInstanceId != null)
             {
-                var backSrcActivityInstance = base.IActivityInstanceManager.GetById(kit.useSQL(), fromActivityInstance.BackSrcActInstanceId);
+                var backSrcActivityInstance = base.IActivityInstanceManager.GetById(kit, fromActivityInstance.BackSrcActInstanceId);
                 toActivityInstance.BackSrcActInstanceId = backSrcActivityInstance.BackSrcActInstanceId;
                 toActivityInstance.BackOrgActInstanceId = backSrcActivityInstance.BackOrgActInstanceId;
             }

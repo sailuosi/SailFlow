@@ -178,8 +178,7 @@ namespace sailflow.runtime.Parser
                 }
                 else if (!string.IsNullOrEmpty(context.BizPK))
                 {
-                    var kitForPi = kit.useSQL();
-                    var processInstanceList = pim.GetProcessInstance(kitForPi,
+                    var processInstanceList = pim.GetProcessInstance(kit,
                         context.BizPK,
                         context.ProcessId,
                         context.Version).ToList();
@@ -196,7 +195,7 @@ namespace sailflow.runtime.Parser
                     //Process instance of running status
                     if (taskView == null)
                     {
-                        taskView = tm.GetTaskOfMine(kit.useSQL(), context);
+                        taskView = tm.GetTaskOfMine(kit, context);
                     }
 
                     var isRunningTask = tm.CheckTaskStateInRunningState(taskView);
@@ -214,7 +213,7 @@ namespace sailflow.runtime.Parser
 
                     //获取下一步列表
                     //Get the next step list
-                    processModel = Sail.ProcessModelFactory.CreateByTask(kit.useSQL(), taskView);
+                    processModel = Sail.ProcessModelFactory.CreateByTask(kit, taskView);
                     nextTreeResult = processModel.GetNextActivityListView(
                         taskView.ActivityId, taskView.ActivityInstanceId, condition, kit, context);
                     

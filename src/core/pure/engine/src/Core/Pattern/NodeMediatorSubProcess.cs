@@ -90,13 +90,13 @@ namespace sailflow.run{
             if (taskId != null)
             {
                 if (base.ITaskManager.TryCompleteAsDelegationReturn(
-                        kit.useSQL(), taskId, activityResource.Context))
+                        kit, taskId, activityResource.Context))
                     return false;
 
-                base.ITaskManager.Complete(kit.useSQL(), taskId, activityResource.Context);
+                base.ITaskManager.Complete(kit, taskId, activityResource.Context);
             }
 
-            base.IActivityInstanceManager.Complete(kit.useSQL(), base.LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.Context);
+            base.IActivityInstanceManager.Complete(kit, base.LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.Context);
             base.LinkContext.FromActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
 
             var miDetail = base.LinkContext.FromActivity.MultiSignDetail;
@@ -106,12 +106,12 @@ namespace sailflow.run{
                 return true;
 
             var mainActivityInstance = base.IActivityInstanceManager.GetById(
-                kit.useSQL(), base.LinkContext.FromActivityInstance.MainActInstanceId);
+                kit, base.LinkContext.FromActivityInstance.MainActInstanceId);
             if (mainActivityInstance == null)
                 return true;
 
             var passed = base.IActivityInstanceManager.EvaluateLeaveOnActivity(
-                kit.useSQL(),
+                kit,
                 base.LinkContext.FromActivityInstance,
                 mainActivityInstance);
 
@@ -121,9 +121,9 @@ namespace sailflow.run{
             if (passed == NodePassedTypeEnum.Passed)
             {
                 mainActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
-                base.IActivityInstanceManager.Update(kit.useSQL(), mainActivityInstance);
+                base.IActivityInstanceManager.Update(kit, mainActivityInstance);
                 base.IActivityInstanceManager.CancelUnCompletedMultipleInstance(
-                    kit.useSQL(), mainActivityInstance.ActivityInstanceId, context);
+                    kit, mainActivityInstance.ActivityInstanceId, context);
                 base.LinkContext.FromActivityInstance = mainActivityInstance;
                 return true;
             }
@@ -134,7 +134,7 @@ namespace sailflow.run{
             if (mergeType == (short)MergeTypeEnum.Sequence)
             {
                 var suspended = base.IActivityInstanceManager.GetActivityMulitipleInstanceWithState(
-                        kit.useSQL(),
+                        kit,
                         mainActivityInstance.ActivityInstanceId,
                         mainActivityInstance.ProcessInstanceId,
                         (short)ActivityStateEnum.Suspended)
@@ -145,9 +145,9 @@ namespace sailflow.run{
                 {
                     var next = suspended[0];
                     next.ActivityState = (short)ActivityStateEnum.Ready;
-                    base.IActivityInstanceManager.Update(kit.useSQL(), next);
+                    base.IActivityInstanceManager.Update(kit, next);
                     base.IProcessInstanceManager.RecallSubProcess(
-                        kit.useSQL(), next.ActivityInstanceId, activityResource.Context);
+                        kit, next.ActivityInstanceId, activityResource.Context);
                     base.FireActivityReady(kit, next, context);
                     base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.ForwardToNextSequenceTask;
                     return false;
@@ -173,7 +173,7 @@ namespace sailflow.run{
             Boolean isParallel = false;
             if (fromActivityInstance.ActivityType == (short)ActivityTypeEnum.GatewayNode)
             {
-                var processModel = Sail.ProcessModelFactory.CreateByProcessInstance(kit.useSQL(), processInstance);
+                var processModel = Sail.ProcessModelFactory.CreateByProcessInstance(kit, processInstance);
                 var activityNode = processModel.GetActivity(fromActivityInstance.ActivityId);
                 isParallel = processModel.IsAndSplitMI(activityNode);
             }
@@ -229,13 +229,13 @@ namespace sailflow.run{
                 //并行容器中的子流程节点，每个办理人发起一个子流程
                 toActivityInstance.SignIds = performer.UserId;
                 toActivityInstance.SignNames = performer.UserName;
-                base.IActivityInstanceManager.Insert(kit.useSQL(), toActivityInstance);
-                this.ITaskManager.Insert(kit.useSQL(), toActivityInstance, performer, activityResource.Context);
+                base.IActivityInstanceManager.Insert(kit, toActivityInstance);
+                this.ITaskManager.Insert(kit, toActivityInstance, performer, activityResource.Context);
             }
             else
             {
                 toActivityInstance = GenerateActivitySignInfo(toActivityInstance, activityResource);
-                base.IActivityInstanceManager.Insert(kit.useSQL(), toActivityInstance);
+                base.IActivityInstanceManager.Insert(kit, toActivityInstance);
                 base.CreateNewTask(toActivityInstance, activityResource, kit);
             }
 
@@ -327,7 +327,7 @@ namespace sailflow.run{
                     "SignTogether requires performers. ReasonCode=" + AssigneeReasonCodes.AssigneeEmpty);
             }
 
-            base.IActivityInstanceManager.Insert(kit.useSQL(), toActivityInstance);
+            base.IActivityInstanceManager.Insert(kit, toActivityInstance);
 
             InsertTransitionInstance(processInstance,
                 transitionId,
@@ -361,12 +361,11 @@ namespace sailflow.run{
                     entity.ActivityState = (short)ActivityStateEnum.Suspended;
                 }
 
-                entity.ActivityInstanceId = base.IActivityInstanceManager.Insert(kit.useSQL(), entity);
+                entity.ActivityInstanceId = base.IActivityInstanceManager.Insert(kit, entity);
 
-                base.ITaskManager.Insert(kit.useSQL(), entity, plist[i], activityResource.Context);
+                base.ITaskManager.Insert(kit, entity, plist[i], activityResource.Context);
 
                 //启动子流程：必须复用父事务 kit，禁止另开连接
-                var subKit = kit.useSQL();
                 var subProcessNode = (SubProcessNode)toActivity.Node;
                 subProcessNode.ActivityInstance = entity;   
                 FlowCommandContext subContext = CreateSubProcessContext(activityResource.Context, 
@@ -385,13 +384,13 @@ namespace sailflow.run{
                 {
                     throw new WfRuntimeException(runtimeInstance.WfExecutedResult.Message);
                 }
-                runtimeInstance.Execute(subKit);
+                runtimeInstance.Execute(kit);
 
                 //如果是串行会签，只有第一个子流程可以运行，其它子流程处于挂起状态
                 //串行会签时仅第一个子流程运行，其余子流程挂起
                 if ((i > 0) && (toActivity.MultiSignDetail.MergeType == MergeTypeEnum.Sequence))
                 {
-                    base.IProcessInstanceManager.Suspend(subKit,
+                    base.IProcessInstanceManager.Suspend(kit,
                         startedResult.ProcessInstanceIdStarted, subContext);
                 }
             }

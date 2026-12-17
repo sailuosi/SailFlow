@@ -55,13 +55,13 @@ namespace sailflow.run{
             if (taskId != null)
             {
                 if (base.ITaskManager.TryCompleteAsDelegationReturn(
-                        kit.useSQL(), taskId, activityResource.Context))
+                        kit, taskId, activityResource.Context))
                     return false;
 
-                base.ITaskManager.Complete(kit.useSQL(), taskId, activityResource.Context);
+                base.ITaskManager.Complete(kit, taskId, activityResource.Context);
             }
 
-            base.IActivityInstanceManager.Complete(kit.useSQL(), base.LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.Context);
+            base.IActivityInstanceManager.Complete(kit, base.LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.Context);
             base.LinkContext.FromActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
             ApplySeatApprovalBeforeLeave(kit, base.LinkContext.FromActivityInstance, activityResource);
 
@@ -71,12 +71,12 @@ namespace sailflow.run{
                 return true;
 
             var mainActivityInstance = base.IActivityInstanceManager.GetById(
-                kit.useSQL(), base.LinkContext.FromActivityInstance.MainActInstanceId);
+                kit, base.LinkContext.FromActivityInstance.MainActInstanceId);
             if (mainActivityInstance == null)
                 return true;
 
             var passed = base.IActivityInstanceManager.EvaluateLeaveOnActivity(
-                kit.useSQL(),
+                kit,
                 base.LinkContext.FromActivityInstance,
                 mainActivityInstance);
 
@@ -86,9 +86,9 @@ namespace sailflow.run{
             if (passed == NodePassedTypeEnum.Passed)
             {
                 mainActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
-                base.IActivityInstanceManager.Update(kit.useSQL(), mainActivityInstance);
+                base.IActivityInstanceManager.Update(kit, mainActivityInstance);
                 base.IActivityInstanceManager.CancelUnCompletedMultipleInstance(
-                    kit.useSQL(), mainActivityInstance.ActivityInstanceId, context);
+                    kit, mainActivityInstance.ActivityInstanceId, context);
                 return true;
             }
 
@@ -108,7 +108,7 @@ namespace sailflow.run{
             if (mergeType == (short)MergeTypeEnum.Sequence)
             {
                 var suspended = base.IActivityInstanceManager.GetActivityMulitipleInstanceWithState(
-                        kit.useSQL(),
+                        kit,
                         mainActivityInstance.ActivityInstanceId,
                         mainActivityInstance.ProcessInstanceId,
                         (short)ActivityStateEnum.Suspended)
@@ -119,13 +119,13 @@ namespace sailflow.run{
                 {
                     var next = suspended[0];
                     next.ActivityState = (short)ActivityStateEnum.Ready;
-                    base.IActivityInstanceManager.Update(kit.useSQL(), next);
+                    base.IActivityInstanceManager.Update(kit, next);
                     base.FireActivityReady(kit, next, context);
 
                     mainActivityInstance.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(
                         activityResource.Context.NextActivityPerformers,
                         Sail.JsonSerializer);
-                    base.IActivityInstanceManager.Update(kit.useSQL(), mainActivityInstance);
+                    base.IActivityInstanceManager.Update(kit, mainActivityInstance);
                     base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.ForwardToNextSequenceTask;
                     return;
                 }
@@ -134,7 +134,7 @@ namespace sailflow.run{
             mainActivityInstance.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(
                 activityResource.Context.NextActivityPerformers,
                 Sail.JsonSerializer);
-            base.IActivityInstanceManager.Update(kit.useSQL(), mainActivityInstance);
+            base.IActivityInstanceManager.Update(kit, mainActivityInstance);
             base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.WaitingForCompletedMore;
         }
     }

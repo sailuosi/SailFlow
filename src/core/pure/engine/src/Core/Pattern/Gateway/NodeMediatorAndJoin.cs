@@ -37,7 +37,7 @@ namespace sailflow.run{
             SQLBuilder kit)
         {
             ActivityInstanceEntity joinNode = base.IActivityInstanceManager.GetActivityJoinPending(
-                kit.useSQL(), processInstance.ProcessInstanceId, base.GatewayActivity.ActivityId);
+                kit, processInstance.ProcessInstanceId, base.GatewayActivity.ActivityId);
 
             int tokensRequired = 0;
             int tokensHad = 0;
@@ -82,7 +82,7 @@ namespace sailflow.run{
                 tokensRequired = base.GatewayActivityInstance.TokensRequired.Value;
                 tokensHad = base.GatewayActivityInstance.TokensHad.Value;
 
-                base.IActivityInstanceManager.IncreaseTokensHad(kit.useSQL(), base.GatewayActivityInstance.ActivityInstanceId, context);
+                base.IActivityInstanceManager.IncreaseTokensHad(kit, base.GatewayActivityInstance.ActivityInstanceId, context);
                 tokensHad = tokensHad + 1;
                 if (base.GatewayActivityInstance.TokensHad != null)
                     base.GatewayActivityInstance.TokensHad = tokensHad;

@@ -14,8 +14,8 @@ namespace sailflow.hooks
     /// <see cref="ProcessInstanceCreateContext.Kit"/> 即为该事务连接。
     /// 若在 <see cref="OnCreating"/> 中再 <c>Sail.UseRunSQL()</c> 或无 kit 的 Service/Manager
     /// 访问引擎库，易与主事务互相等待，导致发起闷锅（SQLite Error 5/6 / 命令超时）。</para>
-    /// <para><b>正确做法</b>：读定义元数据、写序号等一律用 <c>ctx.Kit</c>（或 <c>kit.useSQL()</c>）。
-    /// 详见 theme《专题-Bug治理-Sync钩子同事务自锁》。</para>
+    /// <para><b>正确做法</b>：读定义元数据、写序号等一律用原 <c>ctx.Kit</c> 调 Manager；
+    /// 业务链式拼 SQL 时自行 <c>clear</c>/<c>useSQL()</c>。详见 theme《专题-Bug治理-Sync钩子同事务自锁》。</para>
     /// </remarks>
     public interface IProcessInstanceCreateHook
     {

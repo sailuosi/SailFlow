@@ -102,9 +102,9 @@ namespace sailflow.run{
             var toActivityInstance = base.CreateActivityInstanceObject(toActivity,
                 processInstance, activityResource.Context);
 
-            base.IActivityInstanceManager.Insert(kit.useSQL(), toActivityInstance);
+            base.IActivityInstanceManager.Insert(kit, toActivityInstance);
 
-            base.IActivityInstanceManager.Complete(kit.useSQL(), toActivityInstance.ActivityInstanceId, activityResource.Context);
+            base.IActivityInstanceManager.Complete(kit, toActivityInstance.ActivityInstanceId, activityResource.Context);
 
             base.InsertTransitionInstance(processInstance,
                 transitionId,

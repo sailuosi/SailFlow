@@ -64,7 +64,7 @@ namespace sailflow.run{
                 UserName = activityResource.Context.UserName
             };
 
-            IActivityInstanceManager.Complete(kit.useSQL(), LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.Context);
+            IActivityInstanceManager.Complete(kit, LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.Context);
 
             LinkContext.FromActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
             ActivityForwardContext.FromActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;

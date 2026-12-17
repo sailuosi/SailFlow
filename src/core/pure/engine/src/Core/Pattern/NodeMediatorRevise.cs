@@ -47,7 +47,7 @@ namespace sailflow.run{
                     if (canContinueForwardCurrentNode == true)
                     {
                         var aim = Sail.ManagerFactory.Activities;
-                        var backSrcActivityInstance = aim.GetById(Kit.useSQL(), backSrcActivityInstanceId);
+                        var backSrcActivityInstance = aim.GetById(Kit, backSrcActivityInstanceId);
 
                         //获取下一步办理人信息
                         var nextStep = base.ActivityForwardContext.ActivityResource.Context.NextActivityPerformers;
@@ -60,7 +60,7 @@ namespace sailflow.run{
                             //会签模式
                             //复制与会签子节点相同的活动实例和任务记录 
                             //加签模式：复制同出席子节点的活动实例与任务记录
-                            var mainActivityInstance = aim.GetById(Kit.useSQL(), mainActivityInstanceId);
+                            var mainActivityInstance = aim.GetById(Kit, mainActivityInstanceId);
                             CloneChildNodeOfMI(performerList, mainActivityInstance, base.Kit);
                         }
                         else
@@ -75,7 +75,7 @@ namespace sailflow.run{
                                 if (gatewayNode.GatewayDetail.DirectionType == GatewayDirectionEnum.AndSplitMI)
                                 {
                                     //复制并行多实例分支
-                                    var gatewayActivityInstance = base.IActivityInstanceManager.GetActivityInstanceLatest(Kit.useSQL(), 
+                                    var gatewayActivityInstance = base.IActivityInstanceManager.GetActivityInstanceLatest(Kit, 
                                         backSrcActivityInstance.ProcessInstanceId, gatewayNode.ActivityId);
                                     CloneChildNodeOfAndSplitMI(performerList, transition.TransitionId, gatewayActivityInstance, backSrcActivityInstance, base.Kit);
                                 }
@@ -125,17 +125,17 @@ namespace sailflow.run{
             if (taskId != null)
             {
                 if (base.ITaskManager.TryCompleteAsDelegationReturn(
-                        kit.useSQL(), taskId, activityResource.Context))
+                        kit, taskId, activityResource.Context))
                     return false;
 
                 //完成本任务，返回任务已经转移到下一个会签任务，不继续执行其它节点
                 //完成本任务后转入下一会签任务，不再继续执行其它节点
-                base.ITaskManager.Complete(kit.useSQL(), taskId, activityResource.Context);
+                base.ITaskManager.Complete(kit, taskId, activityResource.Context);
 
                 //设置活动节点的状态为完成状态
                 //将活动节点状态设为完成
                 var activityInstanceId = base.IActivityInstanceManager.GetByTask(taskId).ActivityInstanceId;
-                base.IActivityInstanceManager.Complete(kit.useSQL(), activityInstanceId, activityResource.Context);
+                base.IActivityInstanceManager.Complete(kit, activityInstanceId, activityResource.Context);
             }
             return canContinueForwardCurrentNode;
         }
@@ -150,7 +150,7 @@ namespace sailflow.run{
             ActivityInstanceEntity mainActivityInstance, 
             SQLBuilder kit)
         {
-            var childNodeListOfMI = base.IActivityInstanceManager.GetValidActivityInstanceListOfMI(kit.useSQL(), mainActivityInstance.ActivityInstanceId, mainActivityInstance.ProcessInstanceId);
+            var childNodeListOfMI = base.IActivityInstanceManager.GetValidActivityInstanceListOfMI(kit, mainActivityInstance.ActivityInstanceId, mainActivityInstance.ProcessInstanceId);
 
             ActivityInstanceEntity entity = new ActivityInstanceEntity();
             for (short i = 0; i < plist.Count; i++)
@@ -187,9 +187,9 @@ namespace sailflow.run{
                     entity.ActivityState = (short)ActivityStateEnum.Suspended;
                 }
 
-                entity.ActivityInstanceId = IActivityInstanceManager.Insert(kit.useSQL(), entity);
+                entity.ActivityInstanceId = IActivityInstanceManager.Insert(kit, entity);
 
-                base.ITaskManager.Insert(kit.useSQL(), entity, plist[i], base.ActivityForwardContext.ActivityResource.Context);
+                base.ITaskManager.Insert(kit, entity, plist[i], base.ActivityForwardContext.ActivityResource.Context);
             }
         }
 
@@ -218,7 +218,7 @@ namespace sailflow.run{
             ActivityInstanceEntity toActivityInstance, 
             SQLBuilder kit)
         {
-            var childNodeListOfAndSplitMI = base.IActivityInstanceManager.GetValidSplitedActivityInstanceList(kit.useSQL(), gatewayActivityInstance.ProcessInstanceId, gatewayActivityInstance.ActivityInstanceId);
+            var childNodeListOfAndSplitMI = base.IActivityInstanceManager.GetValidSplitedActivityInstanceList(kit, gatewayActivityInstance.ProcessInstanceId, gatewayActivityInstance.ActivityInstanceId);
 
             ActivityInstanceEntity newChildInstance = new ActivityInstanceEntity();
             for (short i = 0; i < plist.Count; i++)
@@ -236,7 +236,7 @@ namespace sailflow.run{
                 newChildInstance.SignIds = userId;
                 newChildInstance.SignNames = userName;
 
-                newChildInstance.ActivityInstanceId = IActivityInstanceManager.Insert(kit.useSQL(), newChildInstance);
+                newChildInstance.ActivityInstanceId = IActivityInstanceManager.Insert(kit, newChildInstance);
 
                 base.InsertTransitionInstance(base.ActivityForwardContext.ProcessInstance,
                     transitionId,
@@ -247,7 +247,7 @@ namespace sailflow.run{
                     base.ActivityForwardContext.ActivityResource.Context,
                     kit);
 
-                base.ITaskManager.Insert(kit.useSQL(), newChildInstance, plist[i], base.ActivityForwardContext.ActivityResource.Context);
+                base.ITaskManager.Insert(kit, newChildInstance, plist[i], base.ActivityForwardContext.ActivityResource.Context);
             }
         }
     }

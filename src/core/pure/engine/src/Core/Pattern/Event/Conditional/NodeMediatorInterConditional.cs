@@ -73,7 +73,7 @@ namespace sailflow.run{
             FlowCommandContext context,
             SQLBuilder kit)
         {
-            base.IActivityInstanceManager.Complete(kit.useSQL(), toActivityInstance, context);
+            base.IActivityInstanceManager.Complete(kit, toActivityInstance, context);
             LinkContext.CurrentActivityInstance = toActivityInstance;
 
             //写入转移实例数据
@@ -88,10 +88,10 @@ namespace sailflow.run{
 
             //插入任务数据
             var tm = Sail.ManagerFactory.Tasks;
-            var newTaskId = tm.Insert(kit.useSQL(), toActivityInstance,
+            var newTaskId = tm.Insert(kit, toActivityInstance,
                 new Performer(WfDefine.SYSTEM_JOBTIMER_USER_ID, WfDefine.SYSTEM_JOBTIMER_USER_NAME),
                 context);
-            tm.SetTaskType(kit.useSQL(), newTaskId, TaskTypeEnum.Automantic);
+            tm.SetTaskType(kit, newTaskId, TaskTypeEnum.Automantic);
 
             NodeAutoExecutedResult result = NodeAutoExecutedResult.CreateGatewayExecutedResult(NodeAutoExecutedStatus.Successed);
             return result;

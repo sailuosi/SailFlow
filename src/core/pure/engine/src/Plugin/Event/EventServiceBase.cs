@@ -132,7 +132,7 @@ namespace sailflow.events
                     UpdatedDateTime = System.DateTime.UtcNow
                 };
             }
-            var kit = Kit.useSQL();
+            var kit = Kit;
             var pvm = Sail.ManagerFactory.ProcessVariables;
             pvm.SaveVariable(kit, processVariable);
         }
@@ -145,7 +145,7 @@ namespace sailflow.events
         /// <returns></returns>
         public string GetVariable(ProcessVariableScopeEnum variableType, string name)
         {
-            var kit = Kit.useSQL();
+            var kit = Kit;
             var pvm = Sail.ManagerFactory.ProcessVariables;
             var variable = pvm.GetVariable(kit, variableType, name, this.EventContext);
             return variable;
@@ -158,7 +158,7 @@ namespace sailflow.events
         /// <returns></returns>
         public string GetVariableByScopePriority(string name)
         {
-            var kit = Kit.useSQL();
+            var kit = Kit;
             var pvm = Sail.ManagerFactory.ProcessVariables;
             var variable = pvm.GetVariableByScopePriority(kit, name, this.EventContext);
             return variable;

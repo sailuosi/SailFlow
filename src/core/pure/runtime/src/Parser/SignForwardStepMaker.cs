@@ -59,7 +59,7 @@ namespace sailflow.runtime.Parser
                 //运行状态的流程实例
                 //Process instance of running status
                 var tm = Sail.ManagerFactory.Tasks;
-                TaskViewEntity taskView = tm.GetTaskOfMine(kit.useSQL(), context);
+                TaskViewEntity taskView = tm.GetTaskOfMine(kit, context);
 
                 var isRunningTask = tm.CheckTaskStateInRunningState(taskView);
                 if (isRunningTask == false)
@@ -68,7 +68,7 @@ namespace sailflow.runtime.Parser
                 }
 
                 var treeNodeList = new List<NodeView>();
-                var processModel = Sail.ProcessModelFactory.CreateByTask(kit.useSQL(), taskView);
+                var processModel = Sail.ProcessModelFactory.CreateByTask(kit, taskView);
                 var currentActivity = processModel.GetActivity(taskView.ActivityId);
                 treeNodeList.Add(new NodeView
                 {

@@ -183,10 +183,10 @@ namespace sailflow.run{
             SQLBuilder kit,
             IActivityInstanceManager aim)
         {
-            var prev = aim.GetPreviousActivityInstanceSimple(kit.useSQL(), currentInstance, sourceActivityId);
+            var prev = aim.GetPreviousActivityInstanceSimple(kit, currentInstance, sourceActivityId);
             if (prev != null) return prev;
 
-            var completed = aim.GetActivityInstanceListCompletedSimple(kit.useSQL(), currentInstance.ProcessInstanceId, sourceActivityId);
+            var completed = aim.GetActivityInstanceListCompletedSimple(kit, currentInstance.ProcessInstanceId, sourceActivityId);
             return completed != null && completed.Count > 0 ? completed[0] : null;
         }
 

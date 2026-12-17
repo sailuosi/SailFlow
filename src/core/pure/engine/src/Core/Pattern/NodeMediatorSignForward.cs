@@ -40,7 +40,7 @@ namespace sailflow.run{
                     || signForwardType == SignForwardTypeEnum.SignForwardBehind)
                 {
                     var children = base.IActivityInstanceManager.GetActivityMulitipleInstanceWithState(
-                        Kit.useSQL(),
+                        Kit,
                         container.ActivityInstanceId,
                         container.ProcessInstanceId,
                         null);
@@ -48,7 +48,7 @@ namespace sailflow.run{
                     var seatCount = children.Count + 1;
                     container.CompleteOrder = seatCount;
                     container.LeaveJudgeParams = "{\"completeCount\":" + seatCount.ToString() + "}";
-                    base.IActivityInstanceManager.Update(Kit.useSQL(), container);
+                    base.IActivityInstanceManager.Update(Kit, container);
                 }
             }
             catch (System.Exception)
@@ -70,7 +70,7 @@ namespace sailflow.run{
             if (IActivityInstanceManager.IsSignForwardContainer(current))
             {
                 ApplyStackLeaveOnContainer(current, signForwardType, controlParamSheet);
-                base.IActivityInstanceManager.Update(Kit.useSQL(), current);
+                base.IActivityInstanceManager.Update(Kit, current);
                 // 前加签再加人：发起人待办仍后置
                 CloseInitiatorOpenTasksIfBefore(current, signForwardType, context);
                 return current;
@@ -90,7 +90,7 @@ namespace sailflow.run{
                 // 容器保持可办（发起人直属 Task）；勿 Suspended
                 if (current.ActivityState == (short)ActivityStateEnum.Suspended)
                     current.ActivityState = (short)ActivityStateEnum.Ready;
-                base.IActivityInstanceManager.Update(Kit.useSQL(), current);
+                base.IActivityInstanceManager.Update(Kit, current);
                 EnsureInitiatorDirectTask(current, resource, signForwardType, context);
                 CloseInitiatorOpenTasksIfBefore(current, signForwardType, context);
                 return current;
@@ -108,7 +108,7 @@ namespace sailflow.run{
             container.LeaveJudgeParams = null;
             ApplyStackLeaveOnContainer(container, signForwardType, controlParamSheet);
             container.ActivityState = (short)ActivityStateEnum.Ready;
-            base.IActivityInstanceManager.Insert(Kit.useSQL(), container);
+            base.IActivityInstanceManager.Insert(Kit, container);
 
             RelocateInitiatorTaskToContainer(node, container, context);
             EnsureInitiatorDirectTask(container, resource, signForwardType, context);
@@ -129,7 +129,7 @@ namespace sailflow.run{
                 return;
 
             var open = base.ITaskManager.GetTaskListByActivity(
-                    Kit.useSQL(), container.ProcessInstanceId, container.ActivityInstanceId)
+                    Kit, container.ProcessInstanceId, container.ActivityInstanceId)
                 .Where(t => string.Equals(t.SignId, context.UserId, StringComparison.OrdinalIgnoreCase)
                     && (t.TaskState == (short)TaskStateEnum.Waiting
                         || t.TaskState == (short)TaskStateEnum.Reading))
@@ -138,7 +138,7 @@ namespace sailflow.run{
             foreach (var t in open)
             {
                 ITaskManager.ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.SignedForwardOut);
-                base.ITaskManager.Update(Kit.useSQL(), t);
+                base.ITaskManager.Update(Kit, t);
             }
         }
 
@@ -171,12 +171,12 @@ namespace sailflow.run{
             var taskId = ActivityForwardContext.TaskId;
             TaskEntity task = null;
             if (!string.IsNullOrEmpty(taskId))
-                task = base.ITaskManager.GetTask(Kit.useSQL(), taskId);
+                task = base.ITaskManager.GetTask(Kit, taskId);
 
             if (task == null)
             {
                 var list = base.ITaskManager.GetTaskListByActivity(
-                    Kit.useSQL(), node.ProcessInstanceId, node.ActivityInstanceId);
+                    Kit, node.ProcessInstanceId, node.ActivityInstanceId);
                 task = list.FirstOrDefault(t =>
                     string.Equals(t.SignId, context.UserId, StringComparison.OrdinalIgnoreCase)
                     && (t.TaskState == (short)TaskStateEnum.Waiting
@@ -189,7 +189,7 @@ namespace sailflow.run{
             task.ActivityInstanceId = container.ActivityInstanceId;
             task.ActivityId = container.ActivityId;
             task.ActivityName = container.ActivityName;
-            base.ITaskManager.Update(Kit.useSQL(), task);
+            base.ITaskManager.Update(Kit, task);
         }
 
         private void EnsureInitiatorDirectTask(
@@ -199,7 +199,7 @@ namespace sailflow.run{
             FlowCommandContext context)
         {
             var existing = base.ITaskManager.GetTaskListByActivity(
-                    Kit.useSQL(), container.ProcessInstanceId, container.ActivityInstanceId)
+                    Kit, container.ProcessInstanceId, container.ActivityInstanceId)
                 .Where(t => string.Equals(t.SignId, context.UserId, StringComparison.OrdinalIgnoreCase)
                     && (t.TaskState == (short)TaskStateEnum.Waiting
                         || t.TaskState == (short)TaskStateEnum.Reading
@@ -214,7 +214,7 @@ namespace sailflow.run{
                 return;
 
             var signer = new Performer(context.UserId, context.UserName);
-            base.ITaskManager.Insert(Kit.useSQL(), container, signer, context);
+            base.ITaskManager.Insert(Kit, container, signer, context);
         }
 
         private void CreateSigneeChildren(
@@ -259,8 +259,8 @@ namespace sailflow.run{
                     child.CompleteOrder = -1;
                 }
 
-                base.IActivityInstanceManager.Insert(Kit.useSQL(), child);
-                base.ITaskManager.Insert(Kit.useSQL(), child, plist[i], resource.Context);
+                base.IActivityInstanceManager.Insert(Kit, child);
+                base.ITaskManager.Insert(Kit, child, plist[i], resource.Context);
             }
         }
     }

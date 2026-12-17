@@ -56,10 +56,10 @@ namespace sailflow.run{
             if (taskId != null)
             {
                 if (base.ITaskManager.TryCompleteAsDelegationReturn(
-                        kit.useSQL(), taskId, activityResource.Context))
+                        kit, taskId, activityResource.Context))
                     return false;
 
-                base.ITaskManager.Complete(kit.useSQL(), taskId, activityResource.Context);
+                base.ITaskManager.Complete(kit, taskId, activityResource.Context);
             }
 
             if (base.ActivityForwardContext.IsNotParsedByTransition == true)
@@ -76,29 +76,29 @@ namespace sailflow.run{
             }
 
             // 叶子子 AI：完结叶子，再问父容器
-            base.IActivityInstanceManager.Complete(kit.useSQL(), from.ActivityInstanceId, activityResource.Context);
+            base.IActivityInstanceManager.Complete(kit, from.ActivityInstanceId, activityResource.Context);
             from.ActivityState = (short)ActivityStateEnum.Completed;
             ApplySeatApprovalBeforeLeave(kit, from, activityResource);
 
             if (string.IsNullOrEmpty(from.MainActInstanceId))
                 return true;
 
-            var container = base.IActivityInstanceManager.GetById(kit.useSQL(), from.MainActInstanceId);
+            var container = base.IActivityInstanceManager.GetById(kit, from.MainActInstanceId);
             if (container == null)
                 return true;
 
             if (!IActivityInstanceManager.IsSignForwardContainer(container))
             {
                 var passedType = base.IActivityInstanceManager.EvaluateLeaveOnActivity(
-                    kit.useSQL(), from, container);
+                    kit, from, container);
                 if (passedType == NodePassedTypeEnum.NotPassed)
                     return ApplyLeaveVetoAsReject(kit, activityResource, container);
                 if (passedType == NodePassedTypeEnum.Passed)
                 {
                     container.ActivityState = (short)ActivityStateEnum.Completed;
-                    base.IActivityInstanceManager.Update(kit.useSQL(), container);
+                    base.IActivityInstanceManager.Update(kit, container);
                     base.IActivityInstanceManager.CancelUnCompletedMultipleInstance(
-                        kit.useSQL(), container.ActivityInstanceId, context);
+                        kit, container.ActivityInstanceId, context);
                     return true;
                 }
                 HandleSequenceWaiting(kit, container, from, activityResource, context);
@@ -117,7 +117,7 @@ namespace sailflow.run{
             FlowCommandContext context)
         {
             var passedType = base.IActivityInstanceManager.EvaluateLeaveOnActivity(
-                kit.useSQL(), current, container);
+                kit, current, container);
 
             // 前加签：末席同意时常因发起人席未重建被 Leave 判成 NotPassed；塌缩前先补建发起人待办
             if (passedType == NodePassedTypeEnum.NotPassed
@@ -154,7 +154,7 @@ namespace sailflow.run{
                 return false;
 
             var suspended = base.IActivityInstanceManager.GetActivityMulitipleInstanceWithState(
-                    kit.useSQL(),
+                    kit,
                     container.ActivityInstanceId,
                     container.ProcessInstanceId,
                     (short)ActivityStateEnum.Suspended)
@@ -169,7 +169,7 @@ namespace sailflow.run{
                 return false;
 
             return base.ITaskManager.GetTaskListByActivity(
-                    kit.useSQL(), container.ProcessInstanceId, container.ActivityInstanceId)
+                    kit, container.ProcessInstanceId, container.ActivityInstanceId)
                 .Any(t => string.Equals(t.SignId, signId, StringComparison.OrdinalIgnoreCase)
                     && (t.TaskState == (short)TaskStateEnum.Waiting
                         || t.TaskState == (short)TaskStateEnum.Reading));
@@ -189,15 +189,15 @@ namespace sailflow.run{
                 ? (short)ApprovalStatusEnum.Agreed
                 : (short)ApprovalStatusEnum.Refused;
             container.ActivityState = (short)ActivityStateEnum.Completed;
-            base.IActivityInstanceManager.Update(kit.useSQL(), container);
+            base.IActivityInstanceManager.Update(kit, container);
             base.IActivityInstanceManager.CancelUnCompletedMultipleInstance(
-                kit.useSQL(), container.ActivityInstanceId, context);
+                kit, container.ActivityInstanceId, context);
 
             // 无父：异常形态，视为可出
             if (string.IsNullOrEmpty(container.MainActInstanceId))
                 return true;
 
-            var parent = base.IActivityInstanceManager.GetById(kit.useSQL(), container.MainActInstanceId);
+            var parent = base.IActivityInstanceManager.GetById(kit, container.MainActInstanceId);
             if (parent == null)
                 return true;
 
@@ -205,7 +205,7 @@ namespace sailflow.run{
             if (IActivityInstanceManager.IsSignForwardContainer(parent))
             {
                 var parentPass = base.IActivityInstanceManager.EvaluateLeaveOnActivity(
-                    kit.useSQL(), container, parent);
+                    kit, container, parent);
                 if (parentPass == NodePassedTypeEnum.Passed
                     || parentPass == NodePassedTypeEnum.NotPassed)
                 {
@@ -219,7 +219,7 @@ namespace sailflow.run{
 
             // 父为节点（或 SignTogether 主）：问外层 Leave
             var nodePass = base.IActivityInstanceManager.EvaluateLeaveOnActivity(
-                kit.useSQL(), container, parent);
+                kit, container, parent);
 
             if (nodePass == NodePassedTypeEnum.NotPassed)
                 return ApplyLeaveVetoAsReject(kit, activityResource, parent);
@@ -229,9 +229,9 @@ namespace sailflow.run{
                 if (parent.ComplexType == (short)ComplexTypeEnum.SignTogether)
                 {
                     parent.ActivityState = (short)ActivityStateEnum.Completed;
-                    base.IActivityInstanceManager.Update(kit.useSQL(), parent);
+                    base.IActivityInstanceManager.Update(kit, parent);
                     base.IActivityInstanceManager.CancelUnCompletedMultipleInstance(
-                        kit.useSQL(), parent.ActivityInstanceId, context);
+                        kit, parent.ActivityInstanceId, context);
                     return true;
                 }
 
@@ -256,7 +256,7 @@ namespace sailflow.run{
             if (mergeType == (short)MergeTypeEnum.Sequence)
             {
                 var suspended = base.IActivityInstanceManager.GetActivityMulitipleInstanceWithState(
-                        kit.useSQL(),
+                        kit,
                         container.ActivityInstanceId,
                         container.ProcessInstanceId,
                         (short)ActivityStateEnum.Suspended)
@@ -267,13 +267,13 @@ namespace sailflow.run{
                 {
                     var next = suspended[0];
                     next.ActivityState = (short)ActivityStateEnum.Ready;
-                    base.IActivityInstanceManager.Update(kit.useSQL(), next);
+                    base.IActivityInstanceManager.Update(kit, next);
                     base.FireActivityReady(kit, next, context);
 
                     container.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(
                         activityResource.Context.NextActivityPerformers,
                         Sail.JsonSerializer);
-                    base.IActivityInstanceManager.Update(kit.useSQL(), container);
+                    base.IActivityInstanceManager.Update(kit, container);
                     base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.ForwardToNextSequenceTask;
                 }
                 else
@@ -288,7 +288,7 @@ namespace sailflow.run{
                 container.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(
                     activityResource.Context.NextActivityPerformers,
                     Sail.JsonSerializer);
-                base.IActivityInstanceManager.Update(kit.useSQL(), container);
+                base.IActivityInstanceManager.Update(kit, container);
                 base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.WaitingForCompletedMore;
             }
         }
@@ -309,7 +309,7 @@ namespace sailflow.run{
                 return;
 
             var existing = base.ITaskManager.GetTaskListByActivity(
-                    kit.useSQL(), container.ProcessInstanceId, container.ActivityInstanceId)
+                    kit, container.ProcessInstanceId, container.ActivityInstanceId)
                 .Any(t => string.Equals(t.SignId, signId, StringComparison.OrdinalIgnoreCase)
                     && (t.TaskState == (short)TaskStateEnum.Waiting
                         || t.TaskState == (short)TaskStateEnum.Reading
@@ -318,7 +318,7 @@ namespace sailflow.run{
                 return;
 
             var performer = new Performer(signId, container.SignNames);
-            base.ITaskManager.Insert(kit.useSQL(), container, performer, activityResource.Context);
+            base.ITaskManager.Insert(kit, container, performer, activityResource.Context);
             base.FireActivityReady(kit, container, context);
         }
     }

@@ -21,13 +21,13 @@ namespace sailflow.run{
             WfExecutedResult result = base.WfExecutedResult;
 
             var aim = Sail.ManagerFactory.Activities;
-            aim.Complete(kit.useSQL(), base.RunningActivityInstance.ActivityInstanceId, this.CmdContext);
+            aim.Complete(kit, base.RunningActivityInstance.ActivityInstanceId, this.CmdContext);
 
             //构建跳转上下文
             //Build jump context
             var jumpActivityId = base.CmdContext.NextActivityPerformers.First().Key;
             var jumpforwardActivity = base.ProcessModel.GetActivity(jumpActivityId);
-            var processInstance = Sail.ProcessInstances.GetById(kit.useSQL(), base.RunningActivityInstance.ProcessInstanceId);
+            var processInstance = Sail.ProcessInstances.GetById(kit, base.RunningActivityInstance.ProcessInstanceId);
 
             var jumpforwardExecutionContext = ActivityForwardContext.CreateRunningContextByTask(base.TaskView,
                     base.ProcessModel,

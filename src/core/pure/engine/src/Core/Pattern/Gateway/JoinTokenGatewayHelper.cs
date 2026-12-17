@@ -132,7 +132,7 @@ internal static class JoinTokenGatewayHelper
         if (decision.IsActivate)
         {
             mediator.IActivityInstanceManager.SetActivated(
-                kit.useSQL(),
+                kit,
                 mediator.GatewayActivityInstance.ActivityInstanceId,
                 context);
             mediator.GatewayActivityInstance.ActivityState = (short)ActivityStateEnum.Activated;
@@ -186,7 +186,7 @@ internal static class JoinTokenGatewayHelper
         if (!decision.CancelRemainingBranches)
             return;
         mediator.IActivityInstanceManager.UpdateActivityInstanceBlockedBetweenSplitJoin(
-            kit.useSQL(),
+            kit,
             mediator.GatewayActivity,
             mediator.GatewayActivityInstance,
             mediator.ProcessModel);

@@ -53,7 +53,7 @@ namespace sailflow.run{
             FlowCommandContext context,
             SQLBuilder kit)
         {
-            base.IActivityInstanceManager.Complete(kit.useSQL(), toActivityInstance, context);
+            base.IActivityInstanceManager.Complete(kit, toActivityInstance, context);
             LinkContext.CurrentActivityInstance = toActivityInstance;
             base.InsertTransitionInstance(processInstance,
                 transitionId,

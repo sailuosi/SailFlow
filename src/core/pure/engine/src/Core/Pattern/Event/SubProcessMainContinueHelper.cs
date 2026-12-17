@@ -39,7 +39,7 @@ namespace sailflow.run{
             var nextSteps = processModel.GetNextActivityTreeView(mainActivityId);
 
             var task = sail.ManagerFactory.Tasks.GetTaskByActivity(
-                kit.useSQL(), mainProcessInstance.ProcessInstanceId, mainActivityInstanceId);
+                kit, mainProcessInstance.ProcessInstanceId, mainActivityInstanceId);
             if (task == null || string.IsNullOrWhiteSpace(task.TaskId))
             {
                 throw new WfRuntimeException(

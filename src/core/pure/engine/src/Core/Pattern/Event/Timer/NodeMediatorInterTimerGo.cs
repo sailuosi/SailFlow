@@ -87,10 +87,10 @@ namespace sailflow.run{
             {
                 //完成本任务，返回任务已经转移到下一个会签任务，不继续执行其它节点
                 //完成本任务后转入下一会签任务，不再继续执行其它节点
-                ITaskManager.Complete(kit.useSQL(), taskId, activityResource.Context);
+                ITaskManager.Complete(kit, taskId, activityResource.Context);
             }
 
-            IActivityInstanceManager.Complete(kit.useSQL(), LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.Context);
+            IActivityInstanceManager.Complete(kit, LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.Context);
 
             LinkContext.FromActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
             bool canContinueForwardCurrentNode = LinkContext.FromActivityInstance.CanNotRenewInstance == 0;
@@ -115,7 +115,7 @@ namespace sailflow.run{
             if (fromActivityInstance.ActivityType == (short)ActivityTypeEnum.GatewayNode)
             {
                 //并发多实例分支判定（AndSplit Multiple）
-                var processModel = Sail.ProcessModelFactory.CreateByProcessInstance(kit.useSQL(),
+                var processModel = Sail.ProcessModelFactory.CreateByProcessInstance(kit,
                     processInstance);
                 var activityNode = processModel.GetActivity(fromActivityInstance.ActivityId);
                 isParallel = processModel.IsAndSplitMI(activityNode);
@@ -141,9 +141,9 @@ namespace sailflow.run{
                     entity.UnitName = plist[i].UnitName;
                     entity.ActivityState = (short)ActivityStateEnum.Ready;
 
-                    entity.ActivityInstanceId = IActivityInstanceManager.Insert(kit.useSQL(), entity);
+                    entity.ActivityInstanceId = IActivityInstanceManager.Insert(kit, entity);
 
-                    ITaskManager.Insert(kit.useSQL(), entity, plist[i], activityResource.Context);
+                    ITaskManager.Insert(kit, entity, plist[i], activityResource.Context);
 
                     InsertTransitionInstance(processInstance,
                         transitionId,
@@ -163,7 +163,7 @@ namespace sailflow.run{
                 toActivityInstance.ActivityState = (short)ActivityStateEnum.Ready;
                 toActivityInstance = GenerateActivitySignInfo(toActivityInstance, activityResource);
 
-                newActivityInstanceId = IActivityInstanceManager.Insert(kit.useSQL(), toActivityInstance);
+                newActivityInstanceId = IActivityInstanceManager.Insert(kit, toActivityInstance);
                 base.CreateNewTask(toActivityInstance, activityResource, kit);
 
                 InsertTransitionInstance(processInstance,

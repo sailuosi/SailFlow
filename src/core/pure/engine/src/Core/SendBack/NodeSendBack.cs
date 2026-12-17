@@ -88,7 +88,7 @@ namespace sailflow.run{
                 flyingType,
                 context,
                 (byte)ConditionParseResultEnum.Passed);
-            var newId = this.ITransitionInstanceManager.Insert(kit.useSQL(), transitionInstanceObject);
+            var newId = this.ITransitionInstanceManager.Insert(kit, transitionInstanceObject);
 
             return newId;
         }
@@ -105,7 +105,7 @@ namespace sailflow.run{
             ActivityResource activityResource,
             SQLBuilder kit)
         {
-            var previousActivityInstance = this.IActivityInstanceManager.GetPreviousActivityInstanceSimple(kit.useSQL(), fromActivityInstance, backwardToTaskActivity.ActivityId);
+            var previousActivityInstance = this.IActivityInstanceManager.GetPreviousActivityInstanceSimple(kit, fromActivityInstance, backwardToTaskActivity.ActivityId);
 
             if (previousActivityInstance == null)
             {
@@ -116,7 +116,7 @@ namespace sailflow.run{
             if (backwardType == BackwardTypeEnum.Withdrawed)
             {
                 this.ITransitionInstanceManager.InvalidateOpinionTracksByFromActivityInstance(
-                    kit.useSQL(),
+                    kit,
                     previousActivityInstance.ProcessId,
                     previousActivityInstance.ActivityInstanceId);
             }
@@ -139,9 +139,9 @@ namespace sailflow.run{
             toActivityInstance.SignIds = SendBackOperation.BackwardToTaskPerformer.UserId;
             toActivityInstance.SignNames = SendBackOperation.BackwardToTaskPerformer.UserName;
 
-            this.IActivityInstanceManager.Insert(kit.useSQL(), toActivityInstance);
+            this.IActivityInstanceManager.Insert(kit, toActivityInstance);
 
-            this.ITaskManager.Insert(kit.useSQL(), toActivityInstance, SendBackOperation.BackwardToTaskPerformer, activityResource.Context);
+            this.ITaskManager.Insert(kit, toActivityInstance, SendBackOperation.BackwardToTaskPerformer, activityResource.Context);
 
             InsertTransitionInstance(processInstance,
                 fromActivityInstance,

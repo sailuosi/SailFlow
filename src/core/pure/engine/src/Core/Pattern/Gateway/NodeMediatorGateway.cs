@@ -81,7 +81,7 @@ namespace sailflow.run{
         internal virtual void InsertActivityInstance(ActivityInstanceEntity activityInstance,
             SQLBuilder kit)
         {
-            IActivityInstanceManager.Insert(kit.useSQL(), activityInstance);
+            IActivityInstanceManager.Insert(kit, activityInstance);
         }
 
         /// <summary>
@@ -105,7 +105,7 @@ namespace sailflow.run{
                 flyingType,
                 context,
                 (byte)ConditionParseResultEnum.Passed);
-            var newId = tim.Insert(kit.useSQL(), transitionInstanceObject);
+            var newId = tim.Insert(kit, transitionInstanceObject);
 
             return newId;
         }
@@ -117,7 +117,7 @@ namespace sailflow.run{
             FlowCommandContext context,
             SQLBuilder kit)
         {
-            IActivityInstanceManager.Complete(kit.useSQL(), ActivityInstanceId, context);
+            IActivityInstanceManager.Complete(kit, ActivityInstanceId, context);
         }
     }
 }

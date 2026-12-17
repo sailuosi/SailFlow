@@ -27,8 +27,8 @@ namespace sailflow.hooks
     /// <c>WorkflowService</c>/<c>*Manager</c> 去读写引擎库中刚插入、尚未提交的行，
     /// 将形成「第二连接等锁 ↔ 主事务等钩子返回」的自锁，表现为请求闷锅无响应、
     /// SQLite Error 5/6、或 SQL 命令超时。强制终止调试后还可能污染连接，导致后续查询全挂。</para>
-    /// <para><b>正确做法</b>：读写 <c>sf_*</c> 流程表一律使用 <see cref="FlowHookContext.Kit"/>
-    ///（或 <c>kit.useSQL()</c>）及带 kit 的 API；可延后的副作用改用 <see cref="HookMode.AsyncOutbox"/>。
+    /// <para><b>正确做法</b>：读写 <c>sf_*</c> 流程表一律使用原 <see cref="FlowHookContext.Kit"/>
+    /// 及带 kit 的 API；业务链式拼 SQL 自行 <c>clear</c>/<c>useSQL()</c>；可延后的副作用改用 <see cref="HookMode.AsyncOutbox"/>。
     /// 详见 theme《专题-Bug治理-Sync钩子同事务自锁》《专题-钩子治理与同事务可观测》。</para>
     /// <para><b>事务生命周期</b>：订阅 <c>OnTransactionCommitted</c> / <c>OnTransactionFailed</c> 时必须
     /// <see cref="HookMode.Sync"/> BestEffort（异常不回滚、不改返回值）；<c>ctx.Kit</c> 恒空，

@@ -699,9 +699,8 @@ namespace sailflow.run{
             {
                 var outputVariableNameList = ActivityForwardContext.ProcessModel.GetActivityOutputVarialbeNameList(comp.Activity);
 
-                var kit = Kit.useSQL();
                 var pvm = Sail.ManagerFactory.ProcessVariables;
-                var currentActivityVariableList = pvm.GetVariableListByActivity(kit, ActivityForwardContext.ProcessInstance.ProcessInstanceId, currentActivityInstance.ActivityInstanceId,
+                var currentActivityVariableList = pvm.GetVariableListByActivity(Kit, ActivityForwardContext.ProcessInstance.ProcessInstanceId, currentActivityInstance.ActivityInstanceId,
                     outputVariableNameList);
 
                 var newConditionKeyValuePair = MergeActivityConditions(activityResource, currentActivityVariableList);
@@ -780,9 +779,8 @@ namespace sailflow.run{
             {
                 var outputVariableNameList = ActivityForwardContext.ProcessModel.GetActivityOutputVarialbeNameList(comp.Activity);
 
-                var kit = Kit.useSQL();
                 var pvm = Sail.ManagerFactory.ProcessVariables;
-                var currentActivityVariableList = pvm.GetVariableListByActivity(kit, ActivityForwardContext.ProcessInstance.ProcessInstanceId, currentActivityInstance.ActivityInstanceId,
+                var currentActivityVariableList = pvm.GetVariableListByActivity(Kit, ActivityForwardContext.ProcessInstance.ProcessInstanceId, currentActivityInstance.ActivityInstanceId,
                     outputVariableNameList);
                 var newConditionKeyValuePair = MergeActivityConditions(activityResource, currentActivityVariableList);
 
@@ -1094,7 +1092,7 @@ namespace sailflow.run{
                 throw new WorkflowException(Sail.Messages.GetEngineMessage("nodemediator.createnewtask.warn"));
             }
 
-            ITaskManager.Insert(kit.useSQL(), toActivityInstance, performers, activityResource.Context);
+            ITaskManager.Insert(kit, toActivityInstance, performers, activityResource.Context);
         }
 
         /// <summary>组装主办+可选协办/知会 Spec；无 Specs 时回落旧三字段为主办一条。</summary>
@@ -1146,7 +1144,7 @@ namespace sailflow.run{
         protected virtual string InsertActivityInstance(ActivityInstanceEntity activityInstance,
             SQLBuilder kit)
         {
-            return IActivityInstanceManager.Insert(kit.useSQL(), activityInstance);
+            return IActivityInstanceManager.Insert(kit, activityInstance);
         }
 
         /// <summary>
@@ -1156,24 +1154,23 @@ namespace sailflow.run{
             FlowCommandContext context,
             SQLBuilder kit)
         {
-            var sql = kit.useSQL();
-            var ai = IActivityInstanceManager.GetById(sql, ActivityInstanceId);
+            var ai = IActivityInstanceManager.GetById(kit, ActivityInstanceId);
             if (ai != null)
             {
                 // 抢办/或签旁人：关剩余办理人（同链 ProxyTaken，否则 RaceTaken）
                 ITaskManager.CloseOpenApproverTasksOnActivity(
-                    sql, ai, context,
+                    kit, ai, context,
                     preferredEndType: TaskEndTypes.RaceTaken,
                     completedSignId: context?.UserId);
                 var roleLeaveAct = ActivityForwardContext?.ProcessModel?.GetActivity(ai.ActivityId);
                 var roleLeave = RoleLeavePolicy.Resolve(
                     roleLeaveAct?.RoleLeaveAssist,
                     roleLeaveAct?.RoleLeaveInform);
-                ITaskManager.CancelOpenParticipantsOnActivity(sql, ai, context, roleLeave);
+                ITaskManager.CancelOpenParticipantsOnActivity(kit, ai, context, roleLeave);
                 // 淹没未完成加签子树（席位级 SignForward 容器及后代）
-                IActivityInstanceManager.CancelSignForwardSubtreeUnder(sql, ai.ActivityInstanceId, context);
+                IActivityInstanceManager.CancelSignForwardSubtreeUnder(kit, ai.ActivityInstanceId, context);
             }
-            IActivityInstanceManager.Complete(sql, ActivityInstanceId, context);
+            IActivityInstanceManager.Complete(kit, ActivityInstanceId, context);
         }
 
         /// <summary>
@@ -1225,7 +1222,7 @@ namespace sailflow.run{
             toActivityInstance.SignIds = PerformerBuilder.GenerateActivitySignIds(plist);
             toActivityInstance.SignNames = PerformerBuilder.GenerateActivitySignNames(plist);
 
-            IActivityInstanceManager.Insert(kit.useSQL(), toActivityInstance);
+            IActivityInstanceManager.Insert(kit, toActivityInstance);
             InsertTransitionInstance(processInstance,
                 transitionId,
                 fromActivityInstance,
@@ -1282,8 +1279,8 @@ namespace sailflow.run{
                 if ((i > 0) && (toActivity.MultiSignDetail.MergeType == MergeTypeEnum.Sequence))
                     entity.ActivityState = (short)ActivityStateEnum.Suspended;
 
-                entity.ActivityInstanceId = IActivityInstanceManager.Insert(kit.useSQL(), entity);
-                ITaskManager.Insert(kit.useSQL(), entity, root, activityResource.Context);
+                entity.ActivityInstanceId = IActivityInstanceManager.Insert(kit, entity);
+                ITaskManager.Insert(kit, entity, root, activityResource.Context);
                 FireActivityLifecycle(kit, processInstance, entity, activityResource.Context,
                     EventFireTypeEnum.OnActivityCreated);
 
@@ -1291,7 +1288,7 @@ namespace sailflow.run{
                 {
                     if (!string.Equals(proxy.ProxySignId, root.UserId, StringComparison.OrdinalIgnoreCase))
                         continue;
-                    ITaskManager.Insert(kit.useSQL(), entity, proxy, activityResource.Context);
+                    ITaskManager.Insert(kit, entity, proxy, activityResource.Context);
                 }
             }
         }
@@ -1379,7 +1376,7 @@ namespace sailflow.run{
                 flyingType,
                 context,
                 (byte)ConditionParseResultEnum.Passed);
-            var newId = tim.Insert(kit.useSQL(), transitionInstanceObject);
+            var newId = tim.Insert(kit, transitionInstanceObject);
 
             return newId;
         }
@@ -1619,7 +1616,7 @@ namespace sailflow.run{
             try
             {
                 Sail.ManagerFactory.HookOutbox.BindAssigneeAutoApproveActivityInstance(
-                    kit.useSQL(),
+                    kit,
                     activityInstance.ProcessInstanceId,
                     activityInstance.ActivityId,
                     activityInstance.ActivityInstanceId);
@@ -1648,7 +1645,7 @@ namespace sailflow.run{
             var activity = LinkContext?.FromActivity
                 ?? ActivityForwardContext?.CurrentActivity;
             var status = SeatApprovalResolver.Resolve(activityResource, activity);
-            IActivityInstanceManager.SetApprovalStatus(kit.useSQL(), from.ActivityInstanceId, status);
+            IActivityInstanceManager.SetApprovalStatus(kit, from.ActivityInstanceId, status);
             if (from.ApprovalStatus == (short)ApprovalStatusEnum.Null)
                 from.ApprovalStatus = (short)status;
         }
@@ -1693,7 +1690,7 @@ namespace sailflow.run{
             if (subject != null && !string.IsNullOrEmpty(subject.ActivityInstanceId))
             {
                 IActivityInstanceManager.CancelUnCompletedMultipleInstance(
-                    kit.useSQL(), subject.ActivityInstanceId, context);
+                    kit, subject.ActivityInstanceId, context);
             }
 
             var reject = new RejectLane(Sail, kit, context);

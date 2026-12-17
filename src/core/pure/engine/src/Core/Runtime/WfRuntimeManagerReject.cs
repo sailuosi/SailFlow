@@ -20,12 +20,12 @@ namespace sailflow.run{
 
             var tm = Sail.ManagerFactory.Tasks;
             var existing = this.TaskView != null
-                ? tm.GetTask(kit.useSQL(), this.TaskView.TaskId)
+                ? tm.GetTask(kit, this.TaskView.TaskId)
                 : null;
             if (existing == null
                 || (existing.TaskState != (short)TaskStateEnum.Completed
                     && existing.TaskState != (short)TaskStateEnum.Closed))
-                tm.Complete(kit.useSQL(), this.TaskView.TaskId, base.CmdContext);
+                tm.Complete(kit, this.TaskView.TaskId, base.CmdContext);
 
             // 取消范围对齐 SendBack：仅在显式 IsCancellingBrothersNode 时取消同实例其它在办节点
             var aim = Sail.ManagerFactory.Activities;
@@ -34,7 +34,7 @@ namespace sailflow.run{
             {
                 var piId = base.BackwardContext.BackwardFromActivityInstance.ProcessInstanceId
                     ?? base.ProcessInstanceId;
-                var runningList = aim.GetActivityInstanceList(kit.useSQL(), piId);
+                var runningList = aim.GetActivityInstanceList(kit, piId);
                 foreach (var ai in runningList)
                 {
                     if (ai.ActivityInstanceId == base.BackwardContext.BackwardFromActivityInstance.ActivityInstanceId)
@@ -42,7 +42,7 @@ namespace sailflow.run{
                     if (ai.ActivityState != (short)ActivityStateEnum.Ready
                         && ai.ActivityState != (short)ActivityStateEnum.Running)
                         continue;
-                    aim.Cancel(kit.useSQL(), ai.ActivityInstanceId, base.CmdContext);
+                    aim.Cancel(kit, ai.ActivityInstanceId, base.CmdContext);
                 }
             }
 

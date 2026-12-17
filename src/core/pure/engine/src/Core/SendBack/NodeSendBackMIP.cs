@@ -23,7 +23,7 @@ namespace sailflow.run{
         {
             var context = base.SendBackOperation.ActivityResource.Context;
             var runningNode = base.SendBackOperation.BackwardFromActivityInstance;
-            var previousActivityInstance = base.IActivityInstanceManager.GetPreviousActivityInstanceSimple(Kit.useSQL(), runningNode, base.SendBackOperation.BackwardToTaskActivity.ActivityId);
+            var previousActivityInstance = base.IActivityInstanceManager.GetPreviousActivityInstanceSimple(Kit, runningNode, base.SendBackOperation.BackwardToTaskActivity.ActivityId);
 
             //只退回到最后一个实例子节点的办理位置
             //Only return to the processing location of the last example node
@@ -70,9 +70,9 @@ namespace sailflow.run{
             rollbackPreviousActivityInstance.SignIds = base.SendBackOperation.BackwardToTaskPerformer.UserId;      
             rollbackPreviousActivityInstance.SignNames = base.SendBackOperation.BackwardToTaskPerformer.UserName;
 
-            base.IActivityInstanceManager.Insert(kit.useSQL(), rollbackPreviousActivityInstance);
+            base.IActivityInstanceManager.Insert(kit, rollbackPreviousActivityInstance);
 
-            base.ITaskManager.Insert(kit.useSQL(), rollbackPreviousActivityInstance, base.SendBackOperation.BackwardToTaskPerformer, activityResource.Context);
+            base.ITaskManager.Insert(kit, rollbackPreviousActivityInstance, base.SendBackOperation.BackwardToTaskPerformer, activityResource.Context);
 
             base.InsertTransitionInstance(processInstance,
                 fromActivityInstance,

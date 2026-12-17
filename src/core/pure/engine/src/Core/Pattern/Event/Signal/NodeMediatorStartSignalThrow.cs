@@ -28,7 +28,7 @@ namespace sailflow.run{
             try
             {
                 var pim = Sail.ProcessInstances;
-                var kit = Kit.useSQL();
+                var kit = Kit;
                 var newId = pim.Insert(kit, ActivityForwardContext.ProcessInstance);
                 ActivityForwardContext.ProcessInstance.ProcessInstanceId = newId;
 
@@ -62,9 +62,9 @@ namespace sailflow.run{
         {
             var fromActivityInstance = CreateActivityInstanceObject(LinkContext.FromActivity, processInstance, activityResource.Context);
 
-            IActivityInstanceManager.Insert(kit.useSQL(), fromActivityInstance);
+            IActivityInstanceManager.Insert(kit, fromActivityInstance);
 
-            IActivityInstanceManager.Complete(kit.useSQL(), fromActivityInstance.ActivityInstanceId, activityResource.Context);
+            IActivityInstanceManager.Complete(kit, fromActivityInstance.ActivityInstanceId, activityResource.Context);
 
             fromActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
             LinkContext.FromActivityInstance = fromActivityInstance;

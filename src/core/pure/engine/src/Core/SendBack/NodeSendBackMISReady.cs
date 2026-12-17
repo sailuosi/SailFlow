@@ -25,8 +25,8 @@ namespace sailflow.run{
         {
             var context = base.SendBackOperation.ActivityResource.Context;
             var runningNode = base.SendBackOperation.BackwardFromActivityInstance;
-            var runningMainNode = base.IActivityInstanceManager.GetById(Kit.useSQL(), runningNode.MainActInstanceId);
-            var previousActivityInstance = base.IActivityInstanceManager.GetPreviousActivityInstanceSimple(Kit.useSQL(), runningNode, base.SendBackOperation.BackwardToTaskActivity.ActivityId);
+            var runningMainNode = base.IActivityInstanceManager.GetById(Kit, runningNode.MainActInstanceId);
+            var previousActivityInstance = base.IActivityInstanceManager.GetPreviousActivityInstanceSimple(Kit, runningNode, base.SendBackOperation.BackwardToTaskActivity.ActivityId);
 
             //创建撤销到上一步的节点记录
             //Create a node record to sendback to the previous step
@@ -43,7 +43,7 @@ namespace sailflow.run{
             //If the previous node is also a co signing node, update the main node status to running status
             if (previousActivityInstance.ActivityType == (short)ActivityTypeEnum.MultiSignNode)
             {
-                base.IActivityInstanceManager.Rerun(Kit.useSQL(), previousActivityInstance.MainActInstanceId, context);
+                base.IActivityInstanceManager.Rerun(Kit, previousActivityInstance.MainActInstanceId, context);
             }
         }
 
@@ -75,9 +75,9 @@ namespace sailflow.run{
             rollbackPreviousActivityInstance.SignIds = base.SendBackOperation.BackwardToTaskPerformer.UserId;     
             rollbackPreviousActivityInstance.SignNames = base.SendBackOperation.BackwardToTaskPerformer.UserName;
 
-            base.IActivityInstanceManager.Insert(kit.useSQL(), rollbackPreviousActivityInstance);
+            base.IActivityInstanceManager.Insert(kit, rollbackPreviousActivityInstance);
 
-            base.ITaskManager.Insert(kit.useSQL(), rollbackPreviousActivityInstance, base.SendBackOperation.BackwardToTaskPerformer, activityResource.Context);
+            base.ITaskManager.Insert(kit, rollbackPreviousActivityInstance, base.SendBackOperation.BackwardToTaskPerformer, activityResource.Context);
 
             base.InsertTransitionInstance(processInstance,
                 fromActivityInstance,

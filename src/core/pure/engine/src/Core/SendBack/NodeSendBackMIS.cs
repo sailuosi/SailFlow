@@ -51,11 +51,11 @@ namespace sailflow.run{
             newSuspendNode.SignIds = runningNode.SignIds;
             newSuspendNode.SignNames = runningNode.SignNames;
 
-            base.IActivityInstanceManager.Insert(Kit.useSQL(), newSuspendNode);
+            base.IActivityInstanceManager.Insert(Kit, newSuspendNode);
 
             //同时为此活动实例，创建新的任务
             //At the same time, create a new task for this activity instance
-            base.ITaskManager.Renew(Kit.useSQL(), runningNode, newSuspendNode, base.SendBackOperation.ActivityResource.Context);
+            base.ITaskManager.Renew(Kit, runningNode, newSuspendNode, base.SendBackOperation.ActivityResource.Context);
         }
 
         /// <summary>
@@ -84,9 +84,9 @@ namespace sailflow.run{
             rollbackPreviousActivityInstance.SignIds = base.SendBackOperation.BackwardToTaskPerformer.UserId;      
             rollbackPreviousActivityInstance.SignNames = base.SendBackOperation.BackwardToTaskPerformer.UserName;
 
-            base.IActivityInstanceManager.Insert(kit.useSQL(), rollbackPreviousActivityInstance);
+            base.IActivityInstanceManager.Insert(kit, rollbackPreviousActivityInstance);
 
-            base.ITaskManager.Insert(Kit.useSQL(), rollbackPreviousActivityInstance, base.SendBackOperation.BackwardToTaskPerformer, activityResource.Context);
+            base.ITaskManager.Insert(Kit, rollbackPreviousActivityInstance, base.SendBackOperation.BackwardToTaskPerformer, activityResource.Context);
         }
     }
 }

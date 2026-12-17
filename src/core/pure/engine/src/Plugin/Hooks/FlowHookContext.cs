@@ -77,7 +77,8 @@ namespace sailflow.hooks
         /// </summary>
         /// <remarks>
         /// <para><b>【严重 · 同事务自锁】</b>Sync Hook 与主路径共用此连接/事务。
-        /// 读写未提交的流程实例、变量、活动、待办时<strong>必须</strong>用本属性（或 <c>Kit.useSQL()</c>），
+        /// 读写未提交的流程实例、变量、活动、待办时<strong>必须</strong>用本属性调 Manager/带 kit API；
+        /// 业务若要在 Builder 上链式拼 SQL，自行 <c>clear</c> 或 <c>Kit.useSQL()</c> 取新实例。
         /// <strong>禁止</strong>再 <c>Sail.UseRunSQL()</c> 或无 kit 的 <c>WorkflowService</c>/<c>*Manager</c> 访问同一引擎库，
         /// 否则第二连接等待提交、主事务等待钩子 → 自锁闷锅（SQLite Error 5/6、命令超时；调试强制停止后查询全挂）。
         /// 案例与检查单见 theme《专题-Bug治理-Sync钩子同事务自锁》；可观测见《专题-钩子治理与同事务可观测》。</para>

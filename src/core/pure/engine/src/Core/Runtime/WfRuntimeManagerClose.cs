@@ -23,11 +23,11 @@ namespace sailflow.run{
             //设置当前活动实例为完成状态
             //Set the current activity instance to completion status
             var aim = Sail.ManagerFactory.Activities;
-            aim.Complete(kit.useSQL(), base.RunningActivityInstance.ActivityInstanceId, this.CmdContext);
+            aim.Complete(kit, base.RunningActivityInstance.ActivityInstanceId, this.CmdContext);
 
             var jumpActivityId = base.CmdContext.NextActivityPerformers.First().Key;
             var jumpforwardActivity = base.ProcessModel.GetActivity(jumpActivityId);
-            var processInstance = Sail.ProcessInstances.GetById(kit.useSQL(), base.RunningActivityInstance.ProcessInstanceId);
+            var processInstance = Sail.ProcessInstances.GetById(kit, base.RunningActivityInstance.ProcessInstanceId);
             var jumpforwardExecutionContext = ActivityForwardContext.CreateJumpforwardContext(jumpforwardActivity,
                 base.ProcessModel, processInstance, base.ActivityResource);
             jumpforwardExecutionContext.FromActivityInstance = base.RunningActivityInstance;

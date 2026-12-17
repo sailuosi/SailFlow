@@ -131,7 +131,7 @@ namespace sailflow.run{
             rmins.CmdContext = context;
             rmins.ProcessInstance = subProcessInstance;
             rmins.InvokedSubProcessNode = subProcessNode;
-            rmins.ProcessModel = _sail.ProcessModelFactory.CreateSubByNode(kit.useSQL(), subProcessNode);
+            rmins.ProcessModel = _sail.ProcessModelFactory.CreateSubByNode(kit, subProcessNode);
 
             //获取流程第一个可办理节点
             //Obtain the first available processing node in the process
@@ -174,7 +174,7 @@ namespace sailflow.run{
 
             var aim = _sail.ManagerFactory.Activities;
             TaskViewEntity taskView = null;
-            var runningNode = aim.GetRunningNode(kit.useSQL(), context, out taskView);
+            var runningNode = aim.GetRunningNode(kit, context, out taskView);
 
             // 以当前待办 Task.SignId 为准（活动 SignIds 仅汇总展示）；AdminOps 可代办
             var tmRun = _sail.ManagerFactory.Tasks;
@@ -202,10 +202,9 @@ namespace sailflow.run{
 
             //用于流程注册事件时的流程实例ID提供
             //Provide process instance Id for process registration events
-            var kitForPi = kit.useSQL();
-            var processInstance = _sail.ProcessInstances.GetById(kitForPi, runningNode.ProcessInstanceId);
+            var processInstance = _sail.ProcessInstances.GetById(kit, runningNode.ProcessInstanceId);
             rmins.ProcessInstanceId = runningNode.ProcessInstanceId;
-            var processModel = _sail.ProcessModelFactory.CreateByTask(kit.useSQL(), taskView);
+            var processModel = _sail.ProcessModelFactory.CreateByTask(kit, taskView);
 
 
             //判断当前节点上的必填输出变量是否存在
@@ -292,7 +291,7 @@ namespace sailflow.run{
                 .GetByIdAsync(kit, runningNode.ProcessInstanceId, cancellationToken)
                 .ConfigureAwait(false);
             rmins.ProcessInstanceId = runningNode.ProcessInstanceId;
-            var processModel = _sail.ProcessModelFactory.CreateByTask(kit.useSQL(), taskView);
+            var processModel = _sail.ProcessModelFactory.CreateByTask(kit, taskView);
 
             var currentNode = processModel.GetActivity(taskView.ActivityId);
             var pvr = _sail.ManagerFactory.ProcessVariableResolver;
@@ -362,7 +361,7 @@ namespace sailflow.run{
             ProcessInstanceEntity processInstance;
             if (kit != null)
             {
-                processInstance = _sail.ProcessInstances.GetById(kit.useSQL(), runningNode.ProcessInstanceId);
+                processInstance = _sail.ProcessInstances.GetById(kit, runningNode.ProcessInstanceId);
             }
             else
             {
@@ -1156,7 +1155,7 @@ namespace sailflow.run{
                 {
                     var aim = _sail.ManagerFactory.Activities;
                     var childList = aim.GetActivityMulitipleInstanceWithStateBatch(
-                        sql.useSQL(),
+                        sql,
                         runningNode.ProcessInstanceId,
                         runningNode.ActivityInstanceId,
                         (short)ActivityStateEnum.Ready);

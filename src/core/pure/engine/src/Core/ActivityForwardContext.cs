@@ -48,7 +48,7 @@ namespace sailflow.run{
             Sail = client ?? throw new ArgumentNullException(nameof(client));
             TaskId = taskView.TaskId;
 
-            FromActivityInstance = Sail.ManagerFactory.Activities.GetById(kit.useSQL(), taskView.ActivityInstanceId);
+            FromActivityInstance = Sail.ManagerFactory.Activities.GetById(kit, taskView.ActivityInstanceId);
             ProcessInstance = Sail.ProcessInstances.GetById(kit, taskView.ProcessInstanceId);
             CurrentActivity = processModel.GetActivity(taskView.ActivityId);
             ProcessModel = processModel;
@@ -65,7 +65,7 @@ namespace sailflow.run{
         {
             Sail = client ?? throw new ArgumentNullException(nameof(client));
 
-            FromActivityInstance = Sail.ManagerFactory.Activities.GetById(kit.useSQL(), activityInstance.ActivityInstanceId);
+            FromActivityInstance = Sail.ManagerFactory.Activities.GetById(kit, activityInstance.ActivityInstanceId);
             ProcessInstance = Sail.ProcessInstances.GetById(kit, activityInstance.ProcessInstanceId);
             CurrentActivity = processModel.GetActivity(activityInstance.ActivityId);
             ProcessModel = processModel;

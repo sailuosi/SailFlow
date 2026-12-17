@@ -35,7 +35,7 @@ namespace sailflow.events
         public override T GetInstance<T>(string id)
         {
             var pim = Sail.ProcessInstances;
-            var kit = Kit.useSQL();
+            var kit = Kit;
             var entity = pim.GetById(kit, id);
             return entity as T;
         }

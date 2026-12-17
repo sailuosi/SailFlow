@@ -47,7 +47,7 @@ namespace sailflow.run{
             toActivityInstance.ActivityState = (short)ActivityStateEnum.Ready;
             toActivityInstance = GenerateActivitySignInfo(toActivityInstance, activityResource);
 
-            base.IActivityInstanceManager.Insert(kit.useSQL(), toActivityInstance);
+            base.IActivityInstanceManager.Insert(kit, toActivityInstance);
 
             base.ReturnDataContext.ActivityInstanceId = toActivityInstance.ActivityInstanceId;
             base.ReturnDataContext.ProcessInstanceId = toActivityInstance.ProcessInstanceId;

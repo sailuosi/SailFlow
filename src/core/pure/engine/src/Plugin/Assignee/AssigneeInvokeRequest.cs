@@ -48,7 +48,7 @@ namespace sailflow.assignee
         /// </summary>
         /// <remarks>
         /// <para><b>【严重 · 同事务自锁】</b>解析办理人、读流程实例/定义、写锚点 Outbox 时优先用本 Kit
-        ///（或 <c>Kit.useSQL()</c>）。若忽略本属性而 <c>Sail.UseRunSQL()</c> 读刚插入的流程实例，
+        /// 调 Manager；业务链式拼 SQL 自行 <c>clear</c>/<c>useSQL()</c>。若忽略本属性而 <c>Sail.UseRunSQL()</c> 读刚插入的流程实例，
         /// 会与主事务自锁（发起超时 / SQLite locked）。见《专题-Bug治理-Sync钩子同事务自锁》。</para>
         /// <para>锚点入 Outbox 时与发送同事务（R10）。</para>
         /// </remarks>

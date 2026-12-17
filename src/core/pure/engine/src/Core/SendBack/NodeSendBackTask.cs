@@ -59,11 +59,11 @@ namespace sailflow.run{
 
             foreach (var activity in brothersList)
             {
-                var activityInstance = this.IActivityInstanceManager.GetActivityInstanceLatest(kit.useSQL(), fromActivityInstance.ProcessInstanceId, activity.ActivityId);
+                var activityInstance = this.IActivityInstanceManager.GetActivityInstanceLatest(kit, fromActivityInstance.ProcessInstanceId, activity.ActivityId);
                 if (activityInstance != null 
                     && this.IActivityInstanceManager.IncludeRunningState(activityInstance) == true)
                 {
-                    this.IActivityInstanceManager.Cancel(kit.useSQL(), activityInstance.ActivityInstanceId, context);
+                    this.IActivityInstanceManager.Cancel(kit, activityInstance.ActivityInstanceId, context);
                 }
             }
         }

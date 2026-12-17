@@ -94,12 +94,12 @@ namespace sailflow.run{
             {
                 //完成本任务，返回任务已经转移到下一个会签任务，不继续执行其它节点
                 //完成本任务后转入下一会签任务，不再继续执行其它节点
-                ITaskManager.Complete(kit.useSQL(), taskId, activityResource.Context);
+                ITaskManager.Complete(kit, taskId, activityResource.Context);
             }
 
             //设置活动节点的状态为完成状态
             //将活动节点状态设为完成
-            IActivityInstanceManager.Complete(kit.useSQL(), LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.Context);
+            IActivityInstanceManager.Complete(kit, LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.Context);
 
             LinkContext.FromActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
             bool canContinueForwardCurrentNode = LinkContext.FromActivityInstance.CanNotRenewInstance == 0;
@@ -124,7 +124,7 @@ namespace sailflow.run{
             if (fromActivityInstance.ActivityType == (short)ActivityTypeEnum.GatewayNode)
             {
                 //并发多实例分支判定（AndSplit Multiple）
-                var processModel = Sail.ProcessModelFactory.CreateByProcessInstance(kit.useSQL(), processInstance);
+                var processModel = Sail.ProcessModelFactory.CreateByProcessInstance(kit, processInstance);
                 var activityNode = processModel.GetActivity(fromActivityInstance.ActivityId);
                 isParallel = processModel.IsAndSplitMI(activityNode);
             }
@@ -150,9 +150,9 @@ namespace sailflow.run{
                     entity.ActivityState = (short)ActivityStateEnum.Ready;
                     //插入活动实例数据
                     //插入活动实例
-                    entity.ActivityInstanceId = IActivityInstanceManager.Insert(kit.useSQL(), entity);
+                    entity.ActivityInstanceId = IActivityInstanceManager.Insert(kit, entity);
                     //插入任务
-                    ITaskManager.Insert(kit.useSQL(), entity, plist[i], activityResource.Context);
+                    ITaskManager.Insert(kit, entity, plist[i], activityResource.Context);
                     //插入转移数据
                     //插入转移实例
                     InsertTransitionInstance(processInstance,
@@ -177,7 +177,7 @@ namespace sailflow.run{
 
                 //插入活动实例数据
                 //插入活动实例
-                newActivityInstanceId = IActivityInstanceManager.Insert(kit.useSQL(), toActivityInstance);
+                newActivityInstanceId = IActivityInstanceManager.Insert(kit, toActivityInstance);
 
                 //插入任务数据
                 base.CreateNewTask(toActivityInstance, activityResource, kit);
