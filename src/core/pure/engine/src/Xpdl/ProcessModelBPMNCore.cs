@@ -12,11 +12,29 @@ using System.Threading.Tasks;
 
 using sailflow.factory;
 using sailflow.nextStep;
+using sailflow.log;
 
 namespace sailflow.xml
 {
     internal class ProcessModelBPMNCore
     {
+        /// <summary>
+        /// 条件边有表达式但变量袋为空：按 false 不命中，并打 Warning（P1-N13）。
+        /// Preview/Send 共用同一语义。
+        /// </summary>
+        internal static void LogEmptyConditionVariables(
+            SailClient client,
+            Transition transition,
+            NextStepRoutePhase phase)
+        {
+            client?.Log?.Warning(
+                SailLogCategories.Transition,
+                "条件边有表达式但变量袋为空，按 false 不命中. transition={0} phase={1} expr={2}",
+                transition?.TransitionId ?? "-",
+                phase.ToString(),
+                transition?.Condition?.ConditionText ?? "-");
+        }
+
         /// <summary>
         /// 获取下一步节点列表，伴随运行时条件信息
         /// </summary>
@@ -165,6 +183,11 @@ namespace sailflow.xml
                 {
                     isValid = ParseCondition(client, processModel, transition, conditionKeyValuePair);
                 }
+                else
+                {
+                    // 空袋：false + 日志（与 Send 正式路径同一语义）
+                    LogEmptyConditionVariables(client, transition, NextStepRoutePhase.Send);
+                }
             }
             else
             {
@@ -182,6 +205,7 @@ namespace sailflow.xml
             var expression = transition.Condition.ConditionText;
             var pipeline = NextStepConditionRequire.GetPipelineRequired(client);
             var entity = processModel?.ProcessEntity;
+            // P1-N13：预览与发送共用 Send 语义，避免 Preview/Send 分叉
             return pipeline.Evaluate(new ConditionEvaluateContext
             {
                 Sail = client,
@@ -190,7 +214,7 @@ namespace sailflow.xml
                 ProcessId = entity?.ProcessId,
                 ProcessCode = entity?.ProcessCode,
                 TransitionId = transition?.TransitionId,
-                Phase = NextStepRoutePhase.Preview
+                Phase = NextStepRoutePhase.Send
             });
         }
     }

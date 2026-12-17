@@ -1090,6 +1090,12 @@ namespace sailflow.xml
                 {
                     isValid = ParseCondition(transition, conditionKeyValuePair);
                 }
+                else
+                {
+                    // 空袋：false + 日志（与预览路径同一语义）
+                    ProcessModelBPMNCore.LogEmptyConditionVariables(
+                        Sail, transition, NextStepRoutePhase.Send);
+                }
             }
             else
             {

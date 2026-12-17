@@ -220,6 +220,22 @@ public sealed class P0AuditFixesWave2Tests
         Assert.Contains("首跳挂起", text);
     }
 
+    [Fact]
+    public void Condition_ParseCondition_unified_Send_and_empty_bag_logs()
+    {
+        var root = FindRepoRoot();
+        var core = File.ReadAllText(Path.Combine(
+            root, "src", "core", "pure", "engine", "src", "Xpdl", "ProcessModelBPMNCore.cs"));
+        var bpmn = File.ReadAllText(Path.Combine(
+            root, "src", "core", "pure", "engine", "src", "Xpdl", "ProcessModelBPMN.cs"));
+
+        Assert.Contains("Phase = NextStepRoutePhase.Send", core);
+        Assert.DoesNotContain("Phase = NextStepRoutePhase.Preview", core);
+        Assert.Contains("LogEmptyConditionVariables", core);
+        Assert.Contains("LogEmptyConditionVariables", bpmn);
+        Assert.Contains("Phase = NextStepRoutePhase.Send", bpmn);
+    }
+
     static string FindRepoRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
