@@ -148,6 +148,10 @@ namespace sailflow.result
         /// Started_NoneExactlyProcessId。
         /// </summary>
         public const string Started_NoneExactlyProcessId = "Started_NoneExactlyProcessId";
+        /// <summary>
+        /// Started_BizPKRequired：发起缺 BizPK（且无 PI）无法建实例锁键。
+        /// </summary>
+        public const string Started_BizPKRequired = "BizPKRequired";
 
         //流程运行异常信息
         //Process running exception information

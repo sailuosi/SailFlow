@@ -25,6 +25,9 @@ namespace sailflow.service
         /// <summary>办理入口缺 ProcessInstanceId 时的 ReasonCode（禁回落 biz: 锁）。</summary>
         public const string ProcessInstanceIdRequiredReason = "ProcessInstanceIdRequired";
 
+        /// <summary>Start 入口缺 BizPK（且无 PI）时的 ReasonCode；避免 Acquire(null) 抛 ArgumentException。</summary>
+        public const string BizPKRequiredReason = "BizPKRequired";
+
         /// <summary>kit 重载入口要求调用方已 beginTransaction。</summary>
         public const string KitNotInTransactionReason = "KitNotInTransaction";
 
@@ -43,6 +46,12 @@ namespace sailflow.service
                 var missing = FailIfProcessInstanceMissing(context);
                 if (missing != null)
                     return missing;
+            }
+            else
+            {
+                var missingBiz = FailIfStartBizKeyMissing(context);
+                if (missingBiz != null)
+                    return missingBiz;
             }
 
             using var batchStage = NotifyBatchStageScope.Begin();
@@ -115,6 +124,12 @@ namespace sailflow.service
                 var missing = FailIfProcessInstanceMissing(context);
                 if (missing != null)
                     return missing;
+            }
+            else
+            {
+                var missingBiz = FailIfStartBizKeyMissing(context);
+                if (missingBiz != null)
+                    return missingBiz;
             }
 
             using var batchStage = NotifyBatchStageScope.Begin();
@@ -230,6 +245,24 @@ namespace sailflow.service
             };
         }
 
+        /// <summary>
+        /// Start 锁键：无 PI 时必须有 BizPK（P2-R1-1）；有 PI 则可走 pi:（少见）。
+        /// </summary>
+        static WfExecutedResult FailIfStartBizKeyMissing(FlowCommandContext context)
+        {
+            if (!string.IsNullOrWhiteSpace(context?.ProcessInstanceId))
+                return null;
+            if (!string.IsNullOrWhiteSpace(context?.BizPK))
+                return null;
+            return new WfExecutedResult
+            {
+                Status = WfExecutedStatus.Failed,
+                ReasonCode = BizPKRequiredReason,
+                ExceptionType = BizPKRequiredReason,
+                Message = "BizPK is required to start a process (instance lock key)."
+            };
+        }
+
         static WfExecutedResult FailIfKitNotInTransaction(SQLBuilder kit)
         {
             if (kit != null && kit.InTransaction)
@@ -312,6 +345,9 @@ namespace sailflow.service
         /// <summary>在已有事务 kit 上启动（带锁）。Transition 族 <see cref="StartLane"/>。Start 允许 biz:。</summary>
         public WfExecutedResult Start(SQLBuilder kit, FlowCommandContext context)
         {
+            var missingBiz = FailIfStartBizKeyMissing(context);
+            if (missingBiz != null)
+                return missingBiz;
             var notTx = FailIfKitNotInTransaction(kit);
             if (notTx != null)
                 return notTx;

@@ -60,10 +60,54 @@ public sealed class P0AuditFixesTests
     }
 
     [Fact]
+    public void BizPKRequired_reason_constant_and_exception_type()
+    {
+        Assert.Equal("BizPKRequired", WorkflowService.BizPKRequiredReason);
+        Assert.Equal(WorkflowService.BizPKRequiredReason, WfExceptionType.Started_BizPKRequired);
+    }
+
+    [Fact]
+    public void Start_paths_call_FailIfStartBizKeyMissing_before_Acquire()
+    {
+        var root = FindRepoRoot();
+        var path = Path.Combine(
+            root, "src", "core", "pure", "engine", "src", "Service",
+            "WorkflowService.ProcessExecution.cs");
+        var text = File.ReadAllText(path);
+        Assert.Contains("FailIfStartBizKeyMissing", text);
+        Assert.Contains("BizPKRequiredReason", text);
+        // sync + async CommitOnSuccess（requireProcessInstanceId:false）与 Start(kit) 均前置校验
+        var idxHelper = text.IndexOf("static WfExecutedResult FailIfStartBizKeyMissing", StringComparison.Ordinal);
+        Assert.True(idxHelper >= 0);
+        var idxStartKit = text.IndexOf(
+            "public WfExecutedResult Start(SQLBuilder kit, FlowCommandContext context)",
+            StringComparison.Ordinal);
+        Assert.True(idxStartKit >= 0);
+        var startBody = text.Substring(idxStartKit, Math.Min(400, text.Length - idxStartKit));
+        Assert.Contains("FailIfStartBizKeyMissing", startBody);
+        var acquireInStart = startBody.IndexOf("InstanceExecutionLock.Acquire", StringComparison.Ordinal);
+        var failInStart = startBody.IndexOf("FailIfStartBizKeyMissing", StringComparison.Ordinal);
+        Assert.True(failInStart >= 0 && acquireInStart > failInStart);
+    }
+
+    [Fact]
     public void EndState_cas_miss_message_includes_RunApp_NotInRunning()
     {
         // EndTaskState CAS0 文案需含 ExceptionType，便于宿主/日志归因
         Assert.Equal("RunApp_NotInRunning", WfExceptionType.RunApp_NotInRunning);
         Assert.Equal("Transfer_NotInRunning", WfExceptionType.Transfer_NotInRunning);
+    }
+
+    static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null)
+        {
+            var candidate = Path.Combine(dir.FullName, "src", "core", "pure", "engine");
+            if (Directory.Exists(candidate))
+                return dir.FullName;
+            dir = dir.Parent;
+        }
+        throw new InvalidOperationException("Cannot locate sailflow repo root from " + AppContext.BaseDirectory);
     }
 }
