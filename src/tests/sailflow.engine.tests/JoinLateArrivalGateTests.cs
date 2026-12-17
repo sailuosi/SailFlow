@@ -86,13 +86,14 @@ public class JoinLateArrivalGateTests
     }
 
     [Fact]
-    public void ApplyAction_Reject_throws_with_JoinAlreadyLeft()
+    public void ApplyAction_Reject_returns_Failed_with_JoinAlreadyLeft()
     {
-        var ex = Assert.Throws<WfRuntimeException>(() =>
-            JoinLateArrivalGate.ApplyAction(
-                JoinLateArrivalGate.LateArrivalAction.Reject,
-                () => { }));
-        Assert.Contains(JoinLateArrivalGate.ReasonJoinAlreadyLeft, ex.Message, StringComparison.Ordinal);
+        var r = JoinLateArrivalGate.ApplyAction(
+            JoinLateArrivalGate.LateArrivalAction.Reject,
+            () => { });
+        Assert.NotNull(r);
+        Assert.Equal(NodeAutoExecutedStatus.Failed, r!.Status);
+        Assert.Contains(JoinLateArrivalGate.ReasonJoinAlreadyLeft, r.Message ?? "", StringComparison.Ordinal);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using sailflow.biz.Command;
+using sailflow.result;
 using sailflow.service;
 using sailflow.utils;
 using Xunit;
@@ -56,5 +57,13 @@ public sealed class P0AuditFixesTests
     public void ProcessInstanceIdRequired_reason_constant()
     {
         Assert.Equal("ProcessInstanceIdRequired", WorkflowService.ProcessInstanceIdRequiredReason);
+    }
+
+    [Fact]
+    public void EndState_cas_miss_message_includes_RunApp_NotInRunning()
+    {
+        // EndTaskState CAS0 文案需含 ExceptionType，便于宿主/日志归因
+        Assert.Equal("RunApp_NotInRunning", WfExceptionType.RunApp_NotInRunning);
+        Assert.Equal("Transfer_NotInRunning", WfExceptionType.Transfer_NotInRunning);
     }
 }

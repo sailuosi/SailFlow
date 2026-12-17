@@ -163,7 +163,7 @@ namespace sailflow.run{
             //Check if the incoming parameters are valid
             if (string.IsNullOrEmpty(context.BizChannel)
                 || string.IsNullOrEmpty(context.BizPK)
-                || context.ProcessId == null)
+                || string.IsNullOrEmpty(context.ProcessId))
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.RunApp_ErrorArguments;
@@ -250,7 +250,7 @@ namespace sailflow.run{
 
             if (string.IsNullOrEmpty(context.BizChannel)
                 || string.IsNullOrEmpty(context.BizPK)
-                || context.ProcessId == null)
+                || string.IsNullOrEmpty(context.ProcessId))
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.RunApp_ErrorArguments;
@@ -332,7 +332,7 @@ namespace sailflow.run{
             rmins.Sail = _sail;
             if (string.IsNullOrEmpty(context.BizChannel)
                 || string.IsNullOrEmpty(context.BizPK)
-                || context.ProcessId == null)
+                || string.IsNullOrEmpty(context.ProcessId))
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.RunApp_ErrorArguments;
@@ -396,7 +396,7 @@ namespace sailflow.run{
             rmins.Sail = _sail;
             if (string.IsNullOrEmpty(context.BizChannel)
                 || string.IsNullOrEmpty(context.BizPK)
-                || context.ProcessId == null)
+                || string.IsNullOrEmpty(context.ProcessId))
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.RunApp_ErrorArguments;
@@ -457,7 +457,7 @@ namespace sailflow.run{
             //Check if the incoming parameters are valid
             if (string.IsNullOrEmpty(context.BizChannel)
                || string.IsNullOrEmpty(context.BizPK)
-               || context.ProcessId == null
+               || string.IsNullOrEmpty(context.ProcessId)
                || context.NextActivityPerformers == null)
             {
                 result.Status = WfExecutedStatus.Exception;
@@ -549,7 +549,7 @@ namespace sailflow.run{
             //Check if the incoming parameters are valid
             if (string.IsNullOrEmpty(context.BizChannel)
                || string.IsNullOrEmpty(context.BizPK)
-               || context.ProcessId == null
+               || string.IsNullOrEmpty(context.ProcessId)
                || context.NextActivityPerformers == null)
             {
                 result.Status = WfExecutedStatus.Exception;
@@ -724,7 +724,7 @@ namespace sailflow.run{
             //Check if the incoming parameters are valid
             if (string.IsNullOrEmpty(context.BizChannel)
                || string.IsNullOrEmpty(context.BizPK)
-               || context.ProcessId == null
+               || string.IsNullOrEmpty(context.ProcessId)
                || context.NextActivityPerformers == null)
             {
                 result.Status = WfExecutedStatus.Exception;
@@ -1497,7 +1497,7 @@ namespace sailflow.run{
 
             if (string.IsNullOrEmpty(context.BizChannel)
                 || string.IsNullOrEmpty(context.BizPK)
-                || context.ProcessId == null
+                || string.IsNullOrEmpty(context.ProcessId)
                 || context.NextActivityPerformers == null)
             {
                 result.Status = WfExecutedStatus.Exception;

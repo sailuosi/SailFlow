@@ -69,7 +69,7 @@ internal static class JoinLateArrivalGate
     }
 
     /// <summary>
-    /// 执行迟到策略副作用判定：Allow→null；Ignore→FallBehind；Reject→抛异常。
+    /// 执行迟到策略副作用判定：Allow→null；Ignore→FallBehind；Reject→Failed（含 ReasonJoinAlreadyLeft）。
     /// </summary>
     internal static NodeAutoExecutedResult ApplyAction(LateArrivalAction action, System.Action onIgnore)
     {
@@ -83,8 +83,10 @@ internal static class JoinLateArrivalGate
                 NodeAutoExecutedStatus.FallBehindOfXOrJoin);
         }
 
-        throw new WfRuntimeException(
-            "汇聚节点已离开，不能再提交本分支。 ReasonCode=" + ReasonJoinAlreadyLeft);
+        var failed = NodeAutoExecutedResult.CreateGatewayExecutedResult(
+            NodeAutoExecutedStatus.Failed);
+        failed.Message = "汇聚节点已离开，不能再提交本分支。 ReasonCode=" + ReasonJoinAlreadyLeft;
+        return failed;
     }
 
     /// <summary>解析 lateArrival；空/省略 = Reenter；非法值抛配置错误。</summary>

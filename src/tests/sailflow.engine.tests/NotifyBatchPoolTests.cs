@@ -216,6 +216,44 @@ public sealed class NotifyBatchPoolTests
     }
 
     [Fact]
+    public async Task Retryable_keeps_flight_key_blocks_same_PI()
+    {
+        var seen = new ConcurrentQueue<string>();
+        var t1Attempts = 0;
+        using var pool = new NotifyBatchPool();
+        pool.EnsureLane(CreateReg("bulk", o =>
+        {
+            o.FlushSize = 1;
+            o.FlushInterval = TimeSpan.FromSeconds(30);
+            o.PoolCapacity = 100;
+            o.MaxInFlight = 4;
+            o.PeriodicInterval = TimeSpan.FromMilliseconds(50);
+        }, async (items, ct) =>
+        {
+            foreach (var item in items)
+                seen.Enqueue(item.TaskId!);
+            if (items[0].TaskId == "t1" && Interlocked.Increment(ref t1Attempts) == 1)
+                return NotifyResult.Retryable("temp");
+            return NotifyResult.Ok();
+        }));
+
+        pool.Enqueue("bulk", Ctx("pi-a", "t1"));
+        await Task.Delay(150);
+        Assert.True(pool.RetryCount >= 1 || pool.InFlightCount >= 1);
+
+        pool.Enqueue("bulk", Ctx("pi-a", "t2"));
+        await Task.Delay(300);
+        Assert.DoesNotContain("t2", seen); // same PI blocked while retry holds flight
+        Assert.True(pool.InFlightCount >= 1);
+
+        await pool.WaitDrainAsync(TimeSpan.FromSeconds(5));
+        var arr = seen.ToArray();
+        Assert.Contains("t1", arr);
+        Assert.Contains("t2", arr);
+        Assert.True(Array.IndexOf(arr, "t1") < Array.IndexOf(arr, "t2"));
+    }
+
+    [Fact]
     public async Task Empty_PI_items_do_not_block_each_other()
     {
         var seen = new ConcurrentQueue<string>();

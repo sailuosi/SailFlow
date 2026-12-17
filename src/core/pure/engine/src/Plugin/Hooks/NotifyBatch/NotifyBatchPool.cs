@@ -237,6 +237,26 @@ namespace sailflow.hooks
             }
         }
 
+        /// <summary>各车道飞行批之和（含 Retryable 退避占座；测试）。</summary>
+        public int InFlightCount
+        {
+            get
+            {
+                lock (_lanesGate)
+                    return _lanes.Values.Sum(l => l.InFlightCount);
+            }
+        }
+
+        /// <summary>各车道待重投批之和（测试）。</summary>
+        public int RetryCount
+        {
+            get
+            {
+                lock (_lanesGate)
+                    return _lanes.Values.Sum(l => l.RetryCount);
+            }
+        }
+
         /// <summary>等待队列与飞行批清空（测试辅助）。</summary>
         public async Task WaitDrainAsync(TimeSpan timeout, CancellationToken ct = default)
         {
@@ -492,10 +512,12 @@ namespace sailflow.hooks
                 if (r.DueUtc > now)
                     continue;
                 _retries.RemoveAt(i);
-                if (!CanStartBatchUnlocked(r.Items, r.Tokens, out _))
-                    _retries.Add(r);
-                else
-                    StartBatchUnlocked(r.Items, r.Tokens, r.Attempt);
+                // 重试期间仍占飞行键与 _inFlight 席位，直接再投，勿 StartBatchUnlocked 重复占座
+                var handler = _registration.Handler;
+                var name = _registration.Name;
+                var title = _registration.Title;
+                _ = Task.Run(() => DispatchAsync(
+                    handler, name, title, r.Items, r.Tokens, r.FlightKeys, r.Attempt));
             }
         }
 
@@ -613,6 +635,7 @@ namespace sailflow.hooks
                 result = NotifyResult.Permanent(ex.Message);
             }
 
+            var releaseFlight = true;
             try
             {
                 if (result.Outcome == NotifyOutcomeKind.Success)
@@ -621,7 +644,7 @@ namespace sailflow.hooks
                     return;
                 }
 
-                // Retryable：再投最多 3 次（总调用 ≤4）
+                // Retryable：再投最多 3 次（总调用 ≤4）；退避窗内保留飞行键，防同 PI 乱序起飞
                 if (result.Outcome == NotifyOutcomeKind.RetryableFailure && attempt < 3)
                 {
                     var delaySec = 1 << attempt; // 1,2,4
@@ -631,6 +654,7 @@ namespace sailflow.hooks
                         {
                             Items = items,
                             Tokens = tokens,
+                            FlightKeys = flightKeys,
                             Attempt = attempt + 1,
                             DueUtc = DateTimeOffset.UtcNow.AddSeconds(delaySec),
                         });
@@ -640,6 +664,7 @@ namespace sailflow.hooks
                         SailLogCategories.Notifier,
                         "批通知再投 名称={0} 次数={1} 条数={2} 消息={3}",
                         new object[] { name, attempt + 1, items.Count, result.Message ?? "-" });
+                    releaseFlight = false;
                     return;
                 }
 
@@ -650,9 +675,13 @@ namespace sailflow.hooks
             {
                 lock (_gate)
                 {
-                    _inFlight = Math.Max(0, _inFlight - 1);
-                    foreach (var key in flightKeys)
-                        _inFlightPis.Remove(key);
+                    if (releaseFlight)
+                    {
+                        _inFlight = Math.Max(0, _inFlight - 1);
+                        foreach (var key in flightKeys)
+                            _inFlightPis.Remove(key);
+                    }
+
                     TryStartDispatchUnlocked(force: _queue.Count >= _options.PoolCapacity);
                 }
             }
@@ -724,6 +753,7 @@ namespace sailflow.hooks
         {
             public List<TaskNotifyContext> Items { get; init; }
             public List<string> Tokens { get; init; }
+            public HashSet<string> FlightKeys { get; init; }
             public int Attempt { get; init; }
             public DateTimeOffset DueUtc { get; init; }
         }

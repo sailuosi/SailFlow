@@ -558,10 +558,23 @@ namespace sailflow.data
             var task = GetTask(kit, taskId);
             var dualWrite = Sail?.Config?.DualWriteTaskMsg != false;
             ApplyTaskEnd(task, taskState, context, endType, dualWrite);
-            Storage.EndState(
+            if (CasEndOpenTask(kit, task) <= 0)
+            {
+                throw FailThrow(new WorkflowException(
+                    "Task is not in to-do state (CAS miss / already ended). " + WfExceptionType.RunApp_NotInRunning),
+                    "EndTaskState");
+            }
+        }
+
+        /// <summary>条件办结打开待办（Waiting|Reading）；返回影响行数，0 表示 CAS 未命中。</summary>
+        int CasEndOpenTask(SQLBuilder kit, TaskEntity task)
+        {
+            if (task == null || string.IsNullOrWhiteSpace(task.TaskId))
+                return 0;
+            return Storage.EndState(
                 kit,
-                taskId,
-                (short)task.TaskState.GetValueOrDefault((short)taskState),
+                task.TaskId,
+                task.TaskState ?? (short)TaskStateEnum.Closed,
                 task.CompletedAt ?? DateTime.UtcNow,
                 task.EndedUserId,
                 task.EndedUserName,
@@ -724,7 +737,8 @@ namespace sailflow.data
             }
 
             ApplyTaskEnd(task, TaskStateEnum.Closed, context, TaskEndTypes.DelegatedOut);
-            Update(kit, task);
+            if (CasEndOpenTask(kit, task) <= 0)
+                return WfDataManagedResult.Exception("Delegate task is not in to-do state.");
             Sail.CapabilityDispatcher.FireTaskLifecycle(
                 kit, task, activityInstance, context, TaskNotifyKind.Entrusted);
 
@@ -832,7 +846,8 @@ namespace sailflow.data
             if (cancelOriginalTask)
             {
                 ApplyTaskEnd(srcTask, TaskStateEnum.Closed, null, TaskEndTypes.DelegatedOut);
-                Update(kit, srcTask);
+                if (CasEndOpenTask(kit, srcTask) <= 0)
+                    return WfDataManagedResult.Exception(Sail.Messages.GetEngineMessage("taskmanager.entrust.warn"));
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
                     kit, srcTask, activityInstance, null, TaskNotifyKind.Cancelled);
             }
@@ -919,9 +934,11 @@ namespace sailflow.data
                 return WfDataManagedResult.Exception(
                     Sail.Messages.GetEngineMessage("taskmanager.transfer.noneTargets.warn"));
 
-            // 关闭原人待办：Closed（勿用 Completed，避免被会签计为已办）
+            // 关闭原人待办：Closed（勿用 Completed，避免被会签计为已办）；CAS 未命中则勿插目标人
             ApplyTaskEnd(task, TaskStateEnum.Closed, context, TaskEndTypes.TransferredOut);
-            Update(kit, task);
+            if (CasEndOpenTask(kit, task) <= 0)
+                return WfDataManagedResult.Exception(
+                    Sail.Messages.GetEngineMessage("taskmanager.transfer.notTodo.warn"));
             Sail.CapabilityDispatcher.FireTaskLifecycle(
                 kit, task, activityInstance, context, TaskNotifyKind.Entrusted);
 

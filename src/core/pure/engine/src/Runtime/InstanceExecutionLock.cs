@@ -36,10 +36,30 @@ namespace sailflow.run{
             if (TryEnterReentrant(key, out var lease))
                 return lease;
 
-            var entry = Locks.GetOrAdd(key, _ => new Entry());
-            entry.Sem.Wait();
-            RecordHeld(key);
-            return new Lease(entry, key, reentrant: false);
+            while (true)
+            {
+                var entry = Locks.GetOrAdd(key, _ => new Entry());
+                try
+                {
+                    entry.Sem.Wait();
+                }
+                catch (ObjectDisposedException)
+                {
+                    // Cleaner 已 Dispose 本 Entry；换新再抢
+                    continue;
+                }
+
+                if (!Locks.TryGetValue(key, out var current) || !ReferenceEquals(current, entry))
+                {
+                    // Wait 后字典项已换：释放误抢的旧 Sem，重试
+                    try { entry.Sem.Release(); }
+                    catch (ObjectDisposedException) { /* ignore */ }
+                    continue;
+                }
+
+                RecordHeld(key);
+                return new Lease(entry, key, reentrant: false);
+            }
         }
 
         /// <summary>
@@ -55,10 +75,28 @@ namespace sailflow.run{
             if (TryEnterReentrant(key, out var lease))
                 return lease;
 
-            var entry = Locks.GetOrAdd(key, _ => new Entry());
-            await entry.Sem.WaitAsync(cancellationToken).ConfigureAwait(false);
-            RecordHeld(key);
-            return new Lease(entry, key, reentrant: false);
+            while (true)
+            {
+                var entry = Locks.GetOrAdd(key, _ => new Entry());
+                try
+                {
+                    await entry.Sem.WaitAsync(cancellationToken).ConfigureAwait(false);
+                }
+                catch (ObjectDisposedException)
+                {
+                    continue;
+                }
+
+                if (!Locks.TryGetValue(key, out var current) || !ReferenceEquals(current, entry))
+                {
+                    try { entry.Sem.Release(); }
+                    catch (ObjectDisposedException) { /* ignore */ }
+                    continue;
+                }
+
+                RecordHeld(key);
+                return new Lease(entry, key, reentrant: false);
+            }
         }
 
         /// <summary>同线程是否已持有该键（含重入层）。</summary>
@@ -160,6 +198,23 @@ namespace sailflow.run{
 
                 // Remove 后再确认一次空闲，避免与 Acquire 竞态
                 if (taken.Sem.CurrentCount != 1)
+                {
+                    Locks.TryAdd(kv.Key, taken);
+                    continue;
+                }
+
+                // Wait(0) 独占后再 Dispose，避免 Acquire 已 GetOrAdd 到本 Entry 后被 Dispose
+                var owned = false;
+                try
+                {
+                    owned = taken.Sem.Wait(0);
+                }
+                catch (ObjectDisposedException)
+                {
+                    continue;
+                }
+
+                if (!owned)
                 {
                     Locks.TryAdd(kv.Key, taken);
                     continue;

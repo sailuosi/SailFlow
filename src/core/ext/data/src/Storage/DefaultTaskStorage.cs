@@ -122,12 +122,14 @@ public class DefaultTaskStorage : ITaskStorage
         if (string.IsNullOrWhiteSpace(taskId))
             return 0;
 
+        // CAS：仅 Waiting|Reading 可办结；影响行数 0 → 调用方须失败（并发 Complete/Transfer）
         var clip = kit.useClip();
         clip.setTable<TaskEntity>(out var t)
             .set(() => t.TaskState, newState)
             .set(() => t.CompletedAt, completedAt)
             .set(() => t.UpdatedDateTime, DateTime.UtcNow)
-            .where(() => t.TaskId, taskId.Trim());
+            .where(() => t.TaskId, taskId.Trim())
+            .whereIn(() => t.TaskState, OpenStates);
 
         if (!string.IsNullOrWhiteSpace(endedUserId))
             clip.set(() => t.EndedUserId, endedUserId);

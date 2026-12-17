@@ -73,7 +73,9 @@ namespace sailflow.run{
             var mainActivityInstance = base.IActivityInstanceManager.GetById(
                 kit, base.LinkContext.FromActivityInstance.MainActInstanceId);
             if (mainActivityInstance == null)
-                return true;
+                throw new WfRuntimeException(
+                    "SignTogether main activity instance missing: "
+                    + base.LinkContext.FromActivityInstance.MainActInstanceId);
 
             var passed = base.IActivityInstanceManager.EvaluateLeaveOnActivity(
                 kit,
