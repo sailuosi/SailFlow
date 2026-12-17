@@ -147,23 +147,6 @@ public class DefaultTaskStorage : ITaskStorage
         return clip.doUpdate();
     }
 
-    public virtual int CancelByActivityInstance(SQLBuilder kit, string activityInstanceId)
-    {
-        if (kit == null)
-            throw new ArgumentNullException(nameof(kit));
-        if (string.IsNullOrWhiteSpace(activityInstanceId))
-            return 0;
-
-        // 仅取消 Waiting|Reading，保留已办历史态
-        var clip = kit.useClip();
-        clip.setTable<TaskEntity>(out var t)
-            .set(() => t.TaskState, (short)48)
-            .set(() => t.RecordStatusInvalid, (byte)1)
-            .where(() => t.ActivityInstanceId, activityInstanceId.Trim())
-            .whereIn(() => t.TaskState, OpenStates);
-        return clip.doUpdate();
-    }
-
     public virtual IList<TaskEntity> ListOpenByProcessInstance(SQLBuilder kit, string processInstanceId)
     {
         if (kit == null)
@@ -380,18 +363,5 @@ public class DefaultTaskStorage : ITaskStorage
             .where(() => t.ConsultSrcTaskId, consultSrcTaskId)
             .whereIn(() => t.TaskState, OpenStates);
         return clip.select(t).queryList()?.ToList() ?? new List<TaskEntity>();
-    }
-
-    public virtual TaskEntity GetByEntrustedTaskId(SQLBuilder kit, string entrustedTaskId)
-    {
-        if (kit == null)
-            throw new ArgumentNullException(nameof(kit));
-        if (string.IsNullOrWhiteSpace(entrustedTaskId))
-            return null!;
-
-        var clip = kit.useClip();
-        clip.from<TaskEntity>(out var t)
-            .where(() => t.EntrustedTaskId, entrustedTaskId);
-        return clip.select(t).queryList()?.FirstOrDefault();
     }
 }

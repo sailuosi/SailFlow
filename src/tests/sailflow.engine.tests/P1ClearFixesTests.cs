@@ -27,6 +27,29 @@ public sealed class P1ClearFixesTests
     }
 
     [Fact]
+    public void EntrustTask_ReplaceTask_removed_from_IWorkflowService_and_ITaskManager()
+    {
+        var svc = typeof(sailflow.service.IWorkflowService).GetMethods()
+            .Select(m => m.Name)
+            .ToHashSet(StringComparer.Ordinal);
+        Assert.DoesNotContain("EntrustTask", svc);
+        Assert.DoesNotContain("CancelEntrustedTask", svc);
+        Assert.DoesNotContain("ReplaceTask", svc);
+
+        var tm = typeof(ITaskManager).GetMethods()
+            .Where(m => m.DeclaringType == typeof(ITaskManager))
+            .Select(m => m.Name)
+            .ToHashSet(StringComparer.Ordinal);
+        Assert.DoesNotContain("Entrust", tm);
+        Assert.DoesNotContain("CancelEntrustedTask", tm);
+        Assert.DoesNotContain("Replace", tm);
+
+        Assert.Contains("DelegateProcess", svc);
+        Assert.Contains("TransferProcess", svc);
+        Assert.Contains("ChangeAssigneeProcess", svc);
+    }
+
+    [Fact]
     public void IncreaseTokensHad_returns_int()
     {
         var m = typeof(IActivityInstanceManager).GetMethod("IncreaseTokensHad");

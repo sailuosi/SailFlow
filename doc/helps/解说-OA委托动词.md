@@ -27,7 +27,7 @@
 | [转办](#1-转办本节点交人我不办了) | 转办 `Transfer` | 办理条 · **这一张**待办 | **关闭** | 同节点新待办 | **对方推进**；**不**还回 | 码表已开 |
 | [委派](#2-委派请他代办办完必须还给我) | 委派 `Delegate` | 办理条 · **这一张**待办 | **关闭**（责任锚点仍在） | 新待办挂 `EntrustedTaskId` | **自动回转原人**；**不**推进节点 | **已接线**（码表默认关） |
 | [委托代批](#3-委托代批事先配置建任务时并入代理人) | 委托代批（建议产品名） | **事先配置** · 建任务时自动 | **保留** | **追加**进参与者 | **任一可办**则推进（受 Leave） | **引擎+Host Filter 已挂**；「我的委托」页待 |
-| 遗留 Entrust | （勿新产品化） | API `EntrustTask` | 可选关原待办 | 新建 | 与 Transfer 相近、口径旧 | 遗留；新代码走 Transfer / Delegate |
+| ~~遗留 Entrust~~ | — | ~~`EntrustTask`~~ | — | — | — | **已删**（2026-12-17）；走 Transfer / Delegate |
 
 ```text
 我要换人办这件事？
@@ -178,14 +178,13 @@
 
 ---
 
-## 4. 遗留 `EntrustTask`（勿新产品化）
+## 4. ~~遗留 `EntrustTask`~~（已删除）
 
 | 项 | 说明 |
 |----|------|
-| API | `IWorkflowService.EntrustTask` / `CancelEntrustedTask` |
-| 实现 | `TaskManager.Entrust` |
-| 态度 | **遗留痕迹**；新产品与办理条一律走 **`Transfer` / `Delegate`** |
-| 通知 Kind | 历史上与转办等共用 `TaskNotifyKind.Entrusted` 命名——Kind 名含 Entrusted **≠** 产品「委派」动词本身 |
+| 处置 | **2026-12-17 已删** `EntrustTask` / `CancelEntrustedTask` / `ReplaceTask` 及 Manager `Entrust`/`Replace` |
+| 替代 | 新产品与办理条一律走 **`Transfer` / `Delegate` / `ChangeAssignee`** |
+| 通知 Kind | `TaskNotifyKind.Entrusted` 命名仍可能出现在转办/委派 Lifecycle——Kind 名含 Entrusted **≠** 已删的旧 API |
 
 ---
 

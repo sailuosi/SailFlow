@@ -557,35 +557,6 @@ namespace sailflow.service
         }
 
         /// <summary>
-        /// Entrust task
-        /// 创建新的委托任务
-        /// </summary>
-        public WfDataManagedResult EntrustTask(TaskEntrustedEntity entrusted, bool cancalOriginalTask = true)
-        {
-            var tm = Sail.ManagerFactory.Tasks;
-            return tm.Entrust(entrusted, cancalOriginalTask);
-        }
-
-        /// <summary>
-        /// CancelEntrustedTask。
-        /// </summary>
-        public void CancelEntrustedTask(string id)
-        {
-            var tm = Sail.ManagerFactory.Tasks;
-            tm.CancelEntrustedTask(id);
-        }
-
-        /// <summary>
-        /// Replace task
-        /// 取代任务
-        /// </summary>
-        public Boolean ReplaceTask(string taskId, List<TaskReplacedEntity> replaced, FlowCommandContext context)
-        {
-            var tm = Sail.ManagerFactory.Tasks;
-            return tm.Replace(taskId, replaced, context);
-        }
-
-        /// <summary>
         /// Set process overdue
         /// 设置流程实例的过期时间
         /// </summary>

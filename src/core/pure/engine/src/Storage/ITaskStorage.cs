@@ -59,9 +59,6 @@ namespace sailflow.storage
             string endType = null,
             string msg = null);
 
-        /// <summary>按活动实例取消待办（TaskState=48 + RecordStatusInvalid）。</summary>
-        int CancelByActivityInstance(SQLBuilder kit, string activityInstanceId);
-
         /// <summary>列出进程下 Waiting/Reading 待办（Terminate 发事件前快照）。</summary>
         IList<TaskEntity> ListOpenByProcessInstance(SQLBuilder kit, string processInstanceId);
 
@@ -120,8 +117,5 @@ namespace sailflow.storage
 
         /// <summary>按沟通源 Task 取 Waiting/Reading 行（Participant 过滤留 Manager）。</summary>
         IList<TaskEntity> ListOpenByConsultSrc(SQLBuilder kit, string consultSrcTaskId);
-
-        /// <summary>按委托源 TaskId 取被委托任务（至多一条语义由调用方处理）。</summary>
-        TaskEntity GetByEntrustedTaskId(SQLBuilder kit, string entrustedTaskId);
     }
 }

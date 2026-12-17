@@ -297,12 +297,6 @@ namespace sailflow.service
         Task<WfExecutedResult> TerminateProcessAsync(FlowCommandContext terminator, CancellationToken cancellationToken = default);
         /// <summary>将待办标为已读。</summary>
         Boolean SetTaskRead(FlowCommandContext context);
-        /// <summary>委托待办；可选取消原待办。</summary>
-        WfDataManagedResult EntrustTask(TaskEntrustedEntity entrusted, bool cancalOriginalTask = true);
-        /// <summary>取消委托。</summary>
-        void CancelEntrustedTask(string id);
-        /// <summary>替换待办办理人集合。</summary>
-        Boolean ReplaceTask(string taskId, List<TaskReplacedEntity> replaced, FlowCommandContext context);
         /// <summary>设置流程逾期时间。</summary>
         Boolean SetProcessOverdue(string processInstanceId, DateTime overdueDateTime, FlowCommandContext context);
         /// <summary>标记活动作业定时已完成。</summary>

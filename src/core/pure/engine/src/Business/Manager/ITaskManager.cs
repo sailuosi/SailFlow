@@ -181,12 +181,6 @@ public interface ITaskManager
     /// <summary>将办理待办结束为已退回（共用事务 kit）。</summary>
     void SendBack(SQLBuilder kit, string taskId, FlowCommandContext context);
 
-    /// <summary>委托：为受托人建办理待办，默认可关闭原待办（自开连接）。</summary>
-    WfDataManagedResult Entrust(TaskEntrustedEntity entity, bool cancelOriginalTask = true);
-
-    /// <summary>委托：为受托人建办理待办，默认可关闭原待办（共用事务 kit）。</summary>
-    WfDataManagedResult Entrust(SQLBuilder kit, TaskEntrustedEntity entity, bool cancelOriginalTask = true);
-
     /// <summary>转办：结束当前办理待办（不计入会签完成），为接收人建待办并刷新节点汇总，不推进（共用事务 kit）。</summary>
     WfDataManagedResult Transfer( SQLBuilder kit, string taskId, FlowCommandContext context, PerformerList targets);
 
@@ -258,18 +252,6 @@ public interface ITaskManager
 
     /// <summary>按多个节点令牌关闭打开的办理待办（共用事务 kit）。</summary>
     void CloseOpenApproverTasksOnActivityIds( SQLBuilder kit, string processInstanceId, IEnumerable<string> activityInstanceIds, FlowCommandContext context, string endType = null);
-
-    /// <summary>取消受托办理待办，并为原责任人重建待办（自开连接）。</summary>
-    void CancelEntrustedTask(string taskId);
-
-    /// <summary>取消受托办理待办，并为原责任人重建待办（共用事务 kit）。</summary>
-    void CancelEntrustedTask(SQLBuilder kit, string taskId);
-
-    /// <summary>替换节点令牌上的办理人：取消原待办并按新名单重建（自开连接）。</summary>
-    Boolean Replace(string activityInstanceId, List<TaskReplacedEntity> replaced, FlowCommandContext context);
-
-    /// <summary>替换节点令牌上的办理人：取消原待办并按新名单重建（共用事务 kit）。</summary>
-    void Replace(SQLBuilder kit, string activityInstanceId, List<TaskReplacedEntity> replaced, FlowCommandContext context);
 
     /// <summary>删除办理待办（自开连接）。</summary>
     bool Delete(string taskId);
