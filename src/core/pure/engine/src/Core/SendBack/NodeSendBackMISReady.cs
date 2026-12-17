@@ -25,7 +25,7 @@ namespace sailflow.run{
         {
             var context = base.SendBackOperation.ActivityResource.Context;
             var runningNode = base.SendBackOperation.BackwardFromActivityInstance;
-            var runningMainNode = base.IActivityInstanceManager.GetById(runningNode.MainActInstanceId);
+            var runningMainNode = base.IActivityInstanceManager.GetById(Kit.useSQL(), runningNode.MainActInstanceId);
             var previousActivityInstance = base.IActivityInstanceManager.GetPreviousActivityInstanceSimple(Kit.useSQL(), runningNode, base.SendBackOperation.BackwardToTaskActivity.ActivityId);
 
             //创建撤销到上一步的节点记录

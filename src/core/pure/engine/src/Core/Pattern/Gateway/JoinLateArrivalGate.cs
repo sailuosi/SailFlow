@@ -138,9 +138,11 @@ internal static class JoinLateArrivalGate
                 _ => el.ToString()
             };
         }
-        catch (JsonException)
+        catch (JsonException ex)
         {
-            return null;
+            throw new WfRuntimeException(
+                "Invalid joinLeave params JSON. ReasonCode=" + ReasonBadLateArrival,
+                ex);
         }
     }
 

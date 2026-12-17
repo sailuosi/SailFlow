@@ -108,6 +108,8 @@ namespace sailflow.data
             if (!string.IsNullOrWhiteSpace(taskId))
             {
                 taskView = tm.GetTaskView(kit, taskId);
+                if (taskView == null)
+                    return null;
                 runningNode = GetById(kit, taskView.ActivityInstanceId);
                 return runningNode;
             }
@@ -168,6 +170,8 @@ namespace sailflow.data
             if (!string.IsNullOrWhiteSpace(taskId))
             {
                 taskView = await tm.GetTaskViewAsync(kit, taskId, cancellationToken).ConfigureAwait(false);
+                if (taskView == null)
+                    return (null, null);
                 runningNode = await GetByIdAsync(kit, taskView.ActivityInstanceId, cancellationToken)
                     .ConfigureAwait(false);
                 return (runningNode, taskView);

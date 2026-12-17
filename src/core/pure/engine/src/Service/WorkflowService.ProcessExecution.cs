@@ -25,6 +25,9 @@ namespace sailflow.service
         /// <summary>办理入口缺 ProcessInstanceId 时的 ReasonCode（禁回落 biz: 锁）。</summary>
         public const string ProcessInstanceIdRequiredReason = "ProcessInstanceIdRequired";
 
+        /// <summary>kit 重载入口要求调用方已 beginTransaction。</summary>
+        public const string KitNotInTransactionReason = "KitNotInTransaction";
+
         /// <summary>
         /// 无状态：开事务执行，成功才 commit。
         /// 提交后 / 未提交失败时唤起事务生命周期钩子（BestEffort）。
@@ -227,16 +230,46 @@ namespace sailflow.service
             };
         }
 
-        /// <summary>kit 办理入口：缺 PI 立即失败；锁键仅 pi:。</summary>
+        static WfExecutedResult FailIfKitNotInTransaction(SQLBuilder kit)
+        {
+            if (kit != null && kit.InTransaction)
+                return null;
+            return new WfExecutedResult
+            {
+                Status = WfExecutedStatus.Failed,
+                ReasonCode = KitNotInTransactionReason,
+                ExceptionType = KitNotInTransactionReason,
+                Message = "SQLBuilder kit must be in an active transaction for kit overload entry points."
+            };
+        }
+
+        /// <summary>kit 办理入口：缺 PI / 无事务立即失败；锁键仅 pi:（同键可重入）。</summary>
         WfExecutedResult FailOrAcquireHandle(
+            SQLBuilder kit,
             FlowCommandContext context,
             Func<WfExecutedResult> execute)
         {
             var missing = FailIfProcessInstanceMissing(context);
             if (missing != null)
                 return missing;
+            var notTx = FailIfKitNotInTransaction(kit);
+            if (notTx != null)
+                return notTx;
             using (InstanceExecutionLock.Acquire(ResolveInstanceLockKey(context, allowBizFallback: false)))
                 return execute();
+        }
+
+        /// <summary>短事务 + 实例锁（无 WfExecutedResult 包装的轻量 mutation）。</summary>
+        void CommitLightMutation(FlowCommandContext context, Action<SQLBuilder> action)
+        {
+            CommitOnSuccess(
+                context,
+                kit =>
+                {
+                    action(kit);
+                    return new WfExecutedResult { Status = WfExecutedStatus.Success };
+                },
+                requireProcessInstanceId: true);
         }
 
         /// <summary>
@@ -292,6 +325,9 @@ namespace sailflow.service
         /// <summary>在已有事务 kit 上启动（带锁）。Transition 族 <see cref="StartLane"/>。Start 允许 biz:。</summary>
         public WfExecutedResult Start(SQLBuilder kit, FlowCommandContext context)
         {
+            var notTx = FailIfKitNotInTransaction(kit);
+            if (notTx != null)
+                return notTx;
             using (InstanceExecutionLock.Acquire(ResolveInstanceLockKey(context, allowBizFallback: true)))
                 return new StartLane(Sail, kit, context).Execute();
         }
@@ -359,7 +395,7 @@ namespace sailflow.service
         /// </summary>
 
         public WfExecutedResult Run(SQLBuilder kit, FlowCommandContext context)
-            => FailOrAcquireHandle(context, () => new RunLane(Sail, kit, context).Execute());
+            => FailOrAcquireHandle(kit, context, () => new RunLane(Sail, kit, context).Execute());
 
         /// <summary>Process Run — Transition 族 <see cref="RunLane"/>。</summary>
         public WfExecutedResult RunProcessApp(FlowCommandContext context)
@@ -390,7 +426,7 @@ namespace sailflow.service
         #region Process Run Auto
         /// <summary>在已有事务 kit 上自动推进（带锁，无 Gate）。Transition 族 <see cref="RunAutoLane"/>。</summary>
         public WfExecutedResult RunAuto(SQLBuilder kit, FlowCommandContext context)
-            => FailOrAcquireHandle(context, () => new RunAutoLane(Sail, kit, context).Execute());
+            => FailOrAcquireHandle(kit, context, () => new RunAutoLane(Sail, kit, context).Execute());
 
         /// <summary>
         /// RunProcessAuto。
@@ -417,7 +453,7 @@ namespace sailflow.service
         #region Process Withdraw
         /// <summary>在已有事务 kit 上撤回（带锁）。Transition 族 <see cref="WithdrawLane"/>。</summary>
         public WfExecutedResult Withdraw(SQLBuilder kit, FlowCommandContext context)
-            => FailOrAcquireHandle(context, () => new WithdrawLane(Sail, kit, context).Execute());
+            => FailOrAcquireHandle(kit, context, () => new WithdrawLane(Sail, kit, context).Execute());
 
         /// <summary>流程撤回 → Transition 族动作骨架。</summary>
         public WfExecutedResult WithdrawProcess(FlowCommandContext context)
@@ -434,7 +470,7 @@ namespace sailflow.service
         /// 在已有事务 kit 上退回（带锁）。A3：横切由 <see cref="SendBackLane"/> / Transition 族固化。
         /// </summary>
         public WfExecutedResult SendBack(SQLBuilder kit, FlowCommandContext context)
-            => FailOrAcquireHandle(context, () => new SendBackLane(Sail, kit, context).Execute());
+            => FailOrAcquireHandle(kit, context, () => new SendBackLane(Sail, kit, context).Execute());
 
         /// <summary>流程退回 → Transition 族动作骨架。</summary>
         public WfExecutedResult SendBackProcess(FlowCommandContext context)
@@ -451,7 +487,7 @@ namespace sailflow.service
         /// Resend。
         /// </summary>
         public WfExecutedResult Resend(SQLBuilder kit, FlowCommandContext context)
-            => FailOrAcquireHandle(context, () => new ResendLane(Sail, kit, context).Execute());
+            => FailOrAcquireHandle(kit, context, () => new ResendLane(Sail, kit, context).Execute());
 
         /// <summary>
         /// ResendProcess。
@@ -472,7 +508,7 @@ namespace sailflow.service
         /// Revise。
         /// </summary>
         public WfExecutedResult Revise(SQLBuilder kit, FlowCommandContext context)
-            => FailOrAcquireHandle(context, () => new ReviseLane(Sail, kit, context).Execute());
+            => FailOrAcquireHandle(kit, context, () => new ReviseLane(Sail, kit, context).Execute());
 
         /// <summary>
         /// ReviseProcess。
@@ -493,7 +529,7 @@ namespace sailflow.service
         /// Reverse。
         /// </summary>
         public WfExecutedResult Reverse(SQLBuilder kit, FlowCommandContext context)
-            => FailOrAcquireHandle(context, () => new ReverseLane(Sail, kit, context).Execute());
+            => FailOrAcquireHandle(kit, context, () => new ReverseLane(Sail, kit, context).Execute());
 
         /// <summary>
         /// ReverseProcess。
@@ -514,7 +550,7 @@ namespace sailflow.service
         /// Reject。
         /// </summary>
         public WfExecutedResult Reject(SQLBuilder kit, FlowCommandContext context)
-            => FailOrAcquireHandle(context, () => new RejectLane(Sail, kit, context).Execute());
+            => FailOrAcquireHandle(kit, context, () => new RejectLane(Sail, kit, context).Execute());
 
         /// <summary>
         /// RejectProcess。
@@ -535,7 +571,7 @@ namespace sailflow.service
         /// Close。
         /// </summary>
         public WfExecutedResult Close(SQLBuilder kit, FlowCommandContext context)
-            => FailOrAcquireHandle(context, () => new CloseLane(Sail, kit, context).Execute());
+            => FailOrAcquireHandle(kit, context, () => new CloseLane(Sail, kit, context).Execute());
 
         /// <summary>
         /// CloseProcess。
@@ -556,7 +592,7 @@ namespace sailflow.service
         /// Jump。
         /// </summary>
         public WfExecutedResult Jump(SQLBuilder kit, JumpOptionEnum jumpOption, FlowCommandContext context)
-            => FailOrAcquireHandle(context, () => new JumpLane(Sail, kit, context, jumpOption).Execute());
+            => FailOrAcquireHandle(kit, context, () => new JumpLane(Sail, kit, context, jumpOption).Execute());
 
         /// <summary>
         /// JumpProcess。
@@ -580,7 +616,7 @@ namespace sailflow.service
         /// SignForward。
         /// </summary>
         public WfExecutedResult SignForward(SQLBuilder kit, FlowCommandContext context)
-            => FailOrAcquireHandle(context, () => new SignForwardLane(Sail, kit, context).Execute());
+            => FailOrAcquireHandle(kit, context, () => new SignForwardLane(Sail, kit, context).Execute());
 
         /// <summary>
         /// SignForwardProcess。
@@ -612,7 +648,7 @@ namespace sailflow.service
 
         /// <summary>在已有事务 kit 上转办（调用方负责锁时可直接用；带锁请走 <see cref="TransferProcess"/>）。</summary>
         public WfExecutedResult Transfer(SQLBuilder kit, FlowCommandContext context)
-            => FailOrAcquireHandle(context, () => new TransferLane(Sail, kit, context).Execute());
+            => FailOrAcquireHandle(kit, context, () => new TransferLane(Sail, kit, context).Execute());
 
         /// <summary>A4：减签（Assignee 族）；事务+锁由 <see cref="RunAction"/>。Host 办理条待产品码表。</summary>
         public WfExecutedResult RemoveAssigneeProcess(FlowCommandContext context)
@@ -800,8 +836,12 @@ namespace sailflow.service
         /// </summary>
         public void AgreeTask(string taskId)
         {
+            var context = BuildTaskMutationContext(taskId)
+                          ?? throw new ArgumentException(
+                              "Task not found or missing process instance.",
+                              nameof(taskId));
             var aim = Sail.ManagerFactory.Activities;
-            aim.Agree(taskId);
+            CommitLightMutation(context, kit => aim.Agree(kit, taskId));
         }
 
 
@@ -811,8 +851,27 @@ namespace sailflow.service
         /// </summary>
         public void RefuseTask(string taskId)
         {
+            var context = BuildTaskMutationContext(taskId)
+                          ?? throw new ArgumentException(
+                              "Task not found or missing process instance.",
+                              nameof(taskId));
             var aim = Sail.ManagerFactory.Activities;
-            aim.Refuse(taskId);
+            CommitLightMutation(context, kit => aim.Refuse(kit, taskId));
+        }
+
+        FlowCommandContext BuildTaskMutationContext(string taskId)
+        {
+            if (string.IsNullOrWhiteSpace(taskId))
+                return null;
+            using var kit = Sail.UseRunSQL();
+            var task = Sail.ManagerFactory.Tasks.GetTask(kit, taskId.Trim());
+            if (task == null || string.IsNullOrWhiteSpace(task.ProcessInstanceId))
+                return null;
+            return new FlowCommandContext
+            {
+                ProcessInstanceId = task.ProcessInstanceId,
+                TaskId = taskId.Trim()
+            };
         }
         #endregion
     }

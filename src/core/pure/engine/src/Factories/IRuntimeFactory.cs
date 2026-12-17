@@ -60,17 +60,33 @@ public interface IRuntimeFactory
     IWfRuntime CreateRuntimeInstanceWithdraw(
         FlowCommandContext context, ref WfExecutedResult result);
 
+    /// <summary>撤回（与办理事务共用 kit）。</summary>
+    IWfRuntime CreateRuntimeInstanceWithdraw(
+        FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result);
+
     /// <summary>退回。</summary>
     IWfRuntime CreateRuntimeInstanceSendBack(
         FlowCommandContext context, ref WfExecutedResult result);
+
+    /// <summary>退回（与办理事务共用 kit）。</summary>
+    IWfRuntime CreateRuntimeInstanceSendBack(
+        FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result);
 
     /// <summary>退回后重发。</summary>
     IWfRuntime CreateRuntimeInstanceResend(
         FlowCommandContext context, ref WfExecutedResult result);
 
+    /// <summary>退回后重发（与办理事务共用 kit）。</summary>
+    IWfRuntime CreateRuntimeInstanceResend(
+        FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result);
+
     /// <summary>改签/修订。</summary>
     IWfRuntime CreateRuntimeInstanceRevise(
         FlowCommandContext context, ref WfExecutedResult result);
+
+    /// <summary>改签/修订（与办理事务共用 kit）。</summary>
+    IWfRuntime CreateRuntimeInstanceRevise(
+        FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result);
 
     /// <summary>反转/撤销类命令。</summary>
     IWfRuntime CreateRuntimeInstanceReverse(

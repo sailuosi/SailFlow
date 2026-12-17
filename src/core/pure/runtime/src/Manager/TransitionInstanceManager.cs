@@ -320,7 +320,13 @@ namespace sailflow.data
 
         public TrackEntity GetLastTaskTransition(string bizChannel, string bizPK, string processId)
         {
-            var nodeList = GetWorkItemTransitonInstance(bizPK, processId).ToList();
+            var kit = Sail.UseRunSQL();
+            return GetLastTaskTransition(kit, bizChannel, bizPK, processId);
+        }
+
+        public TrackEntity GetLastTaskTransition(SQLBuilder kit, string bizChannel, string bizPK, string processId)
+        {
+            var nodeList = GetWorkItemTransitonInstance(kit, bizPK, processId).ToList();
             if (nodeList.Count == 0)
                 throw FailThrow(new WorkflowException(
                     Sail.Messages.GetEngineMessage("transitioninstancemanager.getlasttasktransition.error")), "GetLastTaskTransition");

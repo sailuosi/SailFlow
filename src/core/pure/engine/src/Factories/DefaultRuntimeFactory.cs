@@ -175,9 +175,19 @@ public class DefaultRuntimeFactory : IRuntimeFactory
         => _instances.CreateRuntimeInstanceWithdraw(context, ref result);
 
     /// <inheritdoc />
+    public virtual IWfRuntime CreateRuntimeInstanceWithdraw(
+        FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result)
+        => _instances.CreateRuntimeInstanceWithdraw(context, kit, ref result);
+
+    /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceSendBack(
         FlowCommandContext context, ref WfExecutedResult result)
         => _instances.CreateRuntimeInstanceSendBack(context, ref result);
+
+    /// <inheritdoc />
+    public virtual IWfRuntime CreateRuntimeInstanceSendBack(
+        FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result)
+        => _instances.CreateRuntimeInstanceSendBack(context, kit, ref result);
 
     /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceResend(
@@ -185,9 +195,19 @@ public class DefaultRuntimeFactory : IRuntimeFactory
         => _instances.CreateRuntimeInstanceResend(context, ref result);
 
     /// <inheritdoc />
+    public virtual IWfRuntime CreateRuntimeInstanceResend(
+        FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result)
+        => _instances.CreateRuntimeInstanceResend(context, kit, ref result);
+
+    /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceRevise(
         FlowCommandContext context, ref WfExecutedResult result)
         => _instances.CreateRuntimeInstanceRevise(context, ref result);
+
+    /// <inheritdoc />
+    public virtual IWfRuntime CreateRuntimeInstanceRevise(
+        FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result)
+        => _instances.CreateRuntimeInstanceRevise(context, kit, ref result);
 
     /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceReverse(

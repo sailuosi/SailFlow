@@ -71,7 +71,7 @@ namespace sailflow.run{
                 return true;
 
             var mainActivityInstance = base.IActivityInstanceManager.GetById(
-                base.LinkContext.FromActivityInstance.MainActInstanceId);
+                kit.useSQL(), base.LinkContext.FromActivityInstance.MainActInstanceId);
             if (mainActivityInstance == null)
                 return true;
 

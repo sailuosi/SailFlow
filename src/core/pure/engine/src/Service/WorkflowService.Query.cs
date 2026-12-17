@@ -11,6 +11,7 @@ using sailflow.hosting;
 using sailflow.xml;
 using sailflow.run;
 using sailflow.result;
+using sailflow.storage;
 
 namespace sailflow.service
 {
@@ -600,13 +601,35 @@ namespace sailflow.service
         /// 设置流程实例的定时作业为完成状态
         /// (用于HangFire后台轮询任务)
         /// </summary>
+        public const string JobTimerNotReadyReason = "JobTimerNotReady";
+
         public void SetProcessJobTimerCompleted(string processInstanceId)
         {
-            var pim = Managers.ProcessInstances;
-            var processInstance = pim.GetById(processInstanceId);
-            processInstance.JobTimerStatus = (short)JobTimerStatusEnum.Completed;
-            processInstance.JobDoneAt = System.DateTime.UtcNow;
-            pim.Update(processInstance);
+            if (string.IsNullOrWhiteSpace(processInstanceId))
+                return;
+
+            var id = processInstanceId.Trim();
+            var context = new FlowCommandContext { ProcessInstanceId = id };
+            CommitOnSuccess(
+                context,
+                kit =>
+                {
+                    var n = Sail.Storages.GetRequired<IProcessInstanceStorage>()
+                        .CompleteJobTimerIfReady(kit, id, DateTime.UtcNow);
+                    if (n <= 0)
+                    {
+                        return new WfExecutedResult
+                        {
+                            Status = WfExecutedStatus.Failed,
+                            ReasonCode = JobTimerNotReadyReason,
+                            ExceptionType = JobTimerNotReadyReason,
+                            Message = "Process instance job timer was not in Ready state."
+                        };
+                    }
+
+                    return new WfExecutedResult { Status = WfExecutedStatus.Success };
+                },
+                requireProcessInstanceId: true);
         }
 
         /// <summary>
@@ -617,11 +640,41 @@ namespace sailflow.service
         /// </summary>
         public void SetActivityJobTimerCompleted(string activityInstanceId)
         {
-            var aim = Sail.ManagerFactory.Activities;
-            var activityInstance = aim.GetById(activityInstanceId);
-            activityInstance.JobTimerStatus = (short)JobTimerStatusEnum.Completed;
-            activityInstance.JobDoneAt = System.DateTime.UtcNow;
-            aim.Update(activityInstance);
+            if (string.IsNullOrWhiteSpace(activityInstanceId))
+                return;
+
+            var aiId = activityInstanceId.Trim();
+            string processInstanceId;
+            using (var probe = Sail.UseRunSQL())
+            {
+                processInstanceId = Sail.Storages.GetRequired<IActivityInstanceStorage>()
+                    .GetById(probe, aiId)?.ProcessInstanceId;
+            }
+
+            if (string.IsNullOrWhiteSpace(processInstanceId))
+                return;
+
+            var context = new FlowCommandContext { ProcessInstanceId = processInstanceId };
+            CommitOnSuccess(
+                context,
+                kit =>
+                {
+                    var n = Sail.Storages.GetRequired<IActivityInstanceStorage>()
+                        .CompleteJobTimerIfReady(kit, aiId, DateTime.UtcNow);
+                    if (n <= 0)
+                    {
+                        return new WfExecutedResult
+                        {
+                            Status = WfExecutedStatus.Failed,
+                            ReasonCode = JobTimerNotReadyReason,
+                            ExceptionType = JobTimerNotReadyReason,
+                            Message = "Activity instance job timer was not in Ready state."
+                        };
+                    }
+
+                    return new WfExecutedResult { Status = WfExecutedStatus.Success };
+                },
+                requireProcessInstanceId: true);
         }
 
         /// <summary>
@@ -843,19 +896,34 @@ namespace sailflow.service
         /// </summary>
         public bool SetTaskRead(FlowCommandContext context)
         {
-            bool isRead = false;
+            if (context == null || string.IsNullOrWhiteSpace(context.TaskId))
+                return false;
+
+            if (string.IsNullOrWhiteSpace(context.ProcessInstanceId))
+            {
+                using var probe = Sail.UseRunSQL();
+                var task = Sail.ManagerFactory.Tasks.GetTask(probe, context.TaskId.Trim());
+                if (task == null || string.IsNullOrWhiteSpace(task.ProcessInstanceId))
+                    return false;
+                context.ProcessInstanceId = task.ProcessInstanceId;
+            }
+
             try
             {
-                var taskManager = Sail.ManagerFactory.Tasks;
-                taskManager.SetTaskRead(context);
-                isRead = true;
+                var result = CommitOnSuccess(
+                    context,
+                    kit =>
+                    {
+                        Sail.ManagerFactory.Tasks.SetTaskRead(kit, context);
+                        return new WfExecutedResult { Status = WfExecutedStatus.Success };
+                    },
+                    requireProcessInstanceId: true);
+                return result.Status == WfExecutedStatus.Success;
             }
             catch (System.Exception)
             {
                 throw;
             }
-
-            return isRead;
         }
 
         /// <summary>

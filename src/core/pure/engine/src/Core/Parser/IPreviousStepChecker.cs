@@ -40,4 +40,7 @@ public interface IPreviousStepChecker
 
     /// <summary>取上一跳活动实例列表；可回溯退回来源。</summary>
     IList<ActivityInstanceEntity> GetPreviousActivityInstanceList(ActivityInstanceEntity runningNode, bool isLookUpBackSource, out bool hasPassedGatewayNode);
+
+    /// <summary>取上一跳活动实例列表（共用事务 kit）。</summary>
+    IList<ActivityInstanceEntity> GetPreviousActivityInstanceList(SQLBuilder kit, ActivityInstanceEntity runningNode, bool isLookUpBackSource, out bool hasPassedGatewayNode);
 }

@@ -101,7 +101,7 @@ namespace sailflow.data
                 if (string.IsNullOrWhiteSpace(row.HookOutboxId))
                     continue;
 
-                if (Storage.CasResetProcessingToPending(kit, row.HookOutboxId, now) > 0)
+                if (Storage.CasResetProcessingToPending(kit, row.HookOutboxId, now, now, staleBeforeUtc) > 0)
                     reclaimed++;
             }
 
@@ -120,15 +120,17 @@ namespace sailflow.data
             Storage.Update(kit, row);
         }
 
-        public void MarkSucceeded(SQLBuilder kit, HookOutboxEntity row)
+        public bool MarkSucceeded(SQLBuilder kit, HookOutboxEntity row)
         {
             var now = DateTime.UtcNow;
-            var n = Storage.CasMarkSucceeded(kit, row.HookOutboxId, now);
+            var lease = row.LeasedUntil;
+            var n = Storage.CasMarkSucceeded(kit, row.HookOutboxId, now, lease);
             if (n <= 0)
-                return;
+                return false;
             row.Status = HookOutboxStatus.Succeeded;
             row.UpdatedAt = now;
             row.LeasedUntil = null;
+            return true;
         }
 
         /// <summary>
@@ -136,13 +138,17 @@ namespace sailflow.data
         /// </summary>
         public void MarkSkipped(SQLBuilder kit, HookOutboxEntity row, string note = null)
         {
+            var now = DateTime.UtcNow;
+            var lease = row.LeasedUntil;
+            var n = Storage.CasMarkSkipped(kit, row.HookOutboxId, now, lease, note);
+            if (n <= 0)
+                return;
             row.Status = HookOutboxStatus.Skipped;
             row.LeasedUntil = null;
             row.NextRetryAt = null;
-            row.UpdatedAt = DateTime.UtcNow;
+            row.UpdatedAt = now;
             if (!string.IsNullOrEmpty(note))
                 row.LastError = Truncate(note, 2000);
-            Storage.Update(kit, row);
         }
 
         /// <summary>
@@ -178,31 +184,57 @@ namespace sailflow.data
         /// <summary>退回 Pending 并推迟（不增加 Attempt；用于任务尚未可见等软等待）。</summary>
         public void Postpone(SQLBuilder kit, HookOutboxEntity row, TimeSpan delay, string note = null)
         {
+            var now = DateTime.UtcNow;
+            var lease = row.LeasedUntil;
+            var nextRetry = now.Add(delay);
+            var n = Storage.CasPostpone(kit, row.HookOutboxId, now, lease, nextRetry, note);
+            if (n <= 0)
+                return;
             row.Status = HookOutboxStatus.Pending;
             row.LeasedUntil = null;
-            row.NextRetryAt = DateTime.UtcNow.Add(delay);
-            row.UpdatedAt = DateTime.UtcNow;
+            row.NextRetryAt = nextRetry;
+            row.UpdatedAt = now;
             if (!string.IsNullOrEmpty(note))
                 row.LastError = Truncate(note, 2000);
-            Storage.Update(kit, row);
         }
 
         public void MarkFailed(SQLBuilder kit, HookOutboxEntity row, string error, int maxAttempts = HookOutboxOptions.DefaultMaxAttempts)
         {
-            row.Attempt++;
-            row.LastError = Truncate(error, 2000);
-            row.UpdatedAt = DateTime.UtcNow;
-            if (row.Attempt >= maxAttempts)
+            var now = DateTime.UtcNow;
+            var lease = row.LeasedUntil;
+            var attempt = row.Attempt.GetValueOrDefault() + 1;
+            var lastError = Truncate(error, 2000);
+            string status;
+            DateTime? nextRetryAt;
+            if (attempt >= maxAttempts)
             {
-                row.Status = HookOutboxStatus.Dead;
+                status = HookOutboxStatus.Dead;
+                nextRetryAt = null;
             }
             else
             {
-                row.Status = HookOutboxStatus.Pending;
-                row.NextRetryAt = DateTime.UtcNow.AddMinutes(Math.Pow(2, Math.Min(row.Attempt.Value, 6)));
+                status = HookOutboxStatus.Pending;
+                nextRetryAt = now.AddMinutes(Math.Pow(2, Math.Min(attempt, 6)));
             }
 
-            Storage.Update(kit, row);
+            var n = Storage.CasMarkFailed(
+                kit,
+                row.HookOutboxId,
+                now,
+                lease,
+                attempt,
+                lastError,
+                status,
+                nextRetryAt);
+            if (n <= 0)
+                return;
+
+            row.Attempt = attempt;
+            row.LastError = lastError;
+            row.UpdatedAt = now;
+            row.Status = status;
+            row.LeasedUntil = null;
+            row.NextRetryAt = nextRetryAt;
         }
 
         public void ResetDead(SQLBuilder kit, string id)

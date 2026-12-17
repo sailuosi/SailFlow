@@ -47,7 +47,7 @@ namespace sailflow.run{
                     if (canContinueForwardCurrentNode == true)
                     {
                         var aim = Sail.ManagerFactory.Activities;
-                        var backSrcActivityInstance = aim.GetById(backSrcActivityInstanceId);
+                        var backSrcActivityInstance = aim.GetById(Kit.useSQL(), backSrcActivityInstanceId);
 
                         //获取下一步办理人信息
                         var nextStep = base.ActivityForwardContext.ActivityResource.Context.NextActivityPerformers;
@@ -60,7 +60,7 @@ namespace sailflow.run{
                             //会签模式
                             //复制与会签子节点相同的活动实例和任务记录 
                             //加签模式：复制同出席子节点的活动实例与任务记录
-                            var mainActivityInstance = aim.GetById(mainActivityInstanceId);
+                            var mainActivityInstance = aim.GetById(Kit.useSQL(), mainActivityInstanceId);
                             CloneChildNodeOfMI(performerList, mainActivityInstance, base.Kit);
                         }
                         else

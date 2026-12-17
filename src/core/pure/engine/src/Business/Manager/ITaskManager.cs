@@ -117,6 +117,9 @@ public interface ITaskManager
     /// <summary>标记办理待办已阅并进入阅读中，同时把节点令牌标为运行（自开连接）。</summary>
     void SetTaskRead(FlowCommandContext context);
 
+    /// <summary>同事务：标记办理待办已阅并进入阅读中。</summary>
+    void SetTaskRead(SQLBuilder kit, FlowCommandContext context);
+
     /// <summary>按指定结束态结束办理待办并落库（共用事务 kit）。</summary>
     void EndTaskState(SQLBuilder kit, string taskId, TaskStateEnum taskState, FlowCommandContext context, string endType = null);
 

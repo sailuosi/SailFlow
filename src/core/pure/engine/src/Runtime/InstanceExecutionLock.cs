@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -7,6 +8,7 @@ namespace sailflow.run{
     /// <summary>
     /// 本机按业务键（通常 BizPK）串行办理动词（Start/Run/Withdraw/SendBack/…）。
     /// 字典私有；外部仅可 <see cref="CleanupIdle"/> 按空闲 TTL 销户。
+    /// 同线程同键可重入（嵌套 <see cref="Acquire"/> 不再 Wait）。
     /// </summary>
     public static class InstanceExecutionLock
     {
@@ -19,6 +21,9 @@ namespace sailflow.run{
         static readonly ConcurrentDictionary<string, Entry> Locks =
             new(StringComparer.Ordinal);
 
+        static readonly AsyncLocal<Dictionary<string, int>> HeldDepth =
+            new();
+
         /// <summary>当前锁表条目数（监控用）。</summary>
         public static int Count => Locks.Count;
 
@@ -28,9 +33,13 @@ namespace sailflow.run{
             if (string.IsNullOrEmpty(key))
                 throw new ArgumentException("Instance lock key is required.", nameof(key));
 
+            if (TryEnterReentrant(key, out var lease))
+                return lease;
+
             var entry = Locks.GetOrAdd(key, _ => new Entry());
             entry.Sem.Wait();
-            return new Lease(entry);
+            RecordHeld(key);
+            return new Lease(entry, key, reentrant: false);
         }
 
         /// <summary>
@@ -42,9 +51,78 @@ namespace sailflow.run{
                 throw new ArgumentException("Instance lock key is required.", nameof(key));
 
             cancellationToken.ThrowIfCancellationRequested();
+
+            if (TryEnterReentrant(key, out var lease))
+                return lease;
+
             var entry = Locks.GetOrAdd(key, _ => new Entry());
             await entry.Sem.WaitAsync(cancellationToken).ConfigureAwait(false);
-            return new Lease(entry);
+            RecordHeld(key);
+            return new Lease(entry, key, reentrant: false);
+        }
+
+        /// <summary>同线程是否已持有该键（含重入层）。</summary>
+        public static bool IsHeldByCurrentThread(string key)
+        {
+            if (string.IsNullOrEmpty(key))
+                return false;
+            var held = HeldDepth.Value;
+            return held != null && held.TryGetValue(key, out var depth) && depth > 0;
+        }
+
+        static bool TryEnterReentrant(string key, out IDisposable lease)
+        {
+            var held = HeldDepth.Value;
+            if (held != null && held.TryGetValue(key, out var depth) && depth > 0)
+            {
+                held[key] = depth + 1;
+                lease = new ReentrantLease(key);
+                return true;
+            }
+
+            lease = null;
+            return false;
+        }
+
+        static void RecordHeld(string key)
+        {
+            var held = HeldDepth.Value;
+            if (held == null)
+            {
+                held = new Dictionary<string, int>(StringComparer.Ordinal);
+                HeldDepth.Value = held;
+            }
+
+            held.TryGetValue(key, out var depth);
+            held[key] = depth + 1;
+        }
+
+        static void ReleaseHeld(string key, Entry entry, bool acquiredSemaphore)
+        {
+            var held = HeldDepth.Value;
+            if (held == null || !held.TryGetValue(key, out var depth))
+                return;
+
+            if (depth <= 1)
+                held.Remove(key);
+            else
+                held[key] = depth - 1;
+
+            if (!acquiredSemaphore)
+                return;
+
+            if (entry == null)
+                return;
+
+            Volatile.Write(ref entry.LastReleaseTicks, Environment.TickCount64);
+            try
+            {
+                entry.Sem.Release();
+            }
+            catch (ObjectDisposedException)
+            {
+                // 极端：清理与 Release 交错；锁已销户，忽略
+            }
         }
 
         /// <summary>
@@ -101,14 +179,33 @@ namespace sailflow.run{
             return removed;
         }
 
+        sealed class ReentrantLease : IDisposable
+        {
+            readonly string _key;
+            int _disposed;
+
+            public ReentrantLease(string key) => _key = key;
+
+            public void Dispose()
+            {
+                if (Interlocked.Exchange(ref _disposed, 1) != 0)
+                    return;
+                ReleaseHeld(_key, entry: null, acquiredSemaphore: false);
+            }
+        }
+
         sealed class Lease : IDisposable
         {
             Entry _entry;
+            readonly string _key;
+            readonly bool _reentrant;
             int _disposed;
 
-            public Lease(Entry entry)
+            public Lease(Entry entry, string key, bool reentrant)
             {
                 _entry = entry;
+                _key = key;
+                _reentrant = reentrant;
             }
 
             public void Dispose()
@@ -118,18 +215,7 @@ namespace sailflow.run{
 
                 var entry = _entry;
                 _entry = null;
-                if (entry == null)
-                    return;
-
-                Volatile.Write(ref entry.LastReleaseTicks, Environment.TickCount64);
-                try
-                {
-                    entry.Sem.Release();
-                }
-                catch (ObjectDisposedException)
-                {
-                    // 极端：清理与 Release 交错；锁已销户，忽略
-                }
+                ReleaseHeld(_key, entry, acquiredSemaphore: !_reentrant);
             }
         }
     }

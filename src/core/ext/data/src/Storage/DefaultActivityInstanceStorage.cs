@@ -566,4 +566,20 @@ public class DefaultActivityInstanceStorage : IActivityInstanceStorage
             return null;
         }
     }
+
+    public virtual int CompleteJobTimerIfReady(SQLBuilder kit, string activityInstanceId, DateTime jobDoneAtUtc)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        if (string.IsNullOrWhiteSpace(activityInstanceId))
+            return 0;
+
+        var clip = kit.useClip();
+        clip.setTable<ActivityInstanceEntity>(out var ai)
+            .set(() => ai.JobTimerStatus, (short)JobTimerStatusEnum.Completed)
+            .set(() => ai.JobDoneAt, jobDoneAtUtc)
+            .where(() => ai.ActivityInstanceId, activityInstanceId.Trim())
+            .where(() => ai.JobTimerStatus, (short)JobTimerStatusEnum.Ready);
+        return clip.doUpdate();
+    }
 }

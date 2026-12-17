@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using mooSQL.data;
 using sailflow.hosting;
 using sailflow.utils;
 using sailflow.data;
@@ -32,6 +33,9 @@ internal static class RejectTargetResolver
     }
 
     public static ResolveResult ResolveBackwardTarget(SailClient sail, FlowCommandContext context)
+        => ResolveBackwardTarget(sail, context, kit: null);
+
+    public static ResolveResult ResolveBackwardTarget(SailClient sail, FlowCommandContext context, SQLBuilder kit)
     {
         var mode = ReadMode(context);
         if (string.IsNullOrEmpty(mode))
@@ -47,16 +51,16 @@ internal static class RejectTargetResolver
         }
 
         if (string.Equals(mode, RejectModeCodes.Starter, StringComparison.OrdinalIgnoreCase))
-            return ResolveStarter(sail, context);
+            return ResolveStarter(sail, context, kit);
 
         if (string.Equals(mode, RejectModeCodes.Specified, StringComparison.OrdinalIgnoreCase))
-            return ResolveSpecified(sail, context);
+            return ResolveSpecified(sail, context, kit);
 
         // Previous（默认）
-        return ResolvePrevious(sail, context);
+        return ResolvePrevious(sail, context, kit);
     }
 
-    static ResolveResult ResolveStarter(SailClient sail, FlowCommandContext context)
+    static ResolveResult ResolveStarter(SailClient sail, FlowCommandContext context, SQLBuilder kit)
     {
         var pm = sail.ProcessModelFactory.CreateByProcess(context.ProcessId, context.Version);
         var first = pm?.GetFirstActivity();
@@ -68,7 +72,11 @@ internal static class RejectTargetResolver
         var aim = sail.ManagerFactory.Activities;
         ActivityInstanceEntity? firstAi = null;
         if (!string.IsNullOrWhiteSpace(context.BizPK))
-            firstAi = aim.GetActivityInstanceLatest(context.BizPK, context.ProcessId, first.ActivityId);
+        {
+            firstAi = kit != null
+                ? aim.GetActivityInstanceLatest(kit, context.BizPK, context.ProcessId, first.ActivityId)
+                : aim.GetActivityInstanceLatest(context.BizPK, context.ProcessId, first.ActivityId);
+        }
 
         var userId = firstAi?.CreatedUserId;
         var userName = firstAi?.CreatedUserName;
@@ -81,11 +89,13 @@ internal static class RejectTargetResolver
         return Ok(first.ActivityId, userId, userName ?? userId);
     }
 
-    static ResolveResult ResolvePrevious(SailClient sail, FlowCommandContext context)
+    static ResolveResult ResolvePrevious(SailClient sail, FlowCommandContext context, SQLBuilder kit)
     {
         var aim = sail.ManagerFactory.Activities;
         TaskViewEntity taskView;
-        var runningNode = aim.GetRunningNode(context, out taskView);
+        var runningNode = kit != null
+            ? aim.GetRunningNode(kit, context, out taskView)
+            : aim.GetRunningNode(context, out taskView);
         if (runningNode == null)
         {
             return Fail(RejectReasonCodes.RejectTargetMissing, "Reject Previous: running node not found.");
@@ -93,7 +103,9 @@ internal static class RejectTargetResolver
 
         var npc = sail.ManagerFactory.PreviousSteps;
         bool hasGatewayNode;
-        var previousList = npc.GetPreviousActivityInstanceList(runningNode, true, out hasGatewayNode);
+        var previousList = kit != null
+            ? npc.GetPreviousActivityInstanceList(kit, runningNode, true, out hasGatewayNode)
+            : npc.GetPreviousActivityInstanceList(runningNode, true, out hasGatewayNode);
         var previous = (previousList != null && previousList.Count > 0) ? previousList[0] : null;
         if (previous == null || string.IsNullOrWhiteSpace(previous.ActivityId))
         {
@@ -112,7 +124,7 @@ internal static class RejectTargetResolver
         return Ok(previous.ActivityId, userId, userName ?? userId);
     }
 
-    static ResolveResult ResolveSpecified(SailClient sail, FlowCommandContext context)
+    static ResolveResult ResolveSpecified(SailClient sail, FlowCommandContext context, SQLBuilder kit)
     {
         var activityId = context?.ControlParameterSheet?.RejectReturnActivityId?.Trim();
         if (string.IsNullOrEmpty(activityId))
@@ -123,13 +135,17 @@ internal static class RejectTargetResolver
 
         var aim = sail.ManagerFactory.Activities;
         TaskViewEntity taskView;
-        var runningNode = aim.GetRunningNode(context, out taskView);
+        var runningNode = kit != null
+            ? aim.GetRunningNode(kit, context, out taskView)
+            : aim.GetRunningNode(context, out taskView);
         if (runningNode == null || string.IsNullOrWhiteSpace(runningNode.ProcessInstanceId))
         {
             return Fail(RejectReasonCodes.RejectTargetMissing, "Reject Specified: running node not found.");
         }
 
-        var jumpBack = aim.GetActivityInstanceLatest(runningNode.ProcessInstanceId, activityId);
+        var jumpBack = kit != null
+            ? aim.GetActivityInstanceLatest(kit, runningNode.ProcessInstanceId, activityId)
+            : aim.GetActivityInstanceLatest(runningNode.ProcessInstanceId, activityId);
         if (jumpBack == null)
         {
             return Fail(RejectReasonCodes.RejectTargetMissing,

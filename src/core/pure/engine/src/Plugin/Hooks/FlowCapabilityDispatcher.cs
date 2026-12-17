@@ -704,12 +704,16 @@ namespace sailflow.hooks
             {
                 await DispatchOutboxRowAsync(row, cancellationToken).ConfigureAwait(false);
 
+                var marked = false;
                 using (var kit = Sail.UseRunSQL())
                 {
                     kit.beginTransaction();
-                    om.MarkSucceeded(kit, row);
+                    marked = om.MarkSucceeded(kit, row);
                     kit.commit();
                 }
+
+                if (!marked)
+                    return false;
 
                 Sail.CapabilityMetrics?.IncrementOutboxSucceeded();
                 return true;

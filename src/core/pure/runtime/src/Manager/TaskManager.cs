@@ -515,10 +515,7 @@ namespace sailflow.data
                 kit.beginTransaction();
                 try
                 {
-                    var task = GetTask(kit, context.TaskId);
-                    ApplyMarkRead(task);
-                    SetTaskState(kit, task, context.UserId, context.UserName, TaskStateEnum.Reading);
-                    Sail.ManagerFactory.Activities.Read(kit, task.ActivityInstanceId, context);
+                    SetTaskRead(kit, context);
                     kit.commit();
                 }
                 catch (System.Exception e)
@@ -527,6 +524,18 @@ namespace sailflow.data
                         Sail.Messages.GetEngineMessage("taskmanager.settaskread.error", e.Message), e), "SetTaskRead");
                 }
             }
+        }
+
+        public void SetTaskRead(SQLBuilder kit, FlowCommandContext context)
+        {
+            if (kit == null)
+                throw new ArgumentNullException(nameof(kit));
+            if (context == null)
+                throw new ArgumentNullException(nameof(context));
+            var task = GetTask(kit, context.TaskId);
+            ApplyMarkRead(task);
+            SetTaskState(kit, task, context.UserId, context.UserName, TaskStateEnum.Reading);
+            Sail.ManagerFactory.Activities.Read(kit, task.ActivityInstanceId, context);
         }
 
         private void SetTaskState(SQLBuilder kit, TaskEntity task,
@@ -1040,8 +1049,9 @@ namespace sailflow.data
             {
                 if (stillOpenIds.Contains(kv.Key))
                     continue;
+                // 加人/换人勿写 EntrustedTaskId（仅委派回转链；对齐 Transfer）
                 Insert(kit, activityInstance, kv.Value.UserId, kv.Value.UserName,
-                    context?.UserId, context?.UserName, taskId, context);
+                    context?.UserId, context?.UserName, null, context);
             }
 
             RefreshActivitySignFromOpenTasks(kit, activityInstance);
@@ -1101,7 +1111,7 @@ namespace sailflow.data
                 if (openIds.Contains(kv.Key))
                     continue;
                 Insert(kit, activityInstance, kv.Value.UserId, kv.Value.UserName,
-                    context?.UserId, context?.UserName, taskId, context);
+                    context?.UserId, context?.UserName, null, context);
                 openIds.Add(kv.Key);
                 inserted++;
             }

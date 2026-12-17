@@ -48,8 +48,8 @@ public interface IHookOutboxManager
     /// <summary>把指定处理中行改回待投递并清租约（共用事务 kit）。</summary>
     void ResetProcessing(SQLBuilder kit, string id);
 
-    /// <summary>标为成功并清租约（共用事务 kit）。</summary>
-    void MarkSucceeded(SQLBuilder kit, HookOutboxEntity row);
+    /// <summary>标为成功并清租约（共用事务 kit）；CAS 未命中返回 false。</summary>
+    bool MarkSucceeded(SQLBuilder kit, HookOutboxEntity row);
 
     /// <summary>策略性跳过为终态，不进入失败重试（共用事务 kit）。</summary>
     void MarkSkipped(SQLBuilder kit, HookOutboxEntity row, string note = null);

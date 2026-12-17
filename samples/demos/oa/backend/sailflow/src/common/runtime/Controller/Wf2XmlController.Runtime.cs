@@ -1870,8 +1870,7 @@ public partial class Wf2XmlController
                 if (string.Equals(b.Id, "Acknowledge", StringComparison.OrdinalIgnoreCase))
                     b.Enable = true;
             }
-            if (role is (int)AssigneeRoleEnum.Assist or (int)AssigneeRoleEnum.Participant
-                && !dto.ButtonsSetting.Any(b =>
+            if (!dto.ButtonsSetting.Any(b =>
                     string.Equals(b.Id, "Acknowledge", StringComparison.OrdinalIgnoreCase)))
             {
                 dto.ButtonsSetting.Insert(
@@ -1885,7 +1884,7 @@ public partial class Wf2XmlController
                         Priority = 1,
                         Sort = 10,
                         Theme = "primary",
-                        Roles = "1"
+                        Roles = "1,2"
                     });
             }
             return;

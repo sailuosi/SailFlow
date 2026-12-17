@@ -189,5 +189,10 @@ namespace sailflow.storage
 
         /// <summary>解析活动所属 ProcessId（供 Transition 分表路由）。</summary>
         string GetProcessId(SQLBuilder kit, string activityInstanceId);
+
+        /// <summary>
+        /// 条件完成活动级作业定时器：仅当 <c>JobTimerStatus=Ready</c> 时写 Completed + JobDoneAt。
+        /// </summary>
+        int CompleteJobTimerIfReady(SQLBuilder kit, string activityInstanceId, DateTime jobDoneAtUtc);
     }
 }

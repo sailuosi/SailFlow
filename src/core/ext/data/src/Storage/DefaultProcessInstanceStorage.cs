@@ -269,4 +269,20 @@ public class DefaultProcessInstanceStorage : IProcessInstanceStorage
             .orderByDesc(() => pi.CreatedDateTime);
         return clip.select(pi).queryList()?.ToList() ?? new List<ProcessInstanceEntity>();
     }
+
+    public virtual int CompleteJobTimerIfReady(SQLBuilder kit, string processInstanceId, DateTime jobDoneAtUtc)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        if (string.IsNullOrWhiteSpace(processInstanceId))
+            return 0;
+
+        var clip = kit.useClip();
+        clip.setTable<ProcessInstanceEntity>(out var pi)
+            .set(() => pi.JobTimerStatus, (short)JobTimerStatusEnum.Completed)
+            .set(() => pi.JobDoneAt, jobDoneAtUtc)
+            .where(() => pi.ProcessInstanceId, processInstanceId.Trim())
+            .where(() => pi.JobTimerStatus, (short)JobTimerStatusEnum.Ready);
+        return clip.doUpdate();
+    }
 }

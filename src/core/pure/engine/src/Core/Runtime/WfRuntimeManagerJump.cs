@@ -27,7 +27,7 @@ namespace sailflow.run{
             //Build jump context
             var jumpActivityId = base.CmdContext.NextActivityPerformers.First().Key;
             var jumpforwardActivity = base.ProcessModel.GetActivity(jumpActivityId);
-            var processInstance = Sail.ProcessInstances.GetById(base.RunningActivityInstance.ProcessInstanceId);
+            var processInstance = Sail.ProcessInstances.GetById(kit.useSQL(), base.RunningActivityInstance.ProcessInstanceId);
 
             var jumpforwardExecutionContext = ActivityForwardContext.CreateRunningContextByTask(base.TaskView,
                     base.ProcessModel,

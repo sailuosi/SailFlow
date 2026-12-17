@@ -89,6 +89,10 @@ namespace sailflow.run{
 
             if (taskId != null)
             {
+                if (base.ITaskManager.TryCompleteAsDelegationReturn(
+                        kit.useSQL(), taskId, activityResource.Context))
+                    return false;
+
                 base.ITaskManager.Complete(kit.useSQL(), taskId, activityResource.Context);
             }
 

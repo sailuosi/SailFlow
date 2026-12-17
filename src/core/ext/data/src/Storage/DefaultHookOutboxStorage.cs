@@ -59,7 +59,12 @@ public class DefaultHookOutboxStorage : IHookOutboxStorage
         return clip.doUpdate();
     }
 
-    public virtual int CasResetProcessingToPending(SQLBuilder kit, string id, DateTime updatedAtUtc)
+    public virtual int CasResetProcessingToPending(
+        SQLBuilder kit,
+        string id,
+        DateTime updatedAtUtc,
+        DateTime nowUtc,
+        DateTime staleBeforeUtc)
     {
         if (kit == null)
             throw new ArgumentNullException(nameof(kit));
@@ -72,11 +77,18 @@ public class DefaultHookOutboxStorage : IHookOutboxStorage
             .setToNull(() => u.LeasedUntil)
             .set(() => u.UpdatedAt, updatedAtUtc)
             .where(() => u.HookOutboxId, id.Trim())
-            .where(() => u.Status, HookOutboxStatus.Processing);
+            .where(() => u.Status, HookOutboxStatus.Processing)
+            .where(() =>
+                (u.LeasedUntil != null && u.LeasedUntil < nowUtc)
+                || (u.LeasedUntil == null && u.UpdatedAt != null && u.UpdatedAt < staleBeforeUtc));
         return clip.doUpdate();
     }
 
-    public virtual int CasMarkSucceeded(SQLBuilder kit, string id, DateTime updatedAtUtc)
+    public virtual int CasMarkSucceeded(
+        SQLBuilder kit,
+        string id,
+        DateTime updatedAtUtc,
+        DateTime? expectedLeasedUntilUtc)
     {
         if (kit == null)
             throw new ArgumentNullException(nameof(kit));
@@ -90,7 +102,112 @@ public class DefaultHookOutboxStorage : IHookOutboxStorage
             .set(() => o.UpdatedAt, updatedAtUtc)
             .where(() => o.HookOutboxId, id.Trim())
             .where(() => o.Status, HookOutboxStatus.Processing);
+        if (expectedLeasedUntilUtc == null)
+            clip.where(() => o.LeasedUntil == null);
+        else
+            clip.where(() => o.LeasedUntil, expectedLeasedUntilUtc.Value);
         return clip.doUpdate();
+    }
+
+    public virtual int CasMarkSkipped(
+        SQLBuilder kit,
+        string id,
+        DateTime updatedAtUtc,
+        DateTime? expectedLeasedUntilUtc,
+        string lastError)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        if (string.IsNullOrWhiteSpace(id))
+            return 0;
+
+        var clip = kit.useClip();
+        clip.setTable<HookOutboxEntity>(out var o)
+            .set(() => o.Status, HookOutboxStatus.Skipped)
+            .setToNull(() => o.LeasedUntil)
+            .setToNull(() => o.NextRetryAt)
+            .set(() => o.UpdatedAt, updatedAtUtc);
+        if (!string.IsNullOrEmpty(lastError))
+            clip.set(() => o.LastError, Truncate(lastError, 2000));
+        clip.where(() => o.HookOutboxId, id.Trim())
+            .where(() => o.Status, HookOutboxStatus.Processing);
+        if (expectedLeasedUntilUtc == null)
+            clip.where(() => o.LeasedUntil == null);
+        else
+            clip.where(() => o.LeasedUntil, expectedLeasedUntilUtc.Value);
+        return clip.doUpdate();
+    }
+
+    public virtual int CasPostpone(
+        SQLBuilder kit,
+        string id,
+        DateTime updatedAtUtc,
+        DateTime? expectedLeasedUntilUtc,
+        DateTime nextRetryAtUtc,
+        string lastError)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        if (string.IsNullOrWhiteSpace(id))
+            return 0;
+
+        var clip = kit.useClip();
+        clip.setTable<HookOutboxEntity>(out var o)
+            .set(() => o.Status, HookOutboxStatus.Pending)
+            .setToNull(() => o.LeasedUntil)
+            .set(() => o.NextRetryAt, nextRetryAtUtc)
+            .set(() => o.UpdatedAt, updatedAtUtc);
+        if (!string.IsNullOrEmpty(lastError))
+            clip.set(() => o.LastError, Truncate(lastError, 2000));
+        clip.where(() => o.HookOutboxId, id.Trim())
+            .where(() => o.Status, HookOutboxStatus.Processing);
+        if (expectedLeasedUntilUtc == null)
+            clip.where(() => o.LeasedUntil == null);
+        else
+            clip.where(() => o.LeasedUntil, expectedLeasedUntilUtc.Value);
+        return clip.doUpdate();
+    }
+
+    public virtual int CasMarkFailed(
+        SQLBuilder kit,
+        string id,
+        DateTime updatedAtUtc,
+        DateTime? expectedLeasedUntilUtc,
+        int attempt,
+        string lastError,
+        string status,
+        DateTime? nextRetryAtUtc)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        if (string.IsNullOrWhiteSpace(id))
+            return 0;
+
+        var clip = kit.useClip();
+        clip.setTable<HookOutboxEntity>(out var o)
+            .set(() => o.Status, status)
+            .setToNull(() => o.LeasedUntil)
+            .set(() => o.Attempt, attempt)
+            .set(() => o.UpdatedAt, updatedAtUtc)
+            .set(() => o.LastError, Truncate(lastError, 2000));
+        if (nextRetryAtUtc != null)
+            clip.set(() => o.NextRetryAt, nextRetryAtUtc);
+        else
+            clip.setToNull(() => o.NextRetryAt);
+        clip.where(() => o.HookOutboxId, id.Trim())
+            .where(() => o.Status, HookOutboxStatus.Processing);
+        if (expectedLeasedUntilUtc == null)
+            clip.where(() => o.LeasedUntil == null);
+        else
+            clip.where(() => o.LeasedUntil, expectedLeasedUntilUtc.Value);
+        return clip.doUpdate();
+    }
+
+    static string Truncate(string value, int max)
+    {
+        if (string.IsNullOrEmpty(value) || value.Length <= max)
+            return value;
+        return value.Substring(0, max);
     }
 
     public virtual void DeleteById(SQLBuilder kit, string id)

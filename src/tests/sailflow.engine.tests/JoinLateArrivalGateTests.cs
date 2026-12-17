@@ -22,6 +22,15 @@ public class JoinLateArrivalGateTests
     }
 
     [Theory]
+    [InlineData("{not-json")]
+    [InlineData("{\"lateArrival\":")]
+    public void ParsePolicy_rejects_malformed_json(string json)
+    {
+        var ex = Assert.Throws<WfRuntimeException>(() => JoinLateArrivalGate.ParsePolicy(json));
+        Assert.Contains(JoinLateArrivalGate.ReasonBadLateArrival, ex.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("{\"lateArrival\":\"Drop\"}")]
     [InlineData("{\"lateArrival\":\"true\"}")]
     [InlineData("{\"lateArrival\":1}")]

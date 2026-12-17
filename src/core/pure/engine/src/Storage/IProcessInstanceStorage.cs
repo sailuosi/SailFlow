@@ -99,5 +99,10 @@ namespace sailflow.storage
             SQLBuilder kit,
             string invokedActivityInstanceId,
             string invokedActivityId);
+
+        /// <summary>
+        /// 条件完成实例级作业定时器：仅当 <c>JobTimerStatus=Ready</c> 时写 Completed + JobDoneAt。
+        /// </summary>
+        int CompleteJobTimerIfReady(SQLBuilder kit, string processInstanceId, DateTime jobDoneAtUtc);
     }
 }

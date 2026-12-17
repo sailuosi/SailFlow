@@ -83,7 +83,7 @@ namespace sailflow.run{
             if (string.IsNullOrEmpty(from.MainActInstanceId))
                 return true;
 
-            var container = base.IActivityInstanceManager.GetById(from.MainActInstanceId);
+            var container = base.IActivityInstanceManager.GetById(kit.useSQL(), from.MainActInstanceId);
             if (container == null)
                 return true;
 
@@ -197,7 +197,7 @@ namespace sailflow.run{
             if (string.IsNullOrEmpty(container.MainActInstanceId))
                 return true;
 
-            var parent = base.IActivityInstanceManager.GetById(container.MainActInstanceId);
+            var parent = base.IActivityInstanceManager.GetById(kit.useSQL(), container.MainActInstanceId);
             if (parent == null)
                 return true;
 

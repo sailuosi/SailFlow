@@ -27,11 +27,50 @@ namespace sailflow.storage
             DateTime updatedAtUtc,
             DateTime leasedUntilUtc);
 
-        /// <summary>CAS Processing→Pending，清空 LeasedUntil；返回影响行数。</summary>
-        int CasResetProcessingToPending(SQLBuilder kit, string id, DateTime updatedAtUtc);
+        /// <summary>
+        /// CAS Processing→Pending，清空 LeasedUntil；仅回收租约已过期或陈旧 Processing 行。
+        /// </summary>
+        int CasResetProcessingToPending(
+            SQLBuilder kit,
+            string id,
+            DateTime updatedAtUtc,
+            DateTime nowUtc,
+            DateTime staleBeforeUtc);
 
-        /// <summary>CAS Processing→Succeeded；返回影响行数（0 表示租约已丢/已被他人结案）。</summary>
-        int CasMarkSucceeded(SQLBuilder kit, string id, DateTime updatedAtUtc);
+        /// <summary>CAS Processing→Succeeded（须匹配租约）；返回影响行数。</summary>
+        int CasMarkSucceeded(
+            SQLBuilder kit,
+            string id,
+            DateTime updatedAtUtc,
+            DateTime? expectedLeasedUntilUtc);
+
+        /// <summary>CAS Processing→Skipped（须匹配租约）；返回影响行数。</summary>
+        int CasMarkSkipped(
+            SQLBuilder kit,
+            string id,
+            DateTime updatedAtUtc,
+            DateTime? expectedLeasedUntilUtc,
+            string lastError);
+
+        /// <summary>CAS Processing→Pending 并推迟（须匹配租约）；返回影响行数。</summary>
+        int CasPostpone(
+            SQLBuilder kit,
+            string id,
+            DateTime updatedAtUtc,
+            DateTime? expectedLeasedUntilUtc,
+            DateTime nextRetryAtUtc,
+            string lastError);
+
+        /// <summary>CAS Processing→Pending/Dead（须匹配租约）；返回影响行数。</summary>
+        int CasMarkFailed(
+            SQLBuilder kit,
+            string id,
+            DateTime updatedAtUtc,
+            DateTime? expectedLeasedUntilUtc,
+            int attempt,
+            string lastError,
+            string status,
+            DateTime? nextRetryAtUtc);
 
         /// <summary>按主键删除。</summary>
         void DeleteById(SQLBuilder kit, string id);

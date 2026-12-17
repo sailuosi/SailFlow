@@ -113,7 +113,7 @@ namespace sailflow.lanes
             ctx = null!;
             EnsureControlSheet();
 
-            var resolved = RejectTargetResolver.ResolveBackwardTarget(Sail, Context);
+            var resolved = RejectTargetResolver.ResolveBackwardTarget(Sail, Context, Kit);
             if (!resolved.Ok)
             {
                 result.Status = WfExecutedStatus.Exception;

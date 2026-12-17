@@ -41,7 +41,7 @@ namespace sailflow.lanes
         protected override bool TryLoadContext(out TransitionLaneContext ctx, ref WfExecutedResult result)
         {
             ctx = null!;
-            var runtime = Sail.RuntimeFactory.CreateRuntimeInstanceRevise(Context, ref result);
+            var runtime = Sail.RuntimeFactory.CreateRuntimeInstanceRevise(Context, Kit, ref result);
             // 保留原 Service 语义：Factory 已 Success 则直接返回（不跑 Gate/Execute）
             if (result.Status == WfExecutedStatus.Success)
                 return false;

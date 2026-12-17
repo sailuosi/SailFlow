@@ -39,6 +39,9 @@ public interface ITransitionInstanceManager
     /// <summary>取最近一条流向办理节点的转移轨迹（自开连接）。</summary>
     TrackEntity GetLastTaskTransition(string bizChannel, string bizPK, string processId);
 
+    /// <summary>取最近一条流向办理节点的转移轨迹（共用事务 kit）。</summary>
+    TrackEntity GetLastTaskTransition(SQLBuilder kit, string bizChannel, string bizPK, string processId);
+
     /// <summary>取流向办理节点的转移轨迹（自开连接）。</summary>
     IEnumerable<TrackEntity> GetWorkItemTransitonInstance(string bizPK, string processId);
 

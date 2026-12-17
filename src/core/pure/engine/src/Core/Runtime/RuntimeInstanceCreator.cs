@@ -614,25 +614,32 @@ namespace sailflow.run{
             //获取跳转节点信息
             //Obtain jump node information
             var jumpBackActivityId = context.NextActivityPerformers.First().Key;
-            var jumpBackActivityInstance = aim.GetActivityInstanceLatest(runningNode.ProcessInstanceId, jumpBackActivityId);
+            var jumpBackActivityInstance = kit != null
+                ? aim.GetActivityInstanceLatest(kit, runningNode.ProcessInstanceId, jumpBackActivityId)
+                : aim.GetActivityInstanceLatest(runningNode.ProcessInstanceId, jumpBackActivityId);
 
 
             //跳转到曾经执行过的节点上,可以作为跳回方式处理
             //Jumping to a node that has been executed before can be handled as a bounce back method
             rmins.IsBackward = true;
-            rmins.BackwardContext.ProcessInstance = _sail.ProcessInstances.GetById(runningNode.ProcessInstanceId);
+            rmins.BackwardContext.ProcessInstance = kit != null
+                ? _sail.ProcessInstances.GetById(kit, runningNode.ProcessInstanceId)
+                : _sail.ProcessInstances.GetById(runningNode.ProcessInstanceId);
             rmins.BackwardContext.BackwardToTaskActivity = processModel.GetActivity(jumpBackActivityId);
 
             //获取当前运行节点的上一步节点
             //Retrieve the previous node of the current running node
             bool hasGatewayNode = false;
             var tim = _sail.ManagerFactory.Transitions;
-            var lastTaskTransitionInstance = tim.GetLastTaskTransition(context.BizChannel,
-                context.BizPK, context.ProcessId);
+            var lastTaskTransitionInstance = kit != null
+                ? tim.GetLastTaskTransition(kit, context.BizChannel, context.BizPK, context.ProcessId)
+                : tim.GetLastTaskTransition(context.BizChannel, context.BizPK, context.ProcessId);
 
             var npc = _sail.ManagerFactory.PreviousSteps;
-            var previousActivityInstanceList = npc.GetPreviousActivityInstanceList(runningNode, true,
-                out hasGatewayNode).ToList();
+            var previousActivityInstanceList = (kit != null
+                    ? npc.GetPreviousActivityInstanceList(kit, runningNode, true, out hasGatewayNode)
+                    : npc.GetPreviousActivityInstanceList(runningNode, true, out hasGatewayNode))
+                .ToList();
             var previousActivityInstance = (previousActivityInstanceList.Count > 0) ? previousActivityInstanceList[0] : null;
 
             //仅仅是回跳到上一步节点，即按SendBack方式处理
@@ -850,6 +857,11 @@ namespace sailflow.run{
         /// </summary>
         internal WfRuntimeManager CreateRuntimeInstanceSendBack(FlowCommandContext context,
             ref WfExecutedResult result)
+            => CreateRuntimeInstanceSendBack(context, kit: null, ref result);
+
+        internal WfRuntimeManager CreateRuntimeInstanceSendBack(FlowCommandContext context,
+            SQLBuilder kit,
+            ref WfExecutedResult result)
         {
             var rmins = new WfRuntimeManagerSendBack();
             rmins.WfExecutedResult = result = new WfExecutedResult();
@@ -871,7 +883,9 @@ namespace sailflow.run{
             //First, search for the running node that the current user is currently processing
             var aim = _sail.ManagerFactory.Activities;
             TaskViewEntity taskView = null;
-            var runningNode = aim.GetRunningNode(context, out taskView);
+            var runningNode = kit != null
+                ? aim.GetRunningNode(kit, context, out taskView)
+                : aim.GetRunningNode(context, out taskView);
 
             if (runningNode == null
                 || (runningNode.ActivityState != (short)ActivityStateEnum.Ready && runningNode.ActivityState != (short)ActivityStateEnum.Running))
@@ -909,7 +923,9 @@ namespace sailflow.run{
             //获取上一步节点信息
             //Obtain the previous node information
             var hasGatewayPassed = false;
-            var processInstance = _sail.ProcessInstances.GetById(runningNode.ProcessInstanceId);
+            var processInstance = kit != null
+                ? _sail.ProcessInstances.GetById(kit, runningNode.ProcessInstanceId)
+                : _sail.ProcessInstances.GetById(runningNode.ProcessInstanceId);
             var processModel = _sail.ProcessModelFactory.CreateByProcessInstance( processInstance);
             var previousStepChecker = _sail.ManagerFactory.PreviousSteps;
             var previousActivityList = previousStepChecker.GetPreviousActivityList(runningNode, processModel, out hasGatewayPassed);
@@ -1058,6 +1074,11 @@ namespace sailflow.run{
         /// </summary>
         internal WfRuntimeManager CreateRuntimeInstanceWithdraw(FlowCommandContext context,
            ref WfExecutedResult result)
+            => CreateRuntimeInstanceWithdraw(context, kit: null, ref result);
+
+        internal WfRuntimeManager CreateRuntimeInstanceWithdraw(FlowCommandContext context,
+            SQLBuilder kit,
+            ref WfExecutedResult result)
         {
             var rmins = new WfRuntimeManagerSendBack();
             rmins.WfExecutedResult = result = new WfExecutedResult();
@@ -1073,7 +1094,9 @@ namespace sailflow.run{
             //获取已经完成任务的信息
             //Retrieve information on completed tasks
             var tm = _sail.ManagerFactory.Tasks;
-            var taskDone = tm.GetTaskView(context.TaskId);
+            var taskDone = kit != null
+                ? tm.GetTaskView(kit, context.TaskId)
+                : tm.GetTaskView(context.TaskId);
 
             if (taskDone == null
                 || !TaskOwnershipGuard.TryAllowMineOrAdmin(
@@ -1105,7 +1128,10 @@ namespace sailflow.run{
             //获取待办任务
             //Get todo tasks
             var tim = _sail.ManagerFactory.Transitions;
-            var nextStepList = tim.GetTargetActivityInstanceList(taskDone.ActivityInstanceId).ToList();
+            var nextStepList = (kit != null
+                    ? tim.GetTargetActivityInstanceList(kit, taskDone.ActivityInstanceId)
+                    : tim.GetTargetActivityInstanceList(taskDone.ActivityInstanceId))
+                .ToList();
 
             ActivityInstanceEntity runningNode = nextStepList.Count > 0 ? nextStepList[0] : null;
             if (runningNode == null)
@@ -1118,11 +1144,27 @@ namespace sailflow.run{
 
             if (runningNode.ActivityType == (short)ActivityTypeEnum.MultiSignNode)
             {
-                using (var kit = _sail.UseRunSQL())
+                SQLBuilder sql = kit;
+                SQLBuilder ownKit = null;
+                if (sql == null)
+                {
+                    ownKit = _sail.UseRunSQL();
+                    sql = ownKit;
+                }
+
+                try
                 {
                     var aim = _sail.ManagerFactory.Activities;
-                    var childList = aim.GetActivityMulitipleInstanceWithStateBatch(kit.useSQL(), runningNode.ProcessInstanceId, runningNode.ActivityInstanceId, (short)ActivityStateEnum.Ready);
+                    var childList = aim.GetActivityMulitipleInstanceWithStateBatch(
+                        sql.useSQL(),
+                        runningNode.ProcessInstanceId,
+                        runningNode.ActivityInstanceId,
+                        (short)ActivityStateEnum.Ready);
                     runningNode = childList.FirstOrDefault();
+                }
+                finally
+                {
+                    ownKit?.Dispose();
                 }
             }
 
@@ -1146,7 +1188,9 @@ namespace sailflow.run{
                 return rmins;
             }
 
-            var taskToDo = tm.GetTaskViewByActivity(runningNode.ProcessInstanceId, runningNode.ActivityInstanceId);
+            var taskToDo = kit != null
+                ? tm.GetTaskViewByActivity(kit, runningNode.ProcessInstanceId, runningNode.ActivityInstanceId)
+                : tm.GetTaskViewByActivity(runningNode.ProcessInstanceId, runningNode.ActivityInstanceId);
             if (taskToDo == null)
             {
                 result.Status = WfExecutedStatus.Exception;
@@ -1159,7 +1203,9 @@ namespace sailflow.run{
             //获取上一步节点信息
             //Obtain the previous node information
             var hasGatewayPassed = false;
-            var processInstance = _sail.ProcessInstances.GetById(runningNode.ProcessInstanceId);
+            var processInstance = kit != null
+                ? _sail.ProcessInstances.GetById(kit, runningNode.ProcessInstanceId)
+                : _sail.ProcessInstances.GetById(runningNode.ProcessInstanceId);
             
             var previousStepChecker = _sail.ManagerFactory.PreviousSteps;
             var processModel = _sail.ProcessModelFactory.CreateByTask( taskToDo);
@@ -1241,6 +1287,11 @@ namespace sailflow.run{
         /// </summary>
         internal WfRuntimeManager CreateRuntimeInstanceResend(FlowCommandContext context,
             ref WfExecutedResult result)
+            => CreateRuntimeInstanceResend(context, kit: null, ref result);
+
+        internal WfRuntimeManager CreateRuntimeInstanceResend(FlowCommandContext context,
+            SQLBuilder kit,
+            ref WfExecutedResult result)
         {
             WfRuntimeManager rmins = new WfRuntimeManagerResend();
             rmins.WfExecutedResult = result = new WfExecutedResult();
@@ -1258,10 +1309,14 @@ namespace sailflow.run{
             //获取退回源活动实例数据
             //Retrieve the data of the returned source activity instance
             var tm = _sail.ManagerFactory.Tasks;
-            var taskView = tm.GetTaskView(context.TaskId);
+            var taskView = kit != null
+                ? tm.GetTaskView(kit, context.TaskId)
+                : tm.GetTaskView(context.TaskId);
 
             var aim = _sail.ManagerFactory.Activities;
-            var runningActivityInstance = aim.GetById(taskView.ActivityInstanceId);
+            var runningActivityInstance = kit != null
+                ? aim.GetById(kit, taskView.ActivityInstanceId)
+                : aim.GetById(taskView.ActivityInstanceId);
             if (runningActivityInstance.BackSrcActInstanceId == null)
             {
                 result.Status = WfExecutedStatus.Exception;
@@ -1270,10 +1325,12 @@ namespace sailflow.run{
 
                 return rmins;
             }
-            var backSrcActivityInstance = aim.GetById(runningActivityInstance.BackSrcActInstanceId);
+            var backSrcActivityInstance = kit != null
+                ? aim.GetById(kit, runningActivityInstance.BackSrcActInstanceId)
+                : aim.GetById(runningActivityInstance.BackSrcActInstanceId);
 
             rmins.TaskView = taskView;
-            rmins.RunningActivityInstance = aim.GetById(taskView.ActivityInstanceId);
+            rmins.RunningActivityInstance = runningActivityInstance;
             rmins.ProcessModel = _sail.ProcessModelFactory.CreateByTask( taskView);
 
             rmins.CmdContext.BizChannel = context.BizChannel;
@@ -1310,6 +1367,11 @@ namespace sailflow.run{
         /// </summary>
         public WfRuntimeManager CreateRuntimeInstanceRevise(FlowCommandContext context,
             ref WfExecutedResult result)
+            => CreateRuntimeInstanceRevise(context, kit: null, ref result);
+
+        public WfRuntimeManager CreateRuntimeInstanceRevise(FlowCommandContext context,
+            SQLBuilder kit,
+            ref WfExecutedResult result)
         {
             WfRuntimeManager rmins = new WfRuntimeManagerRevise();
             rmins.WfExecutedResult = result = new WfExecutedResult();
@@ -1327,12 +1389,16 @@ namespace sailflow.run{
             //获取退回源活动实例数据
             //Retrieve the data of the returned source activity instance
             var tm = _sail.ManagerFactory.Tasks;
-            var taskView = tm.GetTaskView(context.TaskId);
+            var taskView = kit != null
+                ? tm.GetTaskView(kit, context.TaskId)
+                : tm.GetTaskView(context.TaskId);
 
             var aim = _sail.ManagerFactory.Activities;
 
             rmins.TaskView = taskView;
-            rmins.RunningActivityInstance = aim.GetById(taskView.ActivityInstanceId);
+            rmins.RunningActivityInstance = kit != null
+                ? aim.GetById(kit, taskView.ActivityInstanceId)
+                : aim.GetById(taskView.ActivityInstanceId);
             rmins.ProcessModel = _sail.ProcessModelFactory.CreateByTask( taskView);
 
             rmins.CmdContext.BizChannel = context.BizChannel;

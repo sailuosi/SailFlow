@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using mooSQL.data;
 using sailflow.data;
 using sailflow.hub.Localize;
 using sailflow.hub.Resource;
@@ -282,12 +283,23 @@ namespace sailflow.runtime.Parser
         public IList<ActivityInstanceEntity> GetPreviousActivityInstanceList(ActivityInstanceEntity runningNode,
             bool isLookUpBackSource,
             out bool hasPassedGatewayNode)
+            => GetPreviousActivityInstanceList(null, runningNode, isLookUpBackSource, out hasPassedGatewayNode);
+
+        /// <summary>
+        /// 读取节点的上一步节点信息（共用事务 kit）
+        /// </summary>
+        public IList<ActivityInstanceEntity> GetPreviousActivityInstanceList(SQLBuilder kit,
+            ActivityInstanceEntity runningNode,
+            bool isLookUpBackSource,
+            out bool hasPassedGatewayNode)
         {
             hasPassedGatewayNode = false;
             var tim = Sail.ManagerFactory.Transitions;
-            var transitionList = tim.GetTransitionInstanceListByProcessInstance(runningNode.BizPK,
-                runningNode.ProcessId,
-                runningNode.ProcessInstanceId).ToList();
+            var transitionList = kit != null
+                ? tim.GetTransitionInstanceListByProcessInstance(
+                    kit, runningNode.BizPK, runningNode.ProcessId, runningNode.ProcessInstanceId).ToList()
+                : tim.GetTransitionInstanceListByProcessInstance(
+                    runningNode.BizPK, runningNode.ProcessId, runningNode.ProcessInstanceId).ToList();
 
             string backSrcActivityInstanceId = null;
             if (isLookUpBackSource == true)
@@ -329,21 +341,29 @@ namespace sailflow.runtime.Parser
                 //If it is a gateway node, continue searching
                 if (entity.FromActType == (short)ActivityTypeEnum.GatewayNode)
                 {
-                    GetPreviousOfGatewayActivityInstance(transitionList, entity.FromActInstanceId, previousActivityInstanceList);
+                    GetPreviousOfGatewayActivityInstance(kit, transitionList, entity.FromActInstanceId, previousActivityInstanceList);
                     hasPassedGatewayNode = true;
                 }
                 else
                 {
-                    previousActivityInstanceList.Add(aim.GetById(entity.FromActInstanceId));
+                    previousActivityInstanceList.Add(GetActivityById(kit, aim, entity.FromActInstanceId));
                 }
             }
             return previousActivityInstanceList;
         }
 
+        static ActivityInstanceEntity GetActivityById(SQLBuilder kit,
+            IActivityInstanceManager aim,
+            string activityInstanceId)
+            => kit != null
+                ? aim.GetById(kit, activityInstanceId)
+                : aim.GetById(activityInstanceId);
+
         /// <summary>
         /// 获取网关节点前的节点
         /// </summary>
-        private void GetPreviousOfGatewayActivityInstance(IList<TrackEntity> transitionList,
+        private void GetPreviousOfGatewayActivityInstance(SQLBuilder kit,
+            IList<TrackEntity> transitionList,
             string toActivityInstanceId,
             IList<ActivityInstanceEntity> previousActivityInstanceList)
         {
@@ -357,11 +377,11 @@ namespace sailflow.runtime.Parser
                 var activityType = EnumHelper.ParseEnum<ActivityTypeEnum>(entity.FromActType.ToString());
                 if (XPDLHelper.IsSimpleComponentNode(activityType) == true)
                 {
-                    previousActivityInstanceList.Add(aim.GetById(entity.FromActInstanceId));
+                    previousActivityInstanceList.Add(GetActivityById(kit, aim, entity.FromActInstanceId));
                 }
                 else if (entity.FromActType == (short)ActivityTypeEnum.GatewayNode)
                 {
-                    GetPreviousOfGatewayActivityInstance(transitionList, entity.FromActInstanceId, previousActivityInstanceList);
+                    GetPreviousOfGatewayActivityInstance(kit, transitionList, entity.FromActInstanceId, previousActivityInstanceList);
                 }
             }
         }
