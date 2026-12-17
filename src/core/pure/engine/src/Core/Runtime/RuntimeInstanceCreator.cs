@@ -1504,21 +1504,51 @@ namespace sailflow.run{
                 return rmins;
             }
 
-            bool hasGatewayNode = false;
+            // 从结束节点向前回溯：跳过服务/AI/脚本等自动节点，落到最后一个人工工作项。
             var npc = _sail.ManagerFactory.PreviousSteps;
-            var previousList = (kit != null
-                    ? npc.GetPreviousActivityInstanceList(kit, endActivityInstance, false, out hasGatewayNode)
-                    : npc.GetPreviousActivityInstanceList(endActivityInstance, false, out hasGatewayNode))
-                ?.ToList();
-            if (previousList == null || previousList.Count == 0)
+            bool hasGatewayNode;
+            bool skippedNonWorkItem;
+            var lastTaskActivityInstance = ResolveLastHumanWorkItemBefore(
+                kit, npc, endActivityInstance, out hasGatewayNode, out skippedNonWorkItem);
+            if (lastTaskActivityInstance == null)
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.Reverse_ErrorArguments;
-                result.Message = "Reverse previous task activity not found.";
+                result.Message = _sail.Messages.GetEngineMessage(
+                    "wfruntimemanagerfactory.CreateRuntimeInstanceReverse.noprevious.error");
                 return rmins;
             }
 
-            var lastTaskActivityInstance = previousList[0];
+            // 属主：AdminOps 豁免；否则须为该人工 AI 办理人（对齐 Withdraw；主体=EndedUserId）。
+            var tm = _sail.ManagerFactory.Tasks;
+            var lastTaskView = kit != null
+                ? tm.GetTaskViewByActivity(
+                    kit, processInstance.ProcessInstanceId, lastTaskActivityInstance.ActivityInstanceId)
+                : tm.GetTaskViewByActivity(
+                    processInstance.ProcessInstanceId, lastTaskActivityInstance.ActivityInstanceId);
+            var ownershipSignId = !string.IsNullOrWhiteSpace(lastTaskActivityInstance.EndedUserId)
+                ? lastTaskActivityInstance.EndedUserId
+                : lastTaskView?.SignId;
+            var ownershipView = new TaskViewEntity
+            {
+                TaskId = lastTaskView?.TaskId,
+                SignId = ownershipSignId,
+                ActivityInstanceId = lastTaskActivityInstance.ActivityInstanceId
+            };
+
+            if (!TaskOwnershipGuard.TryAllowMineOrAdmin(
+                    _sail,
+                    ownershipView,
+                    context.UserId,
+                    context.AdminOps,
+                    result,
+                    WfExceptionType.Reverse_NotMineTask,
+                    _sail.Messages.GetEngineMessage(
+                        "wfruntimemanagerfactory.CreateRuntimeInstanceReverse.nonetask.error")))
+            {
+                return rmins;
+            }
+
             var lastTaskActivity = processModel.GetActivity(lastTaskActivityInstance.ActivityId);
 
             rmins.CmdContext.NextActivityPerformers = ActivityResource.CreateNextActivityPerformers(
@@ -1539,8 +1569,11 @@ namespace sailflow.run{
             rmins.BackwardContext.ProcessInstance = processInstance;
             rmins.BackwardContext.BackwardToTaskActivity = lastTaskActivity;
             rmins.BackwardContext.BackwardToTaskActivityInstance = lastTaskActivityInstance;
+            // 中间隔了网关或自动节点时，结束边不能直接当返签目标 Transition。
             rmins.BackwardContext.BackwardToTargetTransitionId =
-                hasGatewayNode == false ? endTransitionInstance.TransitionId : string.Empty;
+                hasGatewayNode == false && skippedNonWorkItem == false
+                    ? endTransitionInstance.TransitionId
+                    : string.Empty;
             rmins.BackwardContext.BackwardFromActivity = endActivity;
             rmins.BackwardContext.BackwardFromActivityInstance = endActivityInstance;
             rmins.BackwardContext.BackwardTaskReceiver = WfBackwardTaskReceiver.Instance(
@@ -1549,6 +1582,73 @@ namespace sailflow.run{
                 lastTaskActivityInstance.EndedUserName);
 
             return rmins;
+        }
+
+        /// <summary>
+        /// 从 <paramref name="fromAi"/>（通常为 End）向前回溯，跳过非工作项（服务/AI/脚本等），
+        /// 返回最后一个人工办理 AI；网关由 PreviousStepChecker 展开。
+        /// </summary>
+        static ActivityInstanceEntity ResolveLastHumanWorkItemBefore(
+            SQLBuilder kit,
+            IPreviousStepChecker npc,
+            ActivityInstanceEntity fromAi,
+            out bool hasGatewayNode,
+            out bool skippedNonWorkItem)
+        {
+            hasGatewayNode = false;
+            skippedNonWorkItem = false;
+            if (npc == null || fromAi == null)
+                return null;
+
+            var current = fromAi;
+            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            const int maxHops = 64;
+            for (var hop = 0; hop < maxHops; hop++)
+            {
+                if (!visited.Add(current.ActivityInstanceId))
+                    return null;
+
+                bool hopGateway = false;
+                var previousList = (kit != null
+                        ? npc.GetPreviousActivityInstanceList(kit, current, false, out hopGateway)
+                        : npc.GetPreviousActivityInstanceList(current, false, out hopGateway))
+                    ?.Where(a => a != null)
+                    .ToList();
+                if (hopGateway)
+                    hasGatewayNode = true;
+                if (previousList == null || previousList.Count == 0)
+                    return null;
+
+                ActivityInstanceEntity workItem = null;
+                ActivityInstanceEntity autoFallback = null;
+                foreach (var ai in previousList)
+                {
+                    var activityType = EnumHelper.ParseEnum<ActivityTypeEnum>(ai.ActivityType.ToString());
+                    if (XPDLHelper.IsWorkItem(activityType))
+                    {
+                        workItem = ai;
+                        break;
+                    }
+
+                    if (autoFallback == null
+                        && activityType != ActivityTypeEnum.StartNode
+                        && activityType != ActivityTypeEnum.EndNode)
+                    {
+                        autoFallback = ai;
+                    }
+                }
+
+                if (workItem != null)
+                    return workItem;
+
+                if (autoFallback == null)
+                    return null;
+
+                skippedNonWorkItem = true;
+                current = autoFallback;
+            }
+
+            return null;
         }
         #endregion
 

@@ -286,6 +286,10 @@ namespace sailflow.result
         /// Reverse_NotInCompleted。
         /// </summary>
         public const string Reverse_NotInCompleted = "Reverse_NotInCompleted";
+        /// <summary>
+        /// Reverse_NotMineTask：非结束前最后人工办理人且非 AdminOps。
+        /// </summary>
+        public const string Reverse_NotMineTask = "Reverse_NotMineTask";
 
         //流程加签异常信息
         //Process sign forward exception information

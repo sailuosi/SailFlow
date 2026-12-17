@@ -1,10 +1,13 @@
 using sailflow.data;
+using sailflow.result;
 using sailflow.storage;
+using sailflow.utils;
+using sailflow.xml;
 using Xunit;
 
 namespace sailflow.engine.tests;
 
-/// <summary>P1 明确项（N1/N2/N4/N5/N7/N10）可单元断言切片。</summary>
+/// <summary>P1 明确项（N1/N2/N4/N5/N6/N7/N10）可单元断言切片。</summary>
 public sealed class P1ClearFixesTests
 {
     [Fact]
@@ -149,6 +152,48 @@ public sealed class P1ClearFixesTests
         Assert.Contains(
             "base.LinkContext.FromActivityInstance = mainActivityInstance;",
             text);
+    }
+
+    [Fact]
+    public void Reverse_NotMineTask_reason_constant_exists()
+    {
+        Assert.Equal("Reverse_NotMineTask", WfExceptionType.Reverse_NotMineTask);
+    }
+
+    [Fact]
+    public void XPDLHelper_IsWorkItem_excludes_auto_nodes()
+    {
+        Assert.True(XPDLHelper.IsWorkItem(ActivityTypeEnum.TaskNode));
+        Assert.True(XPDLHelper.IsWorkItem(ActivityTypeEnum.MultiSignNode));
+        Assert.False(XPDLHelper.IsWorkItem(ActivityTypeEnum.ServiceNode));
+        Assert.False(XPDLHelper.IsWorkItem(ActivityTypeEnum.AIServiceNode));
+        Assert.False(XPDLHelper.IsWorkItem(ActivityTypeEnum.ScriptNode));
+        Assert.False(XPDLHelper.IsWorkItem(ActivityTypeEnum.EndNode));
+    }
+
+    [Fact]
+    public void Reverse_walks_back_to_human_workitem_and_checks_ownership()
+    {
+        var path = Path.Combine(
+            FindRepoRoot(),
+            "src", "core", "pure", "engine", "src", "Core", "Runtime", "RuntimeInstanceCreator.cs");
+        var text = File.ReadAllText(path);
+
+        var reverseIdx = text.IndexOf(
+            "CreateRuntimeInstanceReverse(FlowCommandContext context,\r\n            SQLBuilder kit",
+            StringComparison.Ordinal);
+        if (reverseIdx < 0)
+            reverseIdx = text.IndexOf(
+                "CreateRuntimeInstanceReverse(FlowCommandContext context,\n            SQLBuilder kit",
+                StringComparison.Ordinal);
+        Assert.True(reverseIdx > 0, "Reverse kit overload not found");
+        var reverseBody = text.Substring(reverseIdx, Math.Min(9000, text.Length - reverseIdx));
+
+        Assert.Contains("ResolveLastHumanWorkItemBefore", reverseBody);
+        Assert.Contains("TaskOwnershipGuard.TryAllowMineOrAdmin", reverseBody);
+        Assert.Contains("WfExceptionType.Reverse_NotMineTask", reverseBody);
+        Assert.Contains("skippedNonWorkItem", reverseBody);
+        Assert.Contains("XPDLHelper.IsWorkItem", text);
     }
 
     static string FindRepoRoot()

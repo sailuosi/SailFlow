@@ -145,6 +145,8 @@
   "wfruntimemanagerfactory.CreateRuntimeInstanceResend.nonebacksrc.error": "An error occurred when resending process,BackSrcActivityInstanceId is null!",
   "wfruntimemanagerfactory.CreateRuntimeInstanceRevise.missingtaskid.error": "Error:Missing TaskId parameter!",
   "wfruntimemanagerfactory.CreateRuntimeInstanceReverse.error": "Unable to reverse process because of no completed process instance!",
+  "wfruntimemanagerfactory.CreateRuntimeInstanceReverse.nonetask.error": "Unable to reverse because the current user is not the last human performer before end!",
+  "wfruntimemanagerfactory.CreateRuntimeInstanceReverse.noprevious.error": "Unable to reverse because no human work-item activity was found before end!",
   "wfruntimemanagerfactory.CreateRuntimeInstanceSignForward.missing.error": "Error:Missing TaskId parameter!",
   "wfruntimemanagerfactory.CreateRuntimeInstanceSignForward.noneperformer.error": "The performer list is empty!",
   "wfruntimemanagerfactory.CreateRuntimeInstanceSignForward.nonetask.error": "Unable to signforward because of none task belong the current user!",

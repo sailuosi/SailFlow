@@ -143,6 +143,8 @@
   "wfruntimemanagerfactory.CreateRuntimeInstanceResend.nonebacksrc.error": "流程返送发送异常:来源节点信息(BackSrcActivityInstanceId)为空!",
   "wfruntimemanagerfactory.CreateRuntimeInstanceRevise.missingtaskid.error": "流程修订发送异常:没有指定明确的任务Id!",
   "wfruntimemanagerfactory.CreateRuntimeInstanceReverse.error": "没有完成的流程实例,无法让流程重新运行!",
+  "wfruntimemanagerfactory.CreateRuntimeInstanceReverse.nonetask.error": "不是结束前最后人工节点的办理人,无法返签!",
+  "wfruntimemanagerfactory.CreateRuntimeInstanceReverse.noprevious.error": "找不到结束前的人工办理节点,无法返签!",
   "wfruntimemanagerfactory.CreateRuntimeInstanceSignForward.missing.error": "方法参数错误,无法运行流程!",
   "wfruntimemanagerfactory.CreateRuntimeInstanceSignForward.noneperformer.error": "加签节点的用户列表为空!",
   "wfruntimemanagerfactory.CreateRuntimeInstanceSignForward.nonetask.error": "不是当前登录用户的任务,无法加签!",
