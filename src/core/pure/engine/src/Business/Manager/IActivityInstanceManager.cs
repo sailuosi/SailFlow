@@ -179,7 +179,8 @@ public interface IActivityInstanceManager
     ActivityInstanceEntity CreateBackwardActivityInstanceObject(string bizChannel, string bizPK, string bizCode, string processInstanceId, string processId, Activity activity, BackwardTypeEnum backwardType, string backSrcActivityInstanceId, string backOrgActivityInstanceId, FlowCommandContext context);
 
     /// <summary>并行汇聚到达时，比较并交换自增节点令牌的已到达令牌数 TokensHad（共用事务 kit）。</summary>
-    void IncreaseTokensHad(SQLBuilder kit, string activityInstanceId, FlowCommandContext context);
+    /// <summary>CAS 自增 TokensHad，返回库中成功后的值。</summary>
+    int IncreaseTokensHad(SQLBuilder kit, string activityInstanceId, FlowCommandContext context);
 
     /// <summary>节点令牌进入运行（共用事务 kit）。</summary>
     void Read(SQLBuilder kit, string activityInstanceId, FlowCommandContext context);

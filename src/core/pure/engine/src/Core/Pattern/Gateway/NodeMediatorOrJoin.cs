@@ -89,10 +89,8 @@ namespace sailflow.run{
                 }
                 else
                 {
-                    tokensHad = joinNode.TokensHad ?? 0;
-                    base.IActivityInstanceManager.IncreaseTokensHad(
+                    tokensHad = base.IActivityInstanceManager.IncreaseTokensHad(
                         kit, joinNode.ActivityInstanceId, context);
-                    tokensHad = tokensHad + 1;
                     joinNode.TokensHad = tokensHad;
                 }
 
@@ -107,12 +105,11 @@ namespace sailflow.run{
             }
             else
             {
-                tokensHad = (joinNode.TokensHad ?? 0) + 1;
                 tokensRequired = joinNode.TokensRequired ?? 0;
-                joinNode.TokensHad = tokensHad;
                 base.GatewayActivityInstance = joinNode;
-
-                base.IActivityInstanceManager.IncreaseTokensHad(kit, base.GatewayActivityInstance.ActivityInstanceId, context);
+                tokensHad = base.IActivityInstanceManager.IncreaseTokensHad(
+                    kit, base.GatewayActivityInstance.ActivityInstanceId, context);
+                joinNode.TokensHad = tokensHad;
                 base.InsertTransitionInstance(processInstance,
                     transitionId,
                     fromActivityInstance,

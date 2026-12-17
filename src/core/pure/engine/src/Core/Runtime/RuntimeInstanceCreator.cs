@@ -1311,12 +1311,19 @@ namespace sailflow.run{
             var taskView = kit != null
                 ? tm.GetTaskView(kit, context.TaskId)
                 : tm.GetTaskView(context.TaskId);
+            if (taskView == null)
+            {
+                result.Status = WfExecutedStatus.Exception;
+                result.ExceptionType = WfExceptionType.Resend_NotTaskNode;
+                result.Message = _sail.Messages.GetEngineMessage("wfruntimemanagerfactory.CreateRuntimeInstanceResend.missingtaskid.error");
+                return rmins;
+            }
 
             var aim = _sail.ManagerFactory.Activities;
             var runningActivityInstance = kit != null
                 ? aim.GetById(kit, taskView.ActivityInstanceId)
                 : aim.GetById(taskView.ActivityInstanceId);
-            if (runningActivityInstance.BackSrcActInstanceId == null)
+            if (runningActivityInstance == null || runningActivityInstance.BackSrcActInstanceId == null)
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.Resend_WithoutBackSourceNode;
@@ -1391,6 +1398,13 @@ namespace sailflow.run{
             var taskView = kit != null
                 ? tm.GetTaskView(kit, context.TaskId)
                 : tm.GetTaskView(context.TaskId);
+            if (taskView == null)
+            {
+                result.Status = WfExecutedStatus.Exception;
+                result.ExceptionType = WfExceptionType.Resend_NotTaskNode;
+                result.Message = _sail.Messages.GetEngineMessage("wfruntimemanagerfactory.CreateRuntimeInstanceRevise.missingtaskid.error");
+                return rmins;
+            }
 
             var aim = _sail.ManagerFactory.Activities;
 

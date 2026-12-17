@@ -13,6 +13,7 @@ using sailflow.log;
 using sailflow.run;
 using sailflow.xml;
 using sailflow.hub.Localize;
+using sailflow.result;
 using sailflow.storage;
 
 namespace sailflow.data
@@ -887,21 +888,21 @@ namespace sailflow.data
         /// <summary>
         /// 更新活动节点的Token数目
         /// </summary>
-        public void IncreaseTokensHad(SQLBuilder kit, string activityInstanceId,
+        public int IncreaseTokensHad(SQLBuilder kit, string activityInstanceId,
             FlowCommandContext context)
         {
-            // CAS 自增：WHERE TokensHad=旧值，避免并行汇聚丢 token
+            // CAS 自增：WHERE TokensHad=旧值，避免并行汇聚丢 token；返回库中成功后的值
             _ = context;
             for (var attempt = 0; attempt < 8; attempt++)
             {
                 var activityInstance = GetById(kit, activityInstanceId);
                 if (activityInstance == null)
-                    return;
+                    return 0;
 
                 var prev = activityInstance.TokensHad;
                 var next = (prev ?? 0) + 1;
                 if (Storage.CasIncreaseTokensHad(kit, activityInstanceId, prev, next) > 0)
-                    return;
+                    return next;
             }
 
             throw FailThrow(new WorkflowException(
@@ -965,18 +966,31 @@ namespace sailflow.data
             FlowCommandContext context)
         {
             var activityInstance = GetById(kit, activityInstanceId);
+            if (activityInstance == null)
+                throw FailThrow(new WorkflowException(
+                    "Activity instance not found for EndState. ActivityInstanceId=" + activityInstanceId),
+                    "EndActivityState");
+
             var endedAt = System.DateTime.UtcNow;
-            activityInstance.ActivityState = (short)activityState;
-            activityInstance.EndedUserId = context.UserId;
-            activityInstance.EndedUserName = context.UserName;
-            activityInstance.EndedDateTime = endedAt;
-            Storage.EndState(
+            var rows = Storage.EndState(
                 kit,
                 activityInstanceId,
                 (short)activityState,
                 endedAt,
-                context.UserId,
-                context.UserName);
+                context?.UserId,
+                context?.UserName);
+            if (rows <= 0)
+            {
+                throw FailThrow(new WorkflowException(
+                    "Activity is not in open state (CAS miss / already ended). ActivityInstanceId="
+                    + activityInstanceId + " " + WfExceptionType.RunApp_NotInRunning),
+                    "EndActivityState");
+            }
+
+            activityInstance.ActivityState = (short)activityState;
+            activityInstance.EndedUserId = context?.UserId;
+            activityInstance.EndedUserName = context?.UserName;
+            activityInstance.EndedDateTime = endedAt;
         }
 
         /// <summary>
@@ -991,18 +1005,29 @@ namespace sailflow.data
         public void Complete(SQLBuilder kit, ActivityInstanceEntity activityInstance,
             FlowCommandContext context)
         {
+            if (activityInstance == null || string.IsNullOrWhiteSpace(activityInstance.ActivityInstanceId))
+                throw FailThrow(new WorkflowException("Activity instance required for Complete."), "Complete");
+
             var endedAt = System.DateTime.UtcNow;
-            activityInstance.ActivityState = (short)ActivityStateEnum.Completed;
-            activityInstance.EndedUserId = context.UserId;
-            activityInstance.EndedUserName = context.UserName;
-            activityInstance.EndedDateTime = endedAt;
-            Storage.EndState(
+            var rows = Storage.EndState(
                 kit,
                 activityInstance.ActivityInstanceId,
                 (short)ActivityStateEnum.Completed,
                 endedAt,
-                context.UserId,
-                context.UserName);
+                context?.UserId,
+                context?.UserName);
+            if (rows <= 0)
+            {
+                throw FailThrow(new WorkflowException(
+                    "Activity is not in open state (CAS miss / already ended). ActivityInstanceId="
+                    + activityInstance.ActivityInstanceId + " " + WfExceptionType.RunApp_NotInRunning),
+                    "Complete");
+            }
+
+            activityInstance.ActivityState = (short)ActivityStateEnum.Completed;
+            activityInstance.EndedUserId = context?.UserId;
+            activityInstance.EndedUserName = context?.UserName;
+            activityInstance.EndedDateTime = endedAt;
         }
 
         /// <summary>
@@ -1275,9 +1300,7 @@ namespace sailflow.data
 
         public void Agree(SQLBuilder kit, string taskId)
         {
-            var activityInstance = GetByTask(kit, taskId);
-            activityInstance.ApprovalStatus = (short)ApprovalStatusEnum.Agreed;
-            Update(kit, activityInstance);
+            WriteApprovalStatus(kit, taskId, ApprovalStatusEnum.Agreed);
         }
 
         /// <summary>
@@ -1302,9 +1325,7 @@ namespace sailflow.data
 
         public void Refuse(SQLBuilder kit, string taskId)
         {
-            var activityInstance = GetByTask(kit, taskId);
-            activityInstance.ApprovalStatus = (short)ApprovalStatusEnum.Refused;
-            Update(kit, activityInstance);
+            WriteApprovalStatus(kit, taskId, ApprovalStatusEnum.Refused);
         }
 
         public void Abstain(string taskId)
@@ -1326,9 +1347,26 @@ namespace sailflow.data
 
         public void Abstain(SQLBuilder kit, string taskId)
         {
+            WriteApprovalStatus(kit, taskId, ApprovalStatusEnum.Abstain);
+        }
+
+        void WriteApprovalStatus(SQLBuilder kit, string taskId, ApprovalStatusEnum status)
+        {
             var activityInstance = GetByTask(kit, taskId);
-            activityInstance.ApprovalStatus = (short)ApprovalStatusEnum.Abstain;
-            Update(kit, activityInstance);
+            if (activityInstance == null || string.IsNullOrWhiteSpace(activityInstance.ActivityInstanceId))
+                throw FailThrow(new WorkflowException(
+                    "Activity instance not found for task. TaskId=" + taskId), "WriteApprovalStatus");
+
+            var rows = Storage.UpdateApprovalStatus(
+                kit,
+                activityInstance.ActivityInstanceId,
+                (short)status);
+            if (rows <= 0)
+                throw FailThrow(new WorkflowException(
+                    "UpdateApprovalStatus affected 0 rows. ActivityInstanceId="
+                    + activityInstance.ActivityInstanceId), "WriteApprovalStatus");
+
+            activityInstance.ApprovalStatus = (short)status;
         }
 
         /// <summary>

@@ -137,7 +137,10 @@ namespace sailflow.storage
             string updatedUserId = null,
             string updatedUserName = null);
 
-        /// <summary>办结：ActivityState + Ended*。</summary>
+        /// <summary>
+        /// 办结：ActivityState + Ended*。
+        /// CAS：仅当当前态 ∈ Ready/Running/Suspended/Activated；影响行 0 表示非打开态或已办结。
+        /// </summary>
         int EndState(
             SQLBuilder kit,
             string activityInstanceId,
@@ -145,6 +148,14 @@ namespace sailflow.storage
             DateTime endedDateTime,
             string endedUserId = null,
             string endedUserName = null);
+
+        /// <summary>仅更新 ApprovalStatus + Updated*（Agree/Refuse/Abstain 热路径，勿整行 Update）。</summary>
+        int UpdateApprovalStatus(
+            SQLBuilder kit,
+            string activityInstanceId,
+            short approvalStatus,
+            string updatedUserId = null,
+            string updatedUserName = null);
 
         /// <summary>
         /// 条件取消单节点：仅当当前态 ∈ Ready/Running/Suspended。

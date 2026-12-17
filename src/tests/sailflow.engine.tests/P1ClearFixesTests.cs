@@ -1,0 +1,157 @@
+using sailflow.data;
+using sailflow.storage;
+using Xunit;
+
+namespace sailflow.engine.tests;
+
+/// <summary>P1 明确项（N1/N2/N4/N5/N7/N10）可单元断言切片。</summary>
+public sealed class P1ClearFixesTests
+{
+    [Fact]
+    public void IActivityInstanceStorage_EndState_and_UpdateApprovalStatus_exist()
+    {
+        var t = typeof(IActivityInstanceStorage);
+        Assert.NotNull(t.GetMethod("EndState"));
+        Assert.NotNull(t.GetMethod("UpdateApprovalStatus"));
+    }
+
+    [Fact]
+    public void IncreaseTokensHad_returns_int()
+    {
+        var m = typeof(IActivityInstanceManager).GetMethod("IncreaseTokensHad");
+        Assert.NotNull(m);
+        Assert.Equal(typeof(int), m!.ReturnType);
+    }
+
+    [Fact]
+    public void Four_Join_mediators_use_IncreaseTokensHad_return_value()
+    {
+        var root = FindRepoRoot();
+        foreach (var name in new[]
+                 {
+                     "NodeMediatorAndJoin.cs",
+                     "NodeMediatorOrJoin.cs",
+                     "NodeMediatorEOrJoin.cs",
+                     "NodeMediatorAndJoinMI.cs"
+                 })
+        {
+            var path = Path.Combine(
+                root, "src", "core", "pure", "engine", "src", "Core", "Pattern", "Gateway", name);
+            var text = File.ReadAllText(path);
+            Assert.Contains("tokensHad = ", text);
+            Assert.Contains("IncreaseTokensHad(", text);
+            Assert.DoesNotContain("tokensHad = tokensHad + 1", text);
+            Assert.DoesNotContain("tokensHad = (joinNode.TokensHad ?? 0) + 1", text);
+        }
+    }
+
+    [Fact]
+    public void CloseProxy_RemoveAssignees_TakeOn_use_CasEndOpenTask()
+    {
+        var path = Path.Combine(
+            FindRepoRoot(),
+            "src", "core", "pure", "runtime", "src", "Manager", "TaskManager.cs");
+        var text = File.ReadAllText(path);
+
+        Assert.Contains("CloseProxyChainOpenTasks", text);
+        // 三处旁关应 CasEnd 而非紧随 ApplyTaskEnd 后整行 Update
+        Assert.Contains("TaskEndTypes.ProxyTaken", text);
+        Assert.Contains("TaskEndTypes.Removed", text);
+        Assert.Contains("TaskEndTypes.TakeOnTaken", text);
+
+        var proxyIdx = text.IndexOf("TaskEndTypes.ProxyTaken", StringComparison.Ordinal);
+        var proxySlice = text.Substring(proxyIdx, Math.Min(280, text.Length - proxyIdx));
+        Assert.Contains("CasEndOpenTask", proxySlice);
+
+        var takeOnIdx = text.IndexOf("TaskEndTypes.TakeOnTaken", StringComparison.Ordinal);
+        var takeOnSlice = text.Substring(takeOnIdx, Math.Min(280, text.Length - takeOnIdx));
+        Assert.Contains("CasEndOpenTask", takeOnSlice);
+
+        // RemoveAssignees 循环内 Removed + CasEnd
+        var removeMethod = text.IndexOf("public WfDataManagedResult RemoveAssignees", StringComparison.Ordinal);
+        Assert.True(removeMethod > 0);
+        var removeBody = text.Substring(removeMethod, Math.Min(2500, text.Length - removeMethod));
+        Assert.Contains("CasEndOpenTask", removeBody);
+    }
+
+    [Fact]
+    public void ActivityInstanceManager_Agree_uses_UpdateApprovalStatus()
+    {
+        var path = Path.Combine(
+            FindRepoRoot(),
+            "src", "core", "pure", "runtime", "src", "Manager", "ActivityInstanceManager.cs");
+        var text = File.ReadAllText(path);
+        Assert.Contains("WriteApprovalStatus", text);
+        Assert.Contains("UpdateApprovalStatus", text);
+        Assert.Contains("Activity instance not found for task", text);
+    }
+
+    [Fact]
+    public void DefaultActivityInstanceStorage_EndState_predicates_open_states()
+    {
+        var path = Path.Combine(
+            FindRepoRoot(),
+            "src", "core", "ext", "data", "src", "Storage", "DefaultActivityInstanceStorage.cs");
+        var text = File.ReadAllText(path);
+        Assert.Contains("EndableOpenStates", text);
+        Assert.Contains("ActivityStateEnum.Activated", text);
+
+        var endIdx = text.IndexOf("public virtual int EndState(", StringComparison.Ordinal);
+        Assert.True(endIdx > 0);
+        var endBody = text.Substring(endIdx, Math.Min(1200, text.Length - endIdx));
+        Assert.Contains("whereIn", endBody);
+        Assert.Contains("EndableOpenStates", endBody);
+    }
+
+    [Fact]
+    public void Resend_Revise_guard_null_taskView()
+    {
+        var path = Path.Combine(
+            FindRepoRoot(),
+            "src", "core", "pure", "engine", "src", "Core", "Runtime", "RuntimeInstanceCreator.cs");
+        var text = File.ReadAllText(path);
+
+        var resendIdx = text.IndexOf("CreateRuntimeInstanceResend(FlowCommandContext context,", StringComparison.Ordinal);
+        Assert.True(resendIdx > 0);
+        var resendBody = text.Substring(resendIdx, Math.Min(2200, text.Length - resendIdx));
+        Assert.Contains("if (taskView == null)", resendBody);
+
+        var reviseIdx = text.IndexOf("CreateRuntimeInstanceRevise(FlowCommandContext context,", StringComparison.Ordinal);
+        // kit overload is the second; find kit version
+        reviseIdx = text.IndexOf(
+            "CreateRuntimeInstanceRevise(FlowCommandContext context,\r\n            SQLBuilder kit",
+            StringComparison.Ordinal);
+        if (reviseIdx < 0)
+            reviseIdx = text.IndexOf(
+                "CreateRuntimeInstanceRevise(FlowCommandContext context,\n            SQLBuilder kit",
+                StringComparison.Ordinal);
+        Assert.True(reviseIdx > 0, "Revise kit overload not found");
+        var reviseBody = text.Substring(reviseIdx, Math.Min(1800, text.Length - reviseIdx));
+        Assert.Contains("if (taskView == null)", reviseBody);
+    }
+
+    [Fact]
+    public void SignTogether_Passed_lifts_LinkContext_to_main()
+    {
+        var path = Path.Combine(
+            FindRepoRoot(),
+            "src", "core", "pure", "engine", "src", "Core", "Pattern", "NodeMediatorMultiSignTogether.cs");
+        var text = File.ReadAllText(path);
+        Assert.Contains(
+            "base.LinkContext.FromActivityInstance = mainActivityInstance;",
+            text);
+    }
+
+    static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null)
+        {
+            var candidate = Path.Combine(dir.FullName, "src", "core", "pure", "engine");
+            if (Directory.Exists(candidate))
+                return dir.FullName;
+            dir = dir.Parent;
+        }
+        throw new InvalidOperationException("Cannot locate sailflow repo root from " + AppContext.BaseDirectory);
+    }
+}

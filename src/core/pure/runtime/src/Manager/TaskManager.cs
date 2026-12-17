@@ -638,7 +638,8 @@ namespace sailflow.data
                     continue;
 
                 ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.ProxyTaken);
-                Update(kit, t);
+                if (CasEndOpenTask(kit, t) <= 0)
+                    continue;
                 var ai = Sail.ManagerFactory.Activities.GetById(kit, t.ActivityInstanceId);
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
                     kit, t, ai, context, TaskNotifyKind.Cancelled);
@@ -1355,7 +1356,8 @@ namespace sailflow.data
             foreach (var t in toClose)
             {
                 ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.Removed);
-                Update(kit, t);
+                if (CasEndOpenTask(kit, t) <= 0)
+                    continue;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
                     kit, t, activityInstance, context, TaskNotifyKind.Cancelled);
             }
@@ -1466,7 +1468,8 @@ namespace sailflow.data
                     : am.GetById(kit, t.ActivityInstanceId);
 
                 ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.TakeOnTaken);
-                Update(kit, t);
+                if (CasEndOpenTask(kit, t) <= 0)
+                    continue;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
                     kit, t, peerAi ?? activityInstance, context, TaskNotifyKind.Cancelled);
 

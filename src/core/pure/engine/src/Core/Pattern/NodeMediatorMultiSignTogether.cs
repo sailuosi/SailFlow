@@ -91,6 +91,7 @@ namespace sailflow.run{
                 base.IActivityInstanceManager.Update(kit, mainActivityInstance);
                 base.IActivityInstanceManager.CancelUnCompletedMultipleInstance(
                     kit, mainActivityInstance.ActivityInstanceId, context);
+                base.LinkContext.FromActivityInstance = mainActivityInstance;
                 return true;
             }
 

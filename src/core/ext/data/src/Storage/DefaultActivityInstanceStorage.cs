@@ -20,6 +20,15 @@ public class DefaultActivityInstanceStorage : IActivityInstanceStorage
         (short)ActivityStateEnum.Suspended
     };
 
+    /// <summary>可办结打开态：含 Join Activated（Activate 过、Depart 未过）。</summary>
+    static readonly short[] EndableOpenStates =
+    {
+        (short)ActivityStateEnum.Ready,
+        (short)ActivityStateEnum.Running,
+        (short)ActivityStateEnum.Suspended,
+        (short)ActivityStateEnum.Activated
+    };
+
     static readonly short?[] ReadyOrRunningStates =
     {
         (short)ActivityStateEnum.Ready,
@@ -399,12 +408,14 @@ public class DefaultActivityInstanceStorage : IActivityInstanceStorage
         if (string.IsNullOrWhiteSpace(activityInstanceId))
             return 0;
 
+        // CAS：仅 Ready|Running|Suspended|Activated 可办结；影响行 0 → 调用方须失败
         var clip = kit.useClip();
         clip.setTable<ActivityInstanceEntity>(out var ai)
             .set(() => ai.ActivityState, newState)
             .set(() => ai.EndedDateTime, endedDateTime)
             .set(() => ai.UpdatedDateTime, DateTime.UtcNow)
-            .where(() => ai.ActivityInstanceId, activityInstanceId.Trim());
+            .where(() => ai.ActivityInstanceId, activityInstanceId.Trim())
+            .whereIn(() => ai.ActivityState, EndableOpenStates.Cast<short?>().ToArray());
 
         if (!string.IsNullOrWhiteSpace(endedUserId))
         {
@@ -417,6 +428,32 @@ public class DefaultActivityInstanceStorage : IActivityInstanceStorage
             clip.set(() => ai.EndedUserName, endedUserName);
             clip.set(() => ai.UpdatedUserName, endedUserName);
         }
+
+        return clip.doUpdate();
+    }
+
+    public virtual int UpdateApprovalStatus(
+        SQLBuilder kit,
+        string activityInstanceId,
+        short approvalStatus,
+        string updatedUserId = null,
+        string updatedUserName = null)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        if (string.IsNullOrWhiteSpace(activityInstanceId))
+            return 0;
+
+        var clip = kit.useClip();
+        clip.setTable<ActivityInstanceEntity>(out var ai)
+            .set(() => ai.ApprovalStatus, approvalStatus)
+            .set(() => ai.UpdatedDateTime, DateTime.UtcNow)
+            .where(() => ai.ActivityInstanceId, activityInstanceId.Trim());
+
+        if (!string.IsNullOrWhiteSpace(updatedUserId))
+            clip.set(() => ai.UpdatedUserId, updatedUserId);
+        if (!string.IsNullOrWhiteSpace(updatedUserName))
+            clip.set(() => ai.UpdatedUserName, updatedUserName);
 
         return clip.doUpdate();
     }
