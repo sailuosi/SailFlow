@@ -263,6 +263,9 @@ namespace sailflow.run{
         {
             var eventService = GetEventService();
             var serviceList = LinkContext.CurrentActivity.ServiceList;
+            if (serviceList == null || serviceList.Count == 0)
+                throw new WfXpdlException(
+                    "Service node requires at least one service. ReasonCode=ServiceListRequired");
             ServiceExecutor.ExecuteServiceList(serviceList, this.ActivityForwardContext, eventService as IEventService);
         }
 
@@ -285,6 +288,9 @@ namespace sailflow.run{
         {
             var eventService = GetEventService();
             var scriptList = LinkContext.CurrentActivity.ScriptList;
+            if (scriptList == null || scriptList.Count == 0)
+                throw new WfXpdlException(
+                    "Script node requires at least one script. ReasonCode=ScriptListRequired");
             ScriptExecutor.ExecuteScriptList(scriptList, eventService as IEventService);
         }
         #endregion
@@ -493,6 +499,23 @@ namespace sailflow.run{
                 {
                     // Ignore / 等待其它支 / EOr 非强制支：干净停下，不写 Exception Feedback
                     return;
+                }
+                else if (nodeExecutedResult.Status == NodeAutoExecutedStatus.EOrJoinPassTypeRequired
+                         || (!string.IsNullOrEmpty(nodeExecutedResult.Message)
+                             && nodeExecutedResult.Message.IndexOf(
+                                 WfExceptionType.EOrJoinPassTypeRequired,
+                                 StringComparison.OrdinalIgnoreCase) >= 0))
+                {
+                    var msg = string.IsNullOrWhiteSpace(nodeExecutedResult.Message)
+                        ? "EOrJoin requires JoinPassType Count or Forced."
+                        : nodeExecutedResult.Message;
+                    var missing = WfNodeMediatedResult.CreateNodeMediatedResultWithException(
+                        WfNodeMediatedFeedback.EOrJoinPassTypeRequired);
+                    missing.ReasonCode = WfExceptionType.EOrJoinPassTypeRequired;
+                    missing.ExceptionType = WfExceptionType.EOrJoinPassTypeRequired;
+                    missing.Message = msg;
+                    mediatorResult.Add(missing);
+                    throw new WfRuntimeException(msg);
                 }
                 else if (nodeExecutedResult.Status == NodeAutoExecutedStatus.Failed
                          && !string.IsNullOrEmpty(nodeExecutedResult.Message)
@@ -1783,6 +1806,11 @@ namespace sailflow.run{
                 message = WfNodeMediatedResult.Message
                     ?? Sail.Messages.GetEngineMessage(
                         "nodemediator.GetNodeMediatedMessage.joinLateArrivalRejected.warn");
+            }
+            else if (WfNodeMediatedResult.Feedback == WfNodeMediatedFeedback.EOrJoinPassTypeRequired)
+            {
+                message = WfNodeMediatedResult.Message
+                    ?? "EOrJoin requires JoinPassType Count or Forced. ReasonCode=EOrJoinPassTypeRequired";
             }
             return message;
         }

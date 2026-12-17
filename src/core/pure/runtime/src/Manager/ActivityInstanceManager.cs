@@ -131,25 +131,37 @@ namespace sailflow.data
             }
             else if (activityInstanceList.Count > 1)
             {
-                // 以本人打开待办挂靠的 AI 为准（勿用 SignIds 汇总选型）
+                // P2-N2：多并行以本人打开待办选型；0 或 >1 命中均失败，禁止静默首条
+                ActivityInstanceEntity picked = null;
+                TaskViewEntity pickedTv = null;
+                var mineHits = 0;
                 foreach (var ai in activityInstanceList)
                 {
                     var mine = tm.GetTaskOfMineByActivityInstance(kit, ai.ActivityInstanceId, context.UserId);
                     if (mine == null)
                         continue;
-                    runningNode = ai;
-                    taskView = mine;
-                    break;
+                    mineHits++;
+                    if (mineHits == 1)
+                    {
+                        picked = ai;
+                        pickedTv = mine;
+                    }
                 }
 
-                if (runningNode == null)
+                if (mineHits != 1)
                 {
-                    var msgException = Sail.Messages.GetEngineMessage("activityinstancemanager.getrunningnode.unique.error");
+                    var key = mineHits == 0
+                        ? "activityinstancemanager.getrunningnode.unique.error"
+                        : "activityinstancemanager.getrunningnode.ambiguous.error";
+                    var msgException = Sail.Messages.GetEngineMessage(key);
                     var e = new WorkflowException(msgException);
                     ILogManager.RecordLog(Sail, Sail.Messages.GetEngineMessage("activityinstancemanager.getrunningnode.error"),
                         LogEventType.Exception, LogPriority.Normal, null, e);
                     throw e;
                 }
+
+                runningNode = picked;
+                taskView = pickedTv;
             }
             return runningNode;
         }
@@ -199,7 +211,10 @@ namespace sailflow.data
             }
             else
             {
-                // 以本人打开待办挂靠的 AI 为准（勿用 SignIds 汇总选型）
+                // P2-N2：多并行以本人打开待办选型；0 或 >1 命中均失败，禁止静默首条
+                ActivityInstanceEntity picked = null;
+                TaskViewEntity pickedTv = null;
+                var mineHits = 0;
                 foreach (var ai in activityInstanceList)
                 {
                     var mine = await tm.GetTaskOfMineByActivityInstanceAsync(
@@ -207,19 +222,28 @@ namespace sailflow.data
                         .ConfigureAwait(false);
                     if (mine == null)
                         continue;
-                    runningNode = ai;
-                    taskView = mine;
-                    break;
+                    mineHits++;
+                    if (mineHits == 1)
+                    {
+                        picked = ai;
+                        pickedTv = mine;
+                    }
                 }
 
-                if (runningNode == null)
+                if (mineHits != 1)
                 {
-                    var msgException = Sail.Messages.GetEngineMessage("activityinstancemanager.getrunningnode.unique.error");
+                    var key = mineHits == 0
+                        ? "activityinstancemanager.getrunningnode.unique.error"
+                        : "activityinstancemanager.getrunningnode.ambiguous.error";
+                    var msgException = Sail.Messages.GetEngineMessage(key);
                     var e = new WorkflowException(msgException);
                     ILogManager.RecordLog(Sail, Sail.Messages.GetEngineMessage("activityinstancemanager.getrunningnode.error"),
                         LogEventType.Exception, LogPriority.Normal, null, e);
                     throw e;
                 }
+
+                runningNode = picked;
+                taskView = pickedTv;
             }
 
             return (runningNode, taskView);
@@ -1105,6 +1129,26 @@ namespace sailflow.data
 
         public void Update(SQLBuilder kit, ActivityInstanceEntity entity)
             => Storage.Update(kit, entity);
+
+        /// <summary>
+        /// 串行唤醒：仅当当前态为 Suspended 时 CAS 为 Ready。
+        /// </summary>
+        public bool TryResumeFromSuspended(SQLBuilder kit, ActivityInstanceEntity entity, FlowCommandContext context)
+        {
+            if (entity == null || string.IsNullOrWhiteSpace(entity.ActivityInstanceId))
+                return false;
+            var n = Storage.UpdateState(
+                kit,
+                entity.ActivityInstanceId,
+                (short)ActivityStateEnum.Ready,
+                context?.UserId,
+                context?.UserName,
+                expectedCurrentState: (short)ActivityStateEnum.Suspended);
+            if (n <= 0)
+                return false;
+            entity.ActivityState = (short)ActivityStateEnum.Ready;
+            return true;
+        }
 
         /// <summary>
         /// 取消节点运行

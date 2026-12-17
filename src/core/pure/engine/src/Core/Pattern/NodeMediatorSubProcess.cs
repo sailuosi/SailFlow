@@ -146,8 +146,11 @@ namespace sailflow.run{
                 if (suspended.Count > 0)
                 {
                     var next = suspended[0];
-                    next.ActivityState = (short)ActivityStateEnum.Ready;
-                    base.IActivityInstanceManager.Update(kit, next);
+                    if (!base.IActivityInstanceManager.TryResumeFromSuspended(kit, next, context))
+                    {
+                        base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.WaitingForCompletedMore;
+                        return false;
+                    }
                     base.IProcessInstanceManager.RecallSubProcess(
                         kit, next.ActivityInstanceId, activityResource.Context);
                     base.FireActivityReady(kit, next, context);
@@ -356,6 +359,8 @@ namespace sailflow.run{
                     entity.UnitId = plist[i].UnitId;
                     entity.UnitCode = plist[i].UnitCode;
                     entity.UnitName = plist[i].UnitName;
+                    entity.Weight = plist[i].Weight > 0 ? plist[i].Weight : 1m;
+                    entity.ProxySignId = plist[i].ProxySignId;
                     entity.MainActInstanceId = toActivityInstance.ActivityInstanceId;
                     entity.CompleteOrder = (short)(i + 1);
 

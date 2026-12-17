@@ -145,8 +145,11 @@ namespace sailflow.run{
                 if (suspended.Count > 0)
                 {
                     var next = suspended[0];
-                    next.ActivityState = (short)ActivityStateEnum.Ready;
-                    base.IActivityInstanceManager.Update(kit, next);
+                    if (!base.IActivityInstanceManager.TryResumeFromSuspended(kit, next, context))
+                    {
+                        base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.WaitingForCompletedMore;
+                        return false;
+                    }
                     base.IProcessInstanceManager.RecallSubProcess(
                         kit, next.ActivityInstanceId, activityResource.Context);
                     base.FireActivityReady(kit, next, context);

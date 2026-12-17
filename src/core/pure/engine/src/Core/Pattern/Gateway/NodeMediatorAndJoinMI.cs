@@ -22,12 +22,20 @@ namespace sailflow.run{
         {
             int joinCount = 0, splitCount = 0;
             var gatewayNode = base.ProcessModel.GetBackwardGatewayActivity(joinNode, ref joinCount, ref splitCount);
+            if (gatewayNode == null || string.IsNullOrWhiteSpace(gatewayNode.ActivityId))
+                throw new WfXpdlException(
+                    "AndJoinMI split gateway not found in process model. ReasonCode=JoinSplitActivityMissing");
 
-            var gatewayActivityInstance = base.IActivityInstanceManager.GetActivityInstanceLatest(Kit, processInstanceId, gatewayNode.ActivityId);
-            var splitedActivityInstanceList = base.IActivityInstanceManager.GetValidSplitedActivityInstanceList(Kit, processInstanceId, gatewayActivityInstance.ActivityInstanceId);
-            int tokensCount = splitedActivityInstanceList.Count;
+            var gatewayActivityInstance = base.IActivityInstanceManager.GetActivityInstanceLatest(
+                Kit, processInstanceId, gatewayNode.ActivityId);
+            if (gatewayActivityInstance == null
+                || string.IsNullOrWhiteSpace(gatewayActivityInstance.ActivityInstanceId))
+                throw new WfRuntimeException(
+                    "AndJoinMI split activity instance not found. ReasonCode=JoinSplitInstanceMissing");
 
-            return tokensCount;
+            var splitedActivityInstanceList = base.IActivityInstanceManager.GetValidSplitedActivityInstanceList(
+                Kit, processInstanceId, gatewayActivityInstance.ActivityInstanceId);
+            return splitedActivityInstanceList?.Count ?? 0;
         }
 
         public NodeAutoExecutedResult CompleteAutomaticlly(ProcessInstanceEntity processInstance,

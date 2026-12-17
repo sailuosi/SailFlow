@@ -502,12 +502,15 @@ namespace sailflow.data
             var bEntity = GetById(kit, processInstanceId);
             if (bEntity.ProcessState == (short)ProcessStateEnum.Completed)
             {
-                Storage.UpdateState(
+                var n = Storage.UpdateState(
                     kit,
                     processInstanceId,
                     (short)ProcessStateEnum.Running,
                     currentUser.UserId,
-                    currentUser.UserName);
+                    currentUser.UserName,
+                    expectedCurrentState: (short)ProcessStateEnum.Completed);
+                if (n <= 0)
+                    throw FailThrow(new ProcessInstanceException(Sail.Messages.GetEngineMessage("processinstancemanager.reverse.error")), "Reverse");
                 bEntity.ProcessState = (short)ProcessStateEnum.Running;
                 bEntity.UpdatedUserId = currentUser.UserId;
                 bEntity.UpdatedUserName = currentUser.UserName;

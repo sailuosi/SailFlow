@@ -32,7 +32,11 @@ namespace sailflow.run{
             if (passType == GatewayJoinPassEnum.Forced)
                 return CompleteByForced(processInstance, transitionId, fromActivityInstance, context, kit);
 
-            return NodeAutoExecutedResult.CreateGatewayExecutedResult(NodeAutoExecutedStatus.Failed);
+            var missing = NodeAutoExecutedResult.CreateGatewayExecutedResult(
+                NodeAutoExecutedStatus.EOrJoinPassTypeRequired);
+            missing.Message =
+                "EOrJoin requires JoinPassType Count or Forced. ReasonCode=EOrJoinPassTypeRequired";
+            return missing;
         }
 
         NodeAutoExecutedResult CompleteByCount(

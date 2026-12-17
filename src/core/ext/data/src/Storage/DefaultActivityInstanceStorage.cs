@@ -374,7 +374,8 @@ public class DefaultActivityInstanceStorage : IActivityInstanceStorage
         string activityInstanceId,
         short newState,
         string updatedUserId = null,
-        string updatedUserName = null)
+        string updatedUserName = null,
+        short? expectedCurrentState = null)
     {
         if (kit == null)
             throw new ArgumentNullException(nameof(kit));
@@ -386,6 +387,9 @@ public class DefaultActivityInstanceStorage : IActivityInstanceStorage
             .set(() => ai.ActivityState, newState)
             .set(() => ai.UpdatedDateTime, DateTime.UtcNow)
             .where(() => ai.ActivityInstanceId, activityInstanceId.Trim());
+
+        if (expectedCurrentState.HasValue)
+            clip.where(() => ai.ActivityState, expectedCurrentState.Value);
 
         if (!string.IsNullOrWhiteSpace(updatedUserId))
             clip.set(() => ai.UpdatedUserId, updatedUserId);

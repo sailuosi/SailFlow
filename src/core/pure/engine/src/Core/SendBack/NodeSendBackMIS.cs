@@ -40,6 +40,11 @@ namespace sailflow.run{
                 base.SendBackOperation.ActivityResource,
                 base.Kit);
 
+            // P2-N10：克隆 Suspended 前取消当前 Running 子及打开待办，避免双待办
+            var ctx = base.SendBackOperation.ActivityResource.Context;
+            base.ITaskManager.CloseOpenApproverTasksOnActivity(Kit, runningNode, ctx);
+            base.IActivityInstanceManager.Cancel(Kit, runningNode.ActivityInstanceId, ctx);
+
             //创建新的一条待办状态的记录，用于下次执行
             //Create a new record of pending status for the next execution
             var newSuspendNode = base.IActivityInstanceManager.CreateActivityInstanceObject(runningNode);

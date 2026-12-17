@@ -77,6 +77,11 @@ namespace sailflow.result
         JoinLateArrivalRejected = 18,
 
         /// <summary>
+        /// EOrJoin 未配置 JoinPassType（Count/Forced）。
+        /// </summary>
+        EOrJoinPassTypeRequired = 19,
+
+        /// <summary>
         /// 其它未知因素需调试
         /// </summary>
         OtherUnknownReasonToDebug = 16,

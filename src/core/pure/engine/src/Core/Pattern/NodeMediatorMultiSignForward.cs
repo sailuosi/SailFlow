@@ -62,8 +62,9 @@ namespace sailflow.run{
                 base.ITaskManager.Complete(kit, taskId, activityResource.Context);
             }
 
+            // P2-N9：未解析转移不得 Continue；须走 Leave/容器判定
             if (base.ActivityForwardContext.IsNotParsedByTransition == true)
-                return true;
+                return false;
 
             var from = base.LinkContext.FromActivityInstance;
             if (from == null)
@@ -266,15 +267,20 @@ namespace sailflow.run{
                 if (suspended.Count > 0)
                 {
                     var next = suspended[0];
-                    next.ActivityState = (short)ActivityStateEnum.Ready;
-                    base.IActivityInstanceManager.Update(kit, next);
-                    base.FireActivityReady(kit, next, context);
+                    if (!base.IActivityInstanceManager.TryResumeFromSuspended(kit, next, context))
+                    {
+                        base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.WaitingForCompletedMore;
+                    }
+                    else
+                    {
+                        base.FireActivityReady(kit, next, context);
 
-                    container.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(
-                        activityResource.Context.NextActivityPerformers,
-                        Sail.JsonSerializer);
-                    base.IActivityInstanceManager.Update(kit, container);
-                    base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.ForwardToNextSequenceTask;
+                        container.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(
+                            activityResource.Context.NextActivityPerformers,
+                            Sail.JsonSerializer);
+                        base.IActivityInstanceManager.Update(kit, container);
+                        base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.ForwardToNextSequenceTask;
+                    }
                 }
                 else
                 {

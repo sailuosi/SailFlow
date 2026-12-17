@@ -40,6 +40,11 @@ namespace sailflow.run{
         /// <summary>
         /// 中间等待事件已挂起，待 Timer/Message/Signal/Conditional 刺激后再推进
         /// </summary>
-        WaitingForStimulus = 14
+        WaitingForStimulus = 14,
+
+        /// <summary>
+        /// EOrJoin 未配置 JoinPassType（Count/Forced）
+        /// </summary>
+        EOrJoinPassTypeRequired = 15
     }
 }

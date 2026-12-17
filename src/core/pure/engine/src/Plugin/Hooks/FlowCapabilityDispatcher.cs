@@ -554,11 +554,12 @@ namespace sailflow.hooks
             };
             var operation = kind == TaskNotifyKind.Urged ? FlowOperation.Urge : FlowOperation.Run;
 
-            var hookCtx = BuildHookContextFromTask(task, activityInstance, eventType, operation);
+            var version = ResolveNotifyVersion(kit, task.ProcessInstanceId);
+            var hookCtx = BuildHookContextFromTask(task, activityInstance, eventType, operation, version);
             RunSyncHooks(kit, hookCtx, eventType);
             EnqueueAsyncHooks(kit, hookCtx, eventType);
 
-            var notifyCtx = BuildNotifyContext(task, activityInstance, kind);
+            var notifyCtx = BuildNotifyContext(task, activityInstance, kind, version);
             EnqueueTaskNotifiers(kit, notifyCtx);
         }
 
@@ -964,16 +965,35 @@ namespace sailflow.hooks
             Sail.CapabilityMetrics?.IncrementNotifierDispatch();
         }
 
+        private string ResolveNotifyVersion(SQLBuilder kit, string processInstanceId)
+        {
+            if (string.IsNullOrWhiteSpace(processInstanceId))
+                return null;
+            try
+            {
+                var pi = kit != null
+                    ? Sail.ProcessInstances.GetById(kit, processInstanceId.Trim())
+                    : Sail.ProcessInstances.GetById(processInstanceId.Trim());
+                return string.IsNullOrWhiteSpace(pi?.Version) ? null : pi.Version.Trim();
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         private static FlowHookContext BuildHookContextFromTask(
             TaskEntity task,
             ActivityInstanceEntity activityInstance,
             EventFireTypeEnum eventType,
-            FlowOperation operation) =>
+            FlowOperation operation,
+            string version = null) =>
             new()
             {
                 BizChannel = task.BizChannel,
                 BizPK = task.BizPK,
                 ProcessId = task.ProcessId,
+                Version = version,
                 ProcessInstanceId = task.ProcessInstanceId,
                 ActivityId = task.ActivityId,
                 ActivityCode = activityInstance?.ActivityCode,
@@ -988,12 +1008,14 @@ namespace sailflow.hooks
         private static TaskNotifyContext BuildNotifyContext(
             TaskEntity task,
             ActivityInstanceEntity activityInstance,
-            TaskNotifyKind kind) =>
+            TaskNotifyKind kind,
+            string version = null) =>
             new()
             {
                 BizChannel = task.BizChannel,
                 BizPK = task.BizPK,
                 ProcessId = task.ProcessId,
+                Version = version,
                 ProcessInstanceId = task.ProcessInstanceId,
                 ActivityId = task.ActivityId,
                 ActivityCode = activityInstance?.ActivityCode,

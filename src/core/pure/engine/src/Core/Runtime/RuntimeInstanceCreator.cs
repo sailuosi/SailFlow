@@ -780,7 +780,18 @@ namespace sailflow.run{
                             .ToList();
                     }
 
-                    runningNode = list.FirstOrDefault();
+                    // P2-N2：多并行禁止 FirstOrDefault，须显式 TaskId
+                    if (list.Count > 1)
+                    {
+                        result.Status = WfExecutedStatus.Exception;
+                        result.ExceptionType = WfExceptionType.Jump_AmbiguousRunningNode;
+                        result.ReasonCode = WfExceptionType.Jump_AmbiguousRunningNode;
+                        result.Message = _sail.Messages.GetEngineMessage(
+                            "wfruntimemanagerfactory.CreateRuntimeInstanceClose.ambiguous.error");
+                        return rmins;
+                    }
+
+                    runningNode = list.Count == 1 ? list[0] : null;
                     if (runningNode != null)
                     {
                         taskView = _sail.ManagerFactory.Tasks.GetTaskOfMineByActivityInstance(

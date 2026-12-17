@@ -218,6 +218,11 @@ public interface IActivityInstanceManager
     /// <summary>更新节点令牌（共用事务 kit）。</summary>
     void Update(SQLBuilder kit, ActivityInstanceEntity entity);
 
+    /// <summary>
+    /// 串行唤醒：仅当当前态为 Suspended 时 CAS 为 Ready；影响行 0 返回 false。
+    /// </summary>
+    bool TryResumeFromSuspended(SQLBuilder kit, ActivityInstanceEntity entity, FlowCommandContext context);
+
     /// <summary>取消仍打开的节点令牌（共用事务 kit）。</summary>
     void Cancel(SQLBuilder kit, string activityInstanceId, FlowCommandContext context);
 

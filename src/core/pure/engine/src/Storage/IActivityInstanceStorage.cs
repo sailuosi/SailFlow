@@ -129,13 +129,17 @@ namespace sailflow.storage
         /// <summary>按流程实例删除全部活动实例。</summary>
         void DeleteByProcessInstance(SQLBuilder kit, string processInstanceId);
 
-        /// <summary>仅更新 ActivityState + Updated*（如 Running/Suspended）。</summary>
+        /// <summary>
+        /// 仅更新 ActivityState + Updated*（如 Running/Suspended）。
+        /// <paramref name="expectedCurrentState"/> 有值时 CAS：仅当前态匹配才更新。
+        /// </summary>
         int UpdateState(
             SQLBuilder kit,
             string activityInstanceId,
             short newState,
             string updatedUserId = null,
-            string updatedUserName = null);
+            string updatedUserName = null,
+            short? expectedCurrentState = null);
 
         /// <summary>
         /// 办结：ActivityState + Ended*。

@@ -32,9 +32,12 @@ public sealed class LinqDynamicConditionEvaluator : IConditionEvaluator
             // 变量逃逸 / 危险表达式：显式失败，勿静默当 false
             throw;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            return null;
+            // P2-N4：配置笔误/类型错误等不得静默当 false
+            throw new WfXpdlException(
+                $"Condition evaluation failed: {ex.Message}. ReasonCode=ConditionEvalFailed",
+                ex);
         }
     }
 }

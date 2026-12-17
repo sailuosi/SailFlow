@@ -43,7 +43,8 @@ internal static class JoinLateArrivalGate
 
     /// <summary>
     /// 无 Pending、准备新建 Join AI 时调用。
-    /// 返回 null = 允许创建（首波或 Reenter）；Ignore 返回 FallBehind；Reject 抛异常。
+    /// 返回 null = 允许创建（首波或 Reenter）；Ignore 返回 FallBehind；
+    /// Reject 返回 Failed（Message 含 ReasonJoinAlreadyLeft），由 Mediator 映射 Feedback 后抛 <c>WfRuntimeException</c>。
     /// </summary>
     internal static NodeAutoExecutedResult TryBlockCreate(
         Activity joinActivity,

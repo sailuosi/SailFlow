@@ -198,6 +198,10 @@ namespace sailflow.result
         /// Jump_OtherError。
         /// </summary>
         public const string Jump_OtherError = "Jump_OtherError";
+        /// <summary>
+        /// Jump/Close 无 TaskId 且存在多个打开运行节点，禁止静默 First。
+        /// </summary>
+        public const string Jump_AmbiguousRunningNode = "Jump_AmbiguousRunningNode";
 
         //流程撤销异常信息
         //Process withdraw exception information
@@ -386,6 +390,9 @@ namespace sailflow.result
 
         /// <summary>汇聚已离开，迟到令牌明确拒绝（lateArrival=Reject）。</summary>
         public const string JoinAlreadyLeft = "JoinAlreadyLeft";
+
+        /// <summary>EOrJoin 未配置 JoinPassType。</summary>
+        public const string EOrJoinPassTypeRequired = "EOrJoinPassTypeRequired";
 
         // 改派
         /// <summary>
