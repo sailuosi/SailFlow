@@ -81,95 +81,77 @@ namespace sailflow.run{
             ActivityResource activityResource,
             SQLBuilder kit)
         {
-            bool canContinueForwardCurrentNode = true;
+            FlowCommandContext context = new FlowCommandContext
+            {
+                UserId = activityResource.Context.UserId,
+                UserName = activityResource.Context.UserName
+            };
 
             if (taskId != null)
             {
-                //完成本任务，返回任务已经转移到下一个会签任务，不继续执行其它节点
-                //完成本任务后转入下一会签任务，不再继续执行其它节点
                 base.ITaskManager.Complete(kit.useSQL(), taskId, activityResource.Context);
             }
 
-            //设置活动节点的状态为完成状态
-            //将活动节点状态设为完成
             base.IActivityInstanceManager.Complete(kit.useSQL(), base.LinkContext.FromActivityInstance.ActivityInstanceId, activityResource.Context);
             base.LinkContext.FromActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
 
-            //先判断是否是多实例类型的任务
-            //先判断是否为多实例任务
             var miDetail = base.LinkContext.FromActivity.MultiSignDetail;
-            if (miDetail != null && miDetail.ComplexType == ComplexTypeEnum.SignTogether)
+            if (miDetail == null
+                || miDetail.ComplexType != ComplexTypeEnum.SignTogether
+                || string.IsNullOrEmpty(base.LinkContext.FromActivityInstance.MainActInstanceId))
+                return true;
+
+            var mainActivityInstance = base.IActivityInstanceManager.GetById(
+                kit.useSQL(), base.LinkContext.FromActivityInstance.MainActInstanceId);
+            if (mainActivityInstance == null)
+                return true;
+
+            var passed = base.IActivityInstanceManager.EvaluateLeaveOnActivity(
+                kit.useSQL(),
+                base.LinkContext.FromActivityInstance,
+                mainActivityInstance);
+
+            if (passed == NodePassedTypeEnum.NotPassed)
+                return ApplyLeaveVetoAsReject(kit, activityResource, mainActivityInstance);
+
+            if (passed == NodePassedTypeEnum.Passed)
             {
-                //取出主节点信息
-                //获取主节点信息
-                var mainNodeIndex = base.LinkContext.FromActivityInstance.MainActInstanceId;
-                var mainActivityInstance = base.IActivityInstanceManager.GetById(mainNodeIndex);
+                mainActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
+                base.IActivityInstanceManager.Update(kit.useSQL(), mainActivityInstance);
+                base.IActivityInstanceManager.CancelUnCompletedMultipleInstance(
+                    kit.useSQL(), mainActivityInstance.ActivityInstanceId, context);
+                base.LinkContext.FromActivityInstance = mainActivityInstance;
+                return true;
+            }
 
-                //取出多实例节点列表
-                //获取多实例节点列表
-                var sqList = base.IActivityInstanceManager.GetActivityMulitipleInstanceWithState(
-                    kit.useSQL(),mainNodeIndex,base.LinkContext.FromActivityInstance.ProcessInstanceId,(short)ActivityStateEnum.Suspended).ToList<ActivityInstanceEntity>();
+            // Waiting：串行唤醒下一 Suspended 子（OrderBy CompleteOrder，禁止下标硬取）
+            var mergeType = mainActivityInstance.MergeType
+                ?? (short)(miDetail.MergeType);
+            if (mergeType == (short)MergeTypeEnum.Sequence)
+            {
+                var suspended = base.IActivityInstanceManager.GetActivityMulitipleInstanceWithState(
+                        kit.useSQL(),
+                        mainActivityInstance.ActivityInstanceId,
+                        mainActivityInstance.ProcessInstanceId,
+                        (short)ActivityStateEnum.Suspended)
+                    .OrderBy(a => a.CompleteOrder ?? 0)
+                    .ToList();
 
-                if (base.LinkContext.FromActivity.MultiSignDetail.MergeType == MergeTypeEnum.Sequence)
+                if (suspended.Count > 0)
                 {
-                    //取出最大执行节点
-                    //获取最大执行序号节点
-                    short maxOrder = (short)sqList.Max<ActivityInstanceEntity>(t => t.CompleteOrder).Value;
-
-                    if (base.LinkContext.FromActivityInstance.CompleteOrder < maxOrder)
-                    {
-                        //设置下一个任务进入准备状态
-                        //将下一任务设为就绪
-                        var currentNodeIndex = (short)base.LinkContext.FromActivityInstance.CompleteOrder.Value;
-                        var nextActivityInstance = sqList[currentNodeIndex];
-                        nextActivityInstance.ActivityState = (short)ActivityStateEnum.Ready;
-                        base.IActivityInstanceManager.Update(kit.useSQL(), nextActivityInstance);
-
-                        //设置下一个任务对应的子流程进入运行状态
-                        //将下一任务对应子流程设为运行
-                        base.IProcessInstanceManager.RecallSubProcess(Kit.useSQL(),
-                            nextActivityInstance.ActivityInstanceId,
-                            activityResource.Context);
-
-                        canContinueForwardCurrentNode = false;
-                        base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.ForwardToNextSequenceTask;
-                    }
-                    else if (base.LinkContext.FromActivityInstance.CompleteOrder == maxOrder)
-                    {
-                        //完成最后一个会签任务，会签主节点状态由挂起设置为准备状态
-                        //完成最后一会签任务，并将会签主节点从挂起改为就绪
-                        mainActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
-                        base.IActivityInstanceManager.Update(kit.useSQL(), mainActivityInstance);
-                        //将执行权责交由会签主节点
-                        //将执行权移交会签主节点
-                        base.LinkContext.FromActivityInstance = mainActivityInstance;
-                    }
-                }
-                else if (base.LinkContext.FromActivity.MultiSignDetail.MergeType == MergeTypeEnum.Parallel)
-                {
-                    var allCount = sqList.Count();
-                    var completedCount = sqList.Where<ActivityInstanceEntity>(w => w.ActivityState == (short)ActivityStateEnum.Completed)
-                        .ToList<ActivityInstanceEntity>()
-                        .Count();
-
-                    if (completedCount / allCount >= mainActivityInstance.CompleteOrder)
-                    {
-                        //如果超过约定的比例数，则执行下一步节点
-                        //超过约定通过比例则进入下一节点
-                        mainActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
-                        base.IActivityInstanceManager.Update(kit.useSQL(), mainActivityInstance);
-                        //将执行权责交由会签主节点
-                        //将执行权移交会签主节点
-                        base.LinkContext.FromActivityInstance = mainActivityInstance;
-                    }
-                    else
-                    {
-                        canContinueForwardCurrentNode = false;
-                        base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.WaitingForCompletedMore;
-                    }
+                    var next = suspended[0];
+                    next.ActivityState = (short)ActivityStateEnum.Ready;
+                    base.IActivityInstanceManager.Update(kit.useSQL(), next);
+                    base.IProcessInstanceManager.RecallSubProcess(
+                        kit.useSQL(), next.ActivityInstanceId, activityResource.Context);
+                    base.FireActivityReady(kit, next, context);
+                    base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.ForwardToNextSequenceTask;
+                    return false;
                 }
             }
-            return canContinueForwardCurrentNode;
+
+            base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.WaitingForCompletedMore;
+            return false;
         }
 
         /// <summary>

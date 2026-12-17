@@ -23,6 +23,12 @@ namespace sailflow.utils
         /// <summary>
         /// 返签
         /// </summary>
-        Reversed = 3
+        Reversed = 3,
+
+        /// <summary>
+        /// 驳回（不写 BackSrc、不启用 Resend；与 Sendback 划界）
+        /// </summary>
+        Reject = 4
     }
 }
+

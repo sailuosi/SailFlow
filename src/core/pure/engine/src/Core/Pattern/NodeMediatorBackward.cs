@@ -34,9 +34,13 @@ namespace sailflow.run{
             ActivityResource activityResource,
             SQLBuilder kit)
         {
+            // Reject：不写 BackSrc（办理台不露 Resend）；Withdraw/Sendback/Reverse 仍记来源
+            var backSrcId = backwardType == BackwardTypeEnum.Reject
+                ? null
+                : fromActivityInstance.ActivityInstanceId;
             var toActivityInstance = base.CreateBackwardToActivityInstanceObject(processInstance,
                 backwardType,
-                fromActivityInstance.ActivityInstanceId,
+                backSrcId,
                 base.BackwardContext.BackwardToTaskActivityInstance.ActivityInstanceId,
                 activityResource.Context);
 

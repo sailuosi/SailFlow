@@ -273,7 +273,7 @@ namespace sailflow.data
 
         /// <summary>
         /// 退回/撤销类后退类型（列 <c>ai_bwd_type</c>），见 <see cref="sailflow.utils.BackwardTypeEnum"/>。
-        /// 1=Withdrawed 撤销；2=Sendback 退回；3=Reversed 返签。
+        /// 1=Withdrawed 撤销；2=Sendback 退回；3=Reversed 返签；4=Reject 驳回。
         /// </summary>
         [SooColumn(Name = "ai_bwd_type")]
         public short? BackwardType { get; set; }

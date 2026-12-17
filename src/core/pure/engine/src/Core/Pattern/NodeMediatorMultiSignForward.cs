@@ -119,6 +119,14 @@ namespace sailflow.run{
             var passedType = base.IActivityInstanceManager.EvaluateLeaveOnActivity(
                 kit.useSQL(), current, container);
 
+            // 前加签：末席同意时常因发起人席未重建被 Leave 判成 NotPassed；塌缩前先补建发起人待办
+            if (passedType == NodePassedTypeEnum.NotPassed
+                && TryRestoreBeforeSignInitiator(kit, container, activityResource, context))
+            {
+                base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.WaitingForCompletedMore;
+                return false;
+            }
+
             if (passedType == NodePassedTypeEnum.Passed
                 || passedType == NodePassedTypeEnum.NotPassed)
             {
@@ -129,6 +137,42 @@ namespace sailflow.run{
 
             HandleSequenceWaiting(kit, container, current, activityResource, context);
             return false;
+        }
+
+        /// <summary>
+        /// 前加签尽席且发起人尚无打开/已完成待办时补建；成功则返回 true（勿塌缩）。
+        /// </summary>
+        private bool TryRestoreBeforeSignInitiator(
+            SQLBuilder kit,
+            ActivityInstanceEntity container,
+            ActivityResource activityResource,
+            FlowCommandContext context)
+        {
+            if (!IActivityInstanceManager.IsSignForwardContainer(container))
+                return false;
+            if (container.SignForwardType != (short)SignForwardTypeEnum.SignForwardBefore)
+                return false;
+
+            var suspended = base.IActivityInstanceManager.GetActivityMulitipleInstanceWithState(
+                    kit.useSQL(),
+                    container.ActivityInstanceId,
+                    container.ProcessInstanceId,
+                    (short)ActivityStateEnum.Suspended)
+                .ToList();
+            if (suspended.Count > 0)
+                return false;
+
+            EnsureDeferredInitiatorTask(kit, container, activityResource, context);
+
+            var signId = container.SignIds;
+            if (string.IsNullOrEmpty(signId))
+                return false;
+
+            return base.ITaskManager.GetTaskListByActivity(
+                    kit.useSQL(), container.ProcessInstanceId, container.ActivityInstanceId)
+                .Any(t => string.Equals(t.SignId, signId, StringComparison.OrdinalIgnoreCase)
+                    && (t.TaskState == (short)TaskStateEnum.Waiting
+                        || t.TaskState == (short)TaskStateEnum.Reading));
         }
 
         /// <summary>
