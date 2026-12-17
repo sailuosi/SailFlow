@@ -19,15 +19,7 @@ public static class SailRejectModeMapper
     public const int DefaultType = TypePrevious;
 
     public static string ToRejectMode(int rejectHandlerType) =>
-        rejectHandlerType switch
-        {
-            TypeTerminate => RejectModeCodes.Terminate,
-            TypeSpecified => RejectModeCodes.Specified,
-            TypeStarter => RejectModeCodes.Starter,
-            TypePrevious => RejectModeCodes.Previous,
-            0 => RejectModeCodes.Previous,
-            _ => RejectModeCodes.Previous
-        };
+        RejectModeCodes.FromNodePolicyHandlerType(rejectHandlerType);
 
     public static void ApplyToContext(FlowCommandContext context, SailNodePolicyDto policy)
     {

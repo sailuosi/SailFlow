@@ -101,6 +101,17 @@ namespace sailflow.xml
         public string LeaveJudgeParams { get; set; }
 
         /// <summary>
+        /// 节点设计驳回落点：Terminate|Previous|Starter|Specified。
+        /// 来自 BPMN <c>sf:NodePolicy</c> json 的 <c>rejectHandlerType</c>；Leave NotPassed 以此为准。
+        /// </summary>
+        public string RejectMode { get; set; }
+
+        /// <summary>
+        /// 仅 <see cref="RejectMode"/>=Specified：设计期回跳目标活动 Id（NodePolicy.returnNodeId）。
+        /// </summary>
+        public string RejectReturnActivityId { get; set; }
+
+        /// <summary>
         /// BPMN sf:roleLeave@assist（Cancel|Complete|Keep；空=默认 Cancel）。
         /// </summary>
         public string RoleLeaveAssist { get; set; }

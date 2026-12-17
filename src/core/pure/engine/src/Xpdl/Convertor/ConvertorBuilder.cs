@@ -387,6 +387,19 @@ namespace sailflow.xml
         }
 
         /// <summary>
+        /// Convert <c>sf:NodePolicy</c> 驳回落点（rejectHandlerType / returnNodeId → Activity.RejectMode）。
+        /// </summary>
+        public ConvertorBuilder ConvertNodePolicyReject()
+        {
+            if (NodePolicyRejectXml.TryRead(XMLNode, out var mode, out var returnId))
+            {
+                mActivityEntity.RejectMode = mode;
+                mActivityEntity.RejectReturnActivityId = returnId ?? "";
+            }
+            return this;
+        }
+
+        /// <summary>
         /// Convert <c>sf:opinionPolicy</c>（节点批示策略；供落轨带 GroupKey）。
         /// </summary>
         public ConvertorBuilder ConvertOpinionPolicy()

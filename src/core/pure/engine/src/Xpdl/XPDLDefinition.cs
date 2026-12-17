@@ -74,6 +74,8 @@ namespace sailflow.xml
         public static readonly string Sf_StrXmlPath_OpinionWall = "bpmn:extensionElements/sf:opinionWall";
         /// <summary>扩展批示策略路径（sf:opinionPolicy）。</summary>
         public static readonly string Sf_StrXmlPath_OpinionPolicy = "bpmn:extensionElements/sf:opinionPolicy";
+        /// <summary>节点产品策略（sf:NodePolicy；引擎仅读驳回落点相关字段）。</summary>
+        public static readonly string Sf_StrXmlPath_NodePolicy = "bpmn:extensionElements/sf:NodePolicy";
         /// <summary>扩展标题规则路径（sf:titleRule）。</summary>
         public static readonly string Sf_StrXmlPath_TitleRule = "bpmn:extensionElements/sf:titleRule";
         /// <summary>扩展流程提醒路径（sf:processAlert）。</summary>

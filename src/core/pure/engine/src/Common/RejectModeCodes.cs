@@ -3,8 +3,9 @@ using System;
 
 namespace sailflow.utils;
 /// <summary>
-/// 驳回落点模式（string 码；由 Host 写入 <see cref="ControlParameterSheet.RejectMode"/>）。
-/// 办理 UX 不选目标/不选人；引擎按模式自动解析。
+/// 驳回落点模式（string 码）。
+/// Leave NotPassed / 驳回：优先节点设计（BPMN <c>sf:NodePolicy.rejectHandlerType</c> → Activity.RejectMode）；
+/// Host 亦可写入 <see cref="ControlParameterSheet.RejectMode"/>，Leave 否决时以设计为准覆盖空袋。
 /// </summary>
 public static class RejectModeCodes
 {
@@ -20,6 +21,15 @@ public static class RejectModeCodes
     /// <summary>回指定历史节点（须配 <see cref="ControlParameterSheet.RejectReturnActivityId"/>）。</summary>
     public const string Specified = "Specified";
 
+    /// <summary>Host/设计器 int：1=Terminate 2=Specified 3=Previous（默认）4=Starter。</summary>
+    public const int HandlerTerminate = 1;
+    /// <summary>见 <see cref="HandlerTerminate"/>。</summary>
+    public const int HandlerSpecified = 2;
+    /// <summary>见 <see cref="HandlerTerminate"/>。</summary>
+    public const int HandlerPrevious = 3;
+    /// <summary>见 <see cref="HandlerTerminate"/>。</summary>
+    public const int HandlerStarter = 4;
+
     /// <summary>缺省 / 空白 → Previous；已知码返回规范大小写；未知 → 空串。</summary>
     public static string Normalize(string? mode)
     {
@@ -32,6 +42,18 @@ public static class RejectModeCodes
         if (Equals(m, Specified)) return Specified;
         return string.Empty; // 非法：由调用方报 RejectModeInvalid
     }
+
+    /// <summary>NodePolicy.rejectHandlerType → 规范 RejectMode；未知/0 → Previous。</summary>
+    public static string FromNodePolicyHandlerType(int rejectHandlerType) =>
+        rejectHandlerType switch
+        {
+            HandlerTerminate => Terminate,
+            HandlerSpecified => Specified,
+            HandlerStarter => Starter,
+            HandlerPrevious => Previous,
+            0 => Previous,
+            _ => Previous
+        };
 
     static bool Equals(string a, string b) =>
         string.Equals(a, b, StringComparison.OrdinalIgnoreCase);

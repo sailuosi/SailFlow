@@ -1658,7 +1658,8 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// 节点 Leave NotPassed：取消未办子树，同事务走 RejectLane（RejectMode 须 Terminate|Previous|Starter|Specified）。
+        /// 节点 Leave NotPassed：取消未办子树，同事务走 RejectLane。
+        /// RejectMode <b>以节点设计为准</b>（Activity.RejectMode ← sf:NodePolicy）；无设计时再认 sheet，空则 Previous。
         /// </summary>
         protected bool ApplyLeaveVetoAsReject(
             SQLBuilder kit,
@@ -1676,6 +1677,7 @@ namespace sailflow.run{
             }
 
             context.ControlParameterSheet ??= new ControlParameterSheet();
+            ApplyDesignedRejectModeToSheet(context, subject);
             var mode = RejectModeCodes.Normalize(context.ControlParameterSheet.RejectMode);
             if (string.IsNullOrEmpty(mode))
             {
@@ -1716,6 +1718,41 @@ namespace sailflow.run{
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Leave 否决：用当前节点设计 RejectMode 覆盖 ControlParameterSheet（设计优先于空袋/宿主漏注）。
+        /// </summary>
+        void ApplyDesignedRejectModeToSheet(
+            FlowCommandContext context,
+            ActivityInstanceEntity subject)
+        {
+            var activityId = subject?.ActivityId;
+            Activity designed = null;
+            if (!string.IsNullOrWhiteSpace(activityId)
+                && ActivityForwardContext?.ProcessModel != null)
+            {
+                designed = ActivityForwardContext.ProcessModel.GetActivity(activityId);
+            }
+
+            if (designed == null
+                || string.IsNullOrWhiteSpace(designed.RejectMode))
+                return;
+
+            var designedMode = RejectModeCodes.Normalize(designed.RejectMode);
+            if (string.IsNullOrEmpty(designedMode))
+                return;
+
+            context.ControlParameterSheet.RejectMode = designedMode;
+            if (string.Equals(designedMode, RejectModeCodes.Specified, StringComparison.OrdinalIgnoreCase))
+            {
+                context.ControlParameterSheet.RejectReturnActivityId =
+                    designed.RejectReturnActivityId?.Trim() ?? "";
+            }
+            else
+            {
+                context.ControlParameterSheet.RejectReturnActivityId = "";
+            }
         }
 
         /// <summary>

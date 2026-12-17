@@ -48,7 +48,8 @@ namespace sailflow.utils
 
         /// <summary>
         /// 驳回落点：Terminate / Previous / Starter / Specified（见 <see cref="RejectModeCodes"/>）。
-        /// 缺省按 Previous。由 Host 从节点策略注入；引擎不解析 sf:NodePolicy。
+        /// 缺省按 Previous。Leave NotPassed 时引擎以节点设计（Activity.RejectMode）覆盖；
+        /// 显式 Reject 命令仍可由 Host 从 NodePolicy 注入本字段。
         /// </summary>
         public string RejectMode { get; set; }
 
