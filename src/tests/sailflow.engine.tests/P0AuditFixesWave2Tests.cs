@@ -130,6 +130,22 @@ public sealed class P0AuditFixesWave2Tests
     }
 
     [Fact]
+    public void XOrJoin_uses_singleton_pending_and_fallbehind()
+    {
+        var path = Path.Combine(
+            FindRepoRoot(),
+            "src", "core", "pure", "engine", "src", "Core", "Pattern", "Gateway",
+            "NodeMediatorXOrJoin.cs");
+        var text = File.ReadAllText(path);
+        Assert.Contains("GetOrCreateJoinPending", text);
+        Assert.Contains("FallBehindOfXOrJoin", text);
+        Assert.Contains("weOwnFirstSeat", text);
+        Assert.Contains("GetActivityJoinPending", text);
+        // 首座以外不得再 Decide/Depart：非首座路径只 FallBehind
+        Assert.Contains("return FallBehind(", text);
+    }
+
+    [Fact]
     public void Four_Join_mediators_call_GetOrCreateJoinPending()
     {
         var root = FindRepoRoot();

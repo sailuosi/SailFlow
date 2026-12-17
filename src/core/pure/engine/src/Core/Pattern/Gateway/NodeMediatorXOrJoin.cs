@@ -1,3 +1,4 @@
+using System;
 using sailflow.hosting;
 using sailflow.data;
 using mooSQL.data;
@@ -7,14 +8,13 @@ using sailflow.run;
 
 namespace sailflow.run{
     /// <summary>
-    /// XOrJoin 节点处理类
+    /// XOrJoin：单例汇聚 AI（GetOrCreateJoinPending）；首座 Depart 下游，后来者 FallBehind。
     /// </summary>
     internal class NodeMediatorXOrJoin : NodeMediatorGateway, ICompleteGatewayAutomaticlly
     {
         internal NodeMediatorXOrJoin(Activity activity, IProcessModel processModel, SQLBuilder kit, SailClient client)
             : base(activity, processModel, kit, client)
         {
-
         }
 
         public NodeAutoExecutedResult CompleteAutomaticlly(ProcessInstanceEntity processInstance,
@@ -24,30 +24,71 @@ namespace sailflow.run{
             FlowCommandContext context,
             SQLBuilder kit)
         {
-            var blocked = JoinLateArrivalGate.TryBlockCreate(
-                base.GatewayActivity,
-                base.IActivityInstanceManager,
+            // 已有 Completed：后来者不得再建（XOr 单例；Reenter 亦按 FallBehind；Reject 仍拒绝）
+            if (JoinLateArrivalGate.HasCompletedJoin(
+                    base.IActivityInstanceManager,
+                    kit,
+                    processInstance.ProcessInstanceId,
+                    base.GatewayActivity.ActivityId))
+            {
+                var late = JoinLateArrivalGate.ResolveAction(
+                    base.GatewayActivity.JoinLeaveParams, hasCompletedJoin: true);
+                if (late == JoinLateArrivalGate.LateArrivalAction.Reject)
+                {
+                    return JoinLateArrivalGate.ApplyAction(
+                        late,
+                        () => MarkFallBehindBranch(kit, fromActivityInstance));
+                }
+
+                return FallBehind(kit, fromActivityInstance);
+            }
+
+            var existing = base.IActivityInstanceManager.GetActivityJoinPending(
+                kit, processInstance.ProcessInstanceId, base.GatewayActivity.ActivityId);
+            if (existing != null)
+            {
+                // 首座已占 Pending（可能尚未 Complete）——后来者 FallBehind，禁止再加 Token / 再 Depart
+                return FallBehind(kit, fromActivityInstance);
+            }
+
+            ActivityInstanceEntity createdRef = null;
+            var joinNode = base.IActivityInstanceManager.GetOrCreateJoinPending(
                 kit,
                 processInstance.ProcessInstanceId,
-                fromActivityInstance);
-            if (blocked != null)
-                return blocked;
+                base.GatewayActivity.ActivityId,
+                () =>
+                {
+                    var gatewayActivityInstance = base.CreateActivityInstanceObject(
+                        base.GatewayActivity, processInstance, context);
+                    gatewayActivityInstance.GateWayTypeId = (short)GatewayDirectionEnum.XOrJoin;
+                    gatewayActivityInstance.TokensHad = 1;
+                    gatewayActivityInstance.TokensRequired = 1;
+                    gatewayActivityInstance.ActivityState = (short)ActivityStateEnum.Running;
+                    gatewayActivityInstance.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(
+                        context.NextActivityPerformers, Sail.JsonSerializer);
+                    base.InsertActivityInstance(gatewayActivityInstance, kit);
+                    createdRef = gatewayActivityInstance;
+                    return gatewayActivityInstance;
+                },
+                context);
 
-            var gatewayActivityInstance = base.CreateActivityInstanceObject(base.GatewayActivity,
-                processInstance, context);
+            var weOwnFirstSeat = createdRef != null
+                && string.Equals(
+                    joinNode.ActivityInstanceId,
+                    createdRef.ActivityInstanceId,
+                    StringComparison.OrdinalIgnoreCase);
+            if (!weOwnFirstSeat)
+            {
+                // 竞态输给另一支：对方已是单例赢家
+                return FallBehind(kit, fromActivityInstance);
+            }
 
-            gatewayActivityInstance.GateWayTypeId = (short)GatewayDirectionEnum.XOrJoin;
-            gatewayActivityInstance.TokensHad = 1;
-            gatewayActivityInstance.TokensRequired = 1;
-            gatewayActivityInstance.ActivityState = (short)ActivityStateEnum.Running;
-
-            base.InsertActivityInstance(gatewayActivityInstance, kit);
-            base.GatewayActivityInstance = gatewayActivityInstance;
+            base.GatewayActivityInstance = joinNode;
 
             base.InsertTransitionInstance(processInstance,
                 transitionId,
                 fromActivityInstance,
-                gatewayActivityInstance,
+                joinNode,
                 TransitionTypeEnum.Forward,
                 TransitionFlyingTypeEnum.NotFlying,
                 context,
@@ -56,7 +97,7 @@ namespace sailflow.run{
             var decided = JoinTokenGatewayHelper.DecideAfterToken(
                 Sail,
                 base.GatewayActivity,
-                gatewayActivityInstance,
+                joinNode,
                 GatewayDirectionEnum.XOrJoin,
                 arrivedCount: 1,
                 denominator: 1,
@@ -66,6 +107,23 @@ namespace sailflow.run{
 
             return JoinTokenGatewayHelper.ApplyDecision(
                 this, decided, context, kit, NodeAutoExecutedStatus.Successed);
+        }
+
+        NodeAutoExecutedResult FallBehind(SQLBuilder kit, ActivityInstanceEntity fromActivityInstance)
+        {
+            MarkFallBehindBranch(kit, fromActivityInstance);
+            return NodeAutoExecutedResult.CreateGatewayExecutedResult(
+                NodeAutoExecutedStatus.FallBehindOfXOrJoin);
+        }
+
+        void MarkFallBehindBranch(SQLBuilder kit, ActivityInstanceEntity fromActivityInstance)
+        {
+            if (fromActivityInstance == null
+                || string.IsNullOrWhiteSpace(fromActivityInstance.ActivityInstanceId))
+                return;
+
+            fromActivityInstance.CanNotRenewInstance = 1;
+            base.IActivityInstanceManager.Update(kit, fromActivityInstance);
         }
     }
 }
