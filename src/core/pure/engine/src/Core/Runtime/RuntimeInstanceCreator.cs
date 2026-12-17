@@ -1417,16 +1417,35 @@ namespace sailflow.run{
 
         #region WfRuntimeManager Reverse
         /// <summary>
-        /// 创建运行时实例对象
+        /// 创建返签运行时（无 kit：自开连接读；办理信封内请用 kit 重载）。
         /// </summary>
         public WfRuntimeManager CreateRuntimeInstanceReverse(FlowCommandContext context,
+            ref WfExecutedResult result)
+            => CreateRuntimeInstanceReverse(context, kit: null, ref result);
+
+        /// <summary>
+        /// 按 <see cref="FlowCommandContext.ProcessInstanceId"/> 定位已完成实例；禁止 Latest 回落。
+        /// </summary>
+        public WfRuntimeManager CreateRuntimeInstanceReverse(FlowCommandContext context,
+            SQLBuilder kit,
             ref WfExecutedResult result)
         {
             var rmins = new WfRuntimeManagerReverse();
             rmins.WfExecutedResult = result = new WfExecutedResult();
             rmins.Sail = _sail;
+
+            if (string.IsNullOrWhiteSpace(context?.ProcessInstanceId))
+            {
+                result.Status = WfExecutedStatus.Exception;
+                result.ExceptionType = WfExceptionType.Reverse_ErrorArguments;
+                result.Message = "Reverse requires ProcessInstanceId.";
+                return rmins;
+            }
+
             var pim = _sail.ProcessInstances;
-            var processInstance = pim.GetProcessInstanceLatest(context.BizPK, context.ProcessId, context.Version);
+            var processInstance = kit != null
+                ? pim.GetById(kit, context.ProcessInstanceId.Trim())
+                : pim.GetById(context.ProcessInstanceId.Trim());
             if (processInstance == null || processInstance.ProcessState != (short)ProcessStateEnum.Completed)
             {
                 result.Status = WfExecutedStatus.Exception;
@@ -1435,36 +1454,71 @@ namespace sailflow.run{
                 return rmins;
             }
 
-            //用于注册事件时候的流程Id
-            //Process Id used for registering events
             rmins.ProcessInstanceId = processInstance.ProcessInstanceId;
 
             var tim = _sail.ManagerFactory.Transitions;
-            var endTransitionInstance = tim.GetEndTransition(context.BizChannel, context.BizPK, context.ProcessId);
+            var endTracks = kit != null
+                ? tim.GetTransitionInstanceListByProcessInstance(
+                    kit, processInstance.BizPK, processInstance.ProcessId, processInstance.ProcessInstanceId)
+                : tim.GetTransitionInstanceListByProcessInstance(
+                    processInstance.BizPK, processInstance.ProcessId, processInstance.ProcessInstanceId);
+            var endTransitionInstance = endTracks?
+                .Where(t => t != null && t.ToActType == (short)ActivityTypeEnum.EndNode)
+                .OrderByDescending(t => t.CreatedDateTime)
+                .FirstOrDefault();
+            if (endTransitionInstance == null
+                || string.IsNullOrWhiteSpace(endTransitionInstance.ToActInstanceId))
+            {
+                result.Status = WfExecutedStatus.Exception;
+                result.ExceptionType = WfExceptionType.Reverse_ErrorArguments;
+                result.Message = "Reverse end transition not found for process instance.";
+                return rmins;
+            }
 
-            var processModel = _sail.ProcessModelFactory.CreateByProcessInstance( processInstance);
+            var processModel = _sail.ProcessModelFactory.CreateByProcessInstance(processInstance);
             var endActivity = processModel.GetActivity(endTransitionInstance.ToActId);
 
             var aim = _sail.ManagerFactory.Activities;
-            var endActivityInstance = aim.GetById(endTransitionInstance.ToActInstanceId);
+            var endActivityInstance = kit != null
+                ? aim.GetById(kit, endTransitionInstance.ToActInstanceId)
+                : aim.GetById(endTransitionInstance.ToActInstanceId);
+            if (endActivityInstance == null)
+            {
+                result.Status = WfExecutedStatus.Exception;
+                result.ExceptionType = WfExceptionType.Reverse_ErrorArguments;
+                result.Message = "Reverse end activity instance not found.";
+                return rmins;
+            }
 
             bool hasGatewayNode = false;
             var npc = _sail.ManagerFactory.PreviousSteps;
-            var lastTaskActivityInstance = npc.GetPreviousActivityInstanceList(endActivityInstance, false,
-                out hasGatewayNode).ToList()[0];
+            var previousList = (kit != null
+                    ? npc.GetPreviousActivityInstanceList(kit, endActivityInstance, false, out hasGatewayNode)
+                    : npc.GetPreviousActivityInstanceList(endActivityInstance, false, out hasGatewayNode))
+                ?.ToList();
+            if (previousList == null || previousList.Count == 0)
+            {
+                result.Status = WfExecutedStatus.Exception;
+                result.ExceptionType = WfExceptionType.Reverse_ErrorArguments;
+                result.Message = "Reverse previous task activity not found.";
+                return rmins;
+            }
+
+            var lastTaskActivityInstance = previousList[0];
             var lastTaskActivity = processModel.GetActivity(lastTaskActivityInstance.ActivityId);
 
-            //封装返签结束点之前办理节点的任务接收人
-            //The recipient of the task to handle the node before the end point of the encapsulated return signature
-            rmins.CmdContext.NextActivityPerformers = ActivityResource.CreateNextActivityPerformers(lastTaskActivityInstance.ActivityId,
+            rmins.CmdContext.NextActivityPerformers = ActivityResource.CreateNextActivityPerformers(
+                lastTaskActivityInstance.ActivityId,
                 lastTaskActivityInstance.EndedUserId,
                 lastTaskActivityInstance.EndedUserName);
 
-            rmins.ActivityResource = _sail.RuntimeFactory.CreateActivityResource(context, rmins.CmdContext.NextActivityPerformers);
+            rmins.ActivityResource = _sail.RuntimeFactory.CreateActivityResource(
+                context, rmins.CmdContext.NextActivityPerformers);
             rmins.ActivityResource.AllowSameAsStarterPolicy = false;
             rmins.CmdContext.BizChannel = context.BizChannel;
             rmins.CmdContext.BizPK = context.BizPK;
             rmins.CmdContext.ProcessId = context.ProcessId;
+            rmins.CmdContext.ProcessInstanceId = processInstance.ProcessInstanceId;
             rmins.CmdContext.UserId = context.UserId;
             rmins.CmdContext.UserName = context.UserName;
 
@@ -1475,10 +1529,10 @@ namespace sailflow.run{
                 hasGatewayNode == false ? endTransitionInstance.TransitionId : string.Empty;
             rmins.BackwardContext.BackwardFromActivity = endActivity;
             rmins.BackwardContext.BackwardFromActivityInstance = endActivityInstance;
-            rmins.BackwardContext.BackwardTaskReceiver = WfBackwardTaskReceiver.Instance(lastTaskActivityInstance.ActivityName,
+            rmins.BackwardContext.BackwardTaskReceiver = WfBackwardTaskReceiver.Instance(
+                lastTaskActivityInstance.ActivityName,
                 lastTaskActivityInstance.EndedUserId,
                 lastTaskActivityInstance.EndedUserName);
-            
 
             return rmins;
         }

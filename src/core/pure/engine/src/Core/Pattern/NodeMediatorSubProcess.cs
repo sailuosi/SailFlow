@@ -375,10 +375,12 @@ namespace sailflow.run{
                     kit);
 
                 WfExecutedResult startedResult = WfExecutedResult.Default();
+                // 每子流程仅传本席办理人（对齐 CreateSubProcessNode）；禁止全员 plist
+                var seatPerformers = new PerformerList { plist[i] };
                 var runtimeInstance = Sail.RuntimeFactory.CreateRuntimeInstanceStartupSub(subContext,
                     processInstance,
                     subProcessNode,
-                    plist,
+                    seatPerformers,
                     kit,
                     ref startedResult);
 

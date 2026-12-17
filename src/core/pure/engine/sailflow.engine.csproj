@@ -9,10 +9,8 @@
     <Description></Description>
     <IncludeSymbols>true</IncludeSymbols>
     <IncludeSource>false</IncludeSource>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
-    <DocumentationFile>bin\Debug\netcoreapp2.0\sailflow.engine.xml</DocumentationFile>
+    <!-- 按 TFM 写到 bin/$(Configuration)/$(TargetFramework)/，避免多 TFM 并行抢写同一 DocumentationFile 导致 XML 截断 -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
   <ItemGroup>

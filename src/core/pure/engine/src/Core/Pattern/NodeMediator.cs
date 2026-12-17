@@ -597,6 +597,13 @@ namespace sailflow.run{
                     activityResource,
                     ref mediatorResult);
             }
+            else if (nodeExecutedResult.Status == NodeAutoExecutedStatus.WaitingForStimulus
+                     || nodeExecutedResult.Status == NodeAutoExecutedStatus.FallBehindOfXOrJoin
+                     || nodeExecutedResult.Status == NodeAutoExecutedStatus.WaitingForOthersJoin)
+            {
+                // Timer/Msg/Signal/Conditional Catch：首跳挂起，干净停下，不递归下游
+                return;
+            }
             else
             {
                 mediatorResult.Add(WfNodeMediatedResult.CreateNodeMediatedResultWithException(

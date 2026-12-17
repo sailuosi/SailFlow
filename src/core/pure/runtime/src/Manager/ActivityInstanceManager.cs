@@ -337,8 +337,72 @@ namespace sailflow.data
         public ActivityInstanceEntity GetActivityJoinPending(SQLBuilder kit, string processInstanceId,
             string activityId)
         {
-            return GetActivityByState(kit, processInstanceId, activityId, ActivityStateEnum.Running)
-                   ?? GetActivityByState(kit, processInstanceId, activityId, ActivityStateEnum.Activated);
+            var open = ListJoinPendingOrdered(kit, processInstanceId, activityId);
+            return open.Count > 0 ? open[0] : null;
+        }
+
+        /// <inheritdoc />
+        public ActivityInstanceEntity GetOrCreateJoinPending(
+            SQLBuilder kit,
+            string processInstanceId,
+            string activityId,
+            Func<ActivityInstanceEntity> createAndInsert,
+            FlowCommandContext context)
+        {
+            if (kit == null)
+                throw new ArgumentNullException(nameof(kit));
+            if (createAndInsert == null)
+                throw new ArgumentNullException(nameof(createAndInsert));
+
+            var existing = GetActivityJoinPending(kit, processInstanceId, activityId);
+            if (existing != null)
+                return existing;
+
+            var created = createAndInsert();
+            var open = ListJoinPendingOrdered(kit, processInstanceId, activityId);
+            if (open.Count == 0)
+                return created;
+
+            var winner = open[0];
+            for (var i = 1; i < open.Count; i++)
+            {
+                var dup = open[i];
+                if (dup == null || string.IsNullOrWhiteSpace(dup.ActivityInstanceId))
+                    continue;
+                Cancel(kit, dup.ActivityInstanceId, context ?? new FlowCommandContext());
+            }
+
+            if (created != null
+                && !string.IsNullOrWhiteSpace(created.ActivityInstanceId)
+                && !string.Equals(
+                    winner.ActivityInstanceId,
+                    created.ActivityInstanceId,
+                    StringComparison.OrdinalIgnoreCase)
+                && open.All(o => !string.Equals(
+                    o?.ActivityInstanceId,
+                    created.ActivityInstanceId,
+                    StringComparison.OrdinalIgnoreCase)))
+            {
+                // create 已插入但未出现在 pending 列表（极端）：仍尝试取消孤儿
+                Cancel(kit, created.ActivityInstanceId, context ?? new FlowCommandContext());
+            }
+
+            return winner;
+        }
+
+        IList<ActivityInstanceEntity> ListJoinPendingOrdered(
+            SQLBuilder kit, string processInstanceId, string activityId)
+        {
+            var running = Storage.ListByProcessInstanceActivityState(
+                kit, processInstanceId, activityId, (short)ActivityStateEnum.Running);
+            var activated = Storage.ListByProcessInstanceActivityState(
+                kit, processInstanceId, activityId, (short)ActivityStateEnum.Activated);
+            return (running ?? Array.Empty<ActivityInstanceEntity>())
+                .Concat(activated ?? Array.Empty<ActivityInstanceEntity>())
+                .Where(a => a != null)
+                .OrderBy(a => a.CreatedDateTime ?? DateTime.MaxValue)
+                .ThenBy(a => a.ActivityInstanceId, StringComparer.Ordinal)
+                .ToList();
         }
 
         /// <inheritdoc />

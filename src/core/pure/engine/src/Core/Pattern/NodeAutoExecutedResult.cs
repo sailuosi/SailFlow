@@ -27,26 +27,33 @@ namespace sailflow.run{
 
         internal static NodeAutoExecutedResult CreateGatewayExecutedResult(NodeAutoExecutedStatus status)
         {
-            NodeAutoExecutedResult result = new NodeAutoExecutedResult(NodeAutoExecutedStatus.Unknown, "Unknown Gateway executing status!");
             switch (status)
             {
                 case NodeAutoExecutedStatus.Successed:
-                    result = new NodeAutoExecutedResult(NodeAutoExecutedStatus.Successed, "Gateway executed successfully!");
-                    break;
+                    return new NodeAutoExecutedResult(NodeAutoExecutedStatus.Successed, "Gateway executed successfully!");
                 case NodeAutoExecutedStatus.FallBehindOfXOrJoin:
-                    result = new NodeAutoExecutedResult(
+                    return new NodeAutoExecutedResult(
                         NodeAutoExecutedStatus.FallBehindOfXOrJoin,
                         "Late arrival ignored after join left (or XOr fall-behind).");
-                    break;
+                case NodeAutoExecutedStatus.WaitingForOthersJoin:
+                    return new NodeAutoExecutedResult(
+                        NodeAutoExecutedStatus.WaitingForOthersJoin,
+                        "Waiting for other join branches.");
+                case NodeAutoExecutedStatus.NotForcedBrancheWhenEOrJoin:
+                    return new NodeAutoExecutedResult(
+                        NodeAutoExecutedStatus.NotForcedBrancheWhenEOrJoin,
+                        "Not a forced branch for EOrJoin.");
+                case NodeAutoExecutedStatus.WaitingForStimulus:
+                    return new NodeAutoExecutedResult(
+                        NodeAutoExecutedStatus.WaitingForStimulus,
+                        "Intermediate catch/timer waiting for external stimulus.");
                 case NodeAutoExecutedStatus.Failed:
-                    result = new NodeAutoExecutedResult(
+                    return new NodeAutoExecutedResult(
                         NodeAutoExecutedStatus.Failed,
                         "Gateway execution failed.");
-                    break;
                 default:
-                    break;
+                    return new NodeAutoExecutedResult(NodeAutoExecutedStatus.Unknown, "Unknown Gateway executing status!");
             }
-            return result;
         }
     }
 }

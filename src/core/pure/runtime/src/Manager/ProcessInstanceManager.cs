@@ -541,7 +541,13 @@ namespace sailflow.data
         {
             try
             {
-                var entity = GetProcessInstanceLatest(kit, context.BizPK, context.ProcessId, context.Version);
+                // 优先 ProcessInstanceId（与 RunAction 锁键一致）；禁止盲 Latest 改错实例
+                ProcessInstanceEntity entity;
+                if (!string.IsNullOrWhiteSpace(context?.ProcessInstanceId))
+                    entity = GetById(kit, context.ProcessInstanceId.Trim());
+                else
+                    entity = GetProcessInstanceLatest(kit, context.BizPK, context.ProcessId, context.Version);
+
                 if (entity == null || entity.ProcessState != (short)ProcessStateEnum.Running)
                     throw FailThrow(new WorkflowException(Sail.Messages.GetEngineMessage("processinstancemanager.cancel.error")), "Cancel");
 

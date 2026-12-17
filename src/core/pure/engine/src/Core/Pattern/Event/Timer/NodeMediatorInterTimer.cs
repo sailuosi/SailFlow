@@ -24,7 +24,7 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// 自动创建
+        /// 自动创建：挂起等待到期（不 Complete，推进走 InterTimerGo）
         /// </summary>
         public ActivityInstanceEntity CreatedAutomaticlly(Activity toActivity, ProcessInstanceEntity processInstance, FlowCommandContext context, SQLBuilder kit)
         {
@@ -37,6 +37,7 @@ namespace sailflow.run{
             timerActivityInstance.DueAt = CalcDataTimeFromVariable(toActivity);
             timerActivityInstance.SignIds = WfDefine.SYSTEM_JOBTIMER_USER_ID;
             timerActivityInstance.SignNames = WfDefine.SYSTEM_JOBTIMER_USER_NAME;
+            timerActivityInstance.ActivityState = (short)ActivityStateEnum.Running;
 
             //作业定时器
             timerActivityInstance.JobTimerType = (short)JobTimerTypeEnum.Timer;
@@ -66,7 +67,7 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// 自动完成
+        /// 首跳挂起：只挂转入边与系统定时待办，不 Complete、不停 Continue
         /// </summary>
         public NodeAutoExecutedResult CompleteAutomaticlly(ProcessInstanceEntity processInstance,
             string transitionId,
@@ -77,8 +78,6 @@ namespace sailflow.run{
             FlowCommandContext context,
             SQLBuilder kit)
         {
-            base.IActivityInstanceManager.Complete(kit, toActivityInstance, context);
-
             LinkContext.CurrentActivityInstance = toActivityInstance;
 
             base.InsertTransitionInstance(processInstance,
@@ -96,8 +95,7 @@ namespace sailflow.run{
                 context);
             tm.SetTaskType(kit, newTaskId, TaskTypeEnum.Automantic);
 
-            NodeAutoExecutedResult result = NodeAutoExecutedResult.CreateGatewayExecutedResult(NodeAutoExecutedStatus.Successed);
-            return result;
+            return NodeAutoExecutedResult.CreateGatewayExecutedResult(NodeAutoExecutedStatus.WaitingForStimulus);
         }
 
         /// <summary>

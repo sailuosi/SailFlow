@@ -92,6 +92,10 @@ public interface IRuntimeFactory
     IWfRuntime CreateRuntimeInstanceReverse(
         FlowCommandContext context, ref WfExecutedResult result);
 
+    /// <summary>反转/撤销（与办理事务共用 kit；按 ProcessInstanceId 定位）。</summary>
+    IWfRuntime CreateRuntimeInstanceReverse(
+        FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result);
+
     /// <summary>拒绝。</summary>
     IWfRuntime CreateRuntimeInstanceReject(
         FlowCommandContext context, ref WfExecutedResult result);

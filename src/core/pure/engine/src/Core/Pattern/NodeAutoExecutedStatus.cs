@@ -35,6 +35,11 @@ namespace sailflow.run{
         /// <summary>
         /// 不是强制分支(EOrJoin)
         /// </summary>
-        NotForcedBrancheWhenEOrJoin = 13
+        NotForcedBrancheWhenEOrJoin = 13,
+
+        /// <summary>
+        /// 中间等待事件已挂起，待 Timer/Message/Signal/Conditional 刺激后再推进
+        /// </summary>
+        WaitingForStimulus = 14
     }
 }

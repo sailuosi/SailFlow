@@ -1,5 +1,6 @@
 using System;
 using sailflow.nextStep;
+using sailflow.utils;
 using sailflow.xml;
 
 namespace sailflow.runtime.NextStep;
@@ -25,6 +26,11 @@ public sealed class LinqDynamicConditionEvaluator : IConditionEvaluator
             if (vars != null && vars.Count > 0)
                 expression = ExpressionParser.ReplaceParameterToValue(expression, vars);
             return ExpressionParser.Parse(expression);
+        }
+        catch (WfXpdlException)
+        {
+            // 变量逃逸 / 危险表达式：显式失败，勿静默当 false
+            throw;
         }
         catch (Exception)
         {

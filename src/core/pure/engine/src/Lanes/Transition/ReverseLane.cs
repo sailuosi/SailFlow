@@ -41,7 +41,7 @@ namespace sailflow.lanes
         protected override bool TryLoadContext(out TransitionLaneContext ctx, ref WfExecutedResult result)
         {
             ctx = null!;
-            var runtime = Sail.RuntimeFactory.CreateRuntimeInstanceReverse(Context, ref result);
+            var runtime = Sail.RuntimeFactory.CreateRuntimeInstanceReverse(Context, Kit, ref result);
             if (result.Status == WfExecutedStatus.Exception || runtime == null)
                 return false;
             ctx = ToContext(runtime);

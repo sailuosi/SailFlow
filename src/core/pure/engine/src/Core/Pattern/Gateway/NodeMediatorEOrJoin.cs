@@ -98,16 +98,45 @@ namespace sailflow.run{
                 if (blocked != null)
                     return blocked;
 
-                joinNode = CreateActivityInstanceObject(GatewayActivity, processInstance, context);
-                joinNode.TokensRequired = tokensRequired;
-                joinNode.TokensHad = 1;
-                tokensHad = 1;
-                joinNode.ActivityState = (short)ActivityStateEnum.Running;
-                joinNode.GateWayTypeId = (short)GatewayDirectionEnum.EOrJoin;
-                joinNode.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(
-                    context.NextActivityPerformers, Sail.JsonSerializer);
+                ActivityInstanceEntity createdRef = null;
+                joinNode = IActivityInstanceManager.GetOrCreateJoinPending(
+                    kit,
+                    processInstance.ProcessInstanceId,
+                    GatewayActivity.ActivityId,
+                    () =>
+                    {
+                        var created = CreateActivityInstanceObject(GatewayActivity, processInstance, context);
+                        created.TokensRequired = tokensRequired;
+                        created.TokensHad = 1;
+                        created.ActivityState = (short)ActivityStateEnum.Running;
+                        created.GateWayTypeId = (short)GatewayDirectionEnum.EOrJoin;
+                        created.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(
+                            context.NextActivityPerformers, Sail.JsonSerializer);
+                        InsertActivityInstance(created, kit);
+                        createdRef = created;
+                        return created;
+                    },
+                    context);
 
-                InsertActivityInstance(joinNode, kit);
+                GatewayActivityInstance = joinNode;
+                var weOwnFirstSeat = createdRef != null
+                    && string.Equals(
+                        joinNode.ActivityInstanceId,
+                        createdRef.ActivityInstanceId,
+                        StringComparison.OrdinalIgnoreCase);
+                if (weOwnFirstSeat)
+                {
+                    tokensHad = joinNode.TokensHad ?? 1;
+                }
+                else
+                {
+                    tokensHad = joinNode.TokensHad ?? 0;
+                    IActivityInstanceManager.IncreaseTokensHad(
+                        kit, joinNode.ActivityInstanceId, context);
+                    tokensHad = tokensHad + 1;
+                    joinNode.TokensHad = tokensHad;
+                }
+
                 InsertTransitionInstance(processInstance,
                     transitionId,
                     fromActivityInstance,

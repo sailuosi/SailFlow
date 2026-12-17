@@ -12,7 +12,7 @@ using sailflow.hosting;
 using sailflow.run;
 namespace sailflow.run{
     /// <summary>
-    /// 中间事件节点处理类
+    /// 中间信号捕获：首跳挂起，推进走 InterSignalCatchContinue
     /// </summary>
     internal class NodeMediatorInterSignalCatch : NodeMediator, ICreatedAutomaticlly, ICompletedAutomaticlly
     {
@@ -23,7 +23,7 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// 自动创建
+        /// 自动创建 Running AI，等待信号
         /// </summary>
         public ActivityInstanceEntity CreatedAutomaticlly(Activity toActivity, ProcessInstanceEntity processInstance, FlowCommandContext context, SQLBuilder kit)
         {
@@ -31,6 +31,7 @@ namespace sailflow.run{
 
             //写入首步预选默认用户列表
             nextActivityInstance.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(context.NextActivityPerformers, Sail.JsonSerializer);
+            nextActivityInstance.ActivityState = (short)ActivityStateEnum.Running;
             base.InsertActivityInstance(nextActivityInstance, kit);
             return nextActivityInstance;
         }
@@ -53,7 +54,7 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// 自动完成
+        /// 首跳挂起：只挂转入边，不 Complete、不 Continue
         /// </summary>
         public NodeAutoExecutedResult CompleteAutomaticlly(ProcessInstanceEntity processInstance,
             string transitionId,
@@ -64,21 +65,19 @@ namespace sailflow.run{
             FlowCommandContext context,
             SQLBuilder kit)
         {
-            base.IActivityInstanceManager.Complete(kit, toActivityInstance, context);
             LinkContext.CurrentActivity = toActivity;
             LinkContext.CurrentActivityInstance = toActivityInstance;
 
-            base.CreateActivityTaskTransitionInstance(toActivity,
-                processInstance,
-                fromActivityInstance,
+            base.InsertTransitionInstance(processInstance,
                 transitionId,
+                fromActivityInstance,
+                toActivityInstance,
                 TransitionTypeEnum.Forward,
                 TransitionFlyingTypeEnum.NotFlying,
-                ActivityForwardContext.ActivityResource,
+                context,
                 kit);
 
-            NodeAutoExecutedResult result = NodeAutoExecutedResult.CreateGatewayExecutedResult(NodeAutoExecutedStatus.Successed);
-            return result;
+            return NodeAutoExecutedResult.CreateGatewayExecutedResult(NodeAutoExecutedStatus.WaitingForStimulus);
         }
     }
 }

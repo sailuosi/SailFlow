@@ -1,3 +1,4 @@
+using System;
 using sailflow.hosting;
 using sailflow.utils;
 using sailflow.data;
@@ -53,20 +54,48 @@ namespace sailflow.run{
                 if (blocked != null)
                     return blocked;
 
-                joinNode = base.CreateActivityInstanceObject(base.GatewayActivity,
-                    processInstance, context);
+                ActivityInstanceEntity createdRef = null;
+                joinNode = base.IActivityInstanceManager.GetOrCreateJoinPending(
+                    kit,
+                    processInstance.ProcessInstanceId,
+                    base.GatewayActivity.ActivityId,
+                    () =>
+                    {
+                        var created = base.CreateActivityInstanceObject(base.GatewayActivity,
+                            processInstance, context);
+                        created.TokensRequired = GetTokensRequired(processInstance.ProcessInstanceId, base.GatewayActivity, kit);
+                        created.TokensHad = 1;
+                        created.ActivityState = (short)ActivityStateEnum.Running;
+                        created.GateWayTypeId = (short)GatewayDirectionEnum.OrJoin;
+                        created.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(
+                            context.NextActivityPerformers, Sail.JsonSerializer);
+                        base.InsertActivityInstance(created, kit);
+                        createdRef = created;
+                        return created;
+                    },
+                    context);
 
-                joinNode.TokensRequired = GetTokensRequired(processInstance.ProcessInstanceId, base.GatewayActivity, kit);
-                joinNode.TokensHad = 1;
-                tokensHad = 1;
-                tokensRequired = joinNode.TokensRequired.Value;
+                base.GatewayActivityInstance = joinNode;
+                tokensRequired = joinNode.TokensRequired ?? 0;
 
-                joinNode.ActivityState = (short)ActivityStateEnum.Running;
-                joinNode.GateWayTypeId = (short)GatewayDirectionEnum.OrJoin;
+                var weOwnFirstSeat = createdRef != null
+                    && string.Equals(
+                        joinNode.ActivityInstanceId,
+                        createdRef.ActivityInstanceId,
+                        StringComparison.OrdinalIgnoreCase);
+                if (weOwnFirstSeat)
+                {
+                    tokensHad = joinNode.TokensHad ?? 1;
+                }
+                else
+                {
+                    tokensHad = joinNode.TokensHad ?? 0;
+                    base.IActivityInstanceManager.IncreaseTokensHad(
+                        kit, joinNode.ActivityInstanceId, context);
+                    tokensHad = tokensHad + 1;
+                    joinNode.TokensHad = tokensHad;
+                }
 
-                joinNode.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(context.NextActivityPerformers, Sail.JsonSerializer);
-
-                base.InsertActivityInstance(joinNode, kit);
                 base.InsertTransitionInstance(processInstance,
                     transitionId,
                     fromActivityInstance,

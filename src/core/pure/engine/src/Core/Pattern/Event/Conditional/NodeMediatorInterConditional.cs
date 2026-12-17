@@ -25,7 +25,7 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// 自动创建
+        /// 自动创建：挂起等待条件满足（推进走 InterConditionalGo）
         /// </summary>
         public ActivityInstanceEntity CreatedAutomaticlly(Activity toActivity, ProcessInstanceEntity processInstance, FlowCommandContext context, SQLBuilder kit)
         {
@@ -34,6 +34,7 @@ namespace sailflow.run{
             condActivityInstance.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(context.NextActivityPerformers, Sail.JsonSerializer);
             condActivityInstance.SignIds = WfDefine.SYSTEM_JOBTIMER_USER_ID;
             condActivityInstance.SignNames = WfDefine.SYSTEM_JOBTIMER_USER_NAME;
+            condActivityInstance.ActivityState = (short)ActivityStateEnum.Running;
 
             //作业定时器信息
             condActivityInstance.JobTimerType = (short)JobTimerTypeEnum.Conditional;
@@ -62,7 +63,7 @@ namespace sailflow.run{
 
         #region ICompleteAutomaticlly Member
         /// <summary>
-        /// 自动完成
+        /// 首跳挂起：只挂转入边与系统待办，不 Complete
         /// </summary>
         public NodeAutoExecutedResult CompleteAutomaticlly(ProcessInstanceEntity processInstance,
             string transitionId,
@@ -73,7 +74,6 @@ namespace sailflow.run{
             FlowCommandContext context,
             SQLBuilder kit)
         {
-            base.IActivityInstanceManager.Complete(kit, toActivityInstance, context);
             LinkContext.CurrentActivityInstance = toActivityInstance;
 
             //写入转移实例数据
@@ -93,8 +93,7 @@ namespace sailflow.run{
                 context);
             tm.SetTaskType(kit, newTaskId, TaskTypeEnum.Automantic);
 
-            NodeAutoExecutedResult result = NodeAutoExecutedResult.CreateGatewayExecutedResult(NodeAutoExecutedStatus.Successed);
-            return result;
+            return NodeAutoExecutedResult.CreateGatewayExecutedResult(NodeAutoExecutedStatus.WaitingForStimulus);
         }
         #endregion
     }

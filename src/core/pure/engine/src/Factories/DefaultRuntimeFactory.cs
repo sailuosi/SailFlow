@@ -215,6 +215,11 @@ public class DefaultRuntimeFactory : IRuntimeFactory
         => _instances.CreateRuntimeInstanceReverse(context, ref result);
 
     /// <inheritdoc />
+    public virtual IWfRuntime CreateRuntimeInstanceReverse(
+        FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result)
+        => _instances.CreateRuntimeInstanceReverse(context, kit, ref result);
+
+    /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceReject(
         FlowCommandContext context, ref WfExecutedResult result)
         => _instances.CreateRuntimeInstanceReject(context, ref result);

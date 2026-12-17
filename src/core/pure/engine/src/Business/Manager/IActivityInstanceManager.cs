@@ -84,8 +84,18 @@ public interface IActivityInstanceManager
     /// <summary>取流程实例某活动处于运行态的节点令牌（共用事务 kit）。</summary>
     ActivityInstanceEntity GetActivityRunning(SQLBuilder kit, string processInstanceId, string activityId);
 
-    /// <summary>汇聚进行中实例：Running 或 Activated（Activate 过、Depart 未过）。</summary>
+    /// <summary>汇聚进行中实例：Running 或 Activated（Activate 过、Depart 未过）；多条时取最早创建。</summary>
     ActivityInstanceEntity GetActivityJoinPending(SQLBuilder kit, string processInstanceId, string activityId);
+
+    /// <summary>
+    /// 取或创建汇聚 pending：无则 <paramref name="createAndInsert"/>；再读保留最早，多余 CancelOpen。
+    /// </summary>
+    ActivityInstanceEntity GetOrCreateJoinPending(
+        SQLBuilder kit,
+        string processInstanceId,
+        string activityId,
+        Func<ActivityInstanceEntity> createAndInsert,
+        FlowCommandContext context);
 
     /// <summary>将汇聚 AI 标为 Activated（未 Completed，仍挡下游）。</summary>
     void SetActivated(SQLBuilder kit, string activityInstanceId, FlowCommandContext context);

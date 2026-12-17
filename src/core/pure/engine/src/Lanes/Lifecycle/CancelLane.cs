@@ -1,5 +1,6 @@
 using System;
 using mooSQL.data;
+using sailflow.data;
 using sailflow.hosting;
 using sailflow.utils;
 using sailflow.events;
@@ -9,7 +10,7 @@ using sailflow.result;
 
 namespace sailflow.lanes
 {
-    /// <summary>取消运行中的流程实例（按 BizPK+ProcessId+Version 定位，同旧 PIM.Cancel）。</summary>
+    /// <summary>取消运行中的流程实例（优先 ProcessInstanceId；与 TerminateLane 对齐）。</summary>
     public sealed class CancelLane : LifecycleLaneBase
     {
         /// <summary>
@@ -41,17 +42,20 @@ namespace sailflow.lanes
         protected override bool TryLoadContext(out LifecycleLaneContext ctx, WfExecutedResult result)
         {
             ctx = null!;
-            if (string.IsNullOrWhiteSpace(Context?.BizPK)
-                || string.IsNullOrWhiteSpace(Context?.ProcessId))
+            var pim = Sail.ManagerFactory.ProcessInstances;
+            ProcessInstanceEntity processInstance;
+            if (!string.IsNullOrWhiteSpace(Context?.ProcessInstanceId))
+                processInstance = pim.GetById(Kit, Context.ProcessInstanceId.Trim());
+            else if (!string.IsNullOrWhiteSpace(Context?.BizPK) && !string.IsNullOrWhiteSpace(Context?.ProcessId))
+                processInstance = pim.GetProcessInstanceLatest(Kit, Context.BizPK, Context.ProcessId, Context.Version);
+            else
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.Cancel_ErrorArguments;
-                result.Message = "Cancel requires BizPK and ProcessId.";
+                result.Message = "Cancel requires ProcessInstanceId or BizPK+ProcessId.";
                 return false;
             }
 
-            var pim = Sail.ManagerFactory.ProcessInstances;
-            var processInstance = pim.GetProcessInstanceLatest(Kit, Context.BizPK, Context.ProcessId, Context.Version);
             if (processInstance == null || string.IsNullOrWhiteSpace(processInstance.ProcessInstanceId))
             {
                 result.Status = WfExecutedStatus.Exception;
@@ -59,6 +63,10 @@ namespace sailflow.lanes
                 result.Message = "Cancel process instance not found.";
                 return false;
             }
+
+            // 回写 Context.PI，保证 PIM.Cancel 与信封锁键一致
+            if (string.IsNullOrWhiteSpace(Context.ProcessInstanceId))
+                Context.ProcessInstanceId = processInstance.ProcessInstanceId;
 
             ctx = new LifecycleLaneContext
             {

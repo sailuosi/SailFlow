@@ -279,6 +279,10 @@ namespace sailflow.result
         //流程返签异常信息
         //Process reverse exception information
         /// <summary>
+        /// Reverse_ErrorArguments。
+        /// </summary>
+        public const string Reverse_ErrorArguments = "Reverse_ErrorArguments";
+        /// <summary>
         /// Reverse_NotInCompleted。
         /// </summary>
         public const string Reverse_NotInCompleted = "Reverse_NotInCompleted";
