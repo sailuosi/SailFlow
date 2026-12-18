@@ -38,6 +38,8 @@ public sealed class SailApprovalBusinessLifecycleHook : FlowHookBase
         if (string.IsNullOrWhiteSpace(ctx.BizPK)) return;
 
         var state = TryReadProcessState(ctx);
+        if (state == null)
+            return;
         var decision = SailApprovalLifecycleMapper.Map(ctx.EventType, state);
         if (decision.Kind == SailApprovalLifecycleKind.None)
             return;
@@ -76,7 +78,7 @@ public sealed class SailApprovalBusinessLifecycleHook : FlowHookBase
         }
         catch
         {
-            /* 读不到状态时退回纯事件映射 */
+            return null;
         }
         return null;
     }

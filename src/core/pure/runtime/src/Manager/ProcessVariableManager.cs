@@ -51,7 +51,13 @@ namespace sailflow.data
         {
             // 此处不做特殊判断，由 Router 保证返回的表有效！
             var table = Router.ResolveVariableTable(processId);
-            return Storage.GetById(kit, table, variableId);
+            var row = Storage.GetById(kit, table, variableId);
+            if (row != null)
+                return row;
+            if (Router.IsSharded(processId)
+                && !string.Equals(table, Router.DefaultVariableTable, StringComparison.OrdinalIgnoreCase))
+                return Storage.GetById(kit, Router.DefaultVariableTable, variableId);
+            return null;
         }
 
 
@@ -89,12 +95,18 @@ namespace sailflow.data
             TaskViewEntity taskView,
             IDictionary<string, string> condition)
         {
+            condition ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (taskView == null)
+                return condition;
+
             var variableList = GetVariableList(kit, taskView.ProcessInstanceId, taskView.ActivityInstanceId);
             if (variableList == null || variableList.Count == 0)
                 return condition;
 
             foreach (var variable in variableList)
             {
+                if (variable == null || string.IsNullOrEmpty(variable.Name))
+                    continue;
                 if (!condition.ContainsKey(variable.Name))
                     condition.Add(variable.Name, variable.Value);
             }
@@ -250,29 +262,27 @@ namespace sailflow.data
 
         public bool ValidateProcessVariable(SQLBuilder kit, string processInstanceId, string expression)
         {
-            var parsed = false;
-            var keyValuePair = new Dictionary<string, string>();
-            var regex = new Regex("(?<=@)\\w+", RegexOptions.Compiled);
-            var matches = regex.Matches(expression);
-            foreach (var v in matches)
+            if (string.IsNullOrWhiteSpace(expression))
+                return false;
+
+            var keyValuePair = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var list = GetVariableList(kit, processInstanceId) ?? new List<ProcessVariableEntity>();
+            foreach (var row in list)
             {
-                var value = GetVariableByProcess(kit, processInstanceId, v.ToString());
-                if (value != null)
-                    keyValuePair.Add(string.Format("{0}{1}", '@', v.ToString()), value.Value);
+                if (row == null || string.IsNullOrWhiteSpace(row.Name))
+                    continue;
+                keyValuePair[row.Name] = row.Value;
+                keyValuePair["@" + row.Name] = row.Value;
             }
 
-            if (keyValuePair.Count > 0)
+            var pipeline = NextStepConditionRequire.GetPipelineRequired(Sail);
+            return pipeline.Evaluate(new ConditionEvaluateContext
             {
-                var pipeline = NextStepConditionRequire.GetPipelineRequired(Sail);
-                parsed = pipeline.Evaluate(new ConditionEvaluateContext
-                {
-                    Sail = Sail,
-                    Expression = expression,
-                    Variables = keyValuePair,
-                    Phase = NextStepRoutePhase.Send
-                });
-            }
-            return parsed;
+                Sail = Sail,
+                Expression = expression,
+                Variables = keyValuePair,
+                Phase = NextStepRoutePhase.Send
+            });
         }
 
         private string Insert(SQLBuilder kit, ProcessVariableEntity entity)
@@ -294,6 +304,15 @@ namespace sailflow.data
                 if (!Router.IsSharded(entity?.ProcessId))
                     throw;
                 Storage.Update(kit, entity, Router.DefaultVariableTable);
+                return;
+            }
+
+            if (Router.IsSharded(entity?.ProcessId)
+                && !string.Equals(table, Router.DefaultVariableTable, StringComparison.OrdinalIgnoreCase)
+                && Storage.GetById(kit, table, entity.ProcessVariableId) == null
+                && Storage.GetById(kit, Router.DefaultVariableTable, entity.ProcessVariableId) != null)
+            {
+                Storage.Update(kit, entity, Router.DefaultVariableTable);
             }
         }
 
@@ -305,6 +324,9 @@ namespace sailflow.data
             // 由 router 保证表，异常自然抛出，便于业务侧调试期间就发现问题
             var table = Router.ResolveVariableTable(processId);
             Storage.DeleteById(kit, table, variableId);
+            if (Router.IsSharded(processId)
+                && !string.Equals(table, Router.DefaultVariableTable, StringComparison.OrdinalIgnoreCase))
+                Storage.DeleteById(kit, Router.DefaultVariableTable, variableId);
         }
 
         private string ResolveProcessId(SQLBuilder kit, string processInstanceId)

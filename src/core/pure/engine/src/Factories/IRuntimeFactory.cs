@@ -123,4 +123,8 @@ public interface IRuntimeFactory
     /// <summary>加签。</summary>
     IWfRuntime CreateRuntimeInstanceSignForward(
         FlowCommandContext context, ref WfExecutedResult result);
+
+    /// <summary>加签（与办理事务共用 kit）。</summary>
+    IWfRuntime CreateRuntimeInstanceSignForward(
+        FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result);
 }

@@ -281,13 +281,43 @@ namespace sailflow.run{
                 kit,
                 ref startedResult);
 
+            EnsureSubProcessStartupNotFailed(runtimeInstance, startedResult, "Sub-process startup");
             runtimeInstance.OnWfProcessExecuted += runtimeInstance_OnWfProcessStarted;
             runtimeInstance.Execute(kit);
+            EnsureSubProcessStartupSucceeded(runtimeInstance, startedResult, "Sub-process startup");
 
             void runtimeInstance_OnWfProcessStarted(object sender, WfEventArgs args)
             {
                 startedResult = args.WfExecutedResult;
             }
+        }
+
+        static void EnsureSubProcessStartupNotFailed(
+            IWfRuntime runtimeInstance,
+            WfExecutedResult startedResult,
+            string prefix)
+        {
+            var status = runtimeInstance?.WfExecutedResult?.Status ?? startedResult?.Status;
+            if (status != WfExecutedStatus.Exception && status != WfExecutedStatus.Failed)
+                return;
+            throw new WfRuntimeException(
+                runtimeInstance?.WfExecutedResult?.Message
+                ?? startedResult?.Message
+                ?? prefix + " failed. Status=" + status);
+        }
+
+        static void EnsureSubProcessStartupSucceeded(
+            IWfRuntime runtimeInstance,
+            WfExecutedResult startedResult,
+            string prefix)
+        {
+            var status = runtimeInstance?.WfExecutedResult?.Status ?? startedResult?.Status;
+            if (status == WfExecutedStatus.Success)
+                return;
+            throw new WfRuntimeException(
+                runtimeInstance?.WfExecutedResult?.Message
+                ?? startedResult?.Message
+                ?? prefix + " failed. Status=" + status);
         }
 
         /// <summary>
@@ -438,6 +468,8 @@ namespace sailflow.run{
             subContext.Version = context.Version;
             subContext.UserId = performer.UserId;
             subContext.UserName = performer.UserName;
+            if (context?.Conditions != null)
+                subContext.Conditions = new Dictionary<string, string>(context.Conditions);
 
             // 动态子流程（按变量解析定义）另案；勿再使用 int.TryParse 旧主键路径。
 

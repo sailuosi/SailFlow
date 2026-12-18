@@ -62,6 +62,13 @@ namespace sailflow.lanes
                 return false;
             }
 
+            if (!HandleCommandGuard.TryMatchProcessInstance(
+                    Sail,
+                    Context,
+                    task.ProcessInstanceId,
+                    result))
+                return false;
+
             var pim = Sail.ManagerFactory.ProcessInstances;
             var processInstance = pim.GetById(Kit, task.ProcessInstanceId);
             ActivityInstanceEntity activityInstance = null;

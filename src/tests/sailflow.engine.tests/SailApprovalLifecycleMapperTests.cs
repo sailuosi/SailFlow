@@ -8,13 +8,13 @@ namespace sailflow.engine.tests;
 public sealed class SailApprovalLifecycleMapperTests
 {
     [Theory]
-    [InlineData(EventFireTypeEnum.OnProcessCompleted, null, SailApprovalLifecycleKind.Finish, ApprovalOutcomeCodes.Approved, null)]
-    [InlineData(EventFireTypeEnum.OnProcessRejected, null, SailApprovalLifecycleKind.Finish, ApprovalOutcomeCodes.Rejected, null)]
-    [InlineData(EventFireTypeEnum.OnProcessClosed, null, SailApprovalLifecycleKind.Abort, null, ApprovalAbortKind.Close)]
-    [InlineData(EventFireTypeEnum.OnProcessCanceled, null, SailApprovalLifecycleKind.Abort, null, ApprovalAbortKind.Cancel)]
-    [InlineData(EventFireTypeEnum.OnProcessDiscarded, null, SailApprovalLifecycleKind.Abort, null, ApprovalAbortKind.Discard)]
-    [InlineData(EventFireTypeEnum.OnProcessTerminated, null, SailApprovalLifecycleKind.Abort, null, ApprovalAbortKind.Terminate)]
-    [InlineData(EventFireTypeEnum.OnProcessWithdrawn, null, SailApprovalLifecycleKind.Abort, null, ApprovalAbortKind.Withdraw)]
+    [InlineData(EventFireTypeEnum.OnProcessCompleted, null, SailApprovalLifecycleKind.None, null, null)]
+    [InlineData(EventFireTypeEnum.OnProcessRejected, null, SailApprovalLifecycleKind.None, null, null)]
+    [InlineData(EventFireTypeEnum.OnProcessClosed, null, SailApprovalLifecycleKind.None, null, null)]
+    [InlineData(EventFireTypeEnum.OnProcessCanceled, null, SailApprovalLifecycleKind.None, null, null)]
+    [InlineData(EventFireTypeEnum.OnProcessDiscarded, null, SailApprovalLifecycleKind.None, null, null)]
+    [InlineData(EventFireTypeEnum.OnProcessTerminated, null, SailApprovalLifecycleKind.None, null, null)]
+    [InlineData(EventFireTypeEnum.OnProcessWithdrawn, null, SailApprovalLifecycleKind.None, null, null)]
     public void Event_only_Q8_mapping(
         EventFireTypeEnum evt,
         ProcessStateEnum? state,

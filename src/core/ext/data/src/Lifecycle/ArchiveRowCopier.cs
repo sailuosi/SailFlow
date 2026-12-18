@@ -92,6 +92,17 @@ namespace sailflow.data.Lifecycle
             }
         }
 
+        /// <summary>删除冷表指定主键行，供再归档覆盖快照。</summary>
+        public static void DeleteById<T>(SQLBuilder kit, string physicalTable, string id) where T : class, new()
+        {
+            if (kit == null || string.IsNullOrWhiteSpace(physicalTable) || string.IsNullOrWhiteSpace(id))
+                return;
+            var keyCol = SailEntityMapper.GetColumnMaps<T>().FirstOrDefault(m => m.IsKey)?.ColumnName;
+            if (string.IsNullOrWhiteSpace(keyCol))
+                return;
+            kit.deleteById<T>(id.Trim(), physicalTable);
+        }
+
         private static bool IsDefaultKey(object val)
         {
             if (val == null)

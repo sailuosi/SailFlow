@@ -53,35 +53,7 @@ public static class SailApprovalLifecycleMapper
             }
         }
 
-        if (!eventType.HasValue)
-            return SailApprovalLifecycleDecision.Ignore;
-
-        return eventType.Value switch
-        {
-            EventFireTypeEnum.OnProcessCompleted =>
-                SailApprovalLifecycleDecision.Finish(ApprovalOutcomeCodes.Approved),
-
-            // 无状态时按「驳回办结」信任事件（与历史 FormBiz 一致）；有 Running 时上面已 Ignore
-            EventFireTypeEnum.OnProcessRejected =>
-                SailApprovalLifecycleDecision.Finish(ApprovalOutcomeCodes.Rejected),
-
-            EventFireTypeEnum.OnProcessClosed =>
-                SailApprovalLifecycleDecision.Abort(ApprovalAbortKind.Close),
-
-            EventFireTypeEnum.OnProcessCanceled =>
-                SailApprovalLifecycleDecision.Abort(ApprovalAbortKind.Cancel),
-
-            EventFireTypeEnum.OnProcessDiscarded =>
-                SailApprovalLifecycleDecision.Abort(ApprovalAbortKind.Discard),
-
-            EventFireTypeEnum.OnProcessTerminated =>
-                SailApprovalLifecycleDecision.Abort(ApprovalAbortKind.Terminate),
-
-            // 步骤撤回（Transition）默认非终态；仅无状态且产品把 Withdraw 当整单撤销时才 Abort
-            EventFireTypeEnum.OnProcessWithdrawn =>
-                SailApprovalLifecycleDecision.Abort(ApprovalAbortKind.Withdraw),
-
-            _ => SailApprovalLifecycleDecision.Ignore
-        };
+        // 读不到 ProcessState 时不当终态回写
+        return SailApprovalLifecycleDecision.Ignore;
     }
 }

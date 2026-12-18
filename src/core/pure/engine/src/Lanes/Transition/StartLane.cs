@@ -35,6 +35,8 @@ namespace sailflow.lanes
         /// 获取或设置 ErrorLogName。
         /// </summary>
         protected override string ErrorLogName => WfDefine.WF_PROCESS_START_ERROR;
+        protected override bool RequireHandleInstanceGate => false;
+        protected override bool RequireOpenTask => false;
 
         /// <summary>
         /// TryLoadContext。

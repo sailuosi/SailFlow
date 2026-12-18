@@ -108,6 +108,35 @@ public class DefaultTaskStorage : ITaskStorage
         return clip.doUpdate();
     }
 
+    public virtual int UpdateState(
+        SQLBuilder kit,
+        string taskId,
+        short newState,
+        string updatedUserId,
+        string updatedUserName,
+        short? expectedCurrentState)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        if (string.IsNullOrWhiteSpace(taskId))
+            return 0;
+
+        var clip = kit.useClip();
+        clip.setTable<TaskEntity>(out var t)
+            .set(() => t.TaskState, newState)
+            .set(() => t.UpdatedDateTime, DateTime.UtcNow)
+            .where(() => t.TaskId, taskId.Trim());
+        if (expectedCurrentState != null)
+            clip.where(() => t.TaskState, expectedCurrentState.Value);
+
+        if (!string.IsNullOrWhiteSpace(updatedUserId))
+            clip.set(() => t.UpdatedUserId, updatedUserId);
+        if (!string.IsNullOrWhiteSpace(updatedUserName))
+            clip.set(() => t.UpdatedUserName, updatedUserName);
+
+        return clip.doUpdate();
+    }
+
     public virtual int BeginReading(
         SQLBuilder kit,
         string taskId,
@@ -328,6 +357,11 @@ public class DefaultTaskStorage : ITaskStorage
             .where(() => t.ProcessState, (short)2)
             .whereIn(() => t.ActivityType, new short?[] { (short)4, (short)5, (short)6 })
             .whereIn(() => t.ActivityState, new short?[] { (short)1, (short)2 })
+            .whereIn(() => t.TaskState, new short?[]
+            {
+                (short)TaskStateEnum.Waiting,
+                (short)TaskStateEnum.Reading
+            })
             .orderByDesc(() => t.ActiveAt)
             .top(1);
         return clip.select(t).queryList()?.ToList() ?? new List<TaskViewEntity>();
@@ -349,6 +383,11 @@ public class DefaultTaskStorage : ITaskStorage
             .where(() => t.ProcessState, (short)2)
             .whereIn(() => t.ActivityType, new short?[] { (short)4, (short)5, (short)6 })
             .whereIn(() => t.ActivityState, new short?[] { (short)1, (short)2 })
+            .whereIn(() => t.TaskState, new short?[]
+            {
+                (short)TaskStateEnum.Waiting,
+                (short)TaskStateEnum.Reading
+            })
             .orderByDesc(() => t.ActiveAt)
             .top(1);
         var list = await clip.select(t).queryListAsync(cancellationToken).ConfigureAwait(false);

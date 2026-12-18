@@ -71,6 +71,9 @@ namespace sailflow.storage
         /// <summary>按流程设计键与版本取创建时间最新的一条。</summary>
         ProcessInstanceEntity GetByVersion(SQLBuilder kit, string processId, string version);
 
+        /// <summary>按流程设计键与版本列出全部实例（含已终态）。</summary>
+        IList<ProcessInstanceEntity> ListByProcessAndVersion(SQLBuilder kit, string processId, string version);
+
         /// <summary>按业务主键、流程与版本取未作废的最新实例。</summary>
         ProcessInstanceEntity GetCurrentValid(
             SQLBuilder kit,
@@ -94,6 +97,11 @@ namespace sailflow.storage
             string bizPK,
             string processId,
             string subProcessId);
+
+        /// <summary>按被调活动实例列出未作废且非终态的子流程，创建时间降序。</summary>
+        IList<ProcessInstanceEntity> ListOpenSubProcessByInvoked(
+            SQLBuilder kit,
+            string invokedActivityInstanceId);
 
         /// <summary>按业务主键与流程列出未作废且就绪或运行中的实例，创建时间降序。</summary>
         IList<ProcessInstanceEntity> ListValidReadyOrRunning(

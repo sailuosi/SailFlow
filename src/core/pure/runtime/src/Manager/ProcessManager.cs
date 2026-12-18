@@ -276,11 +276,7 @@ namespace sailflow.data
             {
                 kit.beginTransaction();
                 var entity = GetByVersion(kit, processId, version, true);
-                Storage.Update(kit, new ProcessEntity
-                {
-                    ProcessDefId = entity.ProcessDefId,
-                    Status = usingState
-                });
+                Storage.UpdateStatus(kit, entity.ProcessDefId, usingState);
                 entity.Status = usingState;
                 kit.commit();
             }

@@ -31,15 +31,7 @@ public class ExpressionAssigneeResolver : IAssigneeResolver
 
         var dict = ctx.Context?.Conditions
                    ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        string replaced;
-        try
-        {
-            replaced = ExpressionParser.ReplaceParameterToValue(expression, dict);
-        }
-        catch
-        {
-            replaced = expression;
-        }
+        var replaced = ExpressionParser.ReplaceParameterToValue(expression, dict);
 
         // 表达式结果约定：逗号分隔 userId；Replace 可能包上引号
         replaced = replaced.Trim().Trim('"').Trim('\'');

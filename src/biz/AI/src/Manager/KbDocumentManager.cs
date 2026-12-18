@@ -138,7 +138,8 @@ namespace sailflow.data
 
             HttpResponseMessage response;
             if (!string.IsNullOrWhiteSpace(entity.Id))
-                response = httpClient.PatchAsync($"{TablePath}?kd_id=eq.{entity.Id}", content).Result;
+                response = httpClient.PatchAsync(
+                    $"{TablePath}?kd_id=eq.{Uri.EscapeDataString(entity.Id)}", content).Result;
             else
                 response = httpClient.PostAsync(TablePath, content).Result;
 
@@ -189,7 +190,8 @@ namespace sailflow.data
 
             foreach (var doc in documents)
             {
-                var response = await httpClient.PatchAsync($"{TablePath}?kd_id=eq.{doc.Id}", content);
+                var response = await httpClient.PatchAsync(
+                    $"{TablePath}?kd_id=eq.{Uri.EscapeDataString(doc.Id ?? string.Empty)}", content);
                 if (!response.IsSuccessStatusCode)
                 {
                     var errorContent = await response.Content.ReadAsStringAsync();

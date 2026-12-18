@@ -31,6 +31,13 @@ namespace sailflow.data.Lifecycle
                 && ctx.EventType != EventFireTypeEnum.OnProcessClosed)
                 return;
 
+            if (ctx.Kit != null)
+            {
+                new ProcessArchiveService(Client, Client.GetColdStore())
+                    .ArchiveOne(ctx.ProcessInstanceId, ctx.Kit);
+                return;
+            }
+
             Client.ArchiveProcessInstance(ctx.ProcessInstanceId);
         }
     }

@@ -9,7 +9,7 @@ using sailflow.result;
 
 namespace sailflow.lanes
 {
-    /// <summary>作废流程实例（按 BizPK+ProcessId+Version 批量更新，同旧 PIM.Discard）。</summary>
+    /// <summary>作废当前 ProcessInstanceId 指向的流程实例并级联收口待办。</summary>
     public sealed class DiscardLane : LifecycleLaneBase
     {
         /// <summary>
@@ -41,23 +41,27 @@ namespace sailflow.lanes
         protected override bool TryLoadContext(out LifecycleLaneContext ctx, WfExecutedResult result)
         {
             ctx = null!;
-            if (string.IsNullOrWhiteSpace(Context?.BizPK)
-                || string.IsNullOrWhiteSpace(Context?.ProcessId))
+            if (string.IsNullOrWhiteSpace(Context?.ProcessInstanceId))
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.Discard_ErrorArguments;
-                result.Message = "Discard requires BizPK and ProcessId.";
+                result.Message = "Discard requires ProcessInstanceId.";
                 return false;
             }
 
             var pim = Sail.ManagerFactory.ProcessInstances;
-            var processInstance = pim.GetProcessInstanceLatest(Kit, Context.BizPK, Context.ProcessId, Context.Version);
-            // Discard 旧语义：无行也可 doUpdate；Gate/Hook 尽量带真实 PI，否则用 Runner 占位
+            var processInstance = pim.GetById(Kit, Context.ProcessInstanceId.Trim());
+            if (processInstance == null || string.IsNullOrWhiteSpace(processInstance.ProcessInstanceId))
+            {
+                result.Status = WfExecutedStatus.Exception;
+                result.ExceptionType = WfExceptionType.Discard_ErrorArguments;
+                result.Message = "Discard process instance not found.";
+                return false;
+            }
+
             ctx = new LifecycleLaneContext
             {
-                ProcessInstanceId = processInstance?.ProcessInstanceId
-                    ?? Context.ProcessInstanceId
-                    ?? string.Empty,
+                ProcessInstanceId = processInstance.ProcessInstanceId,
                 ProcessInstance = processInstance,
                 TaskId = Context?.TaskId,
                 ActivityInstance = null

@@ -252,5 +252,10 @@ public class DefaultRuntimeFactory : IRuntimeFactory
     /// <inheritdoc />
     public virtual IWfRuntime CreateRuntimeInstanceSignForward(
         FlowCommandContext context, ref WfExecutedResult result)
-        => _instances.CreateRuntimeInstanceSignForward(context, ref result);
+        => CreateRuntimeInstanceSignForward(context, kit: null, ref result);
+
+    /// <inheritdoc />
+    public virtual IWfRuntime CreateRuntimeInstanceSignForward(
+        FlowCommandContext context, SQLBuilder kit, ref WfExecutedResult result)
+        => _instances.CreateRuntimeInstanceSignForward(context, kit, ref result);
 }

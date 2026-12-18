@@ -127,10 +127,35 @@ namespace sailflow.data
             SQLBuilder kit, string bizPK, string processId, string subProcessId)
         {
             var list = Storage.ListValidSubProcess(kit, bizPK, processId, subProcessId);
+            return PickSingleOpenSubProcess(list);
+        }
 
+        public ProcessInstanceEntity GetOpenSubProcessByInvoked(
+            SQLBuilder kit, string invokedActivityInstanceId)
+        {
+            var list = Storage.ListOpenSubProcessByInvoked(kit, invokedActivityInstanceId);
             if (list.Count == 1)
                 return list[0];
             if (list.Count == 0)
+                return null;
+            throw FailThrow(new WorkflowException(Sail.Messages.GetEngineMessage("processinstancemanager.GetSubProcessInstance.error")), "GetOpenSubProcessByInvoked");
+        }
+
+        ProcessInstanceEntity PickSingleOpenSubProcess(IList<ProcessInstanceEntity> list)
+        {
+            if (list == null || list.Count == 0)
+                return null;
+
+            var open = list
+                .Where(p => p != null
+                    && p.ProcessState != (short)ProcessStateEnum.Completed
+                    && p.ProcessState != (short)ProcessStateEnum.Canceled
+                    && p.ProcessState != (short)ProcessStateEnum.Discarded
+                    && p.ProcessState != (short)ProcessStateEnum.Terminated)
+                .ToList();
+            if (open.Count == 1)
+                return open[0];
+            if (open.Count == 0)
                 return null;
             throw FailThrow(new WorkflowException(Sail.Messages.GetEngineMessage("processinstancemanager.GetSubProcessInstance.error")), "GetSubProcessInstance");
         }
@@ -211,7 +236,8 @@ namespace sailflow.data
                 CreatedDateTime = DateTime.UtcNow,
                 UpdatedUserId = context?.UserId,
                 UpdatedUserName = context?.UserName,
-                UpdatedDateTime = DateTime.UtcNow
+                UpdatedDateTime = DateTime.UtcNow,
+                RecordStatusInvalid = 0
             };
 
             if (subProcessNode != null)
@@ -483,12 +509,15 @@ namespace sailflow.data
             if (list != null && list.Count == 1)
             {
                 var bEntity = list[0];
-                Storage.UpdateState(
+                var n = Storage.UpdateState(
                     kit,
                     bEntity.ProcessInstanceId,
                     (short)ProcessStateEnum.Running,
                     context.UserId,
-                    context.UserName);
+                    context.UserName,
+                    expectedCurrentState: (short)ProcessStateEnum.Suspended);
+                if (n <= 0)
+                    throw FailThrow(new ProcessInstanceException(Sail.Messages.GetEngineMessage("processinstancemanager.recallsubprocess.error")), "RecallSubProcess");
                 bEntity.ProcessState = (short)ProcessStateEnum.Running;
                 bEntity.UpdatedDateTime = DateTime.UtcNow;
                 bEntity.UpdatedUserId = context.UserId;
@@ -566,6 +595,7 @@ namespace sailflow.data
                 entity.UpdatedUserId = context.UserId;
                 entity.UpdatedUserName = context.UserName;
                 entity.UpdatedDateTime = DateTime.UtcNow;
+                CascadeCloseOpenWork(kit, entity.ProcessInstanceId, context, DateTime.UtcNow);
                 return true;
             }
             catch (System.Exception e)
@@ -594,13 +624,38 @@ namespace sailflow.data
 
         public void Discard(SQLBuilder kit, FlowCommandContext context)
         {
-            Storage.DiscardByVersion(
+            if (string.IsNullOrWhiteSpace(context?.ProcessInstanceId))
+                throw FailThrow(new WorkflowException(Sail.Messages.GetEngineMessage("processinstancemanager.discard.error")), "Discard");
+
+            var entity = GetById(kit, context.ProcessInstanceId.Trim());
+            if (entity == null)
+                throw FailThrow(new WorkflowException(Sail.Messages.GetEngineMessage("processinstancemanager.discard.error")), "Discard");
+
+            var allowed = new short[]
+            {
+                (short)ProcessStateEnum.Running,
+                (short)ProcessStateEnum.Ready,
+                (short)ProcessStateEnum.Suspended
+            };
+            if (entity.ProcessState == null || Array.IndexOf(allowed, entity.ProcessState.Value) < 0)
+                throw FailThrow(new WorkflowException(Sail.Messages.GetEngineMessage("processinstancemanager.discard.error")), "Discard");
+
+            var endedAt = DateTime.UtcNow;
+            var n = Storage.UpdateState(
                 kit,
-                context.BizPK,
-                context.ProcessId,
-                context.Version,
-                context.UserId,
-                context.UserName);
+                entity.ProcessInstanceId,
+                (short)ProcessStateEnum.Discarded,
+                updatedUserId: context.UserId,
+                updatedUserName: context.UserName,
+                endedDateTime: endedAt,
+                endedUserId: context.UserId,
+                endedUserName: context.UserName,
+                expectedCurrentStates: allowed,
+                recordStatusInvalid: 1);
+            if (n <= 0)
+                throw FailThrow(new WorkflowException(Sail.Messages.GetEngineMessage("processinstancemanager.discard.error")), "Discard");
+
+            CascadeCloseOpenWork(kit, entity.ProcessInstanceId, context, endedAt);
         }
 
         public bool Terminate(FlowCommandContext context)
@@ -667,31 +722,39 @@ namespace sailflow.data
                 entity.UpdatedUserName = userName;
                 entity.UpdatedDateTime = endedAt;
 
-                // 级联收口未完结活动与待办，避免实例已终止但待办仍可办
-                ActivityStorage.TerminateOpenByProcessInstance(
-                    kit, entity.ProcessInstanceId, endedAt, userId, userName);
-
-                // 先读出待取消待办，批量 update 后再发 Cancelled（与 Withdraw/SendBack 同旁路）
-                var openTasks = TaskStorage.ListOpenByProcessInstance(kit, entity.ProcessInstanceId)
-                    ?? new List<TaskEntity>();
-
-                TaskStorage.CancelOpenByProcessInstance(
-                    kit, entity.ProcessInstanceId, endedAt, userId, userName);
-
-                foreach (var task in openTasks)
-                {
-                    task.TaskState = (short)TaskStateEnum.Canceled;
-                    task.RecordStatusInvalid = 1;
-                    task.CompletedAt = DateTime.UtcNow;
-                    task.EndedUserId = userId;
-                    task.EndedUserName = userName;
-                    Sail.CapabilityDispatcher.FireTaskLifecycle(
-                        kit, task, activityInstance: null, context, TaskNotifyKind.Cancelled);
-                }
-
+                CascadeCloseOpenWork(kit, entity.ProcessInstanceId, context, endedAt);
                 return true;
             }
             throw FailThrow(new ProcessInstanceException(Sail.Messages.GetEngineMessage("processinstancemanager.terminate.error")), "Terminate");
+        }
+
+        void CascadeCloseOpenWork(
+            SQLBuilder kit,
+            string processInstanceId,
+            FlowCommandContext context,
+            DateTime endedAt)
+        {
+            var userId = context?.UserId;
+            var userName = context?.UserName;
+            ActivityStorage.TerminateOpenByProcessInstance(
+                kit, processInstanceId, endedAt, userId, userName);
+
+            var openTasks = TaskStorage.ListOpenByProcessInstance(kit, processInstanceId)
+                ?? new List<TaskEntity>();
+
+            TaskStorage.CancelOpenByProcessInstance(
+                kit, processInstanceId, endedAt, userId, userName);
+
+            foreach (var task in openTasks)
+            {
+                task.TaskState = (short)TaskStateEnum.Canceled;
+                task.RecordStatusInvalid = 1;
+                task.CompletedAt = DateTime.UtcNow;
+                task.EndedUserId = userId;
+                task.EndedUserName = userName;
+                Sail.CapabilityDispatcher.FireTaskLifecycle(
+                    kit, task, activityInstance: null, context, TaskNotifyKind.Cancelled);
+            }
         }
 
         public bool SetOverdue(string processInstanceId, DateTime overdueDateTime, FlowCommandContext context)
@@ -768,12 +831,17 @@ namespace sailflow.data
             using (var kit = Sail.UseRunSQL())
             {
                 kit.beginTransaction();
-                var entity = GetByVersion(kit, processId, version);
-                if (entity == null)
+                var list = Storage.ListByProcessAndVersion(kit, processId, version);
+                if (list == null || list.Count == 0)
                     return false;
-                var ok = Delete(kit, entity.ProcessInstanceId, true);
+                foreach (var entity in list)
+                {
+                    if (entity == null || string.IsNullOrWhiteSpace(entity.ProcessInstanceId))
+                        continue;
+                    Delete(kit, entity.ProcessInstanceId, true);
+                }
                 kit.commit();
-                return ok;
+                return true;
             }
         }
         #endregion

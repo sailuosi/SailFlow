@@ -5,6 +5,7 @@ using mooSQL.data;
 using sailflow.data;
 using sailflow.hosting;
 using sailflow.storage;
+using sailflow.run;
 using sailflow.utils;
 
 namespace sailflow.data.Lifecycle
@@ -71,10 +72,40 @@ namespace sailflow.data.Lifecycle
 
         /// <summary>归档单个实例（幂等：冷表已有主键则跳过插入，仍删热表）。</summary>
         public bool ArchiveOne(string processInstanceId)
+            => ArchiveOne(processInstanceId, kit: null);
+
+        /// <summary>立刻归档走办理 kit 时传入同事务连接，避免另开连接。</summary>
+        public bool ArchiveOne(string processInstanceId, SQLBuilder kit)
         {
-            if (Cold.IsSameDatabase)
-                return ArchiveOneSameDb(processInstanceId);
-            return ArchiveOneCrossDb(processInstanceId);
+            if (string.IsNullOrWhiteSpace(processInstanceId))
+                return false;
+
+            var lease = InstanceExecutionLock.Acquire("pi:" + processInstanceId.Trim());
+            try
+            {
+                if (kit != null)
+                    return ArchiveOneOnKit(kit, processInstanceId.Trim());
+                if (Cold.IsSameDatabase)
+                    return ArchiveOneSameDb(processInstanceId.Trim());
+                return ArchiveOneCrossDb(processInstanceId.Trim());
+            }
+            finally
+            {
+                lease.Dispose();
+            }
+        }
+
+        private bool ArchiveOneOnKit(SQLBuilder kit, string processInstanceId)
+        {
+            var pi = ProcessInstances.GetById(kit, processInstanceId);
+            if (pi == null || string.IsNullOrWhiteSpace(pi.ProcessInstanceId) || !IsArchivable(pi))
+                return false;
+
+            var year = pi.EndedDateTime.Value.Year;
+            EnsureYearTables(kit, year);
+            CopyClosure(kit, kit, pi, year);
+            RecheckThenDeleteHot(kit, processInstanceId);
+            return true;
         }
 
         private bool ArchiveOneSameDb(string processInstanceId)
@@ -92,7 +123,7 @@ namespace sailflow.data.Lifecycle
                 var year = pi.EndedDateTime.Value.Year;
                 EnsureYearTables(kit, year);
                 CopyClosure(kit, kit, pi, year);
-                DeleteHotClosure(kit, processInstanceId);
+                RecheckThenDeleteHot(kit, processInstanceId);
                 kit.commit();
                 return true;
             }
@@ -131,11 +162,20 @@ namespace sailflow.data.Lifecycle
             using (var hot = Cold.UseHotSQL())
             {
                 hot.beginTransaction();
-                DeleteHotClosure(hot, processInstanceId);
+                RecheckThenDeleteHot(hot, processInstanceId);
                 hot.commit();
             }
 
             return true;
+        }
+
+        void RecheckThenDeleteHot(SQLBuilder kit, string processInstanceId)
+        {
+            var latest = ProcessInstances.GetById(kit, processInstanceId);
+            if (latest == null || !IsArchivable(latest))
+                throw new InvalidOperationException(
+                    "Archive aborted: process instance is no longer in an archivable terminal state.");
+            DeleteHotClosure(kit, processInstanceId);
         }
 
         private void EnsureYearTables(SQLBuilder kit, int year)
@@ -187,7 +227,9 @@ namespace sailflow.data.Lifecycle
             var keyMap = SailEntityMapper.GetColumnMaps<T>().FirstOrDefault(m => m.IsKey);
             var id = keyMap?.GetValue(entity) as string;
             if (!string.IsNullOrWhiteSpace(id) && ArchiveRowCopier.ExistsById<T>(kit, histTable, id))
-                return;
+            {
+                ArchiveRowCopier.DeleteById<T>(kit, histTable, id);
+            }
             ArchiveRowCopier.InsertPreservingKey(kit, histTable, entity);
         }
 

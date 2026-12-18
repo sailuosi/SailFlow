@@ -25,12 +25,18 @@ namespace sailflow.biz.query
 
         #region Task inbox / display
 
-        /// <summary>待办 Top10（仅展示）。</summary>
+        /// <summary>待办 Top10（仅展示）。无 UserId 请走带 userId 的重载。</summary>
         public List<TaskViewEntity> GetTaskToDoListTop()
+            => GetTaskToDoListTop(userId: null);
+
+        /// <summary>待办 Top10；强制 UserId。</summary>
+        public List<TaskViewEntity> GetTaskToDoListTop(string userId)
         {
+            RequireInboxUserId(userId);
             var clip = Sail.UseRunSQL().useClip();
             clip.from<TaskViewEntity>(out var t)
                 .where(() => t.ProcessState, (short)2)
+                .where(() => t.SignId, userId.Trim())
                 .where(() => t.ActivityType == 4 || t.WorkItemType == 1)
                 .where(() => t.ActivityState, (short)1)
                 .whereIn(() => t.TaskState, new short?[]
@@ -43,18 +49,28 @@ namespace sailflow.biz.query
             return clip.select(t).queryList().ToList();
         }
 
-        /// <summary>已办 Top10（仅展示）。</summary>
+        /// <summary>已办 Top10（仅展示）。无 UserId 请走带 userId 的重载。</summary>
         public List<TaskViewEntity> GetTaskDoneListTop()
+            => GetTaskDoneListTop(userId: null);
+
+        /// <summary>已办 Top10；强制 UserId。不要求实例仍 Running。</summary>
+        public List<TaskViewEntity> GetTaskDoneListTop(string userId)
         {
+            RequireInboxUserId(userId);
             var clip = Sail.UseRunSQL().useClip();
             clip.from<TaskViewEntity>(out var t)
-                .where(() => t.ProcessState, (short)2)
+                .where(() => t.SignId, userId.Trim())
                 .where(() => t.ActivityType == 4 || t.WorkItemType == 1)
-                .where(() => t.ActivityState, (short)4)
-                .where(() => t.TaskState, (short)32, "<>")
+                .where(() => t.TaskState, (short)TaskStateEnum.Completed)
                 .orderByDesc(() => t.CompletedAt)
                 .top(10);
             return clip.select(t).queryList().ToList();
+        }
+
+        static void RequireInboxUserId(string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                throw new ArgumentException("UserId is required for personal inbox queries.", nameof(userId));
         }
 
         public IList<TaskViewEntity> GetRunningTasks(TaskQuery query)
@@ -114,8 +130,13 @@ namespace sailflow.biz.query
                 try
                 {
                     var task = tm.GetTask(kit, taskId);
-                    task.IsEMailSent = (byte)TaskEMailSentStatusEnum.Sent;
-                    tm.Update(kit, task);
+                    if (task == null)
+                        throw new WorkflowException("任务不存在: " + taskId);
+                    tm.Update(kit, new TaskEntity
+                    {
+                        TaskId = task.TaskId,
+                        IsEMailSent = (byte)TaskEMailSentStatusEnum.Sent
+                    });
                     kit.commit();
                     return true;
                 }
@@ -349,13 +370,15 @@ namespace sailflow.biz.query
         public (IList<TaskViewEntity> Items, int Total) QueryTasksPaged(TaskQuery query, int activityState)
         {
             query ??= new TaskQuery();
+            RequireInboxUserId(query.UserId);
             var pageSize = query.PageSize > 0 ? query.PageSize : 20;
             var pageIndex = query.PageIndex > 0 ? query.PageIndex : 1;
 
             var clip = Sail.UseRunSQL().useClip();
             clip.from<TaskViewEntity>(out var t)
-                .where(() => t.ProcessState, (short)2)
                 .where(() => t.ActivityType == 4 || t.WorkItemType == 1);
+            if (activityState != (short)ActivityStateEnum.Completed)
+                clip.where(() => t.ProcessState, (short)2);
 
             if (activityState == (short)ActivityStateEnum.Ready
                 || activityState == (short)ActivityStateEnum.Running)

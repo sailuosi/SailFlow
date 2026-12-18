@@ -52,11 +52,11 @@ namespace sailflow.xml
                     RejectUnsafeStringValue(raw);
                     // DynamicExpression 字符串字面量用双引号加倍转义（非 C# \"）
                     var s = "\"" + EscapeDynamicLinqStringLiteral(raw) + "\"";
-                    expression = expression.Replace(p.Key, s);
+                    expression = ReplaceIdentifier(expression, p.Key, s);
                 }
                 else
                 {
-                    expression = expression.Replace(p.Key, raw);
+                    expression = ReplaceIdentifier(expression, p.Key, raw);
                 }
             }
             return expression;
@@ -100,6 +100,38 @@ namespace sailflow.xml
         /// <summary>兼容旧名：同 <see cref="EscapeDynamicLinqStringLiteral"/>。</summary>
         public static string EscapeCSharpStringLiteral(string value)
             => EscapeDynamicLinqStringLiteral(value);
+
+        static string ReplaceIdentifier(string expression, string key, string value)
+        {
+            if (string.IsNullOrEmpty(expression) || string.IsNullOrEmpty(key))
+                return expression;
+
+            var sb = new StringBuilder(expression.Length + 8);
+            var i = 0;
+            while (i < expression.Length)
+            {
+                var idx = expression.IndexOf(key, i, StringComparison.Ordinal);
+                if (idx < 0)
+                {
+                    sb.Append(expression, i, expression.Length - i);
+                    break;
+                }
+
+                var beforeOk = idx == 0 || !IsIdentChar(expression[idx - 1]);
+                var after = idx + key.Length;
+                var afterOk = after >= expression.Length || !IsIdentChar(expression[after]);
+                sb.Append(expression, i, idx - i);
+                if (beforeOk && afterOk)
+                    sb.Append(value);
+                else
+                    sb.Append(key);
+                i = after;
+            }
+            return sb.ToString();
+        }
+
+        static bool IsIdentChar(char ch)
+            => char.IsLetterOrDigit(ch) || ch == '_' || ch == '@';
 
         static void RejectUnsafeStringValue(string raw)
         {

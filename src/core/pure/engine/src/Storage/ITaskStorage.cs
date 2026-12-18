@@ -44,13 +44,22 @@ namespace sailflow.storage
         /// <summary>按流程实例列出全部任务（归档闭包等）。</summary>
         IList<TaskEntity> ListByProcessInstance(SQLBuilder kit, string processInstanceId);
 
-        /// <summary>仅更新 TaskState + Updated*（如 Reading）。</summary>
+        /// <summary>仅更新 TaskState + Updated*（如 Reading）。无期望态，新调用请用带 expectedCurrentState 的重载。</summary>
         int UpdateState(
             SQLBuilder kit,
             string taskId,
             short newState,
             string updatedUserId = null,
             string updatedUserName = null);
+
+        /// <summary>仅更新 TaskState + Updated*；<paramref name="expectedCurrentState"/> 有值时 CAS。</summary>
+        int UpdateState(
+            SQLBuilder kit,
+            string taskId,
+            short newState,
+            string updatedUserId,
+            string updatedUserName,
+            short? expectedCurrentState);
 
         /// <summary>
         /// 打开已阅 CAS：仅 Waiting|Reading → Reading；影响行数 0 表示闭态或并发未命中。

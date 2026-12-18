@@ -3,7 +3,7 @@
 > 只读审计。范围：`sailflow/src`（侧重 `src/core/pure/{engine,runtime,join,assignee}` + `src/core/ext/data` Storage + 命令/生命周期入口）。  
 > **口径**：可导致越权、脏写、语义错误、设计与实现冲突、前后不一致；**不计**纯功能缺口 / 产品 backlog。  
 > **方法**：Cursor **Bugbot** + **Security Review**（`Diff: branch changes`）并行；与首轮/第二轮/`开放余量`交叉去重。  
-> **与前轮关系**：首轮 + 第二轮 P0/明确 P1 **已归档** → [`done/`](./done/)；开放余量仍开项见 [审计-引擎开放余量-P1后置与P2-2026-12-17.md](./审计-引擎开放余量-P1后置与P2-2026-12-17.md)。本轮**不重复记债**，仅列新发现与已知确认。  
+> **归档**：第 3 轮 P0/P1 已落地，全文迁入 `done/`。仍开放项见上级 [审计-引擎开放余量-2026-12-18.md](../审计-引擎开放余量-2026-12-18.md)。  
 > **不替代**专题正文；条目需决策后再进修复 PR 或 `doc/sail` 订正。
 
 ## 1. 结论摘要
@@ -29,7 +29,7 @@
 | 引擎核心 | `src/core/pure/engine/src/{Lanes,Common,Business,Core,…}` |
 | 运行时 Manager | `src/core/pure/runtime/src/Manager/{Task,ProcessInstance,ActivityInstance,TransitionInstance}Manager.cs` |
 | 存储 | `src/core/ext/data/src/Storage/DefaultTaskStorage.cs` 等 |
-| 对照 | `doc/sail` · 前两轮审计 · [开放余量](./审计-引擎开放余量-P1后置与P2-2026-12-17.md) |
+| 对照 | `doc/sail` · 前两轮审计 · [开放余量](../审计-引擎开放余量-2026-12-18.md) |
 
 方法：branch changes 上 Bugbot（逻辑/脏写）+ Security Review（越权/信任边界）→ 人工合并去重 → 锚点复核。
 
@@ -45,7 +45,7 @@
 | P2-R1-5 | `CloseProxyChainOpenTasks` 链判定偏宽 | 同活动异常双待办可旁关同伴 |
 | P2-R1-8 | Outbox 载荷与 Newtonsoft / Kit | 入队须清 Kit；缺统一 sanitizer |
 
-全文见 [开放余量](./审计-引擎开放余量-P1后置与P2-2026-12-17.md)。
+全文见 [开放余量](../审计-引擎开放余量-2026-12-18.md)。
 
 ---
 
@@ -149,9 +149,9 @@
 
 ## 8. 阅读
 
-1. 本文件 → 第 3 轮新债  
-2. [开放余量](./审计-引擎开放余量-P1后置与P2-2026-12-17.md) → 仍开旧债  
-3. [`done/`](./done/) → 首轮 / 第二轮 / 收口波已落地  
-4. 设计：[特性说明-中国式OA审批要素](../sail/特性说明-中国式OA审批要素.md) · [专题-Task办理主体](../sail/theme/专题-Task办理主体.md) · [事务一致性-引擎篇](../sail/theme/专题-事务一致性-引擎篇.md)
+1. 本文件 → 第 3 轮已关全文  
+2. [开放余量](../审计-引擎开放余量-2026-12-18.md) → 仍开项  
+3. 本目录其余文件 → 首轮 / 第二轮 / 收口波 / 第 4 轮已落地  
+4. 设计：[特性说明-中国式OA审批要素](../../sail/特性说明-中国式OA审批要素.md) · [专题-Task办理主体](../../sail/theme/专题-Task办理主体.md) · [事务一致性-引擎篇](../../sail/theme/专题-事务一致性-引擎篇.md)
 
-修订：2026-12-18 第 3 轮 Bugbot + Security Review 合并落档；同日 P0 与 P1-R3-4/5/6/7 落地。
+修订：2026-12-18 第 3 轮 Bugbot + Security Review 合并落档；同日 P0 与 P1-R3-4/5/6/7 落地。同日归档至 `done/`。

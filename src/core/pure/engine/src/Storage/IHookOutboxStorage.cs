@@ -90,6 +90,16 @@ namespace sailflow.storage
         /// <summary>按主键删除。</summary>
         void DeleteById(SQLBuilder kit, string id);
 
+        /// <summary>仅当当前状态仍为 expectedStatus 时删除；返回影响行数。</summary>
+        int DeleteIfStatus(SQLBuilder kit, string id, string expectedStatus);
+
+        /// <summary>锚点回写：仅当 ActivityInstanceId 仍为空时写入。</summary>
+        int BindActivityInstanceIfUnbound(
+            SQLBuilder kit,
+            string hookOutboxId,
+            string activityInstanceId,
+            DateTime updatedAtUtc);
+
         /// <summary>
         /// Pending 且到期；<paramref name="kind"/> 非空按 Kind 过滤，
         /// 为空则排除 AssigneeAutoApprove。

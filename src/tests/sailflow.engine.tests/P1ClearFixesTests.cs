@@ -95,17 +95,23 @@ public sealed class P1ClearFixesTests
 
         var proxyIdx = text.IndexOf("TaskEndTypes.ProxyTaken", StringComparison.Ordinal);
         var proxySlice = text.Substring(proxyIdx, Math.Min(280, text.Length - proxyIdx));
-        Assert.Contains("CasEndOpenTask", proxySlice);
+        Assert.True(
+            proxySlice.Contains("TryCasEndSideClose", StringComparison.Ordinal)
+            || proxySlice.Contains("CasEndOpenTask", StringComparison.Ordinal));
 
         var takeOnIdx = text.IndexOf("TaskEndTypes.TakeOnTaken", StringComparison.Ordinal);
         var takeOnSlice = text.Substring(takeOnIdx, Math.Min(280, text.Length - takeOnIdx));
-        Assert.Contains("CasEndOpenTask", takeOnSlice);
+        Assert.True(
+            takeOnSlice.Contains("TryCasEndSideClose", StringComparison.Ordinal)
+            || takeOnSlice.Contains("CasEndOpenTask", StringComparison.Ordinal));
 
         // RemoveAssignees 循环内 Removed + CasEnd
         var removeMethod = text.IndexOf("public WfDataManagedResult RemoveAssignees", StringComparison.Ordinal);
         Assert.True(removeMethod > 0);
         var removeBody = text.Substring(removeMethod, Math.Min(2500, text.Length - removeMethod));
-        Assert.Contains("CasEndOpenTask", removeBody);
+        Assert.True(
+            removeBody.Contains("TryCasEndSideClose", StringComparison.Ordinal)
+            || removeBody.Contains("CasEndOpenTask", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -217,7 +217,7 @@ public class DefaultActivityInstanceStorage : IActivityInstanceStorage
             .InnerJoin<ProcessInstanceEntity>(out var pi).on(() => ai.ProcessInstanceId == pi.ProcessInstanceId)
             .whereIn(() => ai.ActivityState, ReadyOrRunningStates)
             .where(() => pi.ProcessState, (short)ProcessStateEnum.Running)
-            .where(() => pi.Version, version)
+            .whereIf(!string.IsNullOrWhiteSpace(version), () => pi.Version, version)
             .where(() => ai.BizPK, bizPK)
             .where(() => ai.ProcessId, processId);
         return clip.select(ai).queryList().ToList();
@@ -238,7 +238,7 @@ public class DefaultActivityInstanceStorage : IActivityInstanceStorage
             .InnerJoin<ProcessInstanceEntity>(out var pi).on(() => ai.ProcessInstanceId == pi.ProcessInstanceId)
             .whereIn(() => ai.ActivityState, ReadyOrRunningStates)
             .where(() => pi.ProcessState, (short)ProcessStateEnum.Running)
-            .where(() => pi.Version, version)
+            .whereIf(!string.IsNullOrWhiteSpace(version), () => pi.Version, version)
             .where(() => ai.BizPK, bizPK)
             .where(() => ai.ProcessId, processId);
         var list = await clip.select(ai).queryListAsync(cancellationToken).ConfigureAwait(false);

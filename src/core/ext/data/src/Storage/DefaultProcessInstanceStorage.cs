@@ -180,6 +180,21 @@ public class DefaultProcessInstanceStorage : IProcessInstanceStorage
         return clip.select(pi).take(1).queryList()?.FirstOrDefault();
     }
 
+    public virtual IList<ProcessInstanceEntity> ListByProcessAndVersion(
+        SQLBuilder kit,
+        string processId,
+        string version)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        var clip = kit.useClip();
+        clip.from<ProcessInstanceEntity>(out var pi)
+            .where(() => pi.ProcessId, processId)
+            .where(() => pi.Version, version)
+            .orderByDesc(() => pi.CreatedDateTime);
+        return clip.select(pi).queryList()?.ToList() ?? new List<ProcessInstanceEntity>();
+    }
+
     public virtual ProcessInstanceEntity GetCurrentValid(
         SQLBuilder kit,
         string bizPK,
@@ -242,6 +257,29 @@ public class DefaultProcessInstanceStorage : IProcessInstanceStorage
             .where(() => pi.ProcessId, processId)
             .where(() => pi.SubProcessId, subProcessId)
             .where(() => pi.RecordStatusInvalid, (byte)0)
+            .orderByDesc(() => pi.CreatedDateTime);
+        return clip.select(pi).queryList()?.ToList() ?? new List<ProcessInstanceEntity>();
+    }
+
+    public virtual IList<ProcessInstanceEntity> ListOpenSubProcessByInvoked(
+        SQLBuilder kit,
+        string invokedActivityInstanceId)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        if (string.IsNullOrWhiteSpace(invokedActivityInstanceId))
+            return new List<ProcessInstanceEntity>();
+
+        var clip = kit.useClip();
+        clip.from<ProcessInstanceEntity>(out var pi)
+            .where(() => pi.InvokedActInstanceId, invokedActivityInstanceId.Trim())
+            .where(() => pi.RecordStatusInvalid, (byte)0)
+            .whereIn(() => pi.ProcessState, new short?[]
+            {
+                (short)ProcessStateEnum.Ready,
+                (short)ProcessStateEnum.Running,
+                (short)ProcessStateEnum.Suspended
+            })
             .orderByDesc(() => pi.CreatedDateTime);
         return clip.select(pi).queryList()?.ToList() ?? new List<ProcessInstanceEntity>();
     }

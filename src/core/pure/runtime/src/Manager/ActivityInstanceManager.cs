@@ -111,11 +111,17 @@ namespace sailflow.data
                 taskView = tm.GetTaskView(kit, taskId);
                 if (taskView == null)
                     return null;
+                if (!MatchesEnvelopeProcessInstance(context, taskView.ProcessInstanceId))
+                {
+                    taskView = null;
+                    return null;
+                }
                 runningNode = GetById(kit, taskView.ActivityInstanceId);
                 return runningNode;
             }
 
-            var activityInstanceList = GetRunningActivityInstanceList(kit, context.BizPK, context.ProcessId, context.Version).ToList();
+            var version = ResolveRunningListVersion(kit, context);
+            var activityInstanceList = GetRunningActivityInstanceList(kit, context.BizPK, context.ProcessId, version).ToList();
             if (activityInstanceList == null || activityInstanceList.Count == 0)
             {
                 var message = Sail.Messages.GetEngineMessage("activityinstancemanager.getrunningnode.error");
@@ -185,13 +191,16 @@ namespace sailflow.data
                 taskView = await tm.GetTaskViewAsync(kit, taskId, cancellationToken).ConfigureAwait(false);
                 if (taskView == null)
                     return (null, null);
+                if (!MatchesEnvelopeProcessInstance(context, taskView.ProcessInstanceId))
+                    return (null, null);
                 runningNode = await GetByIdAsync(kit, taskView.ActivityInstanceId, cancellationToken)
                     .ConfigureAwait(false);
                 return (runningNode, taskView);
             }
 
+            var version = ResolveRunningListVersion(kit, context);
             var activityInstanceList = (await GetRunningActivityInstanceListAsync(
-                    kit, context.BizPK, context.ProcessId, context.Version, cancellationToken)
+                    kit, context.BizPK, context.ProcessId, version, cancellationToken)
                 .ConfigureAwait(false)).ToList();
 
             if (activityInstanceList == null || activityInstanceList.Count == 0)
@@ -568,7 +577,6 @@ namespace sailflow.data
             string processId,
             string version)
         {
-            if (string.IsNullOrEmpty(version)) version = "1";
             return Storage.ListRunningReadyByBizProcessVersion(kit, bizPK, processId, version);
         }
 
@@ -583,7 +591,6 @@ namespace sailflow.data
             CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (string.IsNullOrEmpty(version)) version = "1";
             var list = await Storage.ListRunningReadyByBizProcessVersionAsync(
                     kit, bizPK, processId, version, cancellationToken)
                 .ConfigureAwait(false);
@@ -1001,16 +1008,20 @@ namespace sailflow.data
             FlowCommandContext context)
         {
             var activityInstance = GetById(kit, activityInstanceId);
+            var expected = activityInstance?.ActivityState;
             activityInstance.ActivityState = (short)activityState;
             activityInstance.UpdatedUserId = context.UserId;
             activityInstance.UpdatedUserName = context.UserName;
             activityInstance.UpdatedDateTime = System.DateTime.UtcNow;
-            Storage.UpdateState(
+            var n = Storage.UpdateState(
                 kit,
                 activityInstanceId,
                 (short)activityState,
                 context.UserId,
-                context.UserName);
+                context.UserName,
+                expectedCurrentState: expected);
+            if (n <= 0)
+                throw FailThrow(new WorkflowException("Activity state CAS missed."), "SetActivityState");
         }
 
         /// <summary>
@@ -1561,6 +1572,24 @@ namespace sailflow.data
                 finalPassed = true;
             }
             return finalPassed;
+        }
+
+        string ResolveRunningListVersion(SQLBuilder kit, FlowCommandContext context)
+        {
+            if (!string.IsNullOrWhiteSpace(context?.Version))
+                return context.Version;
+            if (string.IsNullOrWhiteSpace(context?.ProcessInstanceId))
+                return context?.Version;
+            var pi = Sail.ManagerFactory.ProcessInstances.GetById(kit, context.ProcessInstanceId.Trim());
+            return pi?.Version ?? context?.Version;
+        }
+
+        static bool MatchesEnvelopeProcessInstance(FlowCommandContext context, string taskProcessInstanceId)
+        {
+            var envelope = context?.ProcessInstanceId;
+            if (string.IsNullOrWhiteSpace(envelope) || string.IsNullOrWhiteSpace(taskProcessInstanceId))
+                return true;
+            return string.Equals(envelope.Trim(), taskProcessInstanceId.Trim(), StringComparison.OrdinalIgnoreCase);
         }
         #endregion
     }

@@ -31,10 +31,7 @@ namespace sailflow.data.Lifecycle
         public SailClient Client { get; }
 
         /// <inheritdoc />
-        public bool IsSameDatabase =>
-            Client.DataLifecycleOptions == null
-            || Client.DataLifecycleOptions.ColdStoreUsePrimaryDatabase
-            || string.IsNullOrWhiteSpace(Client.DataLifecycleOptions.ColdStoreConnectionName);
+        public bool IsSameDatabase => true;
 
         /// <inheritdoc />
         public SQLBuilder UseHotSQL() => Client.UseRunSQL();

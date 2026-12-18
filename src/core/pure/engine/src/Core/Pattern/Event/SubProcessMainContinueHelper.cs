@@ -36,7 +36,6 @@ namespace sailflow.run{
             var pm = sail.ProcessInstances;
             var mainProcessInstance = pm.GetByActivity(kit, mainActivityInstanceId);
             var processModel = sail.ProcessModelFactory.CreateByProcessInstance(kit, mainProcessInstance);
-            var nextSteps = processModel.GetNextActivityTreeView(mainActivityId);
 
             var task = sail.ManagerFactory.Tasks.GetTaskByActivity(
                 kit, mainProcessInstance.ProcessInstanceId, mainActivityInstanceId);
@@ -53,12 +52,33 @@ namespace sailflow.run{
                 BizPK = mainProcessInstance.BizPK,
                 BizCode = mainProcessInstance.BizCode,
                 ProcessId = mainProcessInstance.ProcessId,
+                ProcessInstanceId = mainProcessInstance.ProcessInstanceId,
                 Version = mainProcessInstance.Version,
                 UserId = task.SignId,
                 UserName = task.SignName,
                 TaskId = task.TaskId,
-                ActivityInstanceId = mainActivityInstanceId
+                ActivityInstanceId = mainActivityInstanceId,
+                Conditions = new Dictionary<string, string>()
             };
+
+            var taskView = sail.ManagerFactory.Tasks.GetTaskView(kit, task.TaskId);
+            context.Conditions = sail.ManagerFactory.ProcessVariables.GetVariableByTask(
+                kit,
+                taskView ?? new TaskViewEntity
+                {
+                    TaskId = task.TaskId,
+                    ProcessInstanceId = mainProcessInstance.ProcessInstanceId,
+                    ActivityInstanceId = mainActivityInstanceId
+                },
+                context.Conditions)
+                ?? context.Conditions;
+
+            var nextSteps = processModel.GetNextActivityListView(
+                mainActivityId,
+                mainActivityInstanceId,
+                context.Conditions,
+                kit,
+                context).StepList;
 
             if (!string.IsNullOrWhiteSpace(completedSubProcessInstanceId))
             {

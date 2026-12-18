@@ -57,6 +57,8 @@ namespace sailflow.data
                 .GroupBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
+            conditions ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
             foreach (var name in requiredNames)
             {
                 if (!byName.TryGetValue(name, out var ovDbEntity) || ovDbEntity == null)

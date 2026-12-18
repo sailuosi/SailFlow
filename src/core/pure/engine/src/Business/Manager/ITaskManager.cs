@@ -108,8 +108,8 @@ public interface ITaskManager
     /// <summary>更新办理待办（共用事务 kit）。</summary>
     void Update(SQLBuilder kit, TaskEntity entity);
 
-    /// <summary>幂等标记办理待办已阅并落库（共用事务 kit）。</summary>
-    void MarkRead(SQLBuilder kit, string taskId);
+    /// <summary>幂等标记办理待办已阅并落库（共用事务 kit）。须带办理上下文走属主+CAS。</summary>
+    void MarkRead(SQLBuilder kit, FlowCommandContext context);
 
     /// <summary>同事务：标记办理待办已阅并进入阅读中（须由 Service/Commit 路径传入 kit）。</summary>
     void SetTaskRead(SQLBuilder kit, FlowCommandContext context);

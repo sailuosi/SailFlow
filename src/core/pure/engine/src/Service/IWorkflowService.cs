@@ -283,11 +283,11 @@ namespace sailflow.service
         /// <summary>兼容：按 processInstanceId 恢复，成功返回 true。（参数名历史为 activityInstanceId，实为流程实例 Id）</summary>
         Boolean ResumeProcess(string processInstanceId, FlowCommandContext context);
 
-        /// <summary>取消：BizPK+ProcessId(+Version)；Lifecycle 族。</summary>
+        /// <summary>取消：强制 ProcessInstanceId；Lifecycle 族。</summary>
         WfExecutedResult CancelProcess(FlowCommandContext canceler);
         /// <summary>取消的异步版本。</summary>
         Task<WfExecutedResult> CancelProcessAsync(FlowCommandContext canceler, CancellationToken cancellationToken = default);
-        /// <summary>作废：BizPK+ProcessId(+Version)；Lifecycle 族。</summary>
+        /// <summary>作废：强制 ProcessInstanceId；Lifecycle 族。</summary>
         WfExecutedResult DiscardProcess(FlowCommandContext discarder);
         /// <summary>作废的异步版本。</summary>
         Task<WfExecutedResult> DiscardProcessAsync(FlowCommandContext discarder, CancellationToken cancellationToken = default);

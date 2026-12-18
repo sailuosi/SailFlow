@@ -47,6 +47,16 @@ namespace sailflow.lanes
                     return result;
                 }
 
+                if (!HandleCommandGuard.TryMatchProcessInstance(
+                        Sail,
+                        Context,
+                        ctx.ProcessInstanceId,
+                        result))
+                {
+                    SailFailLog.ResultNotSuccess(Sail, SailLogCategories.Lifecycle, action, result);
+                    return result;
+                }
+
                 if (!LifecycleAuthGuard.TryAllow(
                         Sail,
                         Kit,

@@ -21,18 +21,17 @@ public sealed class SailApprovalBusinessRegistryTests
     }
 
     [Fact]
-    public void OnFinish_throw_is_not_swallowed_by_hook()
+    public void OnFinish_skipped_when_process_state_unreadable()
     {
         var handler = new ThrowingFinishBusiness();
         var hook = new SailApprovalBusinessLifecycleHook(new[] { handler });
-        Assert.Throws<InvalidOperationException>(() =>
-            hook.Handle(new FlowHookContext
-            {
-                BizChannel = handler.FormCode,
-                BizPK = "pk1",
-                EventType = EventFireTypeEnum.OnProcessCompleted
-            }));
-        Assert.True(handler.FinishCalled);
+        hook.Handle(new FlowHookContext
+        {
+            BizChannel = handler.FormCode,
+            BizPK = "pk1",
+            EventType = EventFireTypeEnum.OnProcessCompleted
+        });
+        Assert.False(handler.FinishCalled);
     }
 
     [Fact]

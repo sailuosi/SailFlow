@@ -44,7 +44,7 @@ namespace sailflow.lanes
         protected override bool TryLoadContext(out TransitionLaneContext ctx, ref WfExecutedResult result)
         {
             ctx = null!;
-            Context.NextActivityPerformers = TransitionNextPerformers.Fill(Sail, Context, _jumpOption);
+            Context.NextActivityPerformers = TransitionNextPerformers.Fill(Sail, Context, _jumpOption, Kit);
             var runtime = Sail.RuntimeFactory.CreateRuntimeInstanceJump(Context, Kit, ref result);
             if (result.Status == WfExecutedStatus.Exception || runtime == null)
                 return false;

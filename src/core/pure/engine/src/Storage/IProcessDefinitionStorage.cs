@@ -46,6 +46,9 @@ namespace sailflow.storage
         /// <summary>整行更新流程定义。</summary>
         void Update(SQLBuilder kit, ProcessEntity entity);
 
+        /// <summary>仅更新启用状态 Status。</summary>
+        int UpdateStatus(SQLBuilder kit, string processDefId, byte status);
+
         /// <summary>按定义行主键删除。</summary>
         void DeleteById(SQLBuilder kit, string processDefId);
 

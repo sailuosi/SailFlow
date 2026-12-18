@@ -38,6 +38,12 @@ namespace sailflow.lanes
         /// <summary>RunAuto 等内部推进可跳过 Gate；默认 false。</summary>
         protected virtual bool SkipGate => false;
 
+        /// <summary>办理须实例 Running 且信封 PI 与 Task.PI 一致。Start/Reverse 跳过。</summary>
+        protected virtual bool RequireHandleInstanceGate => true;
+
+        /// <summary>办理动词要求待办仍为 Waiting/Reading。Withdraw 走已办路径。</summary>
+        protected virtual bool RequireOpenTask => true;
+
         /// <summary>
         /// Execute。
         /// </summary>
@@ -97,6 +103,23 @@ namespace sailflow.lanes
         WfExecutedResult RunGateCoreHook(TransitionLaneContext ctx, WfExecutedResult result)
         {
             var action = GetType().Name;
+            if (RequireHandleInstanceGate)
+            {
+                var taskView = ctx.Runtime?.TaskView;
+                if (!HandleCommandGuard.TryAllowHandle(
+                        Sail,
+                        Kit,
+                        Context,
+                        ctx.ProcessInstanceId,
+                        taskView,
+                        result,
+                        RequireOpenTask))
+                {
+                    SailFailLog.ResultNotSuccess(Sail, SailLogCategories.Transition, action, result);
+                    return result;
+                }
+            }
+
             if (!SkipGate)
             {
                 if (!AssigneeRoleGuard.TryAllow(Sail, Kit, ctx.TaskId, Operation, result, Context))

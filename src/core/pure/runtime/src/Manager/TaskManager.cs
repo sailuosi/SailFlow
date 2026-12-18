@@ -276,6 +276,9 @@ namespace sailflow.data
             if (task.ActivityState != (short)ActivityStateEnum.Ready
                 && task.ActivityState != (short)ActivityStateEnum.Running)
                 return false;
+            if (task.ProcessState != null
+                && task.ProcessState != (short)ProcessStateEnum.Running)
+                return false;
             return true;
         }
 
@@ -502,18 +505,12 @@ namespace sailflow.data
         /// </summary>
         public void MarkRead(SQLBuilder kit, string taskId)
         {
-            var task = GetTask(kit, taskId);
-            if (task == null)
-                return;
-            if (task.IsRead == 1 && task.ReadAt != null)
-                return;
-            ApplyMarkRead(task);
-            Update(kit, new TaskEntity
-            {
-                TaskId = task.TaskId,
-                IsRead = task.IsRead,
-                ReadAt = task.ReadAt
-            });
+            MarkRead(kit, new FlowCommandContext { TaskId = taskId });
+        }
+
+        public void MarkRead(SQLBuilder kit, FlowCommandContext context)
+        {
+            SetTaskRead(kit, context);
         }
 
         public void SetTaskRead(SQLBuilder kit, FlowCommandContext context)
@@ -746,7 +743,8 @@ namespace sailflow.data
             if (!string.IsNullOrWhiteSpace(task.EntrustedTaskId))
                 return Sail.DataManageErrorAt("taskmanager.delegate.cannotNest.warn");
 
-            if (!string.Equals(task.SignId, context?.UserId, StringComparison.OrdinalIgnoreCase))
+            if (context?.AdminOps != true
+                && !string.Equals(task.SignId, context?.UserId, StringComparison.OrdinalIgnoreCase))
                 return Sail.DataManageErrorAt("taskmanager.delegate.notMine.warn");
 
             if (task.TaskState != (short)TaskStateEnum.Waiting
@@ -956,6 +954,8 @@ namespace sailflow.data
             var task = GetTask(kit, taskId);
             if (task == null)
                 return Sail.DataManageErrorAt("taskmanager.urge.taskNotFound.warn");
+            if (!TryAllowUrgeActor(kit, task, context))
+                return Sail.DataManageErrorAt("taskmanager.urge.notMine.warn");
 
             var am = Sail.ManagerFactory.Activities;
             var activityInstance = am.GetById(kit, task.ActivityInstanceId);
@@ -1008,6 +1008,8 @@ namespace sailflow.data
             var task = GetTask(kit, taskId);
             if (task == null)
                 return Sail.DataManageErrorAt("taskmanager.changeassignee.taskNotFound.warn");
+            if (context?.AdminOps != true)
+                return Sail.DataManageErrorAt("taskmanager.changeassignee.notMine.warn");
 
             var am = Sail.ManagerFactory.Activities;
             var activityInstance = am.GetById(kit, task.ActivityInstanceId);
@@ -1081,6 +1083,8 @@ namespace sailflow.data
             var task = GetTask(kit, taskId);
             if (task == null)
                 return Sail.DataManageErrorAt("taskmanager.addassignee.taskNotFound.warn");
+            if (!TryAllowMineOrAdminTask(task, context))
+                return Sail.DataManageErrorAt("taskmanager.addassignee.notMine.warn");
 
             var am = Sail.ManagerFactory.Activities;
             var activityInstance = am.GetById(kit, task.ActivityInstanceId);
@@ -1167,6 +1171,8 @@ namespace sailflow.data
             var task = GetTask(kit, taskId);
             if (task == null)
                 return Sail.DataManageErrorAt(messageKeyPrefix + ".taskNotFound.warn");
+            if (!TryAllowMineOrAdminTask(task, context))
+                return Sail.DataManageErrorAt(messageKeyPrefix + ".notMine.warn");
 
             var am = Sail.ManagerFactory.Activities;
             var activityInstance = am.GetById(kit, task.ActivityInstanceId);
@@ -1306,6 +1312,8 @@ namespace sailflow.data
             var task = GetTask(kit, taskId);
             if (task == null)
                 return Sail.DataManageErrorAt("taskmanager.removeassignee.taskNotFound.warn");
+            if (!TryAllowMineOrAdminTask(task, context))
+                return Sail.DataManageErrorAt("taskmanager.removeassignee.notMine.warn");
 
             var am = Sail.ManagerFactory.Activities;
             var activityInstance = am.GetById(kit, task.ActivityInstanceId);
@@ -1410,8 +1418,9 @@ namespace sailflow.data
                 return Sail.DataManageErrorAt("taskmanager.takeon.taskNotFound.warn");
             if (!AssigneeRoleHelper.CanAdvance(task.AssigneeRole))
                 return Sail.DataManageErrorAt("taskmanager.takeon.requiresHost.warn");
-            if (!string.IsNullOrWhiteSpace(context?.UserId)
-                && !string.Equals(task.SignId, context.UserId, StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(context?.UserId)
+                || (!string.Equals(task.SignId, context.UserId, StringComparison.OrdinalIgnoreCase)
+                    && context.AdminOps != true))
                 return Sail.DataManageErrorAt("taskmanager.takeon.notMine.warn");
             if (task.TaskState != (short)TaskStateEnum.Waiting
                 && task.TaskState != (short)TaskStateEnum.Reading)
@@ -1921,6 +1930,28 @@ namespace sailflow.data
         {
             Storage.DeleteById(kit, taskId);
             return true;
+        }
+
+        static bool TryAllowMineOrAdminTask(TaskEntity task, FlowCommandContext context)
+        {
+            if (context?.AdminOps == true)
+                return true;
+            return task != null
+                && !string.IsNullOrWhiteSpace(context?.UserId)
+                && string.Equals(task.SignId, context.UserId, StringComparison.OrdinalIgnoreCase);
+        }
+
+        bool TryAllowUrgeActor(SQLBuilder kit, TaskEntity task, FlowCommandContext context)
+        {
+            if (context?.AdminOps == true)
+                return true;
+            if (TryAllowMineOrAdminTask(task, context))
+                return true;
+            if (string.IsNullOrWhiteSpace(context?.UserId) || task == null)
+                return false;
+            var pi = Sail.ManagerFactory.ProcessInstances.GetById(kit, task.ProcessInstanceId);
+            return pi != null
+                && string.Equals(pi.CreatedUserId, context.UserId, StringComparison.OrdinalIgnoreCase);
         }
         #endregion
     }

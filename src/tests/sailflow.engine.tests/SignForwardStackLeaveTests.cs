@@ -62,7 +62,8 @@ public class SignForwardStackLeaveTests
             ActivityInstanceId = "zhangsan-ai",
             SignIds = "zhangsan",
             ComplexType = (short)ComplexTypeEnum.SignForward,
-            LeaveJudgeType = "Collaborate"
+            LeaveJudgeType = "Collaborate",
+            ApprovalStatus = (short)ApprovalStatusEnum.Agreed
         };
 
         var directTasks = new List<TaskEntity>
@@ -112,7 +113,8 @@ public class SignForwardStackLeaveTests
         var node = new ActivityInstanceEntity
         {
             ActivityInstanceId = "node",
-            LeaveJudgeType = "Race"
+            LeaveJudgeType = "Race",
+            ApprovalStatus = (short)ApprovalStatusEnum.Agreed
         };
 
         var directTasks = new List<TaskEntity>

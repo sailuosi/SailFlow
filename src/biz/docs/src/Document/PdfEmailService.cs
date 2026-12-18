@@ -37,9 +37,13 @@ namespace sailflow.biz.Document
         {
             var _title = GetVar("document_title");
             var documentTitle = string.IsNullOrWhiteSpace(_title) ? "流程文档" : _title;
+            var allowedRoot = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "slickflow-docs"));
             var _dir = GetVar("output_dir");
             var outputDir = string.IsNullOrWhiteSpace(_dir)
-                ? Path.Combine(Path.GetTempPath(), "slickflow-docs") : _dir;
+                ? allowedRoot
+                : Path.GetFullPath(_dir);
+            if (!IsUnderRoot(outputDir, allowedRoot))
+                outputDir = allowedRoot;
 
             // Collect display fields from process variables
             var fields = new Dictionary<string, string>();
@@ -52,8 +56,13 @@ namespace sailflow.biz.Document
 
             // Generate PDF file
             Directory.CreateDirectory(outputDir);
-            var fileName  = $"{documentTitle}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
-            var outputPath = Path.Combine(outputDir, fileName);
+            var safeTitle = Path.GetFileName(documentTitle);
+            if (string.IsNullOrWhiteSpace(safeTitle))
+                safeTitle = "流程文档";
+            var fileName  = $"{safeTitle}_{DateTime.Now:yyyyMMddHHmmss}.pdf";
+            var outputPath = Path.GetFullPath(Path.Combine(outputDir, fileName));
+            if (!IsUnderRoot(outputPath, allowedRoot))
+                throw new InvalidOperationException("PDF output path is outside the allowed directory.");
             PdfGenerateUtility.GenerateProcessDocument(documentTitle, fields, outputPath);
 
             // Save output path back into process variable for downstream nodes
@@ -68,6 +77,20 @@ namespace sailflow.biz.Document
         {
             try { return EventService?.GetVariable(ProcessVariableScopeEnum.Process, key); }
             catch { return null; }
+        }
+
+        static bool IsUnderRoot(string path, string root)
+        {
+            if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(root))
+                return false;
+            var full = Path.GetFullPath(path)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var allowed = Path.GetFullPath(root)
+                .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (string.Equals(full, allowed, StringComparison.OrdinalIgnoreCase))
+                return true;
+            var prefix = allowed + Path.DirectorySeparatorChar;
+            return full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
         }
 
         private static string TranslateKey(string key) => key switch

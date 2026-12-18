@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using sailflow.hosting;
 using sailflow.utils;
@@ -10,7 +11,8 @@ namespace sailflow.lanes
         public static IDictionary<string, PerformerList> Fill(
             SailClient sail,
             FlowCommandContext context,
-            JumpOptionEnum jumpOption)
+            JumpOptionEnum jumpOption,
+            mooSQL.data.SQLBuilder kit = null)
         {
             IDictionary<string, PerformerList> nextActivityPerformers = null;
             var pm = sail.ProcessModelFactory.CreateByProcess(context.ProcessId, context.Version);
@@ -22,7 +24,13 @@ namespace sailflow.lanes
             {
                 var firstActivity = pm.GetFirstActivity();
                 var aim = sail.ManagerFactory.Activities;
-                var firstActivityInstance = aim.GetActivityInstanceLatest(context.BizPK, context.ProcessId, firstActivity.ActivityId);
+                if (string.IsNullOrWhiteSpace(context?.ProcessInstanceId))
+                    throw new InvalidOperationException("Jump Startup requires ProcessInstanceId.");
+                var firstActivityInstance = kit != null
+                    ? aim.GetActivityInstanceLatest(kit, context.ProcessInstanceId, firstActivity.ActivityId)
+                    : aim.GetActivityInstanceLatest(context.ProcessInstanceId, firstActivity.ActivityId);
+                if (firstActivityInstance == null || string.IsNullOrWhiteSpace(firstActivityInstance.CreatedUserId))
+                    throw new InvalidOperationException("Jump Startup: first activity instance / creator missing.");
                 nextActivityPerformers = new Dictionary<string, PerformerList>();
                 var performer = new Performer(firstActivityInstance.CreatedUserId, firstActivityInstance.CreatedUserName);
                 var performerList = new PerformerList();

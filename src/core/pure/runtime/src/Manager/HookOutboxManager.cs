@@ -180,12 +180,8 @@ namespace sailflow.data
                     continue;
 
                 var now = DateTime.UtcNow;
-                Storage.Update(kit, new HookOutboxEntity
-                {
-                    HookOutboxId = row.HookOutboxId,
-                    ActivityInstanceId = activityInstanceId,
-                    UpdatedAt = now
-                });
+                if (Storage.BindActivityInstanceIfUnbound(kit, row.HookOutboxId, activityInstanceId, now) <= 0)
+                    continue;
                 row.ActivityInstanceId = activityInstanceId;
                 row.UpdatedAt = now;
                 n++;
@@ -355,8 +351,8 @@ namespace sailflow.data
             {
                 if (string.IsNullOrWhiteSpace(row.HookOutboxId))
                     continue;
-                Storage.DeleteById(kit, row.HookOutboxId);
-                n++;
+                if (Storage.DeleteIfStatus(kit, row.HookOutboxId, status) > 0)
+                    n++;
             }
 
             return n;

@@ -135,6 +135,19 @@ public class DefaultProcessDefinitionStorage : IProcessDefinitionStorage
         kit.update(entity);
     }
 
+    public virtual int UpdateStatus(SQLBuilder kit, string processDefId, byte status)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        if (string.IsNullOrWhiteSpace(processDefId))
+            return 0;
+        var clip = kit.useClip();
+        clip.setTable<ProcessEntity>(out var p)
+            .set(() => p.Status, status)
+            .where(() => p.ProcessDefId, processDefId.Trim());
+        return clip.doUpdate();
+    }
+
     public virtual void DeleteById(SQLBuilder kit, string processDefId)
     {
         if (kit == null)

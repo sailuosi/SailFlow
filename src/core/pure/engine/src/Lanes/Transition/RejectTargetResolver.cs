@@ -71,11 +71,11 @@ internal static class RejectTargetResolver
 
         var aim = sail.ManagerFactory.Activities;
         ActivityInstanceEntity? firstAi = null;
-        if (!string.IsNullOrWhiteSpace(context.BizPK))
+        if (!string.IsNullOrWhiteSpace(context?.ProcessInstanceId))
         {
             firstAi = kit != null
-                ? aim.GetActivityInstanceLatest(kit, context.BizPK, context.ProcessId, first.ActivityId)
-                : aim.GetActivityInstanceLatest(context.BizPK, context.ProcessId, first.ActivityId);
+                ? aim.GetActivityInstanceLatest(kit, context.ProcessInstanceId, first.ActivityId)
+                : aim.GetActivityInstanceLatest(context.ProcessInstanceId, first.ActivityId);
         }
 
         var userId = firstAi?.CreatedUserId;
@@ -106,7 +106,17 @@ internal static class RejectTargetResolver
         var previousList = kit != null
             ? npc.GetPreviousActivityInstanceList(kit, runningNode, true, out hasGatewayNode)
             : npc.GetPreviousActivityInstanceList(runningNode, true, out hasGatewayNode);
-        var previous = (previousList != null && previousList.Count > 0) ? previousList[0] : null;
+        if (previousList == null || previousList.Count == 0)
+        {
+            return Fail(RejectReasonCodes.RejectTargetMissing,
+                "Reject Previous: no previous task activity on execution chain.");
+        }
+        if (previousList.Count != 1)
+        {
+            return Fail(RejectReasonCodes.RejectTargetMissing,
+                "Reject Previous: multiple previous activities; unique predecessor required.");
+        }
+        var previous = previousList[0];
         if (previous == null || string.IsNullOrWhiteSpace(previous.ActivityId))
         {
             return Fail(RejectReasonCodes.RejectTargetMissing,

@@ -263,6 +263,38 @@ public class DefaultHookOutboxStorage : IHookOutboxStorage
         kit.useRepo<HookOutboxEntity, string>().DeleteById(id.Trim());
     }
 
+    public virtual int DeleteIfStatus(SQLBuilder kit, string id, string expectedStatus)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(expectedStatus))
+            return 0;
+        var clip = kit.useClip();
+        clip.setTable<HookOutboxEntity>(out var o)
+            .where(() => o.HookOutboxId, id.Trim())
+            .where(() => o.Status, expectedStatus);
+        return clip.doDelete();
+    }
+
+    public virtual int BindActivityInstanceIfUnbound(
+        SQLBuilder kit,
+        string hookOutboxId,
+        string activityInstanceId,
+        DateTime updatedAtUtc)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        if (string.IsNullOrWhiteSpace(hookOutboxId) || string.IsNullOrWhiteSpace(activityInstanceId))
+            return 0;
+        var clip = kit.useClip();
+        clip.setTable<HookOutboxEntity>(out var o)
+            .set(() => o.ActivityInstanceId, activityInstanceId.Trim())
+            .set(() => o.UpdatedAt, updatedAtUtc)
+            .where(() => o.HookOutboxId, hookOutboxId.Trim())
+            .whereIsNull(() => o.ActivityInstanceId);
+        return clip.doUpdate();
+    }
+
     public virtual IList<HookOutboxEntity> ListPendingDue(
         SQLBuilder kit,
         int limit,

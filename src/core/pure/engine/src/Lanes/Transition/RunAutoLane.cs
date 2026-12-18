@@ -39,6 +39,7 @@ namespace sailflow.lanes
         /// 获取或设置 SkipGate。
         /// </summary>
         protected override bool SkipGate => true;
+        protected override bool RequireOpenTask => false;
 
         /// <summary>
         /// TryLoadContext。

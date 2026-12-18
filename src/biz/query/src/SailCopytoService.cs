@@ -65,16 +65,19 @@ namespace sailflow.biz.query
 
         public (IList<SailProcessCopytoEntity> Items, int Total) QueryMyPage(string userId, int pageIndex, int pageSize)
         {
+            if (string.IsNullOrWhiteSpace(userId))
+                throw new ArgumentException("UserId is required.", nameof(userId));
+
             pageSize = pageSize > 0 ? pageSize : 20;
             pageIndex = pageIndex > 0 ? pageIndex : 1;
-            var skip = (pageIndex - 1) * pageSize;
 
             var clip = Sail.UseRunSQL().useClip();
             clip.from<SailProcessCopytoEntity>(out var c)
-                .whereIf(!string.IsNullOrEmpty(userId), () => c.UserId, userId)
+                .where(() => c.UserId, userId.Trim())
                 .orderByDesc(() => c.CreateTime);
-            var all = clip.select(c).queryList().ToList();
-            return (all.Skip(skip).Take(pageSize).ToList(), all.Count);
+            var page = clip.select(c).setPage(pageSize, pageIndex).queryPage();
+            var items = (IList<SailProcessCopytoEntity>)(page.Items?.ToList() ?? new List<SailProcessCopytoEntity>());
+            return (items, page.Total);
         }
     }
 }

@@ -223,12 +223,11 @@ namespace sailflow.hub.Form
                     foreach (var field in summartyFieldList)
                     {
                         var fieldName = field.FieldName;
-                        var permissionItem = fieldPermissionList.Single<FieldEntity>(f => f.FieldName == fieldName);
-                        if (permissionItem != null)
-                        {
-                            field.IsNotVisible = permissionItem.IsNotVisible;
-                            field.IsReadOnly = permissionItem.IsReadOnly;
-                        }
+                        var permissionItem = fieldPermissionList.FirstOrDefault(f => f.FieldName == fieldName);
+                        if (permissionItem == null)
+                            continue;
+                        field.IsNotVisible = permissionItem.IsNotVisible;
+                        field.IsReadOnly = permissionItem.IsReadOnly;
                     }
                 }
             }
@@ -251,10 +250,11 @@ namespace sailflow.hub.Form
             {
                 var formManager = new FormManager(Sail);
                 var formDB = formManager.GetById(info.FormId);
+                if (formDB == null)
+                    throw new InvalidOperationException("Form not found: " + info.FormId);
 
                 var entity = new FieldActivityEditEntity();
                 entity.FormId = info.FormId;
-                entity.FormId = info.ProcessDefId;
                 entity.ProcessId = info.ProcessId; 
                 entity.ProcessName = info.ProcessName;
                 entity.ProcessVersion = info.ProcessVersion;
