@@ -88,9 +88,12 @@ namespace sailflow.run{
             //插入任务数据
             var tm = Sail.ManagerFactory.Tasks;
             var newTaskId = tm.Insert(kit, toActivityInstance,
-                new Performer(WfDefine.SYSTEM_JOBTIMER_USER_ID, WfDefine.SYSTEM_JOBTIMER_USER_NAME),
+                new Performer(WfDefine.SYSTEM_JOBTIMER_USER_ID, WfDefine.SYSTEM_JOBTIMER_USER_NAME)
+                {
+                    SignKind = (int)SignKindEnum.Fake,
+                    TaskType = (short)TaskTypeEnum.Automantic
+                },
                 context);
-            tm.SetTaskType(kit, newTaskId, TaskTypeEnum.Automantic);
 
             return NodeAutoExecutedResult.CreateGatewayExecutedResult(NodeAutoExecutedStatus.WaitingForStimulus);
         }

@@ -63,8 +63,8 @@ namespace sailflow.data
         public string ActivityName { get; set; }
 
         /// <summary>
-        /// 任务类型（列 <c>tk_task_type</c>），见内部 <c>TaskTypeEnum</c>。
-        /// 1=Manual 人工；2=Automantic 自动化。
+        /// 预期执行者（列 <c>tk_task_type</c>），见内部 <c>TaskTypeEnum</c>。
+        /// 1=Manual(Human) 人；2=Automantic(Timer) 定时作业；3=AI；4=RPA。与 SignKind 正交。
         /// </summary>
         [SooColumn(Name = "tk_task_type")]
         public short? TaskType { get; set; }
@@ -126,7 +126,7 @@ namespace sailflow.data
 
         /// <summary>
         /// 办理对象类型（列 <c>tk_sign_kind</c>），见 <see cref="SignKindEnum"/>。
-        /// null/0=User 人；1=Dept；2=Role；3=Group；4=Custom。
+        /// null/0=User（用户表）；1=Dept；2=Role；3=Group；4=Custom；9=Fake（无法关联主数据）。
         /// </summary>
         [SooColumn(Name = "tk_sign_kind")]
         public int? SignKind { get; set; }

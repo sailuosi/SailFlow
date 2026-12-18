@@ -76,16 +76,18 @@ AI 参与流转
 ### 3.1 主路径形状
 
 ```text
-创建目标任务（正常 Waiting，留痕迹）
+创建目标任务（正常 Waiting，留痕迹；席仍为人 Sign*）
+  → 可选：Performer/策略打 TaskType=AI（预期执行者；与 SignKind 正交，见属性含义界定）
   → 检查节点是否配置 AI 代审策略
   → 有则入 Outbox（与发送同库事务；Kind 候选 AiApprove 或复用扩展锚点）
   → Drain / 任务池认领
   → 调模型（PASS / REJECT + advice + confidence）
   → 置信够 → RunProcess / 拒绝命令（EndedUserId = AI 主体；意见进变量）
-  → 不够 / 失败 → 待办保留，转人工
+  → 不够 / 失败 → 待办保留，转人工（可将 TaskType 回落 Human）
 ```
 
-与同人/超时自动过一致：**Hook 只入队，禁止在 Resolver / Filter / Sync Hook 内嵌套二次 `RunProcess`。**
+与同人/超时自动过一致：**Hook 只入队，禁止在 Resolver / Filter / Sync Hook 内嵌套二次 `RunProcess`。**  
+（按 `TaskType` 分流的调度工人可后做；本波仅码表与落库字段就绪。）
 
 触发事件建议对齐 AutoApprove：`OnProcessStarted` / `OnProcessContinued` / `OnProcessResent`；**不**订退回等，避免落点自动再批回来。
 

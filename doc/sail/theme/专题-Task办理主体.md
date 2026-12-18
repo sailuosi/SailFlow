@@ -23,7 +23,8 @@
 可以是精确到人，也可以是部门 / 角色 / 群组 / 自定义对象；业务中心按维度做权限过滤后，有权限的人从办理池认领并流转。
 
 ```text
-SignKind + SignId     ← 主体身份（是谁 / 哪类对象）
+SignKind + SignId     ← 主体身份（是谁 / 哪类对象；主数据关联）
+TaskType              ← 预期执行者（人/定时/AI/RPA；与 SignKind 正交，见属性含义界定）
 Group* / Unit*        ← 正交维度（分组办结 · 单位展示筛）
 Weight / ProxySignId  ← 计权与代批挂载
 AssigneeRole          ← 主办 / 协办 / 知会（见办理角色专题）
@@ -74,11 +75,11 @@ Biz* / 时钟 / 状态    ← 挂接与生命周期（不是主体身份）
 |------|------|------|
 | **S1** | 办理主体 = **类型化引用** | `SignKind` + `SignId`（+ `SignName` 展示）；`TaskId` 是行主键，**不是**办理人 Id |
 | **S2** | Kind 枚举与主数据关联 | `User=0` · `Dept=1` · `Role=2` · `Group=3` · `Custom=4`；`Fake=9`（无法关联）；`5`–`8` 预留；null 同 User。**表关联契约**见 [属性含义界定](./专题-办理任务对象属性含义界定.md) §4.1.1 |
-| **S3** | 维度正交，禁止揉扁 | Group*（Leave）≠ Unit*（单位展示筛）≠ SignKind（主体类型）≠ AssigneeRole（席位角色） |
+| **S3** | 维度正交，禁止揉扁 | Group*（Leave）≠ Unit*（单位展示筛）≠ SignKind（主体类型）≠ AssigneeRole（席位角色）≠ **TaskType（预期执行者）** |
 | **S4** | 精确人鉴权在引擎 | `TaskManager.IsMine`：`SignId == userId`（仅对 User 语义有定义） |
 | **S5** | 模糊主体可见性在业务中心 | 列表/池查询按 Dept/Role/Group/Custom + 用户属性过滤；**不**要求引擎展开成员 |
 | **S6** | 模糊任务办结须落真人 | `EndedUserId`/`EndedUserName`（及意见）记实际操作者；`Sign*` 仍保留原模糊对象快照 |
-| **S7** | 算人输出可直接写模糊主体 | Resolve/Specific 可产出非 User 的 Performer 映射到 `SignKind`/`SignId`；宿主 Adapter 填齐维度 |
+| **S7** | 算人输出可直接写模糊主体 | Resolve/Specific 可产出非 User 的 Performer（`SignKind`+`UserId`）；并可带 `TaskType`；Insert 透传；宿主 Adapter 填齐维度 |
 | **S8** | 一任务一行主体 | 一个模糊对象 = 一条 Task；不要把「财务部+人事部」塞进同一 `SignId` 逗号串 |
 
 ---
@@ -306,7 +307,7 @@ SignKind=Fake , SignId=SYSTEM_JOBTIMER_* → 无法关联主数据（系统等�
 | 项 | 说明 |
 |----|------|
 | 引擎侧「非 User IsMine / Claim」 | 是否增加模糊主体放行 Gate，避免仅靠业务前置 |
-| Performer 一等公民 `SignKind` | 载荷显式 Kind，减少落库猜测 |
+| Performer 一等公民 `SignKind` + `TaskType` | **已定**：算人出口打戳；Insert 透传（见属性含义界定 T12） |
 | 池认领动词 | 可选 Claim：短时独占，不改 SignKind |
 | Custom Kind 码表 | 宿主注册 `pool:*` 等命名空间约定 |
 

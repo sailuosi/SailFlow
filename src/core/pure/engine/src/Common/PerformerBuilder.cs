@@ -19,7 +19,10 @@ namespace sailflow.utils
         internal static PerformerList CreatePerformerList(string userId, string userName)
         {
             var performerList = new PerformerList();
-            performerList.Add(new Performer(userId, userName));
+            performerList.Add(new Performer(userId, userName)
+            {
+                SignKind = (int)SignKindEnum.User
+            });
 
             return performerList;
         }
@@ -42,7 +45,10 @@ namespace sailflow.utils
 
                 foreach (var user in userList)
                 {
-                    var performer = new Performer(user.UserId.ToString(), user.UserName);
+                    var performer = new Performer(user.UserId.ToString(), user.UserName)
+                    {
+                        SignKind = (int)SignKindEnum.User
+                    };
 
                     performerList.Add(performer);
                 }

@@ -45,6 +45,7 @@ public static class ConditionBag
             var uid = id.Trim();
             list.Add(new Performer(uid, uid)
             {
+                SignKind = (int)SignKindEnum.User,
                 GroupId = groupId,
                 GroupRole = role,
                 UnitId = unitId,

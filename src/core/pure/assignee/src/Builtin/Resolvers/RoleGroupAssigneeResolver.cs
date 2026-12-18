@@ -37,7 +37,11 @@ public class RoleGroupAssigneeResolver : IAssigneeResolver, IAssigneeResolverWir
         {
             if (u == null || string.IsNullOrEmpty(u.UserId))
                 continue;
-            list.Add(new Performer(u.UserId, u.UserName ?? u.UserId) { GroupRole = GroupRoles.Member });
+            list.Add(new Performer(u.UserId, u.UserName ?? u.UserId)
+            {
+                SignKind = (int)SignKindEnum.User,
+                GroupRole = GroupRoles.Member
+            });
         }
         return list;
     }

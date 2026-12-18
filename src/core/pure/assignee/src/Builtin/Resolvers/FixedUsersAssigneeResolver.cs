@@ -28,7 +28,11 @@ public class FixedUsersAssigneeResolver : IAssigneeResolver
             for (var i = 0; i < ids.Length; i++)
             {
                 var name = i < names.Length ? names[i] : ids[i];
-                list.Add(new Performer(ids[i], name) { GroupRole = GroupRoles.Member });
+                list.Add(new Performer(ids[i], name)
+                {
+                    SignKind = (int)SignKindEnum.User,
+                    GroupRole = GroupRoles.Member
+                });
             }
         }
 
@@ -51,6 +55,7 @@ public class FixedUsersAssigneeResolver : IAssigneeResolver
             var name = DictStr(dict, "userName") ?? DictStr(dict, "UserName") ?? id;
             list.Add(new Performer(id, name)
             {
+                SignKind = (int)SignKindEnum.User,
                 GroupId = DictStr(dict, "groupId") ?? DictStr(dict, "GroupId"),
                 GroupName = DictStr(dict, "groupName") ?? DictStr(dict, "GroupName"),
                 GroupRole = DictStr(dict, "groupRole") ?? DictStr(dict, "GroupRole") ?? GroupRoles.Member,
@@ -79,6 +84,7 @@ public class FixedUsersAssigneeResolver : IAssigneeResolver
                 return;
             list.Add(new Performer(id, Get("userName") ?? Get("UserName") ?? id)
             {
+                SignKind = (int)SignKindEnum.User,
                 GroupId = Get("groupId") ?? Get("GroupId"),
                 GroupName = Get("groupName") ?? Get("GroupName"),
                 GroupRole = Get("groupRole") ?? Get("GroupRole") ?? GroupRoles.Member,

@@ -3,7 +3,7 @@ using sailflow.utils;
 
 namespace sailflow.assignee.Builtin;
 
-/// <summary>按 UserId（OrdinalIgnoreCase）去重，保留首次出现。不改 Source=Specific 时的语义以外字段。</summary>
+/// <summary>按 UserId（OrdinalIgnoreCase）去重，保留首次出现的整行 Performer（含 SignKind/TaskType 等）。</summary>
 public class DedupUsersFilter : IAssigneeResolveFilter
 {
     public virtual void Apply(AssigneeFilterContext ctx)

@@ -38,6 +38,7 @@ public class ProcessRelativeAssigneeResolver : IAssigneeResolver, IAssigneeResol
             {
                 list.Add(new Performer(pi.CreatedUserId, pi.CreatedUserName ?? pi.CreatedUserId)
                 {
+                    SignKind = (int)SignKindEnum.User,
                     GroupRole = GroupRoles.Member
                 });
             }
@@ -52,6 +53,7 @@ public class ProcessRelativeAssigneeResolver : IAssigneeResolver, IAssigneeResol
             {
                 list.Add(new Performer(context.UserId, context.UserName ?? context.UserId)
                 {
+                    SignKind = (int)SignKindEnum.User,
                     GroupRole = GroupRoles.Member
                 });
             }

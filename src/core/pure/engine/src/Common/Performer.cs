@@ -72,6 +72,18 @@ namespace sailflow.utils
         /// 平行解析出口写入；建 Task 时透传 <c>tk_assignee_role</c>。
         /// </summary>
         public int? AssigneeRole { get; set; }
+
+        /// <summary>
+        /// 办理主体类型（见 <see cref="SignKindEnum"/>）；空≡User。
+        /// 算人出口写入；建 Task 时透传 <c>tk_sign_kind</c>。
+        /// </summary>
+        public int? SignKind { get; set; }
+
+        /// <summary>
+        /// 预期执行者（见 <see cref="TaskTypeEnum"/>：Manual/Automantic/AI/RPA）；空≡Manual(Human)。
+        /// 与 SignKind 正交；建 Task 时透传 <c>tk_task_type</c>。
+        /// </summary>
+        public short? TaskType { get; set; }
     }
 
     /// <summary>

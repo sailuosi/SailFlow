@@ -254,9 +254,12 @@ namespace sailflow.data
         /// </summary>
         public bool IsMine(TaskViewEntity entity, string userId)
         {
-            var isMine = false;
-            if (entity.SignId == userId) isMine = true;
-            return isMine;
+            if (entity == null || string.IsNullOrEmpty(userId))
+                return false;
+            // Fake/Dept/… 非人主体：不走 SignId==UserId（T5）
+            if (!SignKindHelper.IsPerson(entity.SignKind))
+                return false;
+            return string.Equals(entity.SignId, userId, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -350,7 +353,8 @@ namespace sailflow.data
                 ActivityId = activityInstance.ActivityId,
                 ActivityName = activityInstance.ActivityName,
                 ProcessId = activityInstance.ProcessId,
-                TaskType = (short)TaskTypeEnum.Manual,
+                TaskType = performer?.TaskType ?? (short)TaskTypeEnum.Manual,
+                SignKind = performer?.SignKind ?? (int)SignKindEnum.User,
                 SignId = performer?.UserId,
                 SignName = performer?.UserName,
                 GroupId = !string.IsNullOrEmpty(performer?.GroupId) ? performer.GroupId : activityInstance.GroupId,
@@ -498,13 +502,6 @@ namespace sailflow.data
             if (task == null)
                 return;
             ApplyMarkRead(task);
-            Update(kit, task);
-        }
-
-        void ITaskManager.SetTaskType(SQLBuilder kit, string taskId, TaskTypeEnum taskType)
-        {
-            var task = GetTask(kit, taskId);
-            task.TaskType = (short)taskType;
             Update(kit, task);
         }
 

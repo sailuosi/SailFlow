@@ -111,9 +111,6 @@ public interface ITaskManager
     /// <summary>幂等标记办理待办已阅并落库（共用事务 kit）。</summary>
     void MarkRead(SQLBuilder kit, string taskId);
 
-    /// <summary>设置任务类型（引擎内部）。</summary>
-    internal void SetTaskType(SQLBuilder kit, string taskId, TaskTypeEnum taskType);
-
     /// <summary>同事务：标记办理待办已阅并进入阅读中（须由 Service/Commit 路径传入 kit）。</summary>
     void SetTaskRead(SQLBuilder kit, FlowCommandContext context);
 
