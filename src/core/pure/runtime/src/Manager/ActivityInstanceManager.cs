@@ -808,6 +808,7 @@ namespace sailflow.data
             instance.DueAt = CalculateActivityOverdueDateTime(activity.BoundaryList, instance.CreatedDateTime.Value);
             instance.ActivityState = (short)ActivityStateEnum.Ready;
             instance.CanNotRenewInstance = 0;
+            instance.ApprovalStatus = (short)ApprovalStatusEnum.Null;
             ApplyLeaveSnapshotFromActivity(instance, activity);
 
             return instance;
@@ -860,6 +861,7 @@ namespace sailflow.data
             instance.CreatedDateTime = System.DateTime.UtcNow;
             instance.ActivityState = (short)ActivityStateEnum.Ready;
             instance.CanNotRenewInstance = 0;
+            instance.ApprovalStatus = (short)ApprovalStatusEnum.Null;
 
             return instance;
         }
@@ -900,6 +902,7 @@ namespace sailflow.data
             instance.CreatedDateTime = System.DateTime.UtcNow;
             instance.ActivityState = (short)ActivityStateEnum.Ready;
             instance.CanNotRenewInstance = 0;
+            instance.ApprovalStatus = (short)ApprovalStatusEnum.Null;
             ApplyLeaveSnapshotFromActivity(instance, activity);
 
             return instance;
@@ -1124,7 +1127,7 @@ namespace sailflow.data
         public void SetApprovalStatus(SQLBuilder kit, string activityInstanceId, ApprovalStatusEnum status)
         {
             var activityInstance = GetById(kit, activityInstanceId);
-            if (activityInstance.ApprovalStatus == (short)ApprovalStatusEnum.Null)
+            if (ApprovalStatusHelper.IsUnset(activityInstance.ApprovalStatus))
             {
                 activityInstance.ApprovalStatus = (short)status;
                 Update(kit, new ActivityInstanceEntity

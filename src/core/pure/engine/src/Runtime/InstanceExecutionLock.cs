@@ -27,8 +27,15 @@ namespace sailflow.run{
         /// <summary>当前锁表条目数（监控用）。</summary>
         public static int Count => Locks.Count;
 
+        /// <summary>等待实例锁的上限，超时抛 <see cref="TimeoutException"/>，避免请求无限挂起。</summary>
+        public static readonly TimeSpan DefaultWaitTimeout = TimeSpan.FromSeconds(20);
+
         /// <summary>获取并进入锁；Dispose 时 Release 并刷新空闲时间戳。</summary>
         public static IDisposable Acquire(string key)
+            => Acquire(key, DefaultWaitTimeout);
+
+        /// <summary>获取并进入锁；等待超过 <paramref name="timeout"/> 则失败。</summary>
+        public static IDisposable Acquire(string key, TimeSpan timeout)
         {
             if (string.IsNullOrEmpty(key))
                 throw new ArgumentException("Instance lock key is required.", nameof(key));
@@ -41,7 +48,8 @@ namespace sailflow.run{
                 var entry = Locks.GetOrAdd(key, _ => new Entry());
                 try
                 {
-                    entry.Sem.Wait();
+                    if (!entry.Sem.Wait(timeout))
+                        throw new TimeoutException("Timed out waiting for instance lock: " + key);
                 }
                 catch (ObjectDisposedException)
                 {
@@ -65,7 +73,16 @@ namespace sailflow.run{
         /// <summary>
         /// 异步获取锁（可取消）。取消时不持有锁；Dispose 语义同 <see cref="Acquire"/>。
         /// </summary>
-        public static async Task<IDisposable> AcquireAsync(string key, CancellationToken cancellationToken = default)
+        public static Task<IDisposable> AcquireAsync(string key, CancellationToken cancellationToken = default)
+            => AcquireAsync(key, DefaultWaitTimeout, cancellationToken);
+
+        /// <summary>
+        /// 异步获取锁（可取消）。取消或超时时不持有锁；Dispose 语义同 <see cref="Acquire(string)"/>。
+        /// </summary>
+        public static async Task<IDisposable> AcquireAsync(
+            string key,
+            TimeSpan timeout,
+            CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrEmpty(key))
                 throw new ArgumentException("Instance lock key is required.", nameof(key));
@@ -80,7 +97,8 @@ namespace sailflow.run{
                 var entry = Locks.GetOrAdd(key, _ => new Entry());
                 try
                 {
-                    await entry.Sem.WaitAsync(cancellationToken).ConfigureAwait(false);
+                    if (!await entry.Sem.WaitAsync(timeout, cancellationToken).ConfigureAwait(false))
+                        throw new TimeoutException("Timed out waiting for instance lock: " + key);
                 }
                 catch (ObjectDisposedException)
                 {
@@ -138,14 +156,15 @@ namespace sailflow.run{
         static void ReleaseHeld(string key, Entry entry, bool acquiredSemaphore)
         {
             var held = HeldDepth.Value;
-            if (held == null || !held.TryGetValue(key, out var depth))
-                return;
+            if (held != null && held.TryGetValue(key, out var depth))
+            {
+                if (depth <= 1)
+                    held.Remove(key);
+                else
+                    held[key] = depth - 1;
+            }
 
-            if (depth <= 1)
-                held.Remove(key);
-            else
-                held[key] = depth - 1;
-
+            // 即使 AsyncLocal 丢失，持有信号量的 Lease 仍必须 Release，否则同实例办理/终止会一直等到超时。
             if (!acquiredSemaphore)
                 return;
 
@@ -160,6 +179,10 @@ namespace sailflow.run{
             catch (ObjectDisposedException)
             {
                 // 极端：清理与 Release 交错；锁已销户，忽略
+            }
+            catch (SemaphoreFullException)
+            {
+                // 重复释放：忽略
             }
         }
 

@@ -79,7 +79,7 @@ public sealed class P0AuditFixesTests
         Assert.Contains("FailIfStartBizKeyMissing", text);
         Assert.Contains("BizPKRequiredReason", text);
         // sync + async CommitOnSuccess（requireProcessInstanceId:false）与 Start(kit) 均前置校验
-        var idxHelper = text.IndexOf("static WfExecutedResult FailIfStartBizKeyMissing", StringComparison.Ordinal);
+        var idxHelper = text.IndexOf("WfExecutedResult FailIfStartBizKeyMissing", StringComparison.Ordinal);
         Assert.True(idxHelper >= 0);
         var idxStartKit = text.IndexOf(
             "public WfExecutedResult Start(SQLBuilder kit, FlowCommandContext context)",

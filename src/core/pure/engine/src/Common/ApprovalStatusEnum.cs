@@ -30,4 +30,12 @@ namespace sailflow.utils
         /// </summary>
         Abstain = 2,
     }
+
+    /// <summary>审批态空值判定：库 NULL 与枚举 Null(0) 等价。</summary>
+    public static class ApprovalStatusHelper
+    {
+        /// <summary>未表态：<c>null</c> 或 <see cref="ApprovalStatusEnum.Null"/>。</summary>
+        public static bool IsUnset(short? status) =>
+            !status.HasValue || status.Value == (short)ApprovalStatusEnum.Null;
+    }
 }

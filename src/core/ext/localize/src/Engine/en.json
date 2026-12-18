@@ -22,6 +22,9 @@
   "workflowservice.consultprocess.error": "An error occurred when consulting process! detail",
   "workflowservice.acknowledgeprocess.error": "An error occurred when acknowledging task! detail",
   "workflowservice.recallconsultprocess.error": "An error occurred when recalling consult! detail",
+  "workflowservice.handle.processinstanceid.required": "ProcessInstanceId is required for handling operations.",
+  "workflowservice.start.bizpk.required": "BizPK is required to start a process (instance lock key).",
+  "workflowservice.kit.transaction.required": "SQLBuilder kit must be in an active transaction for kit overload entry points.",
 
   "workflowservice.nextstep.error": "The performer list of next step can not be empty!",
   "processmodel.factory.processnullexception": "The process is null, please check the record in database!",

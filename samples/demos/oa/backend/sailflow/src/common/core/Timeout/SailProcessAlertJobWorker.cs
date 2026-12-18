@@ -69,7 +69,7 @@ public sealed class SailProcessAlertJobWorker(
 
     void Drain(SailClient sail, IWorkflowService wf, SailProcessAlertNotify? notify, CancellationToken ct)
     {
-        var kit = sail.UseRunSQL();
+        using var kit = sail.UseRunSQL();
         var clip = kit.useClip();
         clip.from<ProcessInstanceEntity>(out var pi);
         clip.where(() => pi.ProcessState, (short)ProcessStateEnum.Running);
@@ -179,6 +179,7 @@ public sealed class SailProcessAlertJobWorker(
                         BizChannel = ins.BizChannel,
                         BizPK = ins.BizPK
                     };
+                    ctx.ElevateAdminOps();
                     var exec = wf.TerminateProcess(ctx);
                     if (exec?.Status != WfExecutedStatus.Success)
                         throw new InvalidOperationException(exec?.Message ?? "TerminateProcess failed");
@@ -199,7 +200,7 @@ public sealed class SailProcessAlertJobWorker(
         string activityName)
     {
         if (notify == null) return;
-        var kit = sail.UseRunSQL();
+        using var kit = sail.UseRunSQL();
         var clip = kit.useClip();
         clip.from<TaskEntity>(out var t);
         clip.where(() => t.ProcessInstanceId, ins.ProcessInstanceId);

@@ -57,8 +57,7 @@ namespace sailflow.assignee
                     else if (ai.ApprovalStatus == (short)ApprovalStatusEnum.Abstain)
                         abstain = true;
                     else if (ai.ApprovalStatus == (short)ApprovalStatusEnum.Agreed
-                             || ai.ApprovalStatus == (short)ApprovalStatusEnum.Null
-                             || ai.ApprovalStatus == 0)
+                             || ApprovalStatusHelper.IsUnset(ai.ApprovalStatus))
                         agreed = true;
                     else
                     {
@@ -226,7 +225,7 @@ namespace sailflow.assignee
                          && child.ActivityState == (short)ActivityStateEnum.Completed)
                 {
                     agreed = child.ApprovalStatus == (short)ApprovalStatusEnum.Agreed
-                             || child.ApprovalStatus == (short)ApprovalStatusEnum.Null;
+                             || ApprovalStatusHelper.IsUnset(child.ApprovalStatus);
                     refused = child.ApprovalStatus == (short)ApprovalStatusEnum.Refused;
                     abstain = child.ApprovalStatus == (short)ApprovalStatusEnum.Abstain;
                 }

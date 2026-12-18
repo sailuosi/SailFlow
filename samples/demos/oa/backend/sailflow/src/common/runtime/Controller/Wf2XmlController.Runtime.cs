@@ -686,6 +686,8 @@ public partial class Wf2XmlController
             context = MapTaskRunner(request);
             SailAuthIdentity.BindCreator(User, out account, out display);
             _instanceOps.RequireSensitiveOp(User, context?.ProcessId, context?.Version);
+            if (context != null)
+                EnrichAdminRunner(context);
 
             var exec = _workflowService.TerminateProcess(context);
             var ok = exec != null && exec.Status == WfExecutedStatus.Success;
@@ -2052,7 +2054,7 @@ public partial class Wf2XmlController
     void EnrichAdminRunner(FlowCommandContext context)
     {
         // 运维通道：引擎 Transfer 等跳过「仅本人待办」门禁（需 sailflow ≥ 0.2.12）
-        context.AdminOps = true;
+        context.ElevateAdminOps();
 
         if (!string.IsNullOrWhiteSpace(context.TaskId))
         {

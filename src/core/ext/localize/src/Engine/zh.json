@@ -22,6 +22,9 @@
   "workflowservice.consultprocess.error": "流程沟通发生异常！详细错误",
   "workflowservice.acknowledgeprocess.error": "流程阅办发生异常！详细错误",
   "workflowservice.recallconsultprocess.error": "流程收回沟通发生异常！详细错误",
+  "workflowservice.handle.processinstanceid.required": "办理缺少流程实例 ProcessInstanceId",
+  "workflowservice.start.bizpk.required": "发起流程缺少业务主键 BizPK",
+  "workflowservice.kit.transaction.required": "办理入口要求当前 SQL 已开启事务",
 
   "workflowservice.nextstep.error": "下一步办理用户列表不能为空!",
   "processmodel.factory.processnullexception": "流程实体为空!请检查数据库中的流程记录是否有效!",

@@ -1677,7 +1677,7 @@ namespace sailflow.run{
                 ?? ActivityForwardContext?.CurrentActivity;
             var status = SeatApprovalResolver.Resolve(activityResource, activity);
             IActivityInstanceManager.SetApprovalStatus(kit, from.ActivityInstanceId, status);
-            if (from.ApprovalStatus == (short)ApprovalStatusEnum.Null)
+            if (ApprovalStatusHelper.IsUnset(from.ApprovalStatus))
                 from.ApprovalStatus = (short)status;
         }
 

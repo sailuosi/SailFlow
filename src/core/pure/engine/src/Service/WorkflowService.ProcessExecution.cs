@@ -61,39 +61,51 @@ namespace sailflow.service
 
             using var batchStage = NotifyBatchStageScope.Begin();
             // 锁只包住办理+提交/回滚；提交后副作用在锁外，避免钩子回调用办理 API 死锁
-            var lease = InstanceExecutionLock.Acquire(
-                ResolveInstanceLockKey(context, allowBizFallback: !requireProcessInstanceId));
-            using var kit = Sail.UseRunSQL();
-            kit.beginTransaction();
+            IDisposable lease = null;
+            SQLBuilder kit = null;
             WfExecutedResult result = null;
             var committed = false;
             try
             {
-                result = action(kit);
-                if (result.Status == WfExecutedStatus.Success)
+                lease = InstanceExecutionLock.Acquire(
+                    ResolveInstanceLockKey(context, allowBizFallback: !requireProcessInstanceId));
+                kit = Sail.UseRunSQL();
+                kit.beginTransaction();
+                try
                 {
-                    EnsureLiveTransactionBeforeCommit(kit, context);
-                    kit.commit();
-                    committed = true;
+                    result = action(kit);
+                    if (result.Status == WfExecutedStatus.Success)
+                    {
+                        EnsureLiveTransactionBeforeCommit(kit, context);
+                        kit.commit();
+                        committed = true;
+                    }
+                    else
+                    {
+                        batchStage.Discard();
+                        SafeRollback(kit);
+                    }
                 }
-                else
+                catch (Exception ex)
                 {
                     batchStage.Discard();
                     SafeRollback(kit);
+                    lease.Dispose();
+                    lease = null;
+                    FireTxLifecycle(context, EventFireTypeEnum.OnTransactionFailed, result, ex);
+                    throw;
                 }
-            }
-            catch (Exception ex)
-            {
-                batchStage.Discard();
-                SafeRollback(kit);
-                lease.Dispose();
-                lease = null;
-                FireTxLifecycle(context, EventFireTypeEnum.OnTransactionFailed, result, ex);
-                throw;
             }
             finally
             {
-                lease?.Dispose();
+                try
+                {
+                    kit?.Dispose();
+                }
+                finally
+                {
+                    lease?.Dispose();
+                }
             }
 
             if (committed)
@@ -140,42 +152,54 @@ namespace sailflow.service
             }
 
             using var batchStage = NotifyBatchStageScope.Begin();
-            var lease = await InstanceExecutionLock
-                .AcquireAsync(
-                    ResolveInstanceLockKey(context, allowBizFallback: !requireProcessInstanceId),
-                    cancellationToken)
-                .ConfigureAwait(false);
-            using var kit = Sail.UseRunSQL();
-            kit.beginTransaction();
+            IDisposable lease = null;
+            SQLBuilder kit = null;
             WfExecutedResult result = null;
             var committed = false;
             try
             {
-                result = await action(kit).ConfigureAwait(false);
-                if (result.Status == WfExecutedStatus.Success)
+                lease = await InstanceExecutionLock
+                    .AcquireAsync(
+                        ResolveInstanceLockKey(context, allowBizFallback: !requireProcessInstanceId),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+                kit = Sail.UseRunSQL();
+                kit.beginTransaction();
+                try
                 {
-                    EnsureLiveTransactionBeforeCommit(kit, context);
-                    kit.commit();
-                    committed = true;
+                    result = await action(kit).ConfigureAwait(false);
+                    if (result.Status == WfExecutedStatus.Success)
+                    {
+                        EnsureLiveTransactionBeforeCommit(kit, context);
+                        kit.commit();
+                        committed = true;
+                    }
+                    else
+                    {
+                        batchStage.Discard();
+                        SafeRollback(kit);
+                    }
                 }
-                else
+                catch (Exception ex)
                 {
                     batchStage.Discard();
                     SafeRollback(kit);
+                    lease.Dispose();
+                    lease = null;
+                    FireTxLifecycle(context, EventFireTypeEnum.OnTransactionFailed, result, ex);
+                    throw;
                 }
-            }
-            catch (Exception ex)
-            {
-                batchStage.Discard();
-                SafeRollback(kit);
-                lease.Dispose();
-                lease = null;
-                FireTxLifecycle(context, EventFireTypeEnum.OnTransactionFailed, result, ex);
-                throw;
             }
             finally
             {
-                lease?.Dispose();
+                try
+                {
+                    kit?.Dispose();
+                }
+                finally
+                {
+                    lease?.Dispose();
+                }
             }
 
             if (committed)
@@ -275,7 +299,7 @@ namespace sailflow.service
             return null;
         }
 
-        static WfExecutedResult FailIfProcessInstanceMissing(FlowCommandContext context)
+        WfExecutedResult FailIfProcessInstanceMissing(FlowCommandContext context)
         {
             if (!string.IsNullOrWhiteSpace(context?.ProcessInstanceId))
                 return null;
@@ -284,14 +308,14 @@ namespace sailflow.service
                 Status = WfExecutedStatus.Failed,
                 ReasonCode = ProcessInstanceIdRequiredReason,
                 ExceptionType = ProcessInstanceIdRequiredReason,
-                Message = "ProcessInstanceId is required for handling operations."
+                Message = Sail.Messages.GetEngineMessage("workflowservice.handle.processinstanceid.required")
             };
         }
 
         /// <summary>
         /// Start 锁键：无 PI 时必须有 BizPK（P2-R1-1）；有 PI 则可走 pi:（少见）。
         /// </summary>
-        static WfExecutedResult FailIfStartBizKeyMissing(FlowCommandContext context)
+        WfExecutedResult FailIfStartBizKeyMissing(FlowCommandContext context)
         {
             if (!string.IsNullOrWhiteSpace(context?.ProcessInstanceId))
                 return null;
@@ -302,11 +326,11 @@ namespace sailflow.service
                 Status = WfExecutedStatus.Failed,
                 ReasonCode = BizPKRequiredReason,
                 ExceptionType = BizPKRequiredReason,
-                Message = "BizPK is required to start a process (instance lock key)."
+                Message = Sail.Messages.GetEngineMessage("workflowservice.start.bizpk.required")
             };
         }
 
-        static WfExecutedResult FailIfKitNotInTransaction(SQLBuilder kit)
+        WfExecutedResult FailIfKitNotInTransaction(SQLBuilder kit)
         {
             if (kit != null && kit.InTransaction)
                 return null;
@@ -315,7 +339,7 @@ namespace sailflow.service
                 Status = WfExecutedStatus.Failed,
                 ReasonCode = KitNotInTransactionReason,
                 ExceptionType = KitNotInTransactionReason,
-                Message = "SQLBuilder kit must be in an active transaction for kit overload entry points."
+                Message = Sail.Messages.GetEngineMessage("workflowservice.kit.transaction.required")
             };
         }
 
