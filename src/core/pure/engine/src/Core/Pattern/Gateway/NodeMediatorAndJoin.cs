@@ -8,7 +8,8 @@ using sailflow.run;
 
 namespace sailflow.run{
     /// <summary>
-    /// 与合并节点处理类
+    /// AndJoin（并行汇聚）：分母固定为图上入边条数；未齐保持 Running。
+    /// 条件/包容「按实发支」请用 OrJoin，勿与本类混淆（见 doc/sail/theme/专题-并行汇聚.md §2.1）。
     /// </summary>
     internal class NodeMediatorAndJoin : NodeMediatorGateway, ICompleteGatewayAutomaticlly
     {
@@ -19,7 +20,8 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// 计算汇合Token数目
+        /// TokensRequired = 图入度（<see cref="IProcessModel.GetBackwardTransitionListCount"/>），
+        /// 非运行时实际走了几条。入边带条件却仍用 AndJoin 时，未走支永不交 token，可能永久等齐。
         /// </summary>
         internal int GetTokensRequired()
         {
