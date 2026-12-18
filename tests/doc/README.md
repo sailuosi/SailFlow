@@ -1,6 +1,6 @@
 # sailflow · 场景运转测试（tests/doc）
 
-> 状态：**规格已定、代码未开工**（讨论拍板 2026-12-19）  
+> 状态：**竖切 1 已可跑**（规格 2026-12-19；S01 CLI 通过）  
 > 位置：仓库根 `tests/`（与 `src/tests/sailflow.engine.tests` **并列、勿混**）  
 > 用途：可重复、可一键、可断言表状态 / 钩子调用的**场景运转层**规范；供人与 Agent 独立开聊时仍能完整接手。
 
@@ -58,15 +58,15 @@
 
 ```text
 tests/
-├── doc/                          # 本规格（已有）
-├── sailflow.scenario.core/       # 场景加载、生命周期、报告
-├── sailflow.scenario.engine/     # 引擎套件：直调 + 表断言
-├── sailflow.scenario.bizhooks/   # 业务套件：钩子探针断言
-├── sailflow.scenario.cli/        # 一键 / 单场景 / 报告（AI 主入口）
-├── sailflow.scenario.ui/         # 可选 WPF 壳（后置）
-└── scenarios/                    # 场景数据包（一场景一目录）
-    ├── engine/
-    └── bizhooks/
+├── doc/                              # 本规格（跨测试项目）
+└── scenario/                         # 场景运转独立项目
+    ├── sailflow.scenario.core/
+    ├── sailflow.scenario.engine/
+    ├── sailflow.scenario.bizhooks/   # 后置
+    ├── sailflow.scenario.cli/
+    ├── sailflow.scenario.ui/         # 后置
+    ├── scenarios/                    # 一场景一目录
+    └── .runs/                        # 共用 SQLite
 ```
 
 ---

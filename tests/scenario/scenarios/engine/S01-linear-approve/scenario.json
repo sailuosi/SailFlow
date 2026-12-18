@@ -1,0 +1,28 @@
+{
+  "id": "S01-linear-approve",
+  "suite": "engine",
+  "title": "直线任务同意办结",
+  "mapsTo": "专题测试 S1",
+  "tags": ["linear", "approve"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000d1",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver": { "userId": "u-apr", "userName": "乙" }
+    },
+    "businessKey": "S01-001"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "title": "场景S01", "assignee": "approver" } },
+    { "id": "s2", "verb": "approve", "actor": "approver" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 }
+  },
+  "options": { "keepOnFailure": true }
+}

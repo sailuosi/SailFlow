@@ -17,7 +17,7 @@
 ### 2.1 一个库文件
 
 ```text
-tests/.runs/                          # gitignore
+tests/scenario/.runs/                 # gitignore（**/.runs/）
   scenario.db                         # 共用库（engine / bizhooks 可同文件或分 suite 各一，见下）
   reports/{runId}.json                # 可选报告目录
 ```
@@ -98,7 +98,7 @@ tests/.runs/                          # gitignore
 
 - 场景运转**默认不连接**开发用 SQL Server / 业务库。  
 - 不在开发库写测试实例。  
-- 排查：用 `--keep` 保留实例 id，对 `tests/.runs/scenario.db` 做 SQL 查询即可。
+- 排查：用 `--keep` 保留实例 id，对 `tests/scenario/.runs/scenario.db` 做 SQL 查询即可。
 
 ---
 

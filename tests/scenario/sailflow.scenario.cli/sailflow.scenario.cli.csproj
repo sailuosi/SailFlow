@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>sailflow.scenario.cli</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\sailflow.scenario.core\sailflow.scenario.core.csproj" />
+    <ProjectReference Include="..\sailflow.scenario.engine\sailflow.scenario.engine.csproj" />
+  </ItemGroup>
+
+</Project>

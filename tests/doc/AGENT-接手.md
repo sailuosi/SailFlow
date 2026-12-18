@@ -23,7 +23,8 @@
 ## 当前进度
 
 - **规格已写**（含主骨架专章）。  
-- **代码工程尚未创建**（见 [10-落地分期.md](./10-落地分期.md) 阶段 1 / [12](./12-主骨架.md) 竖切 1）。
+- **竖切 1 已可跑**：代码在 `tests/scenario/`；CLI：  
+  `dotnet run --project tests/scenario/sailflow.scenario.cli -- run --suite engine --scenario S01-linear-approve`
 
 ## 必读顺序
 
@@ -35,7 +36,7 @@
 ## 改代码时
 
 - 先改文档再改行为（尤其 02 / 11 / 12）。  
-- 场景包放 `tests/scenarios/{suite}/{id}/`。  
+- 场景包放 `tests/scenario/scenarios/{suite}/{id}/`。  
 - 探针钩子默认只写内存账本，钩子内不要再查引擎库。  
 - AI 验证用 CLI 退出码 + JSON 报告，不要依赖点 WPF。  
 - 竖切 1 只做 S01 + start/approve；不提前铺满全部动词空壳。
