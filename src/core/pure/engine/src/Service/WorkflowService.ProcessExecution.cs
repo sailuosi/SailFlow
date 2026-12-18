@@ -11,6 +11,7 @@ using sailflow.hosting;
 using sailflow.hooks;
 using sailflow.log;
 using mooSQL.data;
+using mooSQL.data.context;
 
 using sailflow.lanes;
 
@@ -30,6 +31,9 @@ namespace sailflow.service
 
         /// <summary>kit 重载入口要求调用方已 beginTransaction。</summary>
         public const string KitNotInTransactionReason = "KitNotInTransaction";
+
+        /// <summary>办理谓词提交前发现事务已不存在。</summary>
+        public const string TransactionMissingBeforeCommitReason = "TransactionMissingBeforeCommit";
 
         /// <summary>
         /// 无状态：开事务执行，成功才 commit。
@@ -68,6 +72,7 @@ namespace sailflow.service
                 result = action(kit);
                 if (result.Status == WfExecutedStatus.Success)
                 {
+                    EnsureLiveTransactionBeforeCommit(kit, context);
                     kit.commit();
                     committed = true;
                 }
@@ -149,6 +154,7 @@ namespace sailflow.service
                 result = await action(kit).ConfigureAwait(false);
                 if (result.Status == WfExecutedStatus.Success)
                 {
+                    EnsureLiveTransactionBeforeCommit(kit, context);
                     kit.commit();
                     committed = true;
                 }
@@ -193,6 +199,41 @@ namespace sailflow.service
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// 提交前核对 kit 仍持有进行中的数据库事务。
+        /// kit.InTransaction 只表示 Executor 还在；SQL 失败 RollbackAndBreak 后 Executor 可能仍在，但事务已释放。
+        /// </summary>
+        static void EnsureLiveTransactionBeforeCommit(SQLBuilder kit, FlowCommandContext context)
+        {
+            var exe = kit?.Executor;
+            var session = exe?.Context?.session;
+            var transState = session?.transState;
+            var hasDbTransaction = session?.transaction != null;
+            var live = kit != null
+                && kit.InTransaction
+                && exe != null
+                && exe.KeepOpen
+                && session != null
+                && hasDbTransaction
+                && transState == ExeSessionTransState.Executing;
+            if (live)
+                return;
+
+            throw new InvalidOperationException(
+                TransactionMissingBeforeCommitReason
+                + ": 办理事务提交前诊断失败，事务不存在或已结束。"
+                + " InTransaction=" + (kit?.InTransaction == true)
+                + ", KeepOpen=" + (exe?.KeepOpen == true)
+                + ", Context=" + (exe?.Context != null)
+                + ", Session=" + (session != null)
+                + ", TransState=" + (transState?.ToString() ?? "-")
+                + ", HasDbTransaction=" + hasDbTransaction
+                + ", PI=" + (context?.ProcessInstanceId ?? "-")
+                + ", BizPK=" + (context?.BizPK ?? "-")
+                + ", ProcessId=" + (context?.ProcessId ?? "-")
+                + "。常见原因：流转中 SQL 失败已回滚、共享 kit 被 Dispose/commit/rollback，或事务会话被提前释放。");
         }
 
         static void SafeRollback(SQLBuilder kit)

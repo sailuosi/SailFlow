@@ -93,6 +93,33 @@ public sealed class P0AuditFixesTests
     }
 
     [Fact]
+    public void CommitOnSuccess_checks_live_transaction_before_commit()
+    {
+        var root = FindRepoRoot();
+        var path = Path.Combine(
+            root, "src", "core", "pure", "engine", "src", "Service",
+            "WorkflowService.ProcessExecution.cs");
+        var text = File.ReadAllText(path);
+        Assert.Contains("TransactionMissingBeforeCommitReason", text);
+        Assert.Contains("EnsureLiveTransactionBeforeCommit", text);
+        Assert.Equal(2, CountOccurrences(text, "EnsureLiveTransactionBeforeCommit(kit, context);"));
+        var helper = text.IndexOf("static void EnsureLiveTransactionBeforeCommit", StringComparison.Ordinal);
+        Assert.True(helper >= 0);
+        var body = text.Substring(helper, Math.Min(1800, text.Length - helper));
+        Assert.Contains("HasDbTransaction", body);
+        Assert.Contains("ExeSessionTransState.Executing", body);
+        Assert.Contains("事务不存在或已结束", body);
+    }
+
+    static int CountOccurrences(string text, string value)
+    {
+        var count = 0;
+        for (var i = 0; (i = text.IndexOf(value, i, StringComparison.Ordinal)) >= 0; i += value.Length)
+            count++;
+        return count;
+    }
+
+    [Fact]
     public void EndState_cas_miss_message_includes_RunApp_NotInRunning()
     {
         // EndTaskState CAS0 文案需含 ExceptionType，便于宿主/日志归因
