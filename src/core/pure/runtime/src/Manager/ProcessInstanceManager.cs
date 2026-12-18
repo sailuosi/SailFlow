@@ -130,6 +130,13 @@ namespace sailflow.data
             return PickSingleOpenSubProcess(list);
         }
 
+        public ProcessInstanceEntity GetSubProcessInstanceByInvokedActivity(
+            SQLBuilder kit, string bizPK, string processId, string invokedActivityId)
+        {
+            var list = Storage.ListValidSubProcessByInvokedActivity(kit, bizPK, processId, invokedActivityId);
+            return PickSingleOpenSubProcess(list);
+        }
+
         public ProcessInstanceEntity GetOpenSubProcessByInvoked(
             SQLBuilder kit, string invokedActivityInstanceId)
         {
@@ -242,16 +249,18 @@ namespace sailflow.data
 
             if (subProcessNode != null)
             {
-                entity.SubProcessId = subProcessNode.SubProcessId;
                 entity.InvokedActivityId = subProcessNode.ActivityInstance.ActivityId;
                 entity.InvokedActInstanceId = subProcessNode.ActivityInstance.ActivityInstanceId;
                 if (subProcessNode.SubProcessNested != null)
                 {
+                    // 嵌套子图 BPMN id 落在 pi_i_activity_id；pi_sub_proc_id 只写父流程 Guid
                     entity.ProcessId = subProcessNode.ActivityInstance.ProcessId;
+                    entity.SubProcessId = subProcessNode.ActivityInstance.ProcessId;
                     entity.SubProcessType = (short)SubProcessTypeEnum.Nested;
                 }
                 else
                 {
+                    entity.SubProcessId = subProcessNode.SubProcessId;
                     entity.SubProcessType = (short)SubProcessTypeEnum.Referenced;
                     entity.SubProcessDefId = subProcessNode.SubProcessDefId;
                 }

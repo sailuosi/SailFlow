@@ -261,6 +261,28 @@ public class DefaultProcessInstanceStorage : IProcessInstanceStorage
         return clip.select(pi).queryList()?.ToList() ?? new List<ProcessInstanceEntity>();
     }
 
+    public virtual IList<ProcessInstanceEntity> ListValidSubProcessByInvokedActivity(
+        SQLBuilder kit,
+        string bizPK,
+        string processId,
+        string invokedActivityId)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        if (string.IsNullOrWhiteSpace(invokedActivityId))
+            return new List<ProcessInstanceEntity>();
+
+        var clip = kit.useClip();
+        clip.from<ProcessInstanceEntity>(out var pi)
+            .where(() => pi.BizPK, bizPK)
+            .where(() => pi.ProcessId, processId)
+            .where(() => pi.InvokedActivityId, invokedActivityId.Trim())
+            .where(() => pi.SubProcessType, (short)SubProcessTypeEnum.Nested)
+            .where(() => pi.RecordStatusInvalid, (byte)0)
+            .orderByDesc(() => pi.CreatedDateTime);
+        return clip.select(pi).queryList()?.ToList() ?? new List<ProcessInstanceEntity>();
+    }
+
     public virtual IList<ProcessInstanceEntity> ListOpenSubProcessByInvoked(
         SQLBuilder kit,
         string invokedActivityInstanceId)

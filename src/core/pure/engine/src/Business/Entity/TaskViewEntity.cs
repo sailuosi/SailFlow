@@ -103,10 +103,15 @@ namespace sailflow.data
             Name = "pi_sub_process_id", Alias = "pi_sub_process_id", Length = 64, Tag = "sail.id")]
         public string SubProcessDefId { get; set; }
 
-        /// <summary>子流程逻辑 ProcessId（pi_sub_proc_id）。</summary>
+        /// <summary>子流程逻辑 ProcessId（pi_sub_proc_id）：引用为被调流程，嵌套为父流程 Guid。</summary>
         [SooColumn(Kind = FieldKind.Join, SrcTable = "pi", SrcField = "pi_sub_proc_id",
             Name = "pi_sub_proc_id", Alias = "pi_sub_proc_id", Length = 64, Tag = "sail.id")]
         public string SubProcessId { get; set; }
+
+        /// <summary>唤起方活动定义 Id（pi_i_activity_id），嵌套子图 BPMN 节点 id。</summary>
+        [SooColumn(Kind = FieldKind.Join, SrcTable = "pi", SrcField = "pi_i_activity_id",
+            Name = "pi_i_activity_id", Alias = "pi_i_activity_id", Length = 64)]
+        public string InvokedActivityId { get; set; }
 
         /// <summary>被委托的原任务 Id（列 tk_entr_task_id）。</summary>
         [SooColumn(Name = "tk_entr_task_id", Kind = FieldKind.Base, Length = 64, Tag = "sail.id", IsFK = true)]

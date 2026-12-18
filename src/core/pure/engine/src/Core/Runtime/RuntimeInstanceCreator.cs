@@ -113,12 +113,29 @@ namespace sailflow.run{
 
             var pim = _sail.ProcessInstances;
             var invokedId = subProcessNode?.ActivityInstance?.ActivityInstanceId;
-            var subProcessInstance = !string.IsNullOrWhiteSpace(invokedId)
-                ? pim.GetOpenSubProcessByInvoked(kit, invokedId)
-                : pim.GetSubProcessInstance(kit,
+            ProcessInstanceEntity subProcessInstance;
+            if (!string.IsNullOrWhiteSpace(invokedId))
+            {
+                subProcessInstance = pim.GetOpenSubProcessByInvoked(kit, invokedId);
+            }
+            else if (subProcessNode?.SubProcessNested != null)
+            {
+                // 嵌套 BPMN 节点 id 不是 Guid，禁止写入 pi_sub_proc_id 查询条件
+                var nestedActivityId = subProcessNode.ActivityInstance?.ActivityId
+                    ?? subProcessNode.Activity?.ActivityId;
+                subProcessInstance = pim.GetSubProcessInstanceByInvokedActivity(
+                    kit,
+                    context.BizPK,
+                    context.ProcessId,
+                    nestedActivityId);
+            }
+            else
+            {
+                subProcessInstance = pim.GetSubProcessInstance(kit,
                     context.BizPK,
                     context.ProcessId,
                     subProcessNode.SubProcessId);
+            }
 
             //不能同时启动多个主流程
             //Cannot start multiple main processes simultaneously

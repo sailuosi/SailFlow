@@ -98,6 +98,13 @@ namespace sailflow.storage
             string processId,
             string subProcessId);
 
+        /// <summary>按业务主键、父流程与唤起活动定义列出未作废嵌套子流程，创建时间降序。</summary>
+        IList<ProcessInstanceEntity> ListValidSubProcessByInvokedActivity(
+            SQLBuilder kit,
+            string bizPK,
+            string processId,
+            string invokedActivityId);
+
         /// <summary>按被调活动实例列出未作废且非终态的子流程，创建时间降序。</summary>
         IList<ProcessInstanceEntity> ListOpenSubProcessByInvoked(
             SQLBuilder kit,

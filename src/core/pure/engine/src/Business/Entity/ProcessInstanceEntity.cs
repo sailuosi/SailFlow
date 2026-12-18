@@ -103,7 +103,9 @@ namespace sailflow.data
         public string SubProcessDefId { get; set; }
 
         /// <summary>
-        /// 子流程逻辑 ProcessId / 子图标识（列 <c>pi_sub_proc_id</c>），来自 SubProcessNode.SubProcessId。
+        /// 子流程逻辑 ProcessId（列 <c>pi_sub_proc_id</c>，sail.id / Guid）。
+        /// 引用 = 被调流程 ProcessId；嵌套 = 父流程 ProcessId。
+        /// 嵌套子图 BPMN 节点 id 写在 <see cref="InvokedActivityId"/>（<c>pi_i_activity_id</c>）。
         /// </summary>
         [SooColumn(Name = "pi_sub_proc_id", Length = 64, Tag = "sail.id")]
         public string SubProcessId { get; set; }

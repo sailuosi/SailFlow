@@ -72,6 +72,10 @@ public interface IProcessInstanceManager
     /// <summary>取唯一有效子流程实例；没有则空，多条则失败（共用事务 kit）。</summary>
     ProcessInstanceEntity GetSubProcessInstance( SQLBuilder kit, string bizPK, string processId, string subProcessId);
 
+    /// <summary>按唤起活动定义取唯一有效嵌套子流程；没有则空，多条则失败（共用事务 kit）。</summary>
+    ProcessInstanceEntity GetSubProcessInstanceByInvokedActivity(
+        SQLBuilder kit, string bizPK, string processId, string invokedActivityId);
+
     /// <summary>按被调活动实例取当前非终态子流程；没有则空，多条则失败。</summary>
     ProcessInstanceEntity GetOpenSubProcessByInvoked(SQLBuilder kit, string invokedActivityInstanceId);
 

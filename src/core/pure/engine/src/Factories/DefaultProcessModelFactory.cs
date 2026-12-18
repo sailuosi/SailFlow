@@ -111,7 +111,7 @@ public sealed class DefaultProcessModelFactory : IProcessModelFactory
         if (processInstance.SubProcessType == null)
             return CreateByProcess(kit, processInstance.ProcessId, processInstance.Version);
 
-        if (!string.IsNullOrEmpty(processInstance.SubProcessId))
+        if (CanCreateSubProcessModel(processInstance.SubProcessType, processInstance.InvokedActivityId, processInstance.SubProcessId))
             return CreateSubByProcessInstance(kit, processInstance);
 
         return null;
@@ -134,7 +134,7 @@ public sealed class DefaultProcessModelFactory : IProcessModelFactory
         if (taskView.SubProcessType == null)
             return CreateByProcess(kit, taskView.ProcessId, taskView.Version);
 
-        if (!string.IsNullOrEmpty(taskView.SubProcessId))
+        if (CanCreateSubProcessModel(taskView.SubProcessType, taskView.InvokedActivityId, taskView.SubProcessId))
             return CreateSubByTask(kit, taskView);
 
         return null;
@@ -199,18 +199,31 @@ public sealed class DefaultProcessModelFactory : IProcessModelFactory
         };
     }
 
+    static bool CanCreateSubProcessModel(short? subProcessType, string invokedActivityId, string subProcessId)
+    {
+        var type = SubProcessTypeEnum.None;
+        if (subProcessType != null)
+            type = EnumHelper.TryParseEnum<SubProcessTypeEnum>(subProcessType.ToString());
+        if (type == SubProcessTypeEnum.Nested)
+            return !string.IsNullOrEmpty(invokedActivityId);
+        return !string.IsNullOrEmpty(subProcessId);
+    }
+
     IProcessModel CreateSubByProcessInstance(SQLBuilder kit, ProcessInstanceEntity processInstance)
     {
         var subProcessType = SubProcessTypeEnum.None;
         if (processInstance.SubProcessType != null)
             subProcessType = EnumHelper.TryParseEnum<SubProcessTypeEnum>(processInstance.SubProcessType.ToString());
+        var nestedLookupId = subProcessType == SubProcessTypeEnum.Nested
+            ? processInstance.InvokedActivityId
+            : processInstance.SubProcessId;
         return CreateSubInternal(
             kit,
             processInstance.ProcessId,
             processInstance.Version,
             subProcessType,
             processInstance.SubProcessDefId,
-            processInstance.SubProcessId);
+            nestedLookupId);
     }
 
     IProcessModel CreateSubByTask(SQLBuilder kit, TaskViewEntity taskView)
@@ -218,13 +231,16 @@ public sealed class DefaultProcessModelFactory : IProcessModelFactory
         var subProcessType = SubProcessTypeEnum.None;
         if (taskView.SubProcessType != null)
             subProcessType = EnumHelper.TryParseEnum<SubProcessTypeEnum>(taskView.SubProcessType.ToString());
+        var nestedLookupId = subProcessType == SubProcessTypeEnum.Nested
+            ? taskView.InvokedActivityId
+            : taskView.SubProcessId;
         return CreateSubInternal(
             kit,
             taskView.ProcessId,
             taskView.Version,
             subProcessType,
             taskView.SubProcessDefId,
-            taskView.SubProcessId);
+            nestedLookupId);
     }
 
     IProcessModel CreateSubInternal(
