@@ -74,6 +74,7 @@
   "taskmanager.transfer.requiresTaskId.warn": "Transfer requires TaskId",
   "taskmanager.transfer.noneTargets.warn": "Transfer requires at least one target performer",
   "taskmanager.transfer.taskNotFound.warn": "Transfer task not found",
+  "lifecycle.auth.notAuthorized.warn": "Lifecycle requires AdminOps, process starter, or an open task owned by the current user",
   "taskmanager.transfer.notMine.warn": "Transfer is only allowed on the current user's task",
   "taskmanager.transfer.notTodo.warn": "Transfer task is not in to-do state",
   "taskmanager.transfer.activityNotRunning.warn": "Transfer activity is not ready/running",

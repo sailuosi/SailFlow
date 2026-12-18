@@ -47,6 +47,19 @@ namespace sailflow.lanes
                     return result;
                 }
 
+                if (!LifecycleAuthGuard.TryAllow(
+                        Sail,
+                        Kit,
+                        Context,
+                        ctx.ProcessInstance,
+                        ctx.ProcessInstanceId,
+                        ctx.TaskId,
+                        result))
+                {
+                    SailFailLog.ResultNotSuccess(Sail, SailLogCategories.Lifecycle, action, result);
+                    return result;
+                }
+
                 var gateCtx = BuildGateContext(ctx.ProcessInstanceId, ctx.ActivityInstance, ctx.TaskId);
                 if (!TryGate(gateCtx, result))
                 {

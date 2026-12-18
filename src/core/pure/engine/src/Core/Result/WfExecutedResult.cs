@@ -647,6 +647,11 @@ namespace sailflow.result
         /// Terminate_RuntimeError。
         /// </summary>
         public const string Terminate_RuntimeError = "Terminate_RuntimeError";
+
+        /// <summary>
+        /// Lifecycle_NotAuthorized：非 AdminOps / 发起人 / 打开待办属主。
+        /// </summary>
+        public const string Lifecycle_NotAuthorized = "Lifecycle_NotAuthorized";
     }
 }
 

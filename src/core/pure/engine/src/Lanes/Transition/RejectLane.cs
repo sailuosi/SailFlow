@@ -89,6 +89,21 @@ namespace sailflow.lanes
                     SailFailLog.ResultNotSuccess(Sail, SailLogCategories.Transition, nameof(RejectLane), result);
                     return result;
                 }
+
+                var taskView = Sail.ManagerFactory.Tasks.GetTaskView(Kit, Context.TaskId);
+                if (!TaskOwnershipGuard.TryAllowMineOrAdmin(
+                        Sail,
+                        taskView,
+                        Context.UserId,
+                        adminOps: false,
+                        result,
+                        WfExceptionType.Lifecycle_NotAuthorized,
+                        Sail.Messages.GetEngineMessage("lifecycle.auth.notAuthorized.warn")
+                            ?? "RejectMode=Terminate requires the current user's open task."))
+                {
+                    SailFailLog.ResultNotSuccess(Sail, SailLogCategories.Transition, nameof(RejectLane), result);
+                    return result;
+                }
             }
 
             // Terminate 模式发 Terminate 成功事件；Message/Reason 标明来自驳回配置

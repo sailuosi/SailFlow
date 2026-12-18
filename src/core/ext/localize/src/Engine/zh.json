@@ -74,6 +74,7 @@
   "taskmanager.transfer.requiresTaskId.warn": "转办需要指定待办任务",
   "taskmanager.transfer.noneTargets.warn": "转办至少需要一个目标办理人",
   "taskmanager.transfer.taskNotFound.warn": "转办任务不存在",
+  "lifecycle.auth.notAuthorized.warn": "生命周期操作需要运维权限、流程发起人或当前打开待办本人",
   "taskmanager.transfer.notMine.warn": "只能转办当前用户自己的待办",
   "taskmanager.transfer.notTodo.warn": "转办任务不在待办状态",
   "taskmanager.transfer.activityNotRunning.warn": "转办活动不在就绪或运行状态",

@@ -12,11 +12,11 @@
 |------|------|
 | 首轮 / 第二轮已落地项 | **不记新债**；抽查口径延续 |
 | 开放余量 P1-N14/N15 · P2-R1-3/5/8 | **仍开**（本轮确认未恶化） |
-| **P0 · 越权 / 步骤复活** | **新开** · §4 · R3-1 / R3-2 / R3-3 |
+| **P0 · 越权 / 步骤复活** | R3-2 / R3-3 **已关**；R3-1 仍开 · §4 |
 | **P1 · 身份伪造 / 闸不一致 / CAS 旁路** | **新开** · §5 · R3-4 / R3-5 / R3-6 / R3-7 |
 | P3 卫生 | 前轮已清；本轮无新增卫生项 |
 
-一句话：**生命周期与 RejectTerminate 属主闸缺口 + 已阅复活任务为最高优先；意见墙/Inform 闸与旁关 CAS 为中优先。**
+一句话：**已阅复活任务（R3-1）仍为最高优先；Lifecycle / RejectTerminate 属主闸（R3-2/R3-3）已落地；意见墙/Inform 闸与旁关 CAS 为中优先。**
 
 **来源子代理：** [Bugbot](e4fc63a2-b690-4eef-9648-055c113504d9) · [Security Review](b47d9fa1-2a72-4886-8763-f47a512c8b45)
 
@@ -64,19 +64,21 @@
 
 | 项 | 内容 |
 |----|------|
-| **位置** | `RejectLane.ExecuteTerminateAsReject` ~66–96；随后 `TerminateLane` |
-| **证据** | 非 AdminOps 仅要求 `TaskId` + `AssigneeRoleGuard`（Host）+ `ConsultPendingGuard`；**不**调用 `TaskOwnershipGuard.TryAllowMineOrAdmin`。知任意 Host 席 `TaskId` + `ProcessInstanceId` 即可走驳回终止整实例。对照：Run/Jump/普通 Reject 办理链在 Runtime 工厂侧有属主闸 |
+| **位置** | `RejectLane.ExecuteTerminateAsReject`；随后 `TerminateLane` |
+| **证据** | （发现时）非 AdminOps 仅要求 `TaskId` + `AssigneeRoleGuard`（Host）+ `ConsultPendingGuard`；**不**调用 `TaskOwnershipGuard.TryAllowMineOrAdmin` |
 | **影响** | 越权终止他人流程（仅需 Host 任务 id，不必是本人签收人） |
 | **建议** | Terminate-as-Reject 与办理动词对齐：强制 `TaskOwnershipGuard`；AdminOps 仍走运维入口选型 |
+| **落地** | **已关**（2026-12-18）：非 AdminOps 在 Role/Consult 之后增加 `TaskOwnershipGuard.TryAllowMineOrAdmin`；随后 `TerminateLane` 再走 Lifecycle 统一闸 |
 
 ### P0-R3-3 · 生命周期 Lane 无属主 / AdminOps 硬闸
 
 | 项 | 内容 |
 |----|------|
-| **位置** | `LifecycleLaneBase.Execute` ~50（Gate 可选）；`SuspendLane` / `ResumeLane` / `CancelLane` / `TerminateLane` / `DiscardLane`；`ProcessInstanceManager.Cancel`/`Terminate`/`Discard` |
-| **证据** | 生命周期族默认不 Fire 任务生命周期；`TryGate` 无注册门时放行。Suspend 可按任意 `TaskId` 挂起整实例；Cancel/Terminate/Discard 按 PI 或 BizPK+ProcessId+Version 变异。引擎内无 `TaskOwnershipGuard`、无「必须 AdminOps」断言——授权完全依赖宿主是否只把这些 Lane 绑到运维 API |
+| **位置** | `LifecycleLaneBase.Execute`；`SuspendLane` / `ResumeLane` / `CancelLane` / `TerminateLane` / `DiscardLane` |
+| **证据** | （发现时）生命周期族 `TryGate` 无注册门时放行；引擎内无属主 / AdminOps 硬闸 |
 | **影响** | 若宿主误把 Lifecycle 暴露给普通办理客户端，或内部直调 Context，即可挂起/取消/终止/废弃他人实例 |
-| **建议** | ① 引擎内 Lifecycle 默认要求 `AdminOps=true`（或等价 Manage 投影）；② 宿主禁止普通办理 API 直绑；③ 文档升格为硬契约（与首轮 AdminOps HTTP 口径一致） |
+| **建议（修订）** | 引擎硬闸：**AdminOps ‖ 发起人 ‖ 当前打开待办本人**（五动词统一）；宿主按钮为第二层，不替代引擎闸。非「默认仅 AdminOps」——产品需业务自助挂起/终态 |
+| **落地** | **已关**（2026-12-18）：`LifecycleAuthGuard` 于 `TryLoadContext` 后、`TryGate` 前；失败 `Lifecycle_NotAuthorized`；Discard 无 PI 时仅 AdminOps |
 
 ---
 
@@ -125,8 +127,8 @@
 | ID | Bugbot | Security | 合并结论 |
 |----|--------|----------|----------|
 | P0-R3-1 | High · SetTaskRead 复活 | — | **P0** |
-| P0-R3-2 | — | High · RejectTerminate 无属主 | **P0** |
-| P0-R3-3 | Medium · Lifecycle 无闸 | High · Lifecycle 无属主/AdminOps | **P0**（升格：安全影响按 High） |
+| P0-R3-2 | — | High · RejectTerminate 无属主 | **P0 · 已关** |
+| P0-R3-3 | Medium · Lifecycle 无闸 | High · Lifecycle 无属主/AdminOps | **P0 · 已关**（统一 AdminOps\|发起人\|打开待办人） |
 | P1-R3-4 | — | Medium · authVerified/trackSource | **P1** |
 | P1-R3-5 | Medium · Inform sail.comment | Medium · 同左 | **P1** |
 | P1-R3-6 | Medium · Cancel/Terminate 整行 Update | — | **P1** |
@@ -136,11 +138,10 @@
 
 ## 7. 建议推进顺序
 
-1. **P0-R3-2 / R3-3**：属主闸 + Lifecycle AdminOps 硬契约（越权面）  
-2. **P0-R3-1**：`SetTaskRead` / 活动 Read 条件更新 + 属主  
-3. **P1-R3-5 / R3-4**：意见闸与墙字段信任边界  
-4. **P1-R3-6 / R3-7**：实例态与旁关 CAS 对齐  
-5. 继续拍板开放余量 **P1-N14 / N15**；P2-R1-* 按原序  
+1. **P0-R3-1**：`SetTaskRead` / 活动 Read 条件更新 + 属主（R3-2/R3-3 已关，见 §4）  
+2. **P1-R3-5 / R3-4**：意见闸与墙字段信任边界  
+3. **P1-R3-6 / R3-7**：实例态与旁关 CAS 对齐  
+4. 继续拍板开放余量 **P1-N14 / N15**；P2-R1-* 按原序  
 
 ---
 
@@ -151,4 +152,4 @@
 3. [`done/`](./done/) → 首轮 / 第二轮 / 收口波已落地  
 4. 设计：[特性说明-中国式OA审批要素](../sail/特性说明-中国式OA审批要素.md) · [专题-Task办理主体](../sail/theme/专题-Task办理主体.md) · [事务一致性-引擎篇](../sail/theme/专题-事务一致性-引擎篇.md)
 
-修订：2026-12-18 第 3 轮 Bugbot + Security Review 合并落档。
+修订：2026-12-18 第 3 轮 Bugbot + Security Review 合并落档；同日 P0-R3-2/R3-3 引擎硬闸落地。
