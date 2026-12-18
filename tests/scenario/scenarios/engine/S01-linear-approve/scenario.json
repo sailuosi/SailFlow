@@ -26,7 +26,8 @@
     "tracks": {
       "match": "orderedSubtree",
       "verbs": ["forward"]
-    }
+    },
+    "logContains": ["step:start", "step:approve"]
   },
   "options": { "keepOnFailure": true }
 }

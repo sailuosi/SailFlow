@@ -121,7 +121,38 @@ public sealed class EngineTableAssertor : IScenarioAssertor
             }
         }
 
+        if (expect.LogContains is { Count: > 0 })
+        {
+            var logs = snapshot.LogLines ?? [];
+            if (!IsOrderedSubstring(logs, expect.LogContains))
+            {
+                failures.Add(new AssertFailure
+                {
+                    Path = "expect.logContains",
+                    Expected = string.Join(" → ", expect.LogContains),
+                    Actual = logs.Count == 0 ? "<empty>" : string.Join(" | ", logs.Take(20))
+                });
+            }
+        }
+
         return failures;
+    }
+
+    static bool IsOrderedSubstring(IReadOnlyList<string> actual, IReadOnlyList<string> needles)
+    {
+        if (needles.Count == 0)
+            return true;
+        var i = 0;
+        foreach (var line in actual)
+        {
+            if (line.Contains(needles[i], StringComparison.OrdinalIgnoreCase))
+            {
+                i++;
+                if (i >= needles.Count)
+                    return true;
+            }
+        }
+        return false;
     }
 
     static string ResolveActorOrUser(string key, ScenarioSnapshot snapshot)

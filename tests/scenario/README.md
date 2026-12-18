@@ -4,16 +4,44 @@
 
 ```text
 tests/scenario/
-├── sailflow.scenario.core/
-├── sailflow.scenario.engine/
-├── sailflow.scenario.cli/
+├── sailflow.scenario.core/      # Loader / Runner / Assertor / Schema
+├── sailflow.scenario.engine/    # Host + 表断言 + 动词
+├── sailflow.scenario.bizhooks/  # 钩子账本套件
+├── sailflow.scenario.cli/       # 主入口
+├── sailflow.scenario.tests/     # xUnit 包装（跳过 experimental）
+├── sailflow.scenario.wpf/       # 可选壳（只调 Runner）
+├── schemas/scenario.schema.json
 ├── sailflow.scenario.slnx
-├── scenarios/                 # 一场景一目录
-└── .runs/                     # 共用 SQLite（gitignore）
+├── scenarios/                   # 一场景一目录
+└── .runs/                       # 共用 SQLite（gitignore）
 ```
+
+## 常用命令
 
 ```bash
+# 引擎 / 全套件
 dotnet run --project tests/scenario/sailflow.scenario.cli -- run --suite engine --all
+dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
+
+# 标签 / 并行（每 worker 独立库）
+dotnet run --project tests/scenario/sailflow.scenario.cli -- run --suite engine --all --tag signforward
+dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites --parallel 2
+
+# 包校验 / 快照起跑
+dotnet run --project tests/scenario/sailflow.scenario.cli -- validate --all-suites
+dotnet run --project tests/scenario/sailflow.scenario.cli -- run --suite engine --scenario S01-linear-approve --write-snapshot
+
+# xUnit
+dotnet test tests/scenario/sailflow.scenario.tests --filter "Suite=Engine"
 ```
 
-当前 engine 场景：`S01`、`S07-reject`、`S08-sendback-resend`、`S12-branch-condition`、`S12b-branch-high`、`C01-signforward-before`。
+## 场景清单
+
+| 套件 | 场景 |
+|------|------|
+| engine | `S01` / `S07` / `S08` / `S12` / `S12b` / `C01` / `C02` / `C03` |
+| engine (experimental) | `S01b-resume-approve`（中途快照样例；`--all` / xUnit 跳过） |
+| bizhooks | `H01-start-finish-status` / `H02-reject-never-finish` |
+
+阶段 0–4 交付与判据 → [../doc/10-落地分期.md](../doc/10-落地分期.md)。  
+调试工作台互操作 → [../doc/13-调试工作台互操作.md](../doc/13-调试工作台互操作.md)。

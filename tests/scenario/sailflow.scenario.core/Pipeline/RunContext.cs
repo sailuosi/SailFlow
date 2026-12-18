@@ -12,6 +12,7 @@ public sealed class RunContext
     public string? ProcessInstanceId { get; set; }
     public string? BizPK { get; set; }
     public Dictionary<string, ScenarioActor> ActorMap { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+    public List<string> LogLines { get; } = [];
 }
 
 public sealed class ScenarioSnapshot
@@ -21,6 +22,7 @@ public sealed class ScenarioSnapshot
     public int? ProcessStateCode { get; init; }
     public IReadOnlyList<OpenTaskInfo> OpenTasks { get; init; } = [];
     public IReadOnlyList<string> TrackVerbs { get; init; } = [];
+    public IReadOnlyList<string> LogLines { get; init; } = [];
     /// <summary>actor 键 → userId，供 containsActors 解析。</summary>
     public IReadOnlyDictionary<string, string> ActorUserIds { get; init; }
         = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -40,6 +42,12 @@ public sealed class RunOptions
     public RunMode Mode { get; init; } = RunMode.Auto;
     public bool Keep { get; init; }
     public string? DbPath { get; init; }
+    /// <summary>CLI/壳覆盖：附着已有流程实例。</summary>
+    public string? AttachProcessInstanceId { get; init; }
+    /// <summary>从该 step.id 起跑（覆盖 scenario.snapshot.fromStep）。</summary>
+    public string? FromStep { get; init; }
+    /// <summary>跑完后写出快照 JSON（便于 --keep 后续附着）。</summary>
+    public string? WriteSnapshotPath { get; init; }
     public Func<ScenarioStep, Task<StepOverrides?>>? ManualContinue { get; init; }
 }
 

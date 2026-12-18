@@ -238,8 +238,33 @@ namespace sailflow.run{
             }
             else if (forwardContext.CurrentActivity.ActivityType == ActivityTypeEnum.MultiSignNode)
             {
+                // SignForward 命令优先：SignTogether 子席再加签须走压栈，勿误进 MultiSignTogether 办结
+                var multiSignForwardCtl = forwardContext.ActivityResource?.Context?.ControlParameterSheet;
+                if (multiSignForwardCtl != null
+                    && !string.IsNullOrEmpty(multiSignForwardCtl.SignForwardType)
+                    && multiSignForwardCtl.SignForwardType.ToUpper() != "NONE")
+                {
+                    return new NodeMediatorSignForward(forwardContext, kit, _sail);
+                }
+
                 if (forwardContext.FromActivityInstance.MainActInstanceId != null)
                 {
+                    var fromAi = forwardContext.FromActivityInstance;
+                    // 席位已升级为加签容器，或其父为加签容器：BPMN 仍可能是 SignTogether，须按运行态 ComplexType 分发
+                    if (IActivityInstanceManager.IsSignForwardContainer(fromAi)
+                        || fromAi.ComplexType == (short)ComplexTypeEnum.SignForward)
+                    {
+                        return new NodeMediatorMultiSignForward(forwardContext, kit, _sail);
+                    }
+
+                    var parentAi = _sail.ManagerFactory.Activities.GetById(kit, fromAi.MainActInstanceId);
+                    if (parentAi != null
+                        && (IActivityInstanceManager.IsSignForwardContainer(parentAi)
+                            || parentAi.ComplexType == (short)ComplexTypeEnum.SignForward))
+                    {
+                        return new NodeMediatorMultiSignForward(forwardContext, kit, _sail);
+                    }
+
                     if (forwardContext.CurrentActivity.MultiSignDetail.ComplexType == ComplexTypeEnum.SignTogether)
                     {
                         return new NodeMediatorMultiSignTogether(forwardContext, kit, _sail);

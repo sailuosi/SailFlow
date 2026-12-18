@@ -1,0 +1,95 @@
+using System.Text.Json;
+using sailflow.scenario.core.Model;
+
+namespace sailflow.scenario.core.Loading;
+
+/// <summary>轻量结构校验（对齐 schemas/scenario.schema.json；不引入 JsonSchema 运行时依赖）。</summary>
+public static class ScenarioSchemaValidator
+{
+    public static IReadOnlyList<string> Validate(ScenarioPackage package)
+    {
+        var errors = new List<string>();
+        if (string.IsNullOrWhiteSpace(package.Id))
+            errors.Add("id required");
+        if (string.IsNullOrWhiteSpace(package.Suite))
+            errors.Add("suite required");
+        else if (!string.Equals(package.Suite, "engine", StringComparison.OrdinalIgnoreCase)
+                 && !string.Equals(package.Suite, "bizhooks", StringComparison.OrdinalIgnoreCase))
+            errors.Add("suite must be engine|bizhooks");
+        if (string.IsNullOrWhiteSpace(package.Title))
+            errors.Add("title required");
+        if (package.Process is null)
+            errors.Add("process required");
+        else
+        {
+            var hasFile = !string.IsNullOrWhiteSpace(package.Process.File);
+            var hasRef = !string.IsNullOrWhiteSpace(package.Process.Ref);
+            if (hasFile == hasRef)
+                errors.Add("process.file and process.ref: exactly one required");
+        }
+
+        if (package.Steps is null)
+            errors.Add("steps required");
+        else if (package.Steps.Count == 0 && package.Snapshot is null)
+            errors.Add("steps empty only allowed with snapshot");
+        else
+        {
+            for (var i = 0; i < package.Steps.Count; i++)
+            {
+                if (string.IsNullOrWhiteSpace(package.Steps[i].Verb))
+                    errors.Add($"steps[{i}].verb required");
+            }
+        }
+
+        if (package.Expect is null)
+            errors.Add("expect required");
+
+        if (package.Snapshot is not null)
+        {
+            var hasFile = !string.IsNullOrWhiteSpace(package.Snapshot.File);
+            var hasRef = !string.IsNullOrWhiteSpace(package.Snapshot.Ref);
+            if (hasFile && hasRef)
+                errors.Add("snapshot.file and snapshot.ref are mutually exclusive");
+        }
+
+        return errors;
+    }
+
+    public static IReadOnlyList<string> ValidateJsonDocument(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            var errors = new List<string>();
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                errors.Add("root must be object");
+                return errors;
+            }
+
+            RequireString(root, "id", errors);
+            RequireString(root, "suite", errors);
+            RequireString(root, "title", errors);
+            if (!root.TryGetProperty("process", out _))
+                errors.Add("process required");
+            if (!root.TryGetProperty("steps", out var steps) || steps.ValueKind != JsonValueKind.Array)
+                errors.Add("steps required (array)");
+            if (!root.TryGetProperty("expect", out _))
+                errors.Add("expect required");
+            return errors;
+        }
+        catch (JsonException ex)
+        {
+            return [$"invalid json: {ex.Message}"];
+        }
+    }
+
+    static void RequireString(JsonElement root, string name, List<string> errors)
+    {
+        if (!root.TryGetProperty(name, out var el)
+            || el.ValueKind != JsonValueKind.String
+            || string.IsNullOrWhiteSpace(el.GetString()))
+            errors.Add($"{name} required");
+    }
+}

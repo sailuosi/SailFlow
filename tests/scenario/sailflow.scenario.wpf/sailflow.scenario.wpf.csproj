@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>sailflow.scenario.wpf</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\sailflow.scenario.core\sailflow.scenario.core.csproj" />
+    <ProjectReference Include="..\sailflow.scenario.engine\sailflow.scenario.engine.csproj" />
+    <ProjectReference Include="..\sailflow.scenario.bizhooks\sailflow.scenario.bizhooks.csproj" />
+  </ItemGroup>
+
+</Project>

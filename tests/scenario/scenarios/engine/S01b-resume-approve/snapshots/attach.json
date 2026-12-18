@@ -1,0 +1,8 @@
+{
+  "processInstanceId": "REPLACE_WITH_KEEP_INSTANCE",
+  "processId": "b1e0e001-5eed-4000-8000-0000000000d1",
+  "version": "1",
+  "bizPk": null,
+  "scenarioId": "S01-linear-approve",
+  "suite": "engine"
+}

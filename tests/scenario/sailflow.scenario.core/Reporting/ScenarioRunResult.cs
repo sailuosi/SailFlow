@@ -12,6 +12,9 @@ public sealed class ScenarioRunResult
     public string? ProcessInstanceId { get; init; }
     public string? Message { get; init; }
     public List<AssertFailure> Failures { get; init; } = [];
+    /// <summary>失败保留实例时给调试工作台/SQL 排查的提示。</summary>
+    public string? WorkbenchHint { get; init; }
+    public List<string> LogLines { get; init; } = [];
 }
 
 public sealed class AssertFailure

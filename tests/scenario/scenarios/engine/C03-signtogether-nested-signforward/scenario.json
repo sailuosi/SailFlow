@@ -1,0 +1,42 @@
+{
+  "id": "C03-signtogether-nested-signforward",
+  "suite": "engine",
+  "title": "SignTogether 并行子席再加签：甲丁折合一票后仍等乙",
+  "mapsTo": "专题测试 S27",
+  "tags": ["signtogether", "signforward", "collaborate"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000c3",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "发起人" },
+      "memberA": { "userId": "u-a", "userName": "甲" },
+      "memberB": { "userId": "u-b", "userName": "乙" },
+      "signer": { "userId": "u-sign", "userName": "丁" }
+    },
+    "businessKey": "C03"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": { "toActors": ["memberA", "memberB"] }
+    },
+    {
+      "id": "s2",
+      "verb": "signForward",
+      "actor": "memberA",
+      "args": { "mode": "SignForwardBefore", "toActor": "signer" }
+    },
+    { "id": "s3", "verb": "approve", "actor": "signer" },
+    { "id": "s4", "verb": "approve", "actor": "memberA" }
+  ],
+  "expect": {
+    "processInstance": { "status": "running" },
+    "openTasks": { "count": 1, "containsActors": ["memberB"] }
+  },
+  "options": { "keepOnFailure": true }
+}

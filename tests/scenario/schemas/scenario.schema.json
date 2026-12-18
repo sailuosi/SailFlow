@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sailflow.local/schemas/scenario.schema.json",
+  "title": "sailflow scenario package",
+  "type": "object",
+  "required": ["id", "suite", "title", "process", "steps", "expect"],
+  "additionalProperties": true,
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "suite": { "type": "string", "enum": ["engine", "bizhooks"] },
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "mapsTo": { "type": "string" },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "experimental": { "type": "boolean" },
+    "process": {
+      "type": "object",
+      "properties": {
+        "file": { "type": "string" },
+        "ref": { "type": "string" },
+        "processId": { "type": "string" },
+        "version": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "seed": { "type": "object" },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["verb"],
+        "properties": {
+          "id": { "type": "string" },
+          "verb": { "type": "string", "minLength": 1 },
+          "actor": { "type": "string" },
+          "args": { "type": "object" },
+          "allowFailure": { "type": "boolean" },
+          "note": { "type": "string" }
+        },
+        "additionalProperties": true
+      }
+    },
+    "expect": {
+      "type": "object",
+      "properties": {
+        "processInstance": { "type": "object" },
+        "openTasks": { "type": "object" },
+        "tracks": { "type": "object" },
+        "hooks": { "type": "object" },
+        "logContains": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      },
+      "additionalProperties": true
+    },
+    "snapshot": {
+      "type": "object",
+      "properties": {
+        "file": { "type": "string" },
+        "ref": { "type": "string" },
+        "processInstanceId": { "type": "string" },
+        "processId": { "type": "string" },
+        "version": { "type": "string" },
+        "bizPk": { "type": "string" },
+        "fromStep": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "options": { "type": "object" }
+  }
+}

@@ -17,6 +17,8 @@ public sealed class ScenarioPackage
     public List<ScenarioStep> Steps { get; init; } = [];
     public required ScenarioExpect Expect { get; init; }
     public ScenarioOptions Options { get; init; } = new();
+    /// <summary>中途快照：附着已有实例并可选从某步继续。</summary>
+    public ScenarioSnapshotSpec? Snapshot { get; init; }
 
     /// <summary>场景目录绝对路径（加载后填充）。</summary>
     [JsonIgnore]
@@ -25,6 +27,10 @@ public sealed class ScenarioPackage
     /// <summary>解析后的流程定义文件绝对路径。</summary>
     [JsonIgnore]
     public string ResolvedProcessFile { get; set; } = "";
+
+    /// <summary>解析后的快照文件绝对路径（若有）。</summary>
+    [JsonIgnore]
+    public string? ResolvedSnapshotFile { get; set; }
 }
 
 public sealed class ProcessRef
@@ -66,6 +72,33 @@ public sealed class ScenarioExpect
     public OpenTasksExpect? OpenTasks { get; init; }
     public TracksExpect? Tracks { get; init; }
     public HooksExpect? Hooks { get; init; }
+    /// <summary>运行期日志须包含的子串（有序子序列，大小写不敏感）。</summary>
+    public List<string> LogContains { get; init; } = [];
+}
+
+/// <summary>中途快照附着说明（可内联或 ref 文件）。</summary>
+public sealed class ScenarioSnapshotSpec
+{
+    public string? File { get; init; }
+    public string? Ref { get; init; }
+    public string? ProcessInstanceId { get; init; }
+    public string? ProcessId { get; init; }
+    public string? Version { get; init; }
+    public string? BizPk { get; init; }
+    /// <summary>从该 step.id 起执行（之前跳过）；缺省则跑完整 steps。</summary>
+    public string? FromStep { get; init; }
+}
+
+/// <summary>写出/读入的快照载荷。</summary>
+public sealed class ScenarioSnapshotPayload
+{
+    public string? ProcessInstanceId { get; init; }
+    public string? ProcessId { get; init; }
+    public string? Version { get; init; }
+    public string? BizPk { get; init; }
+    public string? DbPath { get; init; }
+    public string? ScenarioId { get; init; }
+    public string? Suite { get; init; }
 }
 
 public sealed class ProcessInstanceExpect

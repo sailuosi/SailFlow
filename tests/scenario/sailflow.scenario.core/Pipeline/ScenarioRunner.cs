@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Text.Json;
 using sailflow.scenario.core.Abstractions;
+using sailflow.scenario.core.Loading;
 using sailflow.scenario.core.Model;
 using sailflow.scenario.core.Reporting;
 
@@ -45,8 +47,12 @@ public sealed class ScenarioRunner
                     StringComparer.OrdinalIgnoreCase)
             };
 
+            ApplySnapshotAttach(package, options, ctx);
+            processInstanceId = ctx.ProcessInstanceId;
+
+            var steps = SelectSteps(package, options);
             phase = "run";
-            foreach (var step in package.Steps)
+            foreach (var step in steps)
             {
                 StepOverrides? overrides = null;
                 if (options.Mode == RunMode.Manual)
@@ -62,6 +68,21 @@ public sealed class ScenarioRunner
 
             phase = "assert";
             var snapshot = _host.CreateSnapshot(ctx);
+            // Host 可能把日志写在共享收集器；合并到 snapshot
+            if (snapshot.LogLines.Count == 0 && ctx.LogLines.Count > 0)
+            {
+                snapshot = new ScenarioSnapshot
+                {
+                    ProcessInstanceId = snapshot.ProcessInstanceId,
+                    ProcessStatus = snapshot.ProcessStatus,
+                    ProcessStateCode = snapshot.ProcessStateCode,
+                    OpenTasks = snapshot.OpenTasks,
+                    TrackVerbs = snapshot.TrackVerbs,
+                    ActorUserIds = snapshot.ActorUserIds,
+                    LogLines = ctx.LogLines.ToList()
+                };
+            }
+
             var failures = _assertor.Assert(package.Expect, snapshot).ToList();
             var keep = options.Keep || (failures.Count > 0 && package.Options.KeepOnFailure);
 
@@ -69,20 +90,12 @@ public sealed class ScenarioRunner
             if (!keep && !string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
                 _host.DeleteInstance(ctx.ProcessInstanceId!, forced: true);
 
+            MaybeWriteSnapshot(options, package, ctx, dbPath);
+
             sw.Stop();
             var result = failures.Count == 0 ? "passed" : "failed";
-            return new ScenarioRunResult
-            {
-                ScenarioId = package.Id,
-                Suite = package.Suite,
-                Mode = mode,
-                Result = result,
-                Phase = failures.Count == 0 ? null : "assert",
-                DurationMs = sw.ElapsedMilliseconds,
-                DbPath = dbPath,
-                ProcessInstanceId = ctx.ProcessInstanceId,
-                Failures = failures
-            };
+            return BuildResult(package, mode, result, failures.Count == 0 ? null : "assert",
+                sw.ElapsedMilliseconds, dbPath, ctx, failures, keep, snapshot.LogLines);
         }
         catch (Exception ex)
         {
@@ -105,6 +118,9 @@ public sealed class ScenarioRunner
                 DbPath = dbPath,
                 ProcessInstanceId = processInstanceId,
                 Message = ex.Message,
+                WorkbenchHint = keep && !string.IsNullOrWhiteSpace(processInstanceId)
+                    ? FormatWorkbenchHint(dbPath, processInstanceId!)
+                    : null,
                 Failures =
                 [
                     new AssertFailure
@@ -116,4 +132,97 @@ public sealed class ScenarioRunner
             };
         }
     }
+
+    static void ApplySnapshotAttach(ScenarioPackage package, RunOptions options, RunContext ctx)
+    {
+        ScenarioSnapshotPayload? payload = null;
+        if (!string.IsNullOrWhiteSpace(package.ResolvedSnapshotFile))
+            payload = ScenarioLoader.LoadSnapshotPayload(package.ResolvedSnapshotFile!);
+
+        var pi = options.AttachProcessInstanceId
+                 ?? package.Snapshot?.ProcessInstanceId
+                 ?? payload?.ProcessInstanceId;
+        if (string.IsNullOrWhiteSpace(pi))
+            return;
+
+        ctx.ProcessInstanceId = pi.Trim();
+        ctx.ProcessId = FirstNonEmpty(
+            package.Snapshot?.ProcessId,
+            payload?.ProcessId,
+            package.Process.ProcessId,
+            ctx.ProcessId);
+        ctx.Version = FirstNonEmpty(
+            package.Snapshot?.Version,
+            payload?.Version,
+            package.Process.Version,
+            ctx.Version) ?? "1";
+        ctx.BizPK = FirstNonEmpty(package.Snapshot?.BizPk, payload?.BizPk, ctx.BizPK);
+    }
+
+    static List<ScenarioStep> SelectSteps(ScenarioPackage package, RunOptions options)
+    {
+        var steps = package.Steps ?? [];
+        var from = options.FromStep ?? package.Snapshot?.FromStep;
+        if (string.IsNullOrWhiteSpace(from))
+            return steps;
+
+        var idx = steps.FindIndex(s => string.Equals(s.Id, from, StringComparison.OrdinalIgnoreCase));
+        if (idx < 0)
+            throw new InvalidOperationException($"fromStep '{from}' not found in scenario.steps[].id");
+        return steps.Skip(idx).ToList();
+    }
+
+    static void MaybeWriteSnapshot(RunOptions options, ScenarioPackage package, RunContext ctx, string dbPath)
+    {
+        if (string.IsNullOrWhiteSpace(options.WriteSnapshotPath)
+            || string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
+            return;
+
+        ScenarioLoader.WriteSnapshotPayload(options.WriteSnapshotPath!, new ScenarioSnapshotPayload
+        {
+            ProcessInstanceId = ctx.ProcessInstanceId,
+            ProcessId = ctx.ProcessId,
+            Version = ctx.Version,
+            BizPk = ctx.BizPK,
+            DbPath = dbPath,
+            ScenarioId = package.Id,
+            Suite = package.Suite
+        });
+    }
+
+    static ScenarioRunResult BuildResult(
+        ScenarioPackage package,
+        string mode,
+        string result,
+        string? phase,
+        long ms,
+        string dbPath,
+        RunContext ctx,
+        List<AssertFailure> failures,
+        bool keep,
+        IReadOnlyList<string> logLines)
+    {
+        return new ScenarioRunResult
+        {
+            ScenarioId = package.Id,
+            Suite = package.Suite,
+            Mode = mode,
+            Result = result,
+            Phase = phase,
+            DurationMs = ms,
+            DbPath = dbPath,
+            ProcessInstanceId = ctx.ProcessInstanceId,
+            Failures = failures,
+            LogLines = logLines.ToList(),
+            WorkbenchHint = keep && !string.IsNullOrWhiteSpace(ctx.ProcessInstanceId)
+                ? FormatWorkbenchHint(dbPath, ctx.ProcessInstanceId!)
+                : null
+        };
+    }
+
+    public static string FormatWorkbenchHint(string dbPath, string processInstanceId)
+        => $"workbench/sql: db={dbPath}; processInstanceId={processInstanceId}（--keep 保留；可用 SQL 或调试工作台按实例排查）";
+
+    static string? FirstNonEmpty(params string?[] values)
+        => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
 }
