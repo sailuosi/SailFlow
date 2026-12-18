@@ -417,6 +417,10 @@ namespace sailflow.data
             Update(kit, entity);
         }
 
+        /// <summary>
+        /// 按主键更新任务。约定：实体只带主键与变更列，其余 null；
+        /// 复合 where / CAS（如办结打开待办）走 Storage.EndState（CasEndOpenTask）。
+        /// </summary>
         public void Update(SQLBuilder kit, TaskEntity entity)
             => Storage.Update(kit, entity);
 
@@ -494,15 +498,22 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// 幂等标记已阅并落库。
+        /// 幂等标记已阅并落库（主键稀疏 Update：仅 IsRead/ReadAt）。
         /// </summary>
         public void MarkRead(SQLBuilder kit, string taskId)
         {
             var task = GetTask(kit, taskId);
             if (task == null)
                 return;
+            if (task.IsRead == 1 && task.ReadAt != null)
+                return;
             ApplyMarkRead(task);
-            Update(kit, task);
+            Update(kit, new TaskEntity
+            {
+                TaskId = task.TaskId,
+                IsRead = task.IsRead,
+                ReadAt = task.ReadAt
+            });
         }
 
         public void SetTaskRead(SQLBuilder kit, FlowCommandContext context)
@@ -512,7 +523,17 @@ namespace sailflow.data
             if (context == null)
                 throw new ArgumentNullException(nameof(context));
             var task = GetTask(kit, context.TaskId);
+            var needPersistRead = task.IsRead != 1 || task.ReadAt == null;
             ApplyMarkRead(task);
+            if (needPersistRead)
+            {
+                Update(kit, new TaskEntity
+                {
+                    TaskId = task.TaskId,
+                    IsRead = task.IsRead,
+                    ReadAt = task.ReadAt
+                });
+            }
             SetTaskState(kit, task, context.UserId, context.UserName, TaskStateEnum.Reading);
             Sail.ManagerFactory.Activities.Read(kit, task.ActivityInstanceId, context);
         }
@@ -977,7 +998,8 @@ namespace sailflow.data
                 if (desired.ContainsKey(t.SignId))
                     continue;
                 ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.Removed);
-                Update(kit, t);
+                if (CasEndOpenTask(kit, t) <= 0)
+                    continue;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
                     kit, t, activityInstance, context, TaskNotifyKind.Cancelled);
             }
@@ -1413,11 +1435,12 @@ namespace sailflow.data
                         || peerAi.ActivityState == (short)ActivityStateEnum.Running
                         || peerAi.ActivityState == (short)ActivityStateEnum.Suspended)
                     {
+                        // 复合 where：CancelOpen（Ready|Running|Suspended）CAS，非整行 Update
+                        am.Cancel(kit, peerAi.ActivityInstanceId, context);
                         peerAi.ActivityState = (short)ActivityStateEnum.Cancelled;
                         peerAi.UpdatedUserId = context?.UserId;
                         peerAi.UpdatedUserName = context?.UserName;
                         peerAi.UpdatedDateTime = DateTime.UtcNow;
-                        am.Update(kit, peerAi);
                     }
                 }
             }
@@ -1519,7 +1542,13 @@ namespace sailflow.data
             }
             activityInstance.SignIds = ids.ToString();
             activityInstance.SignNames = names.ToString();
-            Sail.ManagerFactory.Activities.Update(kit, activityInstance);
+            // 主键稀疏 Update：仅 SignIds/Names，勿整行回写已加载 AI
+            Sail.ManagerFactory.Activities.Update(kit, new ActivityInstanceEntity
+            {
+                ActivityInstanceId = activityInstance.ActivityInstanceId,
+                SignIds = activityInstance.SignIds,
+                SignNames = activityInstance.SignNames
+            });
         }
 
         /// <summary>打开中的常规办理人待办（Waiting/Reading 且非参与者）。</summary>
@@ -1693,11 +1722,9 @@ namespace sailflow.data
             var activityInstance = am.GetById(kit, srcTask.ActivityInstanceId);
             foreach (var t in open)
             {
-                t.TaskState = (short)TaskStateEnum.Canceled;
-                t.CompletedAt = DateTime.UtcNow;
-                t.EndedUserId = context?.UserId;
-                t.EndedUserName = context?.UserName;
-                Update(kit, t);
+                ApplyTaskEnd(t, TaskStateEnum.Canceled, context, TaskEndTypes.ConsultRecalled);
+                if (CasEndOpenTask(kit, t) <= 0)
+                    continue;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
                     kit, t, activityInstance, context, TaskNotifyKind.Cancelled);
             }
@@ -1744,14 +1771,16 @@ namespace sailflow.data
                 if (action == RoleLeaveAction.Complete)
                 {
                     ApplyTaskEnd(t, TaskStateEnum.Completed, context, TaskEndTypes.ActivityAutoCompleted);
-                    Update(kit, t);
+                    if (CasEndOpenTask(kit, t) <= 0)
+                        continue;
                     Sail.CapabilityDispatcher.FireTaskLifecycle(
                         kit, t, activityInstance, context, TaskNotifyKind.Completed);
                     continue;
                 }
 
                 ApplyTaskEnd(t, TaskStateEnum.Canceled, context, TaskEndTypes.ActivityCancelled);
-                Update(kit, t);
+                if (CasEndOpenTask(kit, t) <= 0)
+                    continue;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
                     kit, t, activityInstance, context, TaskNotifyKind.Cancelled);
             }
@@ -1799,7 +1828,8 @@ namespace sailflow.data
                 }
 
                 ApplyTaskEnd(t, TaskStateEnum.Closed, context, endType);
-                Update(kit, t);
+                if (CasEndOpenTask(kit, t) <= 0)
+                    continue;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
                     kit, t, activityInstance, context, TaskNotifyKind.Cancelled);
             }
@@ -1838,7 +1868,8 @@ namespace sailflow.data
                     continue;
 
                 ApplyTaskEnd(t, TaskStateEnum.Closed, context, end);
-                Update(kit, t);
+                if (CasEndOpenTask(kit, t) <= 0)
+                    continue;
                 var ai = Sail.ManagerFactory.Activities.GetById(kit, t.ActivityInstanceId);
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
                     kit, t, ai, context, TaskNotifyKind.Cancelled);

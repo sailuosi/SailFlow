@@ -39,6 +39,7 @@ public class DefaultTaskStorage : ITaskStorage
         return newTaskId;
     }
 
+    /// <inheritdoc cref="ITaskStorage.Update"/>
     public virtual void Update(SQLBuilder kit, TaskEntity entity)
     {
         if (kit == null)

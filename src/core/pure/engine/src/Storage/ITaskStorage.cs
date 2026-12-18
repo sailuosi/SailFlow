@@ -9,7 +9,8 @@ namespace sailflow.storage
 {
     /// <summary>
     /// 待办任务表 / 任务视图纯库交互（kit 首参、无状态）。
-    /// 热点：状态/办结列更新，勿热路径整行 Update。
+    /// 更新约定：按主键改单实体时用 <see cref="Update"/>（未改列传 null，依赖 IgnoreNull）；
+    /// 非主键或多条件复合 where（如办结 CAS）走 <see cref="UpdateState"/> / <see cref="EndState"/> 等专用 API。
     /// </summary>
     public interface ITaskStorage
     {
@@ -28,7 +29,10 @@ namespace sailflow.storage
         /// <summary>插入任务，返回主键。</summary>
         string Insert(SQLBuilder kit, TaskEntity entity);
 
-        /// <summary>整行更新。热点状态与办结走 <see cref="UpdateState"/>、<see cref="EndState"/>，勿热路径整行 Update。</summary>
+        /// <summary>
+        /// 按主键更新。约定：只设主键与需要变更的列，其余保持 null（IgnoreNull 不写 SET）；
+        /// 勿把已 Get 的满实体无差别整行回写当习惯。复合 where / CAS 用 <see cref="EndState"/> 等专用 API。
+        /// </summary>
         void Update(SQLBuilder kit, TaskEntity entity);
 
         /// <summary>按主键删除任务。</summary>
