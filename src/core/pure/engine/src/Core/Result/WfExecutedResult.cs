@@ -652,6 +652,15 @@ namespace sailflow.result
         /// Lifecycle_NotAuthorized：非 AdminOps / 发起人 / 打开待办属主。
         /// </summary>
         public const string Lifecycle_NotAuthorized = "Lifecycle_NotAuthorized";
+
+        /// <summary>SetTaskRead_NotMine：非本人打开待办且非 AdminOps。</summary>
+        public const string SetTaskRead_NotMine = "SetTaskRead_NotMine";
+
+        /// <summary>SetTaskRead_NotTodo：任务不在 Waiting|Reading，CAS 未命中。</summary>
+        public const string SetTaskRead_NotTodo = "SetTaskRead_NotTodo";
+
+        /// <summary>SetTaskRead_ActivityNotRunnable：活动非 Ready/Running，禁止抬回 Running。</summary>
+        public const string SetTaskRead_ActivityNotRunnable = "SetTaskRead_ActivityNotRunnable";
     }
 }
 

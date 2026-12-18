@@ -523,6 +523,37 @@ namespace sailflow.data
             if (context == null)
                 throw new ArgumentNullException(nameof(context));
             var task = GetTask(kit, context.TaskId);
+            if (task == null)
+            {
+                throw FailThrow(new WorkflowException(
+                    Sail.Messages.GetEngineMessage("taskmanager.settaskread.taskNotFound.warn")
+                        + " " + WfExceptionType.SetTaskRead_NotTodo),
+                    "SetTaskRead");
+            }
+
+            var ownership = WfExecutedResult.Default();
+            var taskView = new TaskViewEntity
+            {
+                TaskId = task.TaskId,
+                SignId = task.SignId,
+                ProcessInstanceId = task.ProcessInstanceId,
+                TaskState = task.TaskState
+            };
+            if (!TaskOwnershipGuard.TryAllowMineOrAdmin(
+                    Sail,
+                    taskView,
+                    context.UserId,
+                    context.AdminOps == true,
+                    ownership,
+                    WfExceptionType.SetTaskRead_NotMine,
+                    Sail.Messages.GetEngineMessage("taskmanager.settaskread.notMine.warn")))
+            {
+                throw FailThrow(new WorkflowException(
+                    (ownership.Message ?? WfExceptionType.SetTaskRead_NotMine)
+                        + " " + WfExceptionType.SetTaskRead_NotMine),
+                    "SetTaskRead");
+            }
+
             var needPersistRead = task.IsRead != 1 || task.ReadAt == null;
             ApplyMarkRead(task);
             if (needPersistRead)
@@ -534,20 +565,21 @@ namespace sailflow.data
                     ReadAt = task.ReadAt
                 });
             }
-            SetTaskState(kit, task, context.UserId, context.UserName, TaskStateEnum.Reading);
-            Sail.ManagerFactory.Activities.Read(kit, task.ActivityInstanceId, context);
-        }
 
-        private void SetTaskState(SQLBuilder kit, TaskEntity task,
-            string userId,
-            string userName,
-            TaskStateEnum taskState)
-        {
-            task.TaskState = (short)taskState;
-            task.UpdatedUserId = userId;
-            task.UpdatedUserName = userName;
+            if (Storage.BeginReading(kit, task.TaskId, context.UserId, context.UserName) <= 0)
+            {
+                throw FailThrow(new WorkflowException(
+                    Sail.Messages.GetEngineMessage("taskmanager.settaskread.notTodo.warn")
+                        + " " + WfExceptionType.SetTaskRead_NotTodo),
+                    "SetTaskRead");
+            }
+
+            task.TaskState = (short)TaskStateEnum.Reading;
+            task.UpdatedUserId = context.UserId;
+            task.UpdatedUserName = context.UserName;
             task.UpdatedDateTime = DateTime.UtcNow;
-            Storage.UpdateState(kit, task.TaskId, (short)taskState, userId, userName);
+
+            Sail.ManagerFactory.Activities.Read(kit, task.ActivityInstanceId, context);
         }
 
         public void EndTaskState(SQLBuilder kit, string taskId,

@@ -936,12 +936,61 @@ namespace sailflow.data
 
         #region Activity instance status setting 活动实例状态设置
         /// <summary>
-        /// 活动实例被读取
+        /// 活动实例被读取：仅 Ready→Running；已 Running 幂等；其它态拒绝（防闭态复活）。
         /// </summary>
         public void Read(SQLBuilder kit, string activityInstanceId,
             FlowCommandContext context)
         {
-            SetActivityState(kit, activityInstanceId, ActivityStateEnum.Running, context);
+            if (kit == null)
+                throw new ArgumentNullException(nameof(kit));
+            if (context == null)
+                throw new ArgumentNullException(nameof(context));
+            if (string.IsNullOrWhiteSpace(activityInstanceId))
+            {
+                throw FailThrow(new WorkflowException(
+                    Sail.Messages.GetEngineMessage("taskmanager.settaskread.activityNotRunnable.warn")
+                        + " " + WfExceptionType.SetTaskRead_ActivityNotRunnable),
+                    "Read");
+            }
+
+            var activityInstance = GetById(kit, activityInstanceId);
+            if (activityInstance == null)
+            {
+                throw FailThrow(new WorkflowException(
+                    Sail.Messages.GetEngineMessage("taskmanager.settaskread.activityNotRunnable.warn")
+                        + " " + WfExceptionType.SetTaskRead_ActivityNotRunnable),
+                    "Read");
+            }
+
+            var state = activityInstance.ActivityState ?? 0;
+            if (state == (short)ActivityStateEnum.Running)
+                return;
+
+            if (state != (short)ActivityStateEnum.Ready)
+            {
+                throw FailThrow(new WorkflowException(
+                    Sail.Messages.GetEngineMessage("taskmanager.settaskread.activityNotRunnable.warn")
+                        + " " + WfExceptionType.SetTaskRead_ActivityNotRunnable),
+                    "Read");
+            }
+
+            activityInstance.ActivityState = (short)ActivityStateEnum.Running;
+            activityInstance.UpdatedUserId = context.UserId;
+            activityInstance.UpdatedUserName = context.UserName;
+            activityInstance.UpdatedDateTime = DateTime.UtcNow;
+            if (Storage.UpdateState(
+                    kit,
+                    activityInstanceId,
+                    (short)ActivityStateEnum.Running,
+                    context.UserId,
+                    context.UserName,
+                    expectedCurrentState: (short)ActivityStateEnum.Ready) <= 0)
+            {
+                throw FailThrow(new WorkflowException(
+                    Sail.Messages.GetEngineMessage("taskmanager.settaskread.activityNotRunnable.warn")
+                        + " " + WfExceptionType.SetTaskRead_ActivityNotRunnable),
+                    "Read");
+            }
         }
 
         /// <summary>

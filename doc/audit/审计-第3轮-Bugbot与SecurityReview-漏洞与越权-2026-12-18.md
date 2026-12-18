@@ -12,11 +12,11 @@
 |------|------|
 | 首轮 / 第二轮已落地项 | **不记新债**；抽查口径延续 |
 | 开放余量 P1-N14/N15 · P2-R1-3/5/8 | **仍开**（本轮确认未恶化） |
-| **P0 · 越权 / 步骤复活** | R3-2 / R3-3 **已关**；R3-1 仍开 · §4 |
+| **P0 · 越权 / 步骤复活** | R3-1 / R3-2 / R3-3 **已关** · §4 |
 | **P1 · 身份伪造 / 闸不一致 / CAS 旁路** | **新开** · §5 · R3-4 / R3-5 / R3-6 / R3-7 |
 | P3 卫生 | 前轮已清；本轮无新增卫生项 |
 
-一句话：**已阅复活任务（R3-1）仍为最高优先；Lifecycle / RejectTerminate 属主闸（R3-2/R3-3）已落地；意见墙/Inform 闸与旁关 CAS 为中优先。**
+一句话：**P0 属主/复活三项（R3-1/R3-2/R3-3）已落地；意见墙/Inform 闸与旁关 CAS 为中优先。**
 
 **来源子代理：** [Bugbot](e4fc63a2-b690-4eef-9648-055c113504d9) · [Security Review](b47d9fa1-2a72-4886-8763-f47a512c8b45)
 
@@ -55,10 +55,11 @@
 
 | 项 | 内容 |
 |----|------|
-| **位置** | `TaskManager.SetTaskRead` ~508；`ApplyMarkRead`；`SetTaskState` → `DefaultTaskStorage.UpdateState` ~84；`ActivityInstanceManager.Read` |
-| **证据** | `UpdateState` **无** Waiting/Reading 谓词；任意态任务可被写成 `Reading`；活动 `Read` 无期望态即可抬回 `Running`。无 `SignId`/`TaskOwnershipGuard`。R12 Inform Keep 等场景下节点已结束后仍可能留打开阅知席，再 MarkRead 可把已完活动翻回 Running，`GetRunningNode` / 二次 `Run` 语义混乱 |
+| **位置** | `TaskManager.SetTaskRead`；`DefaultTaskStorage.BeginReading`；`ActivityInstanceManager.Read` |
+| **证据** | （发现时）`UpdateState` 无打开态谓词；活动 `Read` 无期望态即可抬回 `Running`；无属主闸 |
 | **影响** | 知 `TaskId` 即可脏写任务态；步骤「复活」→ 二次办理 / 运行节点歧义 |
-| **建议** | ① 仅 Waiting→Reading（或已 Reading 幂等）；CAS0 失败；② 活动 Read 要求 Ready/Running 或显式允许态；③ 办理路径补属主闸（或只允许本人阅） |
+| **建议** | ① 仅 Waiting/Reading→Reading（CAS）；② 活动 Read 仅 Ready/Running；③ 属主闸本人或 AdminOps |
+| **落地** | **已关**（2026-12-18）：`TaskOwnershipGuard` + `BeginReading` CAS；活动 Ready→Running（expected CAS）/ Running 幂等，其它态抛 `SetTaskRead_ActivityNotRunnable` |
 
 ### P0-R3-2 · `RejectMode=Terminate` 无 `TaskOwnershipGuard`
 
@@ -126,7 +127,7 @@
 
 | ID | Bugbot | Security | 合并结论 |
 |----|--------|----------|----------|
-| P0-R3-1 | High · SetTaskRead 复活 | — | **P0** |
+| P0-R3-1 | High · SetTaskRead 复活 | — | **P0 · 已关** |
 | P0-R3-2 | — | High · RejectTerminate 无属主 | **P0 · 已关** |
 | P0-R3-3 | Medium · Lifecycle 无闸 | High · Lifecycle 无属主/AdminOps | **P0 · 已关**（统一 AdminOps\|发起人\|打开待办人） |
 | P1-R3-4 | — | Medium · authVerified/trackSource | **P1** |
@@ -138,10 +139,9 @@
 
 ## 7. 建议推进顺序
 
-1. **P0-R3-1**：`SetTaskRead` / 活动 Read 条件更新 + 属主（R3-2/R3-3 已关，见 §4）  
-2. **P1-R3-5 / R3-4**：意见闸与墙字段信任边界  
-3. **P1-R3-6 / R3-7**：实例态与旁关 CAS 对齐  
-4. 继续拍板开放余量 **P1-N14 / N15**；P2-R1-* 按原序  
+1. **P1-R3-5 / R3-4**：意见闸与墙字段信任边界（P0-R3-1/2/3 已关，见 §4）  
+2. **P1-R3-6 / R3-7**：实例态与旁关 CAS 对齐  
+3. 继续拍板开放余量 **P1-N14 / N15**；P2-R1-* 按原序  
 
 ---
 
@@ -152,4 +152,4 @@
 3. [`done/`](./done/) → 首轮 / 第二轮 / 收口波已落地  
 4. 设计：[特性说明-中国式OA审批要素](../sail/特性说明-中国式OA审批要素.md) · [专题-Task办理主体](../sail/theme/专题-Task办理主体.md) · [事务一致性-引擎篇](../sail/theme/专题-事务一致性-引擎篇.md)
 
-修订：2026-12-18 第 3 轮 Bugbot + Security Review 合并落档；同日 P0-R3-2/R3-3 引擎硬闸落地。
+修订：2026-12-18 第 3 轮 Bugbot + Security Review 合并落档；同日 P0-R3-1/2/3 引擎硬闸落地。

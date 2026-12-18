@@ -108,6 +108,33 @@ public class DefaultTaskStorage : ITaskStorage
         return clip.doUpdate();
     }
 
+    public virtual int BeginReading(
+        SQLBuilder kit,
+        string taskId,
+        string updatedUserId = null,
+        string updatedUserName = null)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        if (string.IsNullOrWhiteSpace(taskId))
+            return 0;
+
+        // CAS：仅 Waiting|Reading → Reading；闭态不可复活
+        var clip = kit.useClip();
+        clip.setTable<TaskEntity>(out var t)
+            .set(() => t.TaskState, (short)TaskStateEnum.Reading)
+            .set(() => t.UpdatedDateTime, DateTime.UtcNow)
+            .where(() => t.TaskId, taskId.Trim())
+            .whereIn(() => t.TaskState, OpenStates);
+
+        if (!string.IsNullOrWhiteSpace(updatedUserId))
+            clip.set(() => t.UpdatedUserId, updatedUserId);
+        if (!string.IsNullOrWhiteSpace(updatedUserName))
+            clip.set(() => t.UpdatedUserName, updatedUserName);
+
+        return clip.doUpdate();
+    }
+
     public virtual int EndState(
         SQLBuilder kit,
         string taskId,

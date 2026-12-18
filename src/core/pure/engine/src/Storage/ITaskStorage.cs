@@ -52,6 +52,15 @@ namespace sailflow.storage
             string updatedUserId = null,
             string updatedUserName = null);
 
+        /// <summary>
+        /// 打开已阅 CAS：仅 Waiting|Reading → Reading；影响行数 0 表示闭态或并发未命中。
+        /// </summary>
+        int BeginReading(
+            SQLBuilder kit,
+            string taskId,
+            string updatedUserId = null,
+            string updatedUserName = null);
+
         /// <summary>办结：TaskState + CompletedAt + Ended* + 可选 EndType/Msg。</summary>
         int EndState(
             SQLBuilder kit,
