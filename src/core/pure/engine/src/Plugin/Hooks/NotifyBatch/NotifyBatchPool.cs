@@ -580,23 +580,6 @@ namespace sailflow.hooks
             return (taken, tokens);
         }
 
-        bool CanStartBatchUnlocked(
-            List<TaskNotifyContext> items,
-            List<string> tokens,
-            out HashSet<string> keys)
-        {
-            keys = new HashSet<string>(StringComparer.Ordinal);
-            for (var i = 0; i < items.Count; i++)
-            {
-                var key = NotifyBatchPool.FlightKey(items[i], tokens[i]);
-                if (_inFlightPis.Contains(key))
-                    return false;
-                keys.Add(key);
-            }
-
-            return _inFlight < EffectiveMaxInFlightUnlocked();
-        }
-
         void StartBatchUnlocked(List<TaskNotifyContext> items, List<string> tokens, int attempt)
         {
             var keys = new HashSet<string>(StringComparer.Ordinal);
