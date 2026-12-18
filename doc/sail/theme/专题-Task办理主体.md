@@ -10,13 +10,16 @@
 > - 算人管道：[特性说明-待办人管道.md](../特性说明-待办人管道.md)（R1 Group≠Unit · R3 身份键）  
 > - 多人模式：[OA/专题-多人办理模式.md](../OA/专题-多人办理模式.md)  
 > - 实体：`TaskEntity` · `Performer` · `SignKindEnum` · `AssigneeRoleEnum`  
-> - 办理角色三角色：[专题-办理角色.md](./专题-办理角色.md)（主办/协办/知会；平行解析）
+> - 办理角色三角色：[专题-办理角色.md](./专题-办理角色.md)（主办/协办/知会；平行解析）  
+> - **上位分袋认定**：[专题-办理任务对象属性含义界定.md](./专题-办理任务对象属性含义界定.md)（全局属性含义；TaskType / EndType 边界）
 
 ---
 
 ## 0. 一句话
 
 **本引擎的 Task 办理主体是「带类型的引用 + 多维属性袋」，不是「一个 UserId」。**  
+**各袋含义以上位 [属性含义界定](./专题-办理任务对象属性含义界定.md) 为准；本篇展开主体身份袋（SignKind+SignId）。**  
+
 可以是精确到人，也可以是部门 / 角色 / 群组 / 自定义对象；业务中心按维度做权限过滤后，有权限的人从办理池认领并流转。
 
 ```text
@@ -70,7 +73,7 @@ Biz* / 时钟 / 状态    ← 挂接与生命周期（不是主体身份）
 | 编号 | 决策 | 口径 |
 |------|------|------|
 | **S1** | 办理主体 = **类型化引用** | `SignKind` + `SignId`（+ `SignName` 展示）；`TaskId` 是行主键，**不是**办理人 Id |
-| **S2** | Kind 枚举对齐现行 | `User=0` · `Dept=1` · `Role=2` · `Group=3` · `Custom=4`；null 同 User |
+| **S2** | Kind 枚举与主数据关联 | `User=0` · `Dept=1` · `Role=2` · `Group=3` · `Custom=4`；`Fake=9`（无法关联）；`5`–`8` 预留；null 同 User。**表关联契约**见 [属性含义界定](./专题-办理任务对象属性含义界定.md) §4.1.1 |
 | **S3** | 维度正交，禁止揉扁 | Group*（Leave）≠ Unit*（单位展示筛）≠ SignKind（主体类型）≠ AssigneeRole（席位角色） |
 | **S4** | 精确人鉴权在引擎 | `TaskManager.IsMine`：`SignId == userId`（仅对 User 语义有定义） |
 | **S5** | 模糊主体可见性在业务中心 | 列表/池查询按 Dept/Role/Group/Custom + 用户属性过滤；**不**要求引擎展开成员 |
@@ -88,16 +91,17 @@ Biz* / 时钟 / 状态    ← 挂接与生命周期（不是主体身份）
 
 | 属性 | 列 | 含义 |
 |------|-----|------|
-| **`SignKind`** | `tk_sign_kind` | 办理对象类型：人 / 部门 / 角色 / 组 / 自定义 |
-| **`SignId`** | `tk_sign_id` | 对象引用键：人为用户编码；非人为平台 Dept/Role/Group/Custom Id |
+| **`SignKind`** | `tk_sign_kind` | 办理对象类型 = **主数据关联类**：人 / 部门 / 角色 / 组 / 自定义可关联 / Fake 不可关联 |
+| **`SignId`** | `tk_sign_id` | 对象引用键：可关联 Kind 须能在对应表解析；Fake 仅为约定码，不要求主数据行 |
 | **`SignName`** | `tk_sign_name` | 展示名快照 |
 
 ```text
-SignKind=User , SignId=zhangsan     → 精确到张三
-SignKind=Dept , SignId=org_finance  → 财务部办理池（任一有权者可办）
-SignKind=Role , SignId=duty_auditor → 审计岗角色池
-SignKind=Group, SignId=wg_night     → 夜班工作群
-SignKind=Custom, SignId=pool:urgent → 宿主自定义池码
+SignKind=User , SignId=zhangsan     → 用户表可解析到张三
+SignKind=Dept , SignId=org_finance  → 组织表可解析；财务部办理池
+SignKind=Role , SignId=duty_auditor → 角色表可解析
+SignKind=Group, SignId=wg_night     → 组主数据可解析（≠ Leave.GroupId）
+SignKind=Custom, SignId=pool:urgent → 宿主自定义目录可解析
+SignKind=Fake , SignId=SYSTEM_JOBTIMER_* → 无法关联主数据（系统等待令牌）
 ```
 
 ### 3.2 办理分组袋（Leave 用 · R1）

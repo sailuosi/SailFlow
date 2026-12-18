@@ -14,6 +14,7 @@
 | [专题-并行汇聚.md](./专题-并行汇聚.md) | **P2 已接线**：指定支 branches；设计器双相位 UI；JoinPolicy / cancelRemaining / EOr |
 | [专题-汇聚离开后迟到令牌.md](./专题-汇聚离开后迟到令牌.md) | **1.0.0 已落地**：三策略 + ContinueForward 静默；DB/真人 E2E 属测试 backlog |
 | [专题-Task办理主体.md](./专题-Task办理主体.md) | Task 多维办理主体：SignKind+SignId；精确人 vs 模糊部门/角色/池 |
+| [专题-办理任务对象属性含义界定.md](./专题-办理任务对象属性含义界定.md) | **全局认定**：Task 分袋；SignKind 表关联/Fake；TaskType=预期执行者（⊥ SignKind） |
 | [专题-办理角色.md](./专题-办理角色.md) | **设计契约**：主办/协办/知会三角色；平行解析；与沟通/抄送划界 |
 | [专题-节点实例临时子规则.md](./专题-节点实例临时子规则.md) | **已落地**：AI Leave 快照；席位容器不改父 Leave；TryCanLeave 统一判定 |
 | [专题测试.md](./专题测试.md) | **点验归档**：OA 办理真人点验（通过/加签/转办/沟通/驳回/退回/返送等已过） |
