@@ -69,15 +69,8 @@ namespace sailflow.data
             using (var kit = Sail.UseRunSQL())
             {
                 kit.beginTransaction();
-                try
-                {
-                    Storage.DeleteByProcessActivity(kit, processId, version, activityId);
-                    kit.commit();
-                }
-                catch
-                {
-                    throw;
-                }
+                Storage.DeleteByProcessActivity(kit, processId, version, activityId);
+                kit.commit();
             }
         }
 
@@ -86,15 +79,8 @@ namespace sailflow.data
             using (var kit = Sail.UseRunSQL())
             {
                 kit.beginTransaction();
-                try
-                {
-                    SaveList(kit, processId, version, activityId, list);
-                    kit.commit();
-                }
-                catch
-                {
-                    throw;
-                }
+                SaveList(kit, processId, version, activityId, list);
+                kit.commit();
             }
         }
 

@@ -37,15 +37,8 @@ namespace sailflow.hub.Logging
             using (var kit = _useRunSql())
             {
                 kit.beginTransaction();
-                try
-                {
-                    kit.useRepo<JobLogEntity>().Insert(log);
-                    kit.commit();
-                }
-                catch
-                {
-                    throw;
-                }
+                kit.useRepo<JobLogEntity>().Insert(log);
+                kit.commit();
             }
         }
 

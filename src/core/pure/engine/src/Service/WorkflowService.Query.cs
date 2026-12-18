@@ -502,17 +502,8 @@ namespace sailflow.service
         /// </summary>
         public User GetProcessInitiator(string processInstanceId)
         {
-            User initiator = null;
-            try
-            {
-                var pim = Managers.ProcessInstances;
-                initiator = pim.GetProcessInitiator(processInstanceId);
-            }
-            catch
-            {
-                throw;
-            }
-            return initiator;
+            var pim = Managers.ProcessInstances;
+            return pim.GetProcessInitiator(processInstanceId);
         }
 
         /// <summary>同事务读取发起人；发起/办理中勿用无 kit 重载。</summary>

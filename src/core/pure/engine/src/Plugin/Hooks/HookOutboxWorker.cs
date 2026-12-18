@@ -87,20 +87,13 @@ namespace sailflow.hooks
             using (var kit = Sail.UseRunSQL())
             {
                 kit.beginTransaction();
-                try
-                {
-                    var n = Sail.ManagerFactory.HookOutbox.PurgeExpiredTerminal(
-                        kit,
-                        Options.SucceededRetentionDays,
-                        Options.DeadRetentionDays,
-                        Options.PurgeBatchSize);
-                    kit.commit();
-                    return n;
-                }
-                catch
-                {
-                    throw;
-                }
+                var n = Sail.ManagerFactory.HookOutbox.PurgeExpiredTerminal(
+                    kit,
+                    Options.SucceededRetentionDays,
+                    Options.DeadRetentionDays,
+                    Options.PurgeBatchSize);
+                kit.commit();
+                return n;
             }
         }
 
@@ -121,20 +114,13 @@ namespace sailflow.hooks
             using (var claimKit = Sail.UseRunSQL())
             {
                 claimKit.beginTransaction();
-                try
-                {
-                    var now = DateTime.UtcNow;
-                    om.ReclaimStaleProcessing(
-                        claimKit,
-                        now.AddSeconds(-Options.ProcessingStaleSeconds),
-                        now);
-                    claimed = om.TryClaimPending(claimKit, limit, maxAttempts, Options.LeaseSeconds);
-                    claimKit.commit();
-                }
-                catch
-                {
-                    throw;
-                }
+                var now = DateTime.UtcNow;
+                om.ReclaimStaleProcessing(
+                    claimKit,
+                    now.AddSeconds(-Options.ProcessingStaleSeconds),
+                    now);
+                claimed = om.TryClaimPending(claimKit, limit, maxAttempts, Options.LeaseSeconds);
+                claimKit.commit();
             }
 
             return Dispatcher.DispatchClaimedOutbox(claimed, maxAttempts);

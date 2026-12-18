@@ -214,16 +214,9 @@ namespace sailflow.data
             using (var kit = Sail.UseRunSQL())
             {
                 kit.beginTransaction();
-                try
-                {
-                    var processId = Insert(kit, entity);
-                    kit.commit();
-                    return processId;
-                }
-                catch
-                {
-                    throw;
-                }
+                var processId = Insert(kit, entity);
+                kit.commit();
+                return processId;
             }
         }
 
@@ -252,21 +245,14 @@ namespace sailflow.data
             using (var kit = Sail.UseRunSQL())
             {
                 kit.beginTransaction();
-                try
+                if (entityDB.PackageType == (short)PackageTypeEnum.Package)
                 {
-                    if (entityDB.PackageType == (short)PackageTypeEnum.Package)
-                    {
-                        //更新主流程泳道流程的使用状态信息
-                        Storage.UpdateStatusByPackageId(kit, entity.ProcessDefId, entity.Status ?? 0);
-                    }
-                    Storage.Update(kit, entity);
-                    kit.commit();
-                    Sail.ProcessModelFactory.Invalidate( entity.ProcessId, entity.Version);
+                    //更新主流程泳道流程的使用状态信息
+                    Storage.UpdateStatusByPackageId(kit, entity.ProcessDefId, entity.Status ?? 0);
                 }
-                catch
-                {
-                    throw;
-                }
+                Storage.Update(kit, entity);
+                kit.commit();
+                Sail.ProcessModelFactory.Invalidate( entity.ProcessId, entity.Version);
             }
         }
 
@@ -289,17 +275,10 @@ namespace sailflow.data
             using (var kit = Sail.UseRunSQL())
             {
                 kit.beginTransaction();
-                try
-                {
-                    var entity = GetByVersion(kit, processId, version, true);
-                    entity.Status = usingState;
-                    Storage.Update(kit, entity);
-                    kit.commit();
-                }
-                catch
-                {
-                    throw;
-                }
+                var entity = GetByVersion(kit, processId, version, true);
+                entity.Status = usingState;
+                Storage.Update(kit, entity);
+                kit.commit();
             }
         }
 
@@ -317,31 +296,24 @@ namespace sailflow.data
             using (var kit = Sail.UseRunSQL())
             {
                 kit.beginTransaction();
-                try
-                {
-                    var entity = GetByVersion(kit, processId, version, true);
-                    var originProcessId = entity.ProcessDefId;
+                var entity = GetByVersion(kit, processId, version, true);
+                var originProcessId = entity.ProcessDefId;
 
-                    entity.Version = newVersion;
-                    entity.CreatedDateTime = System.DateTime.UtcNow;
-                    // 新建版本：清空 Id，由 AutoKey=SailId 重新发号（勿沿用旧版 Id）
-                    entity.ProcessDefId = null;
-                    //升级主流程版本
-                    //Upgrade package process version
-                    newProcessId = Storage.Insert(kit, entity);
+                entity.Version = newVersion;
+                entity.CreatedDateTime = System.DateTime.UtcNow;
+                // 新建版本：清空 Id，由 AutoKey=SailId 重新发号（勿沿用旧版 Id）
+                entity.ProcessDefId = null;
+                //升级主流程版本
+                //Upgrade package process version
+                newProcessId = Storage.Insert(kit, entity);
 
-                    if (entity.PackageType == (short)PackageTypeEnum.Package)
-                    {
-                        //升级泳道流程版本
-                        //Upgrade pool process version
-                        UpgradePoolProcess(kit, originProcessId, newProcessId, newVersion);
-                    }
-                    kit.commit();
-                }
-                catch
+                if (entity.PackageType == (short)PackageTypeEnum.Package)
                 {
-                    throw;
+                    //升级泳道流程版本
+                    //Upgrade pool process version
+                    UpgradePoolProcess(kit, originProcessId, newProcessId, newVersion);
                 }
+                kit.commit();
             }
             return newProcessId;
         }
@@ -382,16 +354,9 @@ namespace sailflow.data
             using (var kit = Sail.UseRunSQL())
             {
                 kit.beginTransaction();
-                try
-                {
-                    Storage.Delete(kit, entity);
-                    kit.commit();
-                    Sail.ProcessModelFactory.Invalidate( processId, version);
-                }
-                catch
-                {
-                    throw;
-                }
+                Storage.Delete(kit, entity);
+                kit.commit();
+                Sail.ProcessModelFactory.Invalidate( processId, version);
             }
         }
 
@@ -413,25 +378,18 @@ namespace sailflow.data
             using (var kit = Sail.UseRunSQL())
             {
                 kit.beginTransaction();
-                try
+                var entity = GetByVersion(kit, processId, version);
+                if (entity.PackageType == (short)PackageTypeEnum.Package)
                 {
-                    var entity = GetByVersion(kit, processId, version);
-                    if (entity.PackageType == (short)PackageTypeEnum.Package)
-                    {
-                        //删除泳道流程
-                        Storage.DeleteByPackageId(kit, entity.ProcessDefId);
-                    }
-
-                    //删除主流程
-                    Storage.DeleteByProcessIdVersion(kit, processId, version);
-
-                    kit.commit();
-                    Sail.ProcessModelFactory.Invalidate( processId, version);
+                    //删除泳道流程
+                    Storage.DeleteByPackageId(kit, entity.ProcessDefId);
                 }
-                catch
-                {
-                    throw;
-                }
+
+                //删除主流程
+                Storage.DeleteByProcessIdVersion(kit, processId, version);
+
+                kit.commit();
+                Sail.ProcessModelFactory.Invalidate( processId, version);
             }
         }
         #endregion
@@ -447,28 +405,21 @@ namespace sailflow.data
             using (var kit = Sail.UseRunSQL())
             {
                 kit.beginTransaction();
-                try
+                if (string.IsNullOrEmpty(entity.ProcessId))
                 {
-                    if (string.IsNullOrEmpty(entity.ProcessId))
-                    {
-                        entity.ProcessId = Sail.Ids.NextProcessDesignId();
-                    }
-
-                    if (String.IsNullOrEmpty(entity.Version))
-                    {
-                        entity.Version = "1";     //default version value;
-                    }
-                    entity.Status = 1;
-                    entity.CreatedDateTime = DateTime.UtcNow;
-                    processId = Insert(kit, entity);
-                    kit.commit();
-
-                    return processId;
+                    entity.ProcessId = Sail.Ids.NextProcessDesignId();
                 }
-                catch
+
+                if (String.IsNullOrEmpty(entity.Version))
                 {
-                    throw;
+                    entity.Version = "1";     //default version value;
                 }
+                entity.Status = 1;
+                entity.CreatedDateTime = DateTime.UtcNow;
+                processId = Insert(kit, entity);
+                kit.commit();
+
+                return processId;
             }
         }
 
@@ -651,9 +602,7 @@ namespace sailflow.data
             using (var kit = Sail.UseRunSQL())
             {
                 kit.beginTransaction();
-                try
-                {
-                    var packageDB = GetByVersion(kit, packageClient.CollaborationId, entity.Version, false);
+                var packageDB = GetByVersion(kit, packageClient.CollaborationId, entity.Version, false);
                     if (packageDB == null)
                     {
                         var processCollaboration = new ProcessEntity();
@@ -784,12 +733,7 @@ namespace sailflow.data
                             }
                         }
                     }
-                    kit.commit();
-                }
-                catch
-                {
-                    throw;
-                }
+                kit.commit();
             }
         }
 

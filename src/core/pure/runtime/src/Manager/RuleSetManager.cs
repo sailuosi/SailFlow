@@ -66,15 +66,8 @@ namespace sailflow.data
             using (var kit = Sail.UseRunSQL())
             {
                 kit.beginTransaction();
-                try
-                {
-                    DeleteByCode(kit, ruleSetCode);
-                    kit.commit();
-                }
-                catch
-                {
-                    throw;
-                }
+                DeleteByCode(kit, ruleSetCode);
+                kit.commit();
             }
         }
 

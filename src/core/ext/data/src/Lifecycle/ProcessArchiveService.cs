@@ -82,26 +82,19 @@ namespace sailflow.data.Lifecycle
             using (var kit = Cold.UseHotSQL())
             {
                 kit.beginTransaction();
-                try
+                var pi = ProcessInstances.GetById(kit, processInstanceId);
+                if (pi == null || string.IsNullOrWhiteSpace(pi.ProcessInstanceId) || !IsArchivable(pi))
                 {
-                    var pi = ProcessInstances.GetById(kit, processInstanceId);
-                    if (pi == null || string.IsNullOrWhiteSpace(pi.ProcessInstanceId) || !IsArchivable(pi))
-                    {
-                        kit.commit();
-                        return false;
-                    }
-
-                    var year = pi.EndedDateTime.Value.Year;
-                    EnsureYearTables(kit, year);
-                    CopyClosure(kit, kit, pi, year);
-                    DeleteHotClosure(kit, processInstanceId);
                     kit.commit();
-                    return true;
+                    return false;
                 }
-                catch
-                {
-                    throw;
-                }
+
+                var year = pi.EndedDateTime.Value.Year;
+                EnsureYearTables(kit, year);
+                CopyClosure(kit, kit, pi, year);
+                DeleteHotClosure(kit, processInstanceId);
+                kit.commit();
+                return true;
             }
         }
 
@@ -130,30 +123,16 @@ namespace sailflow.data.Lifecycle
             using (var cold = Cold.UseColdSQL())
             {
                 cold.beginTransaction();
-                try
-                {
-                    EnsureYearTables(cold, year);
-                    WriteClosure(cold, year, pi, activities, tasks, transitions, variables);
-                    cold.commit();
-                }
-                catch
-                {
-                    throw;
-                }
+                EnsureYearTables(cold, year);
+                WriteClosure(cold, year, pi, activities, tasks, transitions, variables);
+                cold.commit();
             }
 
             using (var hot = Cold.UseHotSQL())
             {
                 hot.beginTransaction();
-                try
-                {
-                    DeleteHotClosure(hot, processInstanceId);
-                    hot.commit();
-                }
-                catch
-                {
-                    throw;
-                }
+                DeleteHotClosure(hot, processInstanceId);
+                hot.commit();
             }
 
             return true;

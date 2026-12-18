@@ -45,22 +45,15 @@ public sealed class AutoApproveAnchorWorker
         using (var claimKit = Sail.UseRunSQL())
         {
             claimKit.beginTransaction();
-            try
-            {
-                var now = DateTime.UtcNow;
-                om.ReclaimStaleProcessing(claimKit, now.AddSeconds(-Math.Max(Options.LeaseSeconds, 30)), now);
-                claimed = om.TryClaimPending(
-                    claimKit,
-                    batch,
-                    Options.MaxAttempts,
-                    Options.LeaseSeconds,
-                    HookOutboxKinds.AssigneeAutoApprove);
-                claimKit.commit();
-            }
-            catch
-            {
-                throw;
-            }
+            var now = DateTime.UtcNow;
+            om.ReclaimStaleProcessing(claimKit, now.AddSeconds(-Math.Max(Options.LeaseSeconds, 30)), now);
+            claimed = om.TryClaimPending(
+                claimKit,
+                batch,
+                Options.MaxAttempts,
+                Options.LeaseSeconds,
+                HookOutboxKinds.AssigneeAutoApprove);
+            claimKit.commit();
         }
 
         var processed = 0;
@@ -236,35 +229,28 @@ public sealed class AutoApproveAnchorWorker
         using (var kit = Sail.UseRunSQL())
         {
             kit.beginTransaction();
-            try
+            if (exec.Status == WfExecutedStatus.Success)
             {
-                if (exec.Status == WfExecutedStatus.Success)
+                om.MarkSucceeded(kit, row);
+            }
+            else
+            {
+                // Run「业务失败」但目标已离开 → 按已成功幂等收口，避免二次 Run
+                if (IsAnchorTargetAlreadyLeft(kit.useSQL(), anchor))
                 {
                     om.MarkSucceeded(kit, row);
                 }
                 else
                 {
-                    // Run「业务失败」但目标已离开 → 按已成功幂等收口，避免二次 Run
-                    if (IsAnchorTargetAlreadyLeft(kit.useSQL(), anchor))
-                    {
-                        om.MarkSucceeded(kit, row);
-                    }
-                    else
-                    {
-                        var msg = AssigneeReasonCodes.AutoApproveFailed + ": "
-                                  + (exec.Message ?? exec.Status.ToString());
-                        if (!string.IsNullOrEmpty(exec.ReasonCode))
-                            msg += " ReasonCode=" + exec.ReasonCode;
-                        om.MarkFailed(kit, row, msg, Options.MaxAttempts);
-                    }
+                    var msg = AssigneeReasonCodes.AutoApproveFailed + ": "
+                              + (exec.Message ?? exec.Status.ToString());
+                    if (!string.IsNullOrEmpty(exec.ReasonCode))
+                        msg += " ReasonCode=" + exec.ReasonCode;
+                    om.MarkFailed(kit, row, msg, Options.MaxAttempts);
                 }
+            }
 
-                kit.commit();
-            }
-            catch
-            {
-                throw;
-            }
+            kit.commit();
         }
     }
 

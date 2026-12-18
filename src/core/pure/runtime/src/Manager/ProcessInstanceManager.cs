@@ -527,16 +527,9 @@ namespace sailflow.data
             using (var kit = Sail.UseRunSQL())
             {
                 kit.beginTransaction();
-                try
-                {
-                    var ok = Cancel(kit, context);
-                    kit.commit();
-                    return ok;
-                }
-                catch
-                {
-                    throw;
-                }
+                var ok = Cancel(kit, context);
+                kit.commit();
+                return ok;
             }
         }
 
@@ -697,16 +690,9 @@ namespace sailflow.data
             using (var kit = Sail.UseRunSQL())
             {
                 kit.beginTransaction();
-                try
-                {
-                    var ok = Delete(kit, processInstanceId, isForced);
-                    kit.commit();
-                    return ok;
-                }
-                catch
-                {
-                    throw;
-                }
+                var ok = Delete(kit, processInstanceId, isForced);
+                kit.commit();
+                return ok;
             }
         }
 
@@ -742,19 +728,12 @@ namespace sailflow.data
             using (var kit = Sail.UseRunSQL())
             {
                 kit.beginTransaction();
-                try
-                {
-                    var entity = GetByVersion(kit, processId, version);
-                    if (entity == null)
-                        return false;
-                    var ok = Delete(kit, entity.ProcessInstanceId, true);
-                    kit.commit();
-                    return ok;
-                }
-                catch
-                {
-                    throw;
-                }
+                var entity = GetByVersion(kit, processId, version);
+                if (entity == null)
+                    return false;
+                var ok = Delete(kit, entity.ProcessInstanceId, true);
+                kit.commit();
+                return ok;
             }
         }
         #endregion
