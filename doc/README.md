@@ -11,6 +11,7 @@
 
 速览：
 
+- 场景运转测试规格（SQLite / 直调 / 双套件）→ [../tests/doc/README.md](../tests/doc/README.md)
 - 能力契约入口 → [sail/特性说明-引擎能力基线.md](./sail/特性说明-引擎能力基线.md)
 - 能力成熟度雷达（文档梳理）→ [sail/目录-能力成熟度.md](./sail/目录-能力成熟度.md)
 - 用户指南索引 → [helps/README.md](./helps/README.md)

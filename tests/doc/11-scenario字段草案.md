@@ -1,0 +1,249 @@
+# 11 · scenario.json 字段草案
+
+> **实现真源**：代码模型与加载校验应对齐本文；变更先改本文再改代码。  
+> 关联：[04-场景包规范](./04-场景包规范.md) · [07-断言与钩子探针](./07-断言与钩子探针.md)  
+> 版本：草案 **0.1**（2026-12-19）
+
+---
+
+## 1. 根对象
+
+| 字段 | 类型 | 必需 | 说明 |
+|------|------|------|------|
+| `id` | string | 是 | 稳定主键；建议与目录名一致 |
+| `suite` | `"engine"` \| `"bizhooks"` | 是 | 须与所在目录套件一致 |
+| `title` | string | 是 | 短标题（可中文） |
+| `description` | string | 否 | 较长说明 |
+| `mapsTo` | string | 否 | 如 `专题测试 S1` |
+| `tags` | string[] | 否 | 过滤用，如 `gateway`、`signforward` |
+| `experimental` | bool | 否 | 默认 false；失败策略可由 CLI 分开 |
+| `process` | object | 是* | 流程定义来源；*快照自带定义时可放宽，v1 仍建议必填 |
+| `seed` | object | 否 | 亦可拆到 `seed.json` 再合并 |
+| `seedFile` | string | 否 | 相对路径；与内联 `seed` 同时存在时：**文件覆盖同名键或深合并（实现选一种并写死）**；推荐深合并、文件优先 |
+| `steps` | array | 是 | 有序步骤；可空数组仅当纯 Assert 快照场景（后置） |
+| `expect` | object | 是 | **唯一终态期望** |
+| `options` | object | 否 | 运行选项 |
+
+---
+
+## 2. `process`
+
+| 字段 | 类型 | 必需 | 说明 |
+|------|------|------|------|
+| `file` | string | 条件 | 相对场景目录的定义文件 |
+| `ref` | string | 条件 | 相对路径指向 `_shared` 等；与 `file` 二选一 |
+| `processId` | string | 否 | 装入后使用的 Id；缺省从定义读取 |
+| `version` | string | 否 | 固定版本号；缺省 `"1"` 或定义内版本 |
+
+校验：`file` 与 `ref` 必须且只能有一个非空。
+
+---
+
+## 3. `seed`
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `actors` | map\<string, Actor\> | 步骤里 `actor` 键 → 用户 |
+| `org` | object | 可选假组织树摘要 |
+| `variables` | map\<string, any\> | 条件袋 / 流程变量初始值 |
+| `businessKey` | string | 可选业务键 |
+| `biz` | object | 业务套件可选假数据；形式不定死 |
+
+### 3.1 `Actor`
+
+| 字段 | 类型 | 必需 | 说明 |
+|------|------|------|------|
+| `userId` | string | 是 | |
+| `userName` | string | 否 | |
+| `deptId` | string | 否 | |
+| `roles` | string[] | 否 | |
+
+---
+
+## 4. `steps[]`
+
+| 字段 | 类型 | 必需 | 说明 |
+|------|------|------|------|
+| `id` | string | 否 | 步内 id，供 `expect.stepOutcomes` 引用 |
+| `verb` | string | 是 | 见 §4.1 |
+| `actor` | string | 是* | actors 键；系统步可豁免 |
+| `args` | object | 否 | 动词参数 |
+| `allowFailure` | bool | 否 | 默认 false |
+| `note` | string | 否 | 给人看 |
+
+### 4.1 `verb` 建议枚举（可扩展）
+
+| verb | 含义 | 典型 args |
+|------|------|-----------|
+| `start` | 发起 | `title`, `variables` |
+| `approve` / `run` | 同意/发送 | `next*`, `comment` |
+| `reject` | 驳回 | `comment`, 驳回模式相关 |
+| `sendBack` | 退回 | 目标节点等 |
+| `resend` | 返送 | |
+| `transfer` | 转办 | `toActor` |
+| `signForward` | 加签 | `mode`, `toActors` |
+| `consult` | 沟通 | `toActors` |
+| `changeAssignee` | 改派 | |
+| `removeAssignee` | 减签 | |
+| `claim` | 认领 | |
+| 其它 | 与引擎命令对齐时追加 | 回写本文 §4.1 |
+
+`args` 内演员引用建议用 `toActor: "approver"` 由 Host 解析为 userId，避免步骤里写死 Id（Id 仍放 seed）。
+
+---
+
+## 5. `expect`
+
+| 字段 | 类型 | 套件 | 说明 |
+|------|------|------|------|
+| `processInstance` | object | engine 常用 | 实例终态 |
+| `openTasks` | object | engine 常用 | 打开任务 |
+| `nodes` | object | 可选 | 节点实例摘要 |
+| `tracks` | object | 可选 | 轨迹 |
+| `hooks` | object | bizhooks 主 | 账本期望 |
+| `stepOutcomes` | array | 可选 | 负向步结果 |
+| `bizRows` | object | 后置 | 假业务表行 |
+
+### 5.1 `processInstance`
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `status` | string | 与引擎状态语义对齐的稳定码/名 |
+| `statusIn` | string[] | 多值允许 |
+| `notStatus` | string | |
+
+### 5.2 `openTasks`
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `count` | number | 打开任务数 |
+| `items` | array | 可选细化：`{ actor, nodeCode?, taskType? }` |
+| `containsActors` | string[] | 打开任务办理人须覆盖这些 actor 键 |
+
+### 5.3 `tracks`
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `match` | `"orderedSubtree"` \| `"exact"` | 默认 `orderedSubtree` |
+| `verbs` | string[] | 期望动词序列（子序列或全等） |
+| `actors` | string[] | 可选与 verbs 等长的 actor 键序列 |
+
+### 5.4 `hooks`
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `match` | `"orderedSubtree"` \| `"exact"` | 默认 `orderedSubtree` |
+| `calls` | array | `{ hook, event?, payload? }` |
+| `never` | string[] | hook 名黑名单 |
+| `counts` | map\<string, number\> | 精确次数 |
+
+`payload` 匹配：对期望中出现的键做子集深度比较；期望未写的键忽略。
+
+### 5.5 `stepOutcomes`
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `stepId` | string | 对应 step.id |
+| `success` | bool | |
+| `errorCode` | string | 可选，对齐引擎错误码 |
+
+---
+
+## 6. `options`
+
+| 字段 | 类型 | 默认 | 说明 |
+|------|------|------|------|
+| `keepOnFailure` | bool | false | 失败是否等同 `--keep`（跳过按流程实例 id 删除） |
+| `timeoutMs` | number | 实现默认 | 整场景超时 |
+| `requires` | string[] | `[]` | 如 `["sqlserver"]`；当前环境不满足则 skip |
+
+---
+
+## 7. 完整示例 · engine
+
+```json
+{
+  "id": "S01-linear-approve",
+  "suite": "engine",
+  "title": "直线任务同意办结",
+  "mapsTo": "专题测试 S1",
+  "tags": ["linear", "approve"],
+  "process": { "file": "process.bpmn.xml", "version": "1" },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver": { "userId": "u-apr", "userName": "乙" }
+    },
+    "variables": {}
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "title": "场景S01" } },
+    { "id": "s2", "verb": "approve", "actor": "approver" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 },
+    "tracks": {
+      "match": "orderedSubtree",
+      "verbs": ["start", "approve"]
+    }
+  },
+  "options": { "keepOnFailure": true }
+}
+```
+
+---
+
+## 8. 完整示例 · bizhooks
+
+```json
+{
+  "id": "H01-start-finish-status",
+  "suite": "bizhooks",
+  "title": "发起至办结的状态回写钩子",
+  "tags": ["hooks", "status", "finish"],
+  "process": { "ref": "../_shared/processes/linear.bpmn.xml" },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app" },
+      "approver": { "userId": "u-apr" }
+    },
+    "businessKey": "H01-001"
+  },
+  "steps": [
+    { "verb": "start", "actor": "applicant" },
+    { "verb": "approve", "actor": "approver" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "hooks": {
+      "match": "orderedSubtree",
+      "calls": [
+        { "hook": "ProcessStatus", "payload": { "status": "completed" } },
+        { "hook": "OnFinish" }
+      ],
+      "counts": { "OnFinish": 1 }
+    }
+  }
+}
+```
+
+---
+
+## 9. 校验清单（加载期）
+
+- [ ] `id`/`suite`/`title`/`process`/`steps`/`expect` 存在  
+- [ ] `suite` 与目录一致  
+- [ ] `process.file` 或 `ref` 文件存在  
+- [ ] 每个 step 的 `actor` 能在 `seed.actors` 解析（豁免规则除外）  
+- [ ] `expect` 至少包含对应该 suite 的有意义块（engine 建议有实例或任务；bizhooks 建议有 `hooks`）  
+- [ ] 未知顶层字段：v1 **警告不失败**（便于向前兼容）
+
+---
+
+## 10. 修订记录
+
+| 版本 | 日期 | 说明 |
+|------|------|------|
+| 0.1 | 2026-12-19 | 首版草案，随讨论落文档 |
+| 0.1.1 | 2026-12-19 | 对齐 D11：共用库 + 按流程实例 id 清理（`keepOnFailure` 语义） |
