@@ -614,6 +614,23 @@ namespace sailflow.data
                 task.Msg);
         }
 
+        /// <summary>
+        /// 旁关办结：CAS 命中返回 true；未命中跳过并记日志（并发主路径已关 / 非打开态）。
+        /// </summary>
+        bool TryCasEndSideClose(SQLBuilder kit, TaskEntity task, string op)
+        {
+            if (CasEndOpenTask(kit, task) > 0)
+                return true;
+            SailFailLog.Interrupt(
+                Sail,
+                SailLogCategories.Engine,
+                "Task." + (op ?? "SideClose"),
+                "casMiss skip side-close task={0} endType={1}",
+                task?.TaskId ?? "-",
+                task?.EndType ?? "-");
+            return false;
+        }
+
         public static void ApplyTaskEnd(
             TaskEntity task,
             TaskStateEnum taskState,
@@ -670,7 +687,7 @@ namespace sailflow.data
                     continue;
 
                 ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.ProxyTaken);
-                if (CasEndOpenTask(kit, t) <= 0)
+                if (!TryCasEndSideClose(kit, t, nameof(CloseProxyChainOpenTasks)))
                     continue;
                 var ai = Sail.ManagerFactory.Activities.GetById(kit, t.ActivityInstanceId);
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
@@ -1021,7 +1038,7 @@ namespace sailflow.data
                 if (desired.ContainsKey(t.SignId))
                     continue;
                 ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.Removed);
-                if (CasEndOpenTask(kit, t) <= 0)
+                if (!TryCasEndSideClose(kit, t, "ChangeAssignees"))
                     continue;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
                     kit, t, activityInstance, context, TaskNotifyKind.Cancelled);
@@ -1325,7 +1342,7 @@ namespace sailflow.data
             foreach (var t in toClose)
             {
                 ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.Removed);
-                if (CasEndOpenTask(kit, t) <= 0)
+                if (!TryCasEndSideClose(kit, t, "RemoveAssignee"))
                     continue;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
                     kit, t, activityInstance, context, TaskNotifyKind.Cancelled);
@@ -1437,7 +1454,7 @@ namespace sailflow.data
                     : am.GetById(kit, t.ActivityInstanceId);
 
                 ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.TakeOnTaken);
-                if (CasEndOpenTask(kit, t) <= 0)
+                if (!TryCasEndSideClose(kit, t, "TakeOn"))
                     continue;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
                     kit, t, peerAi ?? activityInstance, context, TaskNotifyKind.Cancelled);
@@ -1707,9 +1724,7 @@ namespace sailflow.data
                 && !AssigneeRoleHelper.IsInform(task.AssigneeRole))
                 return Sail.DataManageErrorAt("taskmanager.acknowledge.requiresAssistOrInform.warn");
             if (AssigneeRoleHelper.IsInform(task.AssigneeRole)
-                && context?.Conditions != null
-                && ((context.Conditions.TryGetValue("comment", out var cmt) && !string.IsNullOrWhiteSpace(cmt))
-                    || (context.Conditions.TryGetValue("Comment", out var cmt2) && !string.IsNullOrWhiteSpace(cmt2))))
+                && TrackComment.HasAny(context))
                 return Sail.DataManageErrorAt("taskmanager.acknowledge.informNoComment.warn");
             if (!string.Equals(task.SignId, context?.UserId, StringComparison.OrdinalIgnoreCase))
                 return Sail.DataManageErrorAt("taskmanager.acknowledge.notMine.warn");
@@ -1743,7 +1758,7 @@ namespace sailflow.data
             foreach (var t in open)
             {
                 ApplyTaskEnd(t, TaskStateEnum.Canceled, context, TaskEndTypes.ConsultRecalled);
-                if (CasEndOpenTask(kit, t) <= 0)
+                if (!TryCasEndSideClose(kit, t, nameof(RecallConsult)))
                     continue;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
                     kit, t, activityInstance, context, TaskNotifyKind.Cancelled);
@@ -1791,7 +1806,7 @@ namespace sailflow.data
                 if (action == RoleLeaveAction.Complete)
                 {
                     ApplyTaskEnd(t, TaskStateEnum.Completed, context, TaskEndTypes.ActivityAutoCompleted);
-                    if (CasEndOpenTask(kit, t) <= 0)
+                    if (!TryCasEndSideClose(kit, t, nameof(CancelOpenParticipantsOnActivity)))
                         continue;
                     Sail.CapabilityDispatcher.FireTaskLifecycle(
                         kit, t, activityInstance, context, TaskNotifyKind.Completed);
@@ -1799,7 +1814,7 @@ namespace sailflow.data
                 }
 
                 ApplyTaskEnd(t, TaskStateEnum.Canceled, context, TaskEndTypes.ActivityCancelled);
-                if (CasEndOpenTask(kit, t) <= 0)
+                if (!TryCasEndSideClose(kit, t, nameof(CancelOpenParticipantsOnActivity)))
                     continue;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
                     kit, t, activityInstance, context, TaskNotifyKind.Cancelled);
@@ -1848,7 +1863,7 @@ namespace sailflow.data
                 }
 
                 ApplyTaskEnd(t, TaskStateEnum.Closed, context, endType);
-                if (CasEndOpenTask(kit, t) <= 0)
+                if (!TryCasEndSideClose(kit, t, nameof(CloseOpenApproverTasksOnActivity)))
                     continue;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
                     kit, t, activityInstance, context, TaskNotifyKind.Cancelled);
@@ -1888,7 +1903,7 @@ namespace sailflow.data
                     continue;
 
                 ApplyTaskEnd(t, TaskStateEnum.Closed, context, end);
-                if (CasEndOpenTask(kit, t) <= 0)
+                if (!TryCasEndSideClose(kit, t, nameof(CloseOpenApproverTasksOnActivityIds)))
                     continue;
                 var ai = Sail.ManagerFactory.Activities.GetById(kit, t.ActivityInstanceId);
                 Sail.CapabilityDispatcher.FireTaskLifecycle(

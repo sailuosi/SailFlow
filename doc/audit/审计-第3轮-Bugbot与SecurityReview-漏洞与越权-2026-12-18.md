@@ -13,10 +13,10 @@
 | 首轮 / 第二轮已落地项 | **不记新债**；抽查口径延续 |
 | 开放余量 P1-N14/N15 · P2-R1-3/5/8 | **仍开**（本轮确认未恶化） |
 | **P0 · 越权 / 步骤复活** | R3-1 / R3-2 / R3-3 **已关** · §4 |
-| **P1 · 身份伪造 / 闸不一致 / CAS 旁路** | **新开** · §5 · R3-4 / R3-5 / R3-6 / R3-7 |
+| **P1 · 身份伪造 / 闸不一致 / CAS 旁路** | R3-4/5/6/7 **已关** · §5 |
 | P3 卫生 | 前轮已清；本轮无新增卫生项 |
 
-一句话：**P0 属主/复活三项（R3-1/R3-2/R3-3）已落地；意见墙/Inform 闸与旁关 CAS 为中优先。**
+一句话：**第 3 轮 P0 与 P1（R3-4/5/6/7）均已落地；开放余量 P1-N14/N15 与 P2-R1-* 仍开。**
 
 **来源子代理：** [Bugbot](e4fc63a2-b690-4eef-9648-055c113504d9) · [Security Review](b47d9fa1-2a72-4886-8763-f47a512c8b45)
 
@@ -89,37 +89,41 @@
 
 | 项 | 内容 |
 |----|------|
-| **位置** | `TransitionInstanceManager` 轨落库 ~138–161；`TrackContextKeys.AuthVerified` / `TrackSource`；`ToTaskContext` 透传 DynamicVariables/Conditions |
-| **证据** | `authVerified` 为 `1`/`true`/`yes` 即落 `AuthVerified=1`；非 `User` 的 Source 把 `CreatedUserName` 改成「系统」 |
-| **影响** | 普通办理请求可伪造二次认证戳与系统代办归因，污染审计墙 |
-| **建议** | 宿主/投影层剥离或仅服务端写入；引擎侧忽略客户端 `sail.authVerified`/`sail.trackSource`（Job/系统路径用显式 API 或 AdminOps） |
+| **位置** | `TransitionInstanceManager.ApplyTraceFromContext`；`TrackContextKeys.AuthVerified` / `TrackSource` |
+| **证据** | （发现时）客户端可写 `authVerified`/`trackSource` 污染墙归因 |
+| **影响** | 普通办理请求可伪造二次认证戳与系统代办归因 |
+| **建议** | 引擎忽略客户端二键；Job/Host 用 AdminOps Elevate 后写入 |
+| **落地** | **已关**（2026-12-18）：非 AdminOps 不读二键，Source 默认 User；`AutoApproveAnchorWorker` `ElevateAdminOps` |
 
 ### P1-R3-5 · Inform 禁评闸只看 `Conditions`，写路径认 `sail.comment`
 
 | 项 | 内容 |
 |----|------|
-| **位置** | `AssigneeRoleGuard.HasComment` ~107；`ITaskManager.ApplyTaskEnd` / `PickComment`（`DynamicVariables["sail.comment"]` 优先）；`TaskManager.Acknowledge` 同型 Conditions 检查 |
-| **证据** | 闸：`Conditions["comment"|"Comment"]`；落库/意见：优先 `sail.comment` |
-| **影响** | Inform Acknowledge 带 `sail.comment` 可绕过「知会不可评」写入 `Task.Msg` / 轨 |
-| **建议** | `HasComment` 与写路径同一套键（含 `sail.comment`）；单测 Inform+`sail.comment` 必须失败 |
+| **位置** | `AssigneeRoleGuard.HasComment`；`ApplyTaskEnd`；`Acknowledge` |
+| **证据** | （发现时）闸只看 Conditions comment；写路径优先 `sail.comment` |
+| **影响** | Inform 带 `sail.comment` 可绕过禁评写入 Msg/轨 |
+| **建议** | 闸与写路径同一套键；Inform+`sail.comment` 必须失败 |
+| **落地** | **已关**（2026-12-18）：`TrackComment.HasAny/Pick` 统一键；Guard/Acknowledge/ApplyTaskEnd/轨 PickComment 共用 |
 
 ### P1-R3-6 · `Cancel`/`Terminate` 实例态整行 Update，缺期望态 CAS
 
 | 项 | 内容 |
 |----|------|
-| **位置** | `ProcessInstanceManager.Cancel` ~550；`Terminate` ~627 |
-| **证据** | 内存读 Running 后整行 `Update`；`Complete`/`Suspend`/`Resume`/`Reverse` 已用带 `expectedCurrentState` 的 `UpdateState`。`InstanceExecutionLock` 仅进程内 |
-| **影响** | 多机下可把已 Completed 覆盖为 Canceled/Terminated（并连带其它列） |
-| **建议** | 与办理态一致：条件更新 `where ProcessState in (...)`；影响行 0 → 失败 |
+| **位置** | `ProcessInstanceManager.Cancel` / `Terminate` |
+| **证据** | （发现时）曾整行 Update；对照 Complete/Suspend 已有 expected 态 |
+| **影响** | 多机可把已 Completed 覆盖为 Canceled/Terminated |
+| **建议** | 条件更新 `where ProcessState in (...)`；影响行 0 → 失败 |
+| **落地** | **已关**（核对 2026-12-18）：Cancel `expectedCurrentState=Running`；Terminate `expectedCurrentStates∈{Running,Ready,Suspended}`；CAS0 抛错；`P1R3TrackCommentCasTests` 锁源 |
 
 ### P1-R3-7 · 旁关打开待办跳过 `CasEndOpenTask`
 
 | 项 | 内容 |
 |----|------|
-| **位置** | `TaskManager.CloseProxyChainOpenTasks` / `CloseOpenApproverTasksOnActivity` ~1801；`ChangeAssignees`；`RecallConsult`；`CancelOpenParticipantsOnActivity` |
-| **证据** | `ApplyTaskEnd` + `Storage.Update` 全行写；无 Waiting/Reading 谓词。对照主办理路径已 `CasEndOpenTask` |
+| **位置** | `TaskManager.CloseProxyChainOpenTasks` / `CloseOpenApproverTasksOnActivity`；`ChangeAssignees`；`RecallConsult`；`CancelOpenParticipantsOnActivity` 等 |
+| **证据** | （发现时）旁关 `ApplyTaskEnd` 后可能无打开态 CAS；对照主办理已 `CasEndOpenTask` |
 | **影响** | 并发办结与旁关互盖：`TaskState`/`EndType`/`Msg` 脏写 |
-| **建议** | 旁关统一走 `CasEndOpenTask`（或等价条件更新）；CAS0 跳过并记日志 |
+| **建议** | 旁关统一走 `CasEndOpenTask`；CAS0 跳过并记日志 |
+| **落地** | **已关**（2026-12-18）：旁关统一 `TryCasEndSideClose`（内调 `CasEndOpenTask`，未命中 Interrupt 日志后 continue）；`SideCloseCasP1Tests` 锁回归 |
 
 ---
 
@@ -130,18 +134,16 @@
 | P0-R3-1 | High · SetTaskRead 复活 | — | **P0 · 已关** |
 | P0-R3-2 | — | High · RejectTerminate 无属主 | **P0 · 已关** |
 | P0-R3-3 | Medium · Lifecycle 无闸 | High · Lifecycle 无属主/AdminOps | **P0 · 已关**（统一 AdminOps\|发起人\|打开待办人） |
-| P1-R3-4 | — | Medium · authVerified/trackSource | **P1** |
-| P1-R3-5 | Medium · Inform sail.comment | Medium · 同左 | **P1** |
-| P1-R3-6 | Medium · Cancel/Terminate 整行 Update | — | **P1** |
-| P1-R3-7 | — | Medium · 旁关无 CAS | **P1** |
+| P1-R3-4 | — | Medium · authVerified/trackSource | **P1 · 已关** |
+| P1-R3-5 | Medium · Inform sail.comment | Medium · 同左 | **P1 · 已关** |
+| P1-R3-6 | Medium · Cancel/Terminate 整行 Update | — | **P1 · 已关** |
+| P1-R3-7 | — | Medium · 旁关无 CAS | **P1 · 已关** |
 
 ---
 
 ## 7. 建议推进顺序
 
-1. **P1-R3-5 / R3-4**：意见闸与墙字段信任边界（P0-R3-1/2/3 已关，见 §4）  
-2. **P1-R3-6 / R3-7**：实例态与旁关 CAS 对齐  
-3. 继续拍板开放余量 **P1-N14 / N15**；P2-R1-* 按原序  
+1. 继续拍板开放余量 **P1-N14 / N15**；P2-R1-* 按原序（第 3 轮 P0/P1 已关，见 §4/§5）  
 
 ---
 
@@ -152,4 +154,4 @@
 3. [`done/`](./done/) → 首轮 / 第二轮 / 收口波已落地  
 4. 设计：[特性说明-中国式OA审批要素](../sail/特性说明-中国式OA审批要素.md) · [专题-Task办理主体](../sail/theme/专题-Task办理主体.md) · [事务一致性-引擎篇](../sail/theme/专题-事务一致性-引擎篇.md)
 
-修订：2026-12-18 第 3 轮 Bugbot + Security Review 合并落档；同日 P0-R3-1/2/3 引擎硬闸落地。
+修订：2026-12-18 第 3 轮 Bugbot + Security Review 合并落档；同日 P0 与 P1-R3-4/5/6/7 落地。

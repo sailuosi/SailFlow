@@ -25,7 +25,10 @@ namespace sailflow.utils
         /// <summary>态度条件上下文默认键（与批示区 varKey 缺省一致）。</summary>
         public const string OpinionAttitude = "opinionAttitude";
 
-        /// <summary>来源短码 → Source。</summary>
+        /// <summary>
+        /// 来源短码 → Source。仅 <see cref="FlowCommandContext.AdminOps"/>（Host/Job Elevate）可信；
+        /// 普通客户端伪造忽略，默认 <see cref="TrackSources.User"/>。
+        /// </summary>
         public const string TrackSource = "sail.trackSource";
 
         /// <summary>办理动词 Id → VerbId。</summary>
@@ -53,7 +56,9 @@ namespace sailflow.utils
         /// <summary>回复目标轨迹 Id → ReplyToTrackId。</summary>
         public const string ReplyToTrackId = "sail.replyToTrackId";
 
-        /// <summary>Host 鉴权通过：1/true → AuthVerified=1。</summary>
+        /// <summary>
+        /// Host 二次鉴权通过：1/true → AuthVerified=1。仅 AdminOps Elevate 后写入；客户端伪造忽略。
+        /// </summary>
         public const string AuthVerified = "sail.authVerified";
 
         /// <summary>@提及快照 JSON → MentionsJson。</summary>

@@ -222,6 +222,8 @@ public sealed class AutoApproveAnchorWorker
                     : TrackSources.SystemAuto
             }
         };
+        // P1-R3-4：系统 Job 写 trackSource 须 Elevate，引擎才承认非 User 归因
+        context.ElevateAdminOps();
         var exec = wf.RunProcess(context);
 
         ct.ThrowIfCancellationRequested();

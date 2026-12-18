@@ -140,15 +140,7 @@ public interface ITaskManager
             task.EndedUserName = context.UserName;
             if (dualWriteTaskMsg && string.IsNullOrWhiteSpace(task.Msg))
             {
-                string comment = null;
-                if (context.DynamicVariables != null
-                    && context.DynamicVariables.TryGetValue("sail.comment", out var dynComment)
-                    && !string.IsNullOrWhiteSpace(dynComment))
-                    comment = dynComment;
-                else if (context.Conditions != null
-                         && context.Conditions.TryGetValue("comment", out var condComment)
-                         && !string.IsNullOrWhiteSpace(condComment))
-                    comment = condComment;
+                var comment = sailflow.utils.TrackComment.Pick(context);
                 if (!string.IsNullOrWhiteSpace(comment))
                     task.Msg = comment;
             }

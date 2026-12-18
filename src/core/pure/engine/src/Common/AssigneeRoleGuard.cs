@@ -104,18 +104,9 @@ namespace sailflow.utils
             return true;
         }
 
-        static bool HasComment(FlowCommandContext context)
-        {
-            if (context?.Conditions == null)
-                return false;
-            if (context.Conditions.TryGetValue("comment", out var c)
-                && !string.IsNullOrWhiteSpace(c))
-                return true;
-            if (context.Conditions.TryGetValue("Comment", out var c2)
-                && !string.IsNullOrWhiteSpace(c2))
-                return true;
-            return false;
-        }
+        /// <summary>与写路径同一套意见键（含 DynamicVariables sail.comment）。</summary>
+        public static bool HasComment(FlowCommandContext context)
+            => TrackComment.HasAny(context);
 
         static void Fail(
             SailClient sail,

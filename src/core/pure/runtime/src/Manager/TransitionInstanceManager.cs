@@ -117,7 +117,8 @@ namespace sailflow.data
                     Pick(context, TrackContextKeys.OpinionAttitude));
             }
 
-            if (string.IsNullOrWhiteSpace(entity.Source))
+            // P1-R3-4：sail.trackSource / sail.authVerified 仅 AdminOps（Job/Host Elevate）可信；客户端伪造忽略
+            if (string.IsNullOrWhiteSpace(entity.Source) && context.AdminOps == true)
                 entity.Source = Pick(context, TrackContextKeys.TrackSource);
             if (string.IsNullOrWhiteSpace(entity.Source))
                 entity.Source = TrackSources.User;
@@ -135,7 +136,7 @@ namespace sailflow.data
             if (string.IsNullOrWhiteSpace(entity.ReplyToTrackId))
                 entity.ReplyToTrackId = Pick(context, TrackContextKeys.ReplyToTrackId);
 
-            if (entity.AuthVerified == null)
+            if (entity.AuthVerified == null && context.AdminOps == true)
             {
                 var auth = Pick(context, TrackContextKeys.AuthVerified);
                 if (!string.IsNullOrWhiteSpace(auth)
@@ -207,13 +208,7 @@ namespace sailflow.data
         }
 
         static string PickComment(FlowCommandContext context)
-        {
-            if (context.DynamicVariables != null
-                && context.DynamicVariables.TryGetValue(TrackContextKeys.SailComment, out var dyn)
-                && !string.IsNullOrWhiteSpace(dyn))
-                return dyn;
-            return Pick(context, TrackContextKeys.Comment);
-        }
+            => TrackComment.Pick(context);
 
         static string Pick(FlowCommandContext context, string key)
         {
