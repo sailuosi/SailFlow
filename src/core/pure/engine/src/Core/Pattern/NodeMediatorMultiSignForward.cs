@@ -96,8 +96,7 @@ namespace sailflow.run{
                     return ApplyLeaveVetoAsReject(kit, activityResource, container);
                 if (passedType == NodePassedTypeEnum.Passed)
                 {
-                    container.ActivityState = (short)ActivityStateEnum.Completed;
-                    base.IActivityInstanceManager.Update(kit, container);
+                    base.IActivityInstanceManager.Complete(kit, container, context);
                     base.IActivityInstanceManager.CancelUnCompletedMultipleInstance(
                         kit, container.ActivityInstanceId, context);
                     return true;
@@ -189,8 +188,12 @@ namespace sailflow.run{
             container.ApprovalStatus = agreed
                 ? (short)ApprovalStatusEnum.Agreed
                 : (short)ApprovalStatusEnum.Refused;
-            container.ActivityState = (short)ActivityStateEnum.Completed;
-            base.IActivityInstanceManager.Update(kit, container);
+            base.IActivityInstanceManager.Update(kit, new ActivityInstanceEntity
+            {
+                ActivityInstanceId = container.ActivityInstanceId,
+                ApprovalStatus = container.ApprovalStatus
+            });
+            base.IActivityInstanceManager.Complete(kit, container, context);
             base.IActivityInstanceManager.CancelUnCompletedMultipleInstance(
                 kit, container.ActivityInstanceId, context);
 
@@ -229,8 +232,7 @@ namespace sailflow.run{
             {
                 if (parent.ComplexType == (short)ComplexTypeEnum.SignTogether)
                 {
-                    parent.ActivityState = (short)ActivityStateEnum.Completed;
-                    base.IActivityInstanceManager.Update(kit, parent);
+                    base.IActivityInstanceManager.Complete(kit, parent, context);
                     base.IActivityInstanceManager.CancelUnCompletedMultipleInstance(
                         kit, parent.ActivityInstanceId, context);
                     return true;
@@ -278,7 +280,11 @@ namespace sailflow.run{
                         container.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(
                             activityResource.Context.NextActivityPerformers,
                             Sail.JsonSerializer);
-                        base.IActivityInstanceManager.Update(kit, container);
+                        base.IActivityInstanceManager.Update(kit, new ActivityInstanceEntity
+                        {
+                            ActivityInstanceId = container.ActivityInstanceId,
+                            NextStepPerformers = container.NextStepPerformers
+                        });
                         base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.ForwardToNextSequenceTask;
                     }
                 }
@@ -294,7 +300,11 @@ namespace sailflow.run{
                 container.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(
                     activityResource.Context.NextActivityPerformers,
                     Sail.JsonSerializer);
-                base.IActivityInstanceManager.Update(kit, container);
+                base.IActivityInstanceManager.Update(kit, new ActivityInstanceEntity
+                {
+                    ActivityInstanceId = container.ActivityInstanceId,
+                    NextStepPerformers = container.NextStepPerformers
+                });
                 base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.WaitingForCompletedMore;
             }
         }

@@ -52,7 +52,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.AddAssignee_ErrorArguments;
-                result.Message = "AddAssignee requires TaskId.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.addassignee.requiresTaskId.warn");
                 return false;
             }
 
@@ -61,7 +61,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.AddAssignee_NoneTargets;
-                result.Message = "AddAssignee requires NextActivityPerformers with at least one user.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.addassignee.noneTargets.warn");
                 return false;
             }
 
@@ -71,7 +71,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.AddAssignee_ErrorArguments;
-                result.Message = "AddAssignee task not found.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.addassignee.taskNotFound.warn");
                 return false;
             }
 
@@ -101,7 +101,7 @@ namespace sailflow.lanes
             }
 
             result.Status = WfExecutedStatus.Success;
-            result.Message = "AddAssignee succeeded.";
+            result.Message = Sail.Messages.GetEngineMessage("taskmanager.addassignee.success");
         }
 
         /// <summary>
@@ -110,7 +110,7 @@ namespace sailflow.lanes
         protected override string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;
-            return "AddAssigneeProcess error: " + error;
+            return Sail.Messages.GetEngineMessage("workflowservice.addassigneeprocess.error", error);
         }
 
         /// <summary>
@@ -125,18 +125,35 @@ namespace sailflow.lanes
         {
             if (string.IsNullOrEmpty(message))
                 return WfExceptionType.AddAssignee_RuntimeError;
-            if (message.Contains("flat", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("SignTogether", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("SignForward", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "notFlat", "flat", "SignTogether", "SignForward", "扁节点", "会签", "加签"))
                 return WfExceptionType.AddAssignee_NotFlatNode;
-            if (message.Contains("already open", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "alreadyOpen", "already open", "均已是打开"))
                 return WfExceptionType.AddAssignee_AlreadyAssignee;
-            if (message.Contains("ready/running", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "activityNotRunning", "ready/running", "不在就绪或运行"))
                 return WfExceptionType.AddAssignee_NotInRunning;
-            if (message.Contains("target", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("performer", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "taskNotFound", "task not found", "任务不存在",
+                    "requiresTaskId", "requires TaskId", "需要指定待办"))
+                return WfExceptionType.AddAssignee_ErrorArguments;
+
+            if (ContainsAny(message, "noneTargets", "at least one target", "至少需要一个"))
                 return WfExceptionType.AddAssignee_NoneTargets;
+
             return WfExceptionType.AddAssignee_RuntimeError;
+        }
+
+        static bool ContainsAny(string message, params string[] tokens)
+        {
+            foreach (var t in tokens)
+            {
+                if (!string.IsNullOrEmpty(t)
+                    && message.Contains(t, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
         }
     }
 }

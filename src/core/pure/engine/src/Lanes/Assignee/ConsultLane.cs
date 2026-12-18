@@ -53,7 +53,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.Consult_ErrorArguments;
-                result.Message = "Consult requires TaskId.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.consult.requiresTaskId.warn");
                 return false;
             }
 
@@ -62,7 +62,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.Consult_NoneTargets;
-                result.Message = "Consult requires NextActivityPerformers with at least one user.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.consult.noneTargets.warn");
                 return false;
             }
 
@@ -72,7 +72,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.Consult_ErrorArguments;
-                result.Message = "Consult task not found.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.consult.taskNotFound.warn");
                 return false;
             }
 
@@ -102,7 +102,7 @@ namespace sailflow.lanes
             }
 
             result.Status = WfExecutedStatus.Success;
-            result.Message = "Consult succeeded.";
+            result.Message = Sail.Messages.GetEngineMessage("taskmanager.consult.success");
         }
 
         /// <summary>
@@ -111,7 +111,7 @@ namespace sailflow.lanes
         protected override string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;
-            return "ConsultProcess error: " + error;
+            return Sail.Messages.GetEngineMessage("workflowservice.consultprocess.error", error);
         }
 
         /// <summary>
@@ -126,17 +126,34 @@ namespace sailflow.lanes
         {
             if (string.IsNullOrEmpty(message))
                 return WfExceptionType.Consult_RuntimeError;
-            if (message.Contains("current user's", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("self", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "notMine", "current user's", "只能从当前用户"))
                 return WfExceptionType.Consult_NotMineTask;
-            if (message.Contains("ready/running", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("to-do", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "activityNotRunning", "notTodo", "ready/running",
+                    "不在就绪或运行", "不在待办状态"))
                 return WfExceptionType.Consult_NotInRunning;
-            if (message.Contains("target", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("participant", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("performer", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "noneTargets", "noParticipant", "fromParticipant",
+                    "at least one target", "participant", "至少需要一个", "未创建有效", "参与者待办发起"))
                 return WfExceptionType.Consult_NoneTargets;
+
+            if (ContainsAny(message, "taskNotFound", "task not found", "源任务不存在",
+                    "requiresTaskId", "requires TaskId", "需要指定待办"))
+                return WfExceptionType.Consult_ErrorArguments;
+
             return WfExceptionType.Consult_RuntimeError;
+        }
+
+        static bool ContainsAny(string message, params string[] tokens)
+        {
+            foreach (var t in tokens)
+            {
+                if (!string.IsNullOrEmpty(t)
+                    && message.Contains(t, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
         }
     }
 }

@@ -53,7 +53,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.Urge_ErrorArguments;
-                result.Message = "Urge requires TaskId.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.urge.requiresTaskId.warn");
                 return false;
             }
 
@@ -75,7 +75,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.Urge_ErrorArguments;
-                result.Message = "Urge task not found.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.urge.taskNotFound.warn");
                 return false;
             }
 
@@ -105,7 +105,7 @@ namespace sailflow.lanes
             }
 
             result.Status = WfExecutedStatus.Success;
-            result.Message = "Urge succeeded.";
+            result.Message = Sail.Messages.GetEngineMessage("taskmanager.urge.success");
         }
 
         /// <summary>
@@ -114,7 +114,7 @@ namespace sailflow.lanes
         protected override string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;
-            return "UrgeProcess error: " + error;
+            return Sail.Messages.GetEngineMessage("workflowservice.urgeprocess.error", error);
         }
 
         /// <summary>
@@ -129,11 +129,29 @@ namespace sailflow.lanes
         {
             if (string.IsNullOrEmpty(message))
                 return WfExceptionType.Urge_RuntimeError;
-            if (message.Contains("ready/running", StringComparison.OrdinalIgnoreCase))
-                return WfExceptionType.Urge_NotInRunning;
-            if (message.Contains("no open", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "noOpenTasks", "no open task", "没有可通知"))
                 return WfExceptionType.Urge_NoOpenTasks;
+
+            if (ContainsAny(message, "activityNotRunning", "ready/running", "不在就绪或运行"))
+                return WfExceptionType.Urge_NotInRunning;
+
+            if (ContainsAny(message, "taskNotFound", "task not found", "任务不存在",
+                    "requiresTaskId", "requires TaskId", "需要指定待办"))
+                return WfExceptionType.Urge_ErrorArguments;
+
             return WfExceptionType.Urge_RuntimeError;
+        }
+
+        static bool ContainsAny(string message, params string[] tokens)
+        {
+            foreach (var t in tokens)
+            {
+                if (!string.IsNullOrEmpty(t)
+                    && message.Contains(t, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
         }
     }
 }

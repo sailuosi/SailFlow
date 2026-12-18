@@ -17,8 +17,14 @@ namespace sailflow.storage
         /// <summary>按主键读取 Outbox 行。</summary>
         HookOutboxEntity GetById(SQLBuilder kit, string id);
 
-        /// <summary>整行 Update（Manager 已填好 Status/Attempt/Lease 等列）。</summary>
+        /// <summary>
+        /// 按主键更新。约定：只设主键与变更列，其余 null（IgnoreNull）；
+        /// 复合 where / CAS 走 Cas* 专用 API。
+        /// </summary>
         void Update(SQLBuilder kit, HookOutboxEntity entity);
+
+        /// <summary>CAS Dead→Pending：清 Attempt/NextRetryAt/LastError；返回影响行数。</summary>
+        int CasResetDead(SQLBuilder kit, string id, DateTime updatedAtUtc);
 
         /// <summary>CAS Pending→Processing，并写 UpdatedAt/LeasedUntil；返回影响行数。</summary>
         int CasClaimPending(

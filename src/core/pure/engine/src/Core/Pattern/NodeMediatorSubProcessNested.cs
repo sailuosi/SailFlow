@@ -122,8 +122,7 @@ namespace sailflow.run{
 
             if (passed == NodePassedTypeEnum.Passed)
             {
-                mainActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
-                base.IActivityInstanceManager.Update(kit, mainActivityInstance);
+                base.IActivityInstanceManager.Complete(kit, mainActivityInstance, context);
                 base.IActivityInstanceManager.CancelUnCompletedMultipleInstance(
                     kit, mainActivityInstance.ActivityInstanceId, context);
                 base.LinkContext.FromActivityInstance = mainActivityInstance;

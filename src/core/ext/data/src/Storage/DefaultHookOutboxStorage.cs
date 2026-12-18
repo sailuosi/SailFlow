@@ -38,6 +38,25 @@ public class DefaultHookOutboxStorage : IHookOutboxStorage
         kit.useRepo<HookOutboxEntity>().Update(entity);
     }
 
+    public virtual int CasResetDead(SQLBuilder kit, string id, DateTime updatedAtUtc)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        if (string.IsNullOrWhiteSpace(id))
+            return 0;
+
+        var clip = kit.useClip();
+        clip.setTable<HookOutboxEntity>(out var o)
+            .set(() => o.Status, HookOutboxStatus.Pending)
+            .set(() => o.Attempt, 0)
+            .setToNull(() => o.NextRetryAt)
+            .setToNull(() => o.LastError)
+            .set(() => o.UpdatedAt, updatedAtUtc)
+            .where(() => o.HookOutboxId, id.Trim())
+            .where(() => o.Status, HookOutboxStatus.Dead);
+        return clip.doUpdate();
+    }
+
     public virtual int CasClaimPending(
         SQLBuilder kit,
         string id,

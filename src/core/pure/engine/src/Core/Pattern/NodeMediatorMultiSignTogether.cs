@@ -87,8 +87,7 @@ namespace sailflow.run{
 
             if (passed == NodePassedTypeEnum.Passed)
             {
-                mainActivityInstance.ActivityState = (short)ActivityStateEnum.Completed;
-                base.IActivityInstanceManager.Update(kit, mainActivityInstance);
+                base.IActivityInstanceManager.Complete(kit, mainActivityInstance, context);
                 base.IActivityInstanceManager.CancelUnCompletedMultipleInstance(
                     kit, mainActivityInstance.ActivityInstanceId, context);
                 base.LinkContext.FromActivityInstance = mainActivityInstance;
@@ -131,7 +130,11 @@ namespace sailflow.run{
                     mainActivityInstance.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(
                         activityResource.Context.NextActivityPerformers,
                         Sail.JsonSerializer);
-                    base.IActivityInstanceManager.Update(kit, mainActivityInstance);
+                    base.IActivityInstanceManager.Update(kit, new ActivityInstanceEntity
+                    {
+                        ActivityInstanceId = mainActivityInstance.ActivityInstanceId,
+                        NextStepPerformers = mainActivityInstance.NextStepPerformers
+                    });
                     base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.ForwardToNextSequenceTask;
                     return;
                 }
@@ -140,7 +143,11 @@ namespace sailflow.run{
             mainActivityInstance.NextStepPerformers = NextStepUtility.SerializeNextStepPerformers(
                 activityResource.Context.NextActivityPerformers,
                 Sail.JsonSerializer);
-            base.IActivityInstanceManager.Update(kit, mainActivityInstance);
+            base.IActivityInstanceManager.Update(kit, new ActivityInstanceEntity
+            {
+                ActivityInstanceId = mainActivityInstance.ActivityInstanceId,
+                NextStepPerformers = mainActivityInstance.NextStepPerformers
+            });
             base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.WaitingForCompletedMore;
         }
     }

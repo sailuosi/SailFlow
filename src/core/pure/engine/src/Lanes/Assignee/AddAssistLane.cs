@@ -52,7 +52,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.AddAssist_ErrorArguments;
-                result.Message = "AddAssist requires TaskId.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.addassist.requiresTaskId.warn");
                 return false;
             }
 
@@ -61,7 +61,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.AddAssist_NoneTargets;
-                result.Message = "AddAssist requires NextActivityPerformers with at least one user.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.addassist.noneTargets.warn");
                 return false;
             }
 
@@ -71,7 +71,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.AddAssist_ErrorArguments;
-                result.Message = "AddAssist task not found.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.addassist.taskNotFound.warn");
                 return false;
             }
 
@@ -101,7 +101,7 @@ namespace sailflow.lanes
             }
 
             result.Status = WfExecutedStatus.Success;
-            result.Message = "AddAssist succeeded.";
+            result.Message = Sail.Messages.GetEngineMessage("taskmanager.addassist.success");
         }
 
         /// <summary>
@@ -110,7 +110,7 @@ namespace sailflow.lanes
         protected override string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;
-            return "AddAssistProcess error: " + error;
+            return Sail.Messages.GetEngineMessage("workflowservice.addassistprocess.error", error);
         }
 
         /// <summary>
@@ -125,18 +125,35 @@ namespace sailflow.lanes
         {
             if (string.IsNullOrEmpty(message))
                 return WfExceptionType.AddAssist_RuntimeError;
-            if (message.Contains("flat", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("SignTogether", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("SignForward", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "notFlat", "flat", "SignTogether", "SignForward", "扁节点", "会签", "加签"))
                 return WfExceptionType.AddAssist_NotFlatNode;
-            if (message.Contains("already open", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "alreadyOpen", "already open", "均已是打开"))
                 return WfExceptionType.AddAssist_AlreadyAssignee;
-            if (message.Contains("ready/running", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "activityNotRunning", "ready/running", "不在就绪或运行"))
                 return WfExceptionType.AddAssist_NotInRunning;
-            if (message.Contains("target", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("performer", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "taskNotFound", "task not found", "任务不存在",
+                    "requiresTaskId", "requires TaskId", "需要指定待办"))
+                return WfExceptionType.AddAssist_ErrorArguments;
+
+            if (ContainsAny(message, "noneTargets", "at least one target", "至少需要一个"))
                 return WfExceptionType.AddAssist_NoneTargets;
+
             return WfExceptionType.AddAssist_RuntimeError;
+        }
+
+        static bool ContainsAny(string message, params string[] tokens)
+        {
+            foreach (var t in tokens)
+            {
+                if (!string.IsNullOrEmpty(t)
+                    && message.Contains(t, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
         }
     }
 }

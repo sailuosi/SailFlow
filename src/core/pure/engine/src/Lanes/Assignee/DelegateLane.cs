@@ -54,7 +54,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.Delegate_ErrorArguments;
-                result.Message = "Delegate requires TaskId.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.delegate.requiresTaskId.warn");
                 return false;
             }
 
@@ -63,7 +63,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.Delegate_NoneTargets;
-                result.Message = "Delegate requires NextActivityPerformers with at least one user.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.delegate.noneTargets.warn");
                 return false;
             }
 
@@ -73,7 +73,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.Delegate_ErrorArguments;
-                result.Message = "Delegate task not found.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.delegate.taskNotFound.warn");
                 return false;
             }
 
@@ -103,7 +103,7 @@ namespace sailflow.lanes
             }
 
             result.Status = WfExecutedStatus.Success;
-            result.Message = "Delegate succeeded.";
+            result.Message = Sail.Messages.GetEngineMessage("taskmanager.delegate.success");
         }
 
         /// <summary>
@@ -112,7 +112,7 @@ namespace sailflow.lanes
         protected override string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;
-            return "DelegateProcess error: " + error;
+            return Sail.Messages.GetEngineMessage("workflowservice.delegateprocess.error", error);
         }
 
         /// <summary>
@@ -127,19 +127,40 @@ namespace sailflow.lanes
         {
             if (string.IsNullOrEmpty(message))
                 return WfExceptionType.Delegate_RuntimeError;
-            if (message.Contains("nest", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("already a delegated", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "cannotNest", "already a delegated", "不可嵌套", "已是委派"))
                 return WfExceptionType.Delegate_Nested;
-            if (message.Contains("current user's", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("self", StringComparison.OrdinalIgnoreCase))
-                return WfExceptionType.Delegate_NotMineTask;
-            if (message.Contains("ready/running", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("to-do", StringComparison.OrdinalIgnoreCase))
-                return WfExceptionType.Delegate_NotInRunning;
-            if (message.Contains("target", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("performer", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "targetHasOpen", "already has an open task", "已有打开待办"))
                 return WfExceptionType.Delegate_NoneTargets;
+
+            if (ContainsAny(message, "toSelf", "Cannot delegate to self", "不能委派给自己",
+                    "notMine", "current user's", "只能委派当前用户"))
+                return WfExceptionType.Delegate_NotMineTask;
+
+            if (ContainsAny(message, "activityNotRunning", "notTodo", "ready/running", "to-do",
+                    "不在就绪或运行", "不在待办状态"))
+                return WfExceptionType.Delegate_NotInRunning;
+
+            if (ContainsAny(message, "taskNotFound", "task not found", "任务不存在",
+                    "requiresTaskId", "requires TaskId", "需要指定待办"))
+                return WfExceptionType.Delegate_ErrorArguments;
+
+            if (ContainsAny(message, "noneTargets", "at least one target", "至少需要一个"))
+                return WfExceptionType.Delegate_NoneTargets;
+
             return WfExceptionType.Delegate_RuntimeError;
+        }
+
+        static bool ContainsAny(string message, params string[] tokens)
+        {
+            foreach (var t in tokens)
+            {
+                if (!string.IsNullOrEmpty(t)
+                    && message.Contains(t, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
         }
     }
 }

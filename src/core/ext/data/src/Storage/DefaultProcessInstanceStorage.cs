@@ -62,7 +62,9 @@ public class DefaultProcessInstanceStorage : IProcessInstanceStorage
         DateTime? endedDateTime = null,
         string endedUserId = null,
         string endedUserName = null,
-        short? expectedCurrentState = null)
+        short? expectedCurrentState = null,
+        IReadOnlyList<short> expectedCurrentStates = null,
+        byte? recordStatusInvalid = null)
     {
         if (kit == null)
             throw new ArgumentNullException(nameof(kit));
@@ -75,8 +77,17 @@ public class DefaultProcessInstanceStorage : IProcessInstanceStorage
             .set(() => pi.UpdatedDateTime, DateTime.UtcNow)
             .where(() => pi.ProcessInstanceId, processInstanceId.Trim());
 
-        if (expectedCurrentState != null)
+        if (expectedCurrentStates != null && expectedCurrentStates.Count > 0)
+        {
+            var states = expectedCurrentStates
+                .Select(s => (short?)s)
+                .ToArray();
+            clip.whereIn(() => pi.ProcessState, states);
+        }
+        else if (expectedCurrentState != null)
+        {
             clip.where(() => pi.ProcessState, expectedCurrentState.Value);
+        }
 
         if (!string.IsNullOrWhiteSpace(updatedUserId))
             clip.set(() => pi.UpdatedUserId, updatedUserId);
@@ -91,6 +102,9 @@ public class DefaultProcessInstanceStorage : IProcessInstanceStorage
             if (!string.IsNullOrWhiteSpace(endedUserName))
                 clip.set(() => pi.EndedUserName, endedUserName);
         }
+
+        if (recordStatusInvalid != null)
+            clip.set(() => pi.RecordStatusInvalid, recordStatusInvalid.Value);
 
         return clip.doUpdate();
     }

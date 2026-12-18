@@ -9,7 +9,8 @@ namespace sailflow.storage
 {
     /// <summary>
     /// 流程实例表纯库交互（kit 首参、无状态）。
-    /// 热点：状态列更新走 <see cref="UpdateState"/>，勿热路径整行 Update。
+    /// 更新约定：按主键改单实体时用 <see cref="Update"/>（未改列传 null，依赖 IgnoreNull）；
+    /// 非主键或多条件复合 where（如状态 CAS）走 <see cref="UpdateState"/> 等专用 API。
     /// </summary>
     public interface IProcessInstanceStorage
     {
@@ -25,7 +26,10 @@ namespace sailflow.storage
         /// <summary>插入流程实例，返回主键。</summary>
         string Insert(SQLBuilder kit, ProcessInstanceEntity entity);
 
-        /// <summary>整行更新。热点状态走 <see cref="UpdateState"/>，勿热路径整行 Update。</summary>
+        /// <summary>
+        /// 按主键更新。约定：只设主键与需要变更的列，其余保持 null；
+        /// 复合 where / CAS 用 <see cref="UpdateState"/> 等专用 API。
+        /// </summary>
         void Update(SQLBuilder kit, ProcessInstanceEntity entity);
 
         /// <summary>按主键删除流程实例。</summary>
@@ -34,7 +38,8 @@ namespace sailflow.storage
         /// <summary>
         /// 仅更新状态及相关审计列；返回影响行数。
         /// <paramref name="endedDateTime"/> 非 null 时同步写 Ended*（Complete 场景）。
-        /// <paramref name="expectedCurrentState"/> 非 null 时 WHERE 须匹配旧状态（乐观条件更新）。
+        /// <paramref name="expectedCurrentStates"/> 非空时 whereIn 旧状态；否则 <paramref name="expectedCurrentState"/> 单值 CAS。
+        /// <paramref name="recordStatusInvalid"/> 非 null 时同步写 RecordStatusInvalid（Cancel 场景）。
         /// </summary>
         int UpdateState(
             SQLBuilder kit,
@@ -45,7 +50,9 @@ namespace sailflow.storage
             DateTime? endedDateTime = null,
             string endedUserId = null,
             string endedUserName = null,
-            short? expectedCurrentState = null);
+            short? expectedCurrentState = null,
+            IReadOnlyList<short> expectedCurrentStates = null,
+            byte? recordStatusInvalid = null);
 
         /// <summary>按 BizPK+ProcessId+Version 批量 Discard（含 RecordStatusInvalid）。</summary>
         int DiscardByVersion(

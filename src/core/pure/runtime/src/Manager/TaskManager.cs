@@ -688,28 +688,28 @@ namespace sailflow.data
             PerformerList targets)
         {
             if (targets == null || targets.Count == 0)
-                return WfDataManagedResult.Exception("Delegate requires at least one target performer.");
+                return Sail.DataManageErrorAt("taskmanager.delegate.noneTargets.warn");
 
             var task = GetTask(kit, taskId);
             if (task == null)
-                return WfDataManagedResult.Exception("Delegate task not found.");
+                return Sail.DataManageErrorAt("taskmanager.delegate.taskNotFound.warn");
 
             if (!string.IsNullOrWhiteSpace(task.EntrustedTaskId))
-                return WfDataManagedResult.Exception("Delegate cannot nest: task is already a delegated task.");
+                return Sail.DataManageErrorAt("taskmanager.delegate.cannotNest.warn");
 
             if (!string.Equals(task.SignId, context?.UserId, StringComparison.OrdinalIgnoreCase))
-                return WfDataManagedResult.Exception("Delegate is only allowed on the current user's task.");
+                return Sail.DataManageErrorAt("taskmanager.delegate.notMine.warn");
 
             if (task.TaskState != (short)TaskStateEnum.Waiting
                 && task.TaskState != (short)TaskStateEnum.Reading)
-                return WfDataManagedResult.Exception("Delegate task is not in to-do state.");
+                return Sail.DataManageErrorAt("taskmanager.delegate.notTodo.warn");
 
             var am = Sail.ManagerFactory.Activities;
             var activityInstance = am.GetById(kit, task.ActivityInstanceId);
             if (activityInstance.ActivityState != (short)ActivityStateEnum.Ready
                 && activityInstance.ActivityState != (short)ActivityStateEnum.Running)
             {
-                return WfDataManagedResult.Exception("Delegate activity is not ready/running.");
+                return Sail.DataManageErrorAt("taskmanager.delegate.activityNotRunning.warn");
             }
 
             Performer target = null;
@@ -722,9 +722,9 @@ namespace sailflow.data
                 }
             }
             if (target == null)
-                return WfDataManagedResult.Exception("Delegate requires at least one target performer.");
+                return Sail.DataManageErrorAt("taskmanager.delegate.noneTargets.warn");
             if (string.Equals(target.UserId, context.UserId, StringComparison.OrdinalIgnoreCase))
-                return WfDataManagedResult.Exception("Cannot delegate to self.");
+                return Sail.DataManageErrorAt("taskmanager.delegate.toSelf.warn");
 
             var existing = GetTaskListByActivity(
                 kit, activityInstance.ProcessInstanceId, activityInstance.ActivityInstanceId);
@@ -733,13 +733,13 @@ namespace sailflow.data
                     && (t.TaskState == (short)TaskStateEnum.Waiting
                         || t.TaskState == (short)TaskStateEnum.Reading)))
             {
-                return WfDataManagedResult.Exception(
-                    $"Delegate target already has an open task: {target.UserId}");
+                return Sail.DataManageErrorAt(
+                    "taskmanager.delegate.targetHasOpen.warn", target.UserId);
             }
 
             ApplyTaskEnd(task, TaskStateEnum.Closed, context, TaskEndTypes.DelegatedOut);
             if (CasEndOpenTask(kit, task) <= 0)
-                return WfDataManagedResult.Exception("Delegate task is not in to-do state.");
+                return Sail.DataManageErrorAt("taskmanager.delegate.notTodo.warn");
             Sail.CapabilityDispatcher.FireTaskLifecycle(
                 kit, task, activityInstance, context, TaskNotifyKind.Entrusted);
 
@@ -824,32 +824,27 @@ namespace sailflow.data
             PerformerList targets)
         {
             if (targets == null || targets.Count == 0)
-                return WfDataManagedResult.Exception(
-                    Sail.Messages.GetEngineMessage("taskmanager.transfer.noneTargets.warn"));
+                return Sail.DataManageErrorAt("taskmanager.transfer.noneTargets.warn");
 
             var task = GetTask(kit, taskId);
             if (task == null)
-                return WfDataManagedResult.Exception(
-                    Sail.Messages.GetEngineMessage("taskmanager.transfer.taskNotFound.warn"));
+                return Sail.DataManageErrorAt("taskmanager.transfer.taskNotFound.warn");
 
             var adminOps = context?.AdminOps == true;
             if (!adminOps
                 && !string.Equals(task.SignId, context?.UserId, StringComparison.OrdinalIgnoreCase))
-                return WfDataManagedResult.Exception(
-                    Sail.Messages.GetEngineMessage("taskmanager.transfer.notMine.warn"));
+                return Sail.DataManageErrorAt("taskmanager.transfer.notMine.warn");
 
             if (task.TaskState != (short)TaskStateEnum.Waiting
                 && task.TaskState != (short)TaskStateEnum.Reading)
-                return WfDataManagedResult.Exception(
-                    Sail.Messages.GetEngineMessage("taskmanager.transfer.notTodo.warn"));
+                return Sail.DataManageErrorAt("taskmanager.transfer.notTodo.warn");
 
             var am = Sail.ManagerFactory.Activities;
             var activityInstance = am.GetById(kit, task.ActivityInstanceId);
             if (activityInstance.ActivityState != (short)ActivityStateEnum.Ready
                 && activityInstance.ActivityState != (short)ActivityStateEnum.Running)
             {
-                return WfDataManagedResult.Exception(
-                    Sail.Messages.GetEngineMessage("taskmanager.transfer.activityNotRunning.warn"));
+                return Sail.DataManageErrorAt("taskmanager.transfer.activityNotRunning.warn");
             }
 
             // 校验须在关原待办之前，避免拒绝时留下 Closed 脏状态
@@ -865,29 +860,25 @@ namespace sailflow.data
                     continue;
                 // 禁止转回原办理人（运维代转时按待办 SignId，而非操作者 UserId）
                 if (string.Equals(target.UserId, fromUserId, StringComparison.OrdinalIgnoreCase))
-                    return WfDataManagedResult.Exception(
-                        Sail.Messages.GetEngineMessage("taskmanager.transfer.toSelf.warn"));
+                    return Sail.DataManageErrorAt("taskmanager.transfer.toSelf.warn");
 
                 var hasOpen = existing.Any(t =>
                     string.Equals(t.SignId, target.UserId, StringComparison.OrdinalIgnoreCase)
                     && (t.TaskState == (short)TaskStateEnum.Waiting
                         || t.TaskState == (short)TaskStateEnum.Reading));
                 if (hasOpen)
-                    return WfDataManagedResult.Exception(
-                        Sail.Messages.GetEngineMessage(
-                            "taskmanager.transfer.targetHasOpen.warn", target.UserId));
+                    return Sail.DataManageErrorAt(
+                        "taskmanager.transfer.targetHasOpen.warn", target.UserId);
 
                 accepted.Add(target);
             }
             if (accepted.Count == 0)
-                return WfDataManagedResult.Exception(
-                    Sail.Messages.GetEngineMessage("taskmanager.transfer.noneTargets.warn"));
+                return Sail.DataManageErrorAt("taskmanager.transfer.noneTargets.warn");
 
             // 关闭原人待办：Closed（勿用 Completed，避免被会签计为已办）；CAS 未命中则勿插目标人
             ApplyTaskEnd(task, TaskStateEnum.Closed, context, TaskEndTypes.TransferredOut);
             if (CasEndOpenTask(kit, task) <= 0)
-                return WfDataManagedResult.Exception(
-                    Sail.Messages.GetEngineMessage("taskmanager.transfer.notTodo.warn"));
+                return Sail.DataManageErrorAt("taskmanager.transfer.notTodo.warn");
             Sail.CapabilityDispatcher.FireTaskLifecycle(
                 kit, task, activityInstance, context, TaskNotifyKind.Entrusted);
 
@@ -915,14 +906,14 @@ namespace sailflow.data
         {
             var task = GetTask(kit, taskId);
             if (task == null)
-                return WfDataManagedResult.Exception("Urge task not found.");
+                return Sail.DataManageErrorAt("taskmanager.urge.taskNotFound.warn");
 
             var am = Sail.ManagerFactory.Activities;
             var activityInstance = am.GetById(kit, task.ActivityInstanceId);
             if (activityInstance.ActivityState != (short)ActivityStateEnum.Ready
                 && activityInstance.ActivityState != (short)ActivityStateEnum.Running)
             {
-                return WfDataManagedResult.Exception("Urge activity is not ready/running.");
+                return Sail.DataManageErrorAt("taskmanager.urge.activityNotRunning.warn");
             }
 
             var open = GetTaskListByActivity(
@@ -941,7 +932,7 @@ namespace sailflow.data
             }
 
             if (open.Count == 0)
-                return WfDataManagedResult.Exception("Urge: no open task to notify.");
+                return Sail.DataManageErrorAt("taskmanager.urge.noOpenTasks.warn");
 
             foreach (var t in open)
             {
@@ -963,18 +954,18 @@ namespace sailflow.data
             PerformerList newAssignees)
         {
             if (newAssignees == null || newAssignees.Count == 0)
-                return WfDataManagedResult.Exception("ChangeAssignee requires at least one target performer.");
+                return Sail.DataManageErrorAt("taskmanager.changeassignee.noneTargets.warn");
 
             var task = GetTask(kit, taskId);
             if (task == null)
-                return WfDataManagedResult.Exception("ChangeAssignee task not found.");
+                return Sail.DataManageErrorAt("taskmanager.changeassignee.taskNotFound.warn");
 
             var am = Sail.ManagerFactory.Activities;
             var activityInstance = am.GetById(kit, task.ActivityInstanceId);
             if (activityInstance.ActivityState != (short)ActivityStateEnum.Ready
                 && activityInstance.ActivityState != (short)ActivityStateEnum.Running)
             {
-                return WfDataManagedResult.Exception("ChangeAssignee activity is not ready/running.");
+                return Sail.DataManageErrorAt("taskmanager.changeassignee.activityNotRunning.warn");
             }
 
             var desired = new Dictionary<string, Performer>(StringComparer.OrdinalIgnoreCase);
@@ -985,7 +976,7 @@ namespace sailflow.data
                 desired[p.UserId] = p;
             }
             if (desired.Count == 0)
-                return WfDataManagedResult.Exception("ChangeAssignee requires at least one target performer.");
+                return Sail.DataManageErrorAt("taskmanager.changeassignee.noneTargets.warn");
 
             // 仅改常规办理人；沟通参与者不动
             var open = GetOpenApproverTasks(
@@ -1036,18 +1027,18 @@ namespace sailflow.data
             PerformerList addTargets)
         {
             if (addTargets == null || addTargets.Count == 0)
-                return WfDataManagedResult.Exception("AddAssignee requires at least one target performer.");
+                return Sail.DataManageErrorAt("taskmanager.addassignee.noneTargets.warn");
 
             var task = GetTask(kit, taskId);
             if (task == null)
-                return WfDataManagedResult.Exception("AddAssignee task not found.");
+                return Sail.DataManageErrorAt("taskmanager.addassignee.taskNotFound.warn");
 
             var am = Sail.ManagerFactory.Activities;
             var activityInstance = am.GetById(kit, task.ActivityInstanceId);
             if (activityInstance.ActivityState != (short)ActivityStateEnum.Ready
                 && activityInstance.ActivityState != (short)ActivityStateEnum.Running)
             {
-                return WfDataManagedResult.Exception("AddAssignee activity is not ready/running.");
+                return Sail.DataManageErrorAt("taskmanager.addassignee.activityNotRunning.warn");
             }
 
             var flatGuard = TryEnsureFlatAssigneeNode(kit, activityInstance);
@@ -1062,7 +1053,7 @@ namespace sailflow.data
                 desired[p.UserId] = p;
             }
             if (desired.Count == 0)
-                return WfDataManagedResult.Exception("AddAssignee requires at least one target performer.");
+                return Sail.DataManageErrorAt("taskmanager.addassignee.noneTargets.warn");
 
             var openIds = new HashSet<string>(
                 GetOpenApproverTasks(
@@ -1084,7 +1075,7 @@ namespace sailflow.data
             }
 
             if (inserted == 0)
-                return WfDataManagedResult.Exception("AddAssignee: all targets already open assignees.");
+                return Sail.DataManageErrorAt("taskmanager.addassignee.alreadyOpen.warn");
 
             RefreshActivitySignFromOpenTasks(kit, activityInstance);
             return WfDataManagedResult.Success();
@@ -1098,7 +1089,7 @@ namespace sailflow.data
             string taskId,
             FlowCommandContext context,
             PerformerList addTargets) =>
-            AddRoleAssignees(kit, taskId, context, addTargets, AssigneeRoleEnum.Assist, "AddAssist");
+            AddRoleAssignees(kit, taskId, context, addTargets, AssigneeRoleEnum.Assist, "taskmanager.addassist");
 
         /// <summary>
         /// 知会：向当前扁节点追加知会席待办（role=2）；同角色打开待办去重；不刷新 Sign；不推进。
@@ -1108,7 +1099,7 @@ namespace sailflow.data
             string taskId,
             FlowCommandContext context,
             PerformerList addTargets) =>
-            AddRoleAssignees(kit, taskId, context, addTargets, AssigneeRoleEnum.Inform, "AddInform");
+            AddRoleAssignees(kit, taskId, context, addTargets, AssigneeRoleEnum.Inform, "taskmanager.addinform");
 
         /// <summary>
         /// 扁节点按角色增量加席：打 <paramref name="role"/> 戳、同角色打开待办去重、不写 ConsultSrc、不刷新 SignIds。
@@ -1119,24 +1110,24 @@ namespace sailflow.data
             FlowCommandContext context,
             PerformerList addTargets,
             AssigneeRoleEnum role,
-            string verbLabel)
+            string messageKeyPrefix)
         {
             if (addTargets == null || addTargets.Count == 0)
-                return WfDataManagedResult.Exception(verbLabel + " requires at least one target performer.");
+                return Sail.DataManageErrorAt(messageKeyPrefix + ".noneTargets.warn");
 
             var task = GetTask(kit, taskId);
             if (task == null)
-                return WfDataManagedResult.Exception(verbLabel + " task not found.");
+                return Sail.DataManageErrorAt(messageKeyPrefix + ".taskNotFound.warn");
 
             var am = Sail.ManagerFactory.Activities;
             var activityInstance = am.GetById(kit, task.ActivityInstanceId);
             if (activityInstance.ActivityState != (short)ActivityStateEnum.Ready
                 && activityInstance.ActivityState != (short)ActivityStateEnum.Running)
             {
-                return WfDataManagedResult.Exception(verbLabel + " activity is not ready/running.");
+                return Sail.DataManageErrorAt(messageKeyPrefix + ".activityNotRunning.warn");
             }
 
-            var flatGuard = TryEnsureFlatAssigneeNode(kit, activityInstance, verbLabel);
+            var flatGuard = TryEnsureFlatAssigneeNode(kit, activityInstance, messageKeyPrefix);
             if (flatGuard != null)
                 return flatGuard;
 
@@ -1148,7 +1139,7 @@ namespace sailflow.data
                 desired[p.UserId] = p;
             }
             if (desired.Count == 0)
-                return WfDataManagedResult.Exception(verbLabel + " requires at least one target performer.");
+                return Sail.DataManageErrorAt(messageKeyPrefix + ".noneTargets.warn");
 
             var roleCode = (int)role;
             var openIds = new HashSet<string>(
@@ -1185,7 +1176,7 @@ namespace sailflow.data
             }
 
             if (inserted == 0)
-                return WfDataManagedResult.Exception(verbLabel + ": all targets already open assignees.");
+                return Sail.DataManageErrorAt(messageKeyPrefix + ".alreadyOpen.warn");
 
             // 非 Host 席不刷新 SignIds/Names（与 Consult 一致）
             return WfDataManagedResult.Success();
@@ -1207,7 +1198,7 @@ namespace sailflow.data
         /// v1 扁节点守卫：拒绝 SignTogether / SignForward 容器，以及 MainAct 指向会签/加签父的子 AI。
         /// </summary>
         WfDataManagedResult TryEnsureFlatAssigneeNode(SQLBuilder kit, ActivityInstanceEntity activityInstance)
-            => TryEnsureFlatAssigneeNode(kit, activityInstance, "AddAssignee");
+            => TryEnsureFlatAssigneeNode(kit, activityInstance, "taskmanager.addassignee");
 
         /// <summary>
         /// v1 扁节点守卫：拒绝 SignTogether / SignForward 容器，以及 MainAct 指向会签/加签父的子 AI。
@@ -1215,22 +1206,20 @@ namespace sailflow.data
         WfDataManagedResult TryEnsureFlatAssigneeNode(
             SQLBuilder kit,
             ActivityInstanceEntity activityInstance,
-            string verbLabel)
+            string messageKeyPrefix)
         {
             if (activityInstance == null)
-                return WfDataManagedResult.Exception(verbLabel + " flat guard: activity is null.");
+                return Sail.DataManageErrorAt(messageKeyPrefix + ".activityNull.warn");
 
             if (IActivityInstanceManager.IsSignForwardContainer(activityInstance)
                 || activityInstance.ComplexType == (short)ComplexTypeEnum.SignForward)
             {
-                return WfDataManagedResult.Exception(
-                    verbLabel + " requires flat node (not SignForward).");
+                return Sail.DataManageErrorAt(messageKeyPrefix + ".notFlatSignForward.warn");
             }
 
             if (activityInstance.ComplexType == (short)ComplexTypeEnum.SignTogether)
             {
-                return WfDataManagedResult.Exception(
-                    verbLabel + " requires flat node (not SignTogether).");
+                return Sail.DataManageErrorAt(messageKeyPrefix + ".notFlatSignTogether.warn");
             }
 
             if (!string.IsNullOrEmpty(activityInstance.MainActInstanceId)
@@ -1245,8 +1234,7 @@ namespace sailflow.data
                         || parent.ComplexType == (short)ComplexTypeEnum.SignForward
                         || IActivityInstanceManager.IsSignForwardContainer(parent)))
                 {
-                    return WfDataManagedResult.Exception(
-                        verbLabel + " requires flat node (child under SignTogether/SignForward).");
+                    return Sail.DataManageErrorAt(messageKeyPrefix + ".notFlatChild.warn");
                 }
             }
 
@@ -1264,18 +1252,18 @@ namespace sailflow.data
             PerformerList removeTargets)
         {
             if (removeTargets == null || removeTargets.Count == 0)
-                return WfDataManagedResult.Exception("RemoveAssignee requires at least one target performer.");
+                return Sail.DataManageErrorAt("taskmanager.removeassignee.noneTargets.warn");
 
             var task = GetTask(kit, taskId);
             if (task == null)
-                return WfDataManagedResult.Exception("RemoveAssignee task not found.");
+                return Sail.DataManageErrorAt("taskmanager.removeassignee.taskNotFound.warn");
 
             var am = Sail.ManagerFactory.Activities;
             var activityInstance = am.GetById(kit, task.ActivityInstanceId);
             if (activityInstance.ActivityState != (short)ActivityStateEnum.Ready
                 && activityInstance.ActivityState != (short)ActivityStateEnum.Running)
             {
-                return WfDataManagedResult.Exception("RemoveAssignee activity is not ready/running.");
+                return Sail.DataManageErrorAt("taskmanager.removeassignee.activityNotRunning.warn");
             }
 
             var removeIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -1285,7 +1273,7 @@ namespace sailflow.data
                     removeIds.Add(p.UserId);
             }
             if (removeIds.Count == 0)
-                return WfDataManagedResult.Exception("RemoveAssignee requires at least one target performer.");
+                return Sail.DataManageErrorAt("taskmanager.removeassignee.noneTargets.warn");
 
             // 仅减常规办理人；沟通参与者不计名额、不可当减签目标语义主体
             var open = GetOpenApproverTasks(
@@ -1297,10 +1285,10 @@ namespace sailflow.data
                 .Where(t => removeIds.Contains(t.SignId))
                 .ToList();
             if (toClose.Count == 0)
-                return WfDataManagedResult.Exception("RemoveAssignee: no open task matched the targets.");
+                return Sail.DataManageErrorAt("taskmanager.removeassignee.noMatched.warn");
 
             if (open.Count - toClose.Count < 1)
-                return WfDataManagedResult.Exception("RemoveAssignee cannot remove the last open assignee.");
+                return Sail.DataManageErrorAt("taskmanager.removeassignee.lastAssignee.warn");
 
             foreach (var t in toClose)
             {
@@ -1366,33 +1354,33 @@ namespace sailflow.data
             FlowCommandContext context)
         {
             if (string.IsNullOrWhiteSpace(taskId))
-                return WfDataManagedResult.Exception("TakeOn requires TaskId.");
+                return Sail.DataManageErrorAt("taskmanager.takeon.requiresTaskId.warn");
 
             var task = GetTask(kit, taskId);
             if (task == null)
-                return WfDataManagedResult.Exception("TakeOn task not found.");
+                return Sail.DataManageErrorAt("taskmanager.takeon.taskNotFound.warn");
             if (!AssigneeRoleHelper.CanAdvance(task.AssigneeRole))
-                return WfDataManagedResult.Exception("TakeOn requires a Host assignee task.");
+                return Sail.DataManageErrorAt("taskmanager.takeon.requiresHost.warn");
             if (!string.IsNullOrWhiteSpace(context?.UserId)
                 && !string.Equals(task.SignId, context.UserId, StringComparison.OrdinalIgnoreCase))
-                return WfDataManagedResult.Exception("TakeOn requires the current user's to-do.");
+                return Sail.DataManageErrorAt("taskmanager.takeon.notMine.warn");
             if (task.TaskState != (short)TaskStateEnum.Waiting
                 && task.TaskState != (short)TaskStateEnum.Reading)
-                return WfDataManagedResult.Exception("TakeOn task is not ready/running.");
+                return Sail.DataManageErrorAt("taskmanager.takeon.notTodo.warn");
 
             var am = Sail.ManagerFactory.Activities;
             var activityInstance = am.GetById(kit, task.ActivityInstanceId);
             if (activityInstance == null)
-                return WfDataManagedResult.Exception("TakeOn activity not found.");
+                return Sail.DataManageErrorAt("taskmanager.takeon.activityNotFound.warn");
             if (activityInstance.ActivityState != (short)ActivityStateEnum.Ready
                 && activityInstance.ActivityState != (short)ActivityStateEnum.Running)
             {
-                return WfDataManagedResult.Exception("TakeOn activity is not ready/running.");
+                return Sail.DataManageErrorAt("taskmanager.takeon.activityNotRunning.warn");
             }
 
             ResolveTakeOnScope(activityInstance, am, kit, out var scopeRoot, out var leaveType);
             if (!TakeOnPeerHelper.IsTakeOnLeaveAllowed(leaveType))
-                return WfDataManagedResult.Exception("TakeOn requires Leave=Race or GroupRace.");
+                return Sail.DataManageErrorAt("taskmanager.takeon.leaveNotAllowed.warn");
 
             var open = CollectOpenApproversInTakeOnScope(kit, scopeRoot, activityInstance);
             var toClose = TakeOnPeerHelper.FilterPeersToClose(
@@ -1593,25 +1581,25 @@ namespace sailflow.data
             PerformerList targets)
         {
             if (targets == null || targets.Count == 0)
-                return WfDataManagedResult.Exception("Consult requires at least one target performer.");
+                return Sail.DataManageErrorAt("taskmanager.consult.noneTargets.warn");
 
             var srcTask = GetTask(kit, srcTaskId);
             if (srcTask == null)
-                return WfDataManagedResult.Exception("Consult source task not found.");
+                return Sail.DataManageErrorAt("taskmanager.consult.taskNotFound.warn");
             if (AssigneeRoleHelper.IsParticipant(srcTask.AssigneeRole))
-                return WfDataManagedResult.Exception("Consult cannot be started from a participant task.");
+                return Sail.DataManageErrorAt("taskmanager.consult.fromParticipant.warn");
             if (!string.Equals(srcTask.SignId, context?.UserId, StringComparison.OrdinalIgnoreCase))
-                return WfDataManagedResult.Exception("Consult requires the current user's to-do.");
+                return Sail.DataManageErrorAt("taskmanager.consult.notMine.warn");
             if (srcTask.TaskState != (short)TaskStateEnum.Waiting
                 && srcTask.TaskState != (short)TaskStateEnum.Reading)
-                return WfDataManagedResult.Exception("Consult task is not ready/running.");
+                return Sail.DataManageErrorAt("taskmanager.consult.notTodo.warn");
 
             var am = Sail.ManagerFactory.Activities;
             var activityInstance = am.GetById(kit, srcTask.ActivityInstanceId);
             if (activityInstance.ActivityState != (short)ActivityStateEnum.Ready
                 && activityInstance.ActivityState != (short)ActivityStateEnum.Running)
             {
-                return WfDataManagedResult.Exception("Consult activity is not ready/running.");
+                return Sail.DataManageErrorAt("taskmanager.consult.activityNotRunning.warn");
             }
 
             var existingOpen = GetOpenParticipantsBySrc(kit, srcTaskId);
@@ -1669,7 +1657,7 @@ namespace sailflow.data
             }
 
             if (created == 0 && existingOpen.Count == 0)
-                return WfDataManagedResult.Exception("Consult: no valid participant created.");
+                return Sail.DataManageErrorAt("taskmanager.consult.noParticipant.warn");
 
             return WfDataManagedResult.Success();
         }
@@ -1682,20 +1670,20 @@ namespace sailflow.data
         {
             var task = GetTask(kit, taskId);
             if (task == null)
-                return WfDataManagedResult.Exception("Acknowledge task not found.");
+                return Sail.DataManageErrorAt("taskmanager.acknowledge.taskNotFound.warn");
             if (!AssigneeRoleHelper.IsAssist(task.AssigneeRole)
                 && !AssigneeRoleHelper.IsInform(task.AssigneeRole))
-                return WfDataManagedResult.Exception("Acknowledge requires an Assist or Inform task.");
+                return Sail.DataManageErrorAt("taskmanager.acknowledge.requiresAssistOrInform.warn");
             if (AssigneeRoleHelper.IsInform(task.AssigneeRole)
                 && context?.Conditions != null
                 && ((context.Conditions.TryGetValue("comment", out var cmt) && !string.IsNullOrWhiteSpace(cmt))
                     || (context.Conditions.TryGetValue("Comment", out var cmt2) && !string.IsNullOrWhiteSpace(cmt2))))
-                return WfDataManagedResult.Exception("Inform role cannot submit comments.");
+                return Sail.DataManageErrorAt("taskmanager.acknowledge.informNoComment.warn");
             if (!string.Equals(task.SignId, context?.UserId, StringComparison.OrdinalIgnoreCase))
-                return WfDataManagedResult.Exception("Acknowledge requires the current user's to-do.");
+                return Sail.DataManageErrorAt("taskmanager.acknowledge.notMine.warn");
             if (task.TaskState != (short)TaskStateEnum.Waiting
                 && task.TaskState != (short)TaskStateEnum.Reading)
-                return WfDataManagedResult.Exception("Acknowledge task is not ready/running.");
+                return Sail.DataManageErrorAt("taskmanager.acknowledge.notTodo.warn");
 
             EndTaskState(kit, taskId, TaskStateEnum.Completed, context);
             FireTaskLifecycle(kit, GetTask(kit, taskId), context, TaskNotifyKind.Completed);
@@ -1710,13 +1698,13 @@ namespace sailflow.data
         {
             var srcTask = GetTask(kit, srcTaskId);
             if (srcTask == null)
-                return WfDataManagedResult.Exception("RecallConsult source task not found.");
+                return Sail.DataManageErrorAt("taskmanager.recallconsult.taskNotFound.warn");
             if (!string.Equals(srcTask.SignId, context?.UserId, StringComparison.OrdinalIgnoreCase))
-                return WfDataManagedResult.Exception("RecallConsult requires the current user's to-do.");
+                return Sail.DataManageErrorAt("taskmanager.recallconsult.notMine.warn");
 
             var open = GetOpenParticipantsBySrc(kit, srcTaskId);
             if (open.Count == 0)
-                return WfDataManagedResult.Exception("RecallConsult: no open participants.");
+                return Sail.DataManageErrorAt("taskmanager.recallconsult.noOpenParticipants.warn");
 
             var am = Sail.ManagerFactory.Activities;
             var activityInstance = am.GetById(kit, srcTask.ActivityInstanceId);

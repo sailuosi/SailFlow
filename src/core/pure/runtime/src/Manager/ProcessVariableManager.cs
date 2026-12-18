@@ -221,11 +221,18 @@ namespace sailflow.data
 
             if (existProcessVariable != null)
             {
+                var now = DateTime.UtcNow;
                 existProcessVariable.Value = entity.Value;
-                existProcessVariable.UpdatedDateTime = DateTime.UtcNow;
+                existProcessVariable.UpdatedDateTime = now;
                 if (string.IsNullOrWhiteSpace(existProcessVariable.ProcessId))
                     existProcessVariable.ProcessId = entity.ProcessId;
-                Update(kit, existProcessVariable);
+                Update(kit, new ProcessVariableEntity
+                {
+                    ProcessVariableId = existProcessVariable.ProcessVariableId,
+                    ProcessId = existProcessVariable.ProcessId,
+                    Value = existProcessVariable.Value,
+                    UpdatedDateTime = now
+                });
                 return existProcessVariable.ProcessVariableId;
             }
 

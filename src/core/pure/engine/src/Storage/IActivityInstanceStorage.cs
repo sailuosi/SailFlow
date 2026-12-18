@@ -9,7 +9,8 @@ namespace sailflow.storage
 {
     /// <summary>
     /// 活动实例表纯库交互（kit 首参、无状态）。
-    /// 热点状态与办结走 <see cref="UpdateState"/>、<see cref="EndState"/>，勿热路径整行 Update。
+    /// 更新约定：按主键改单实体时用 <see cref="Update"/>（未改列传 null，依赖 IgnoreNull）；
+    /// 非主键或多条件复合 where（如状态 CAS）走 <see cref="UpdateState"/> / <see cref="EndState"/> / <see cref="CancelOpen"/> 等专用 API。
     /// </summary>
     public interface IActivityInstanceStorage
     {
@@ -120,7 +121,10 @@ namespace sailflow.storage
         /// <summary>插入活动实例，返回主键。</summary>
         string Insert(SQLBuilder kit, ActivityInstanceEntity entity);
 
-        /// <summary>整行更新。热点状态与办结走 <see cref="UpdateState"/>、<see cref="EndState"/>，勿热路径整行 Update。</summary>
+        /// <summary>
+        /// 按主键更新。约定：只设主键与需要变更的列，其余保持 null；
+        /// 复合 where / CAS 用 <see cref="EndState"/> / <see cref="CancelOpen"/> 等专用 API。
+        /// </summary>
         void Update(SQLBuilder kit, ActivityInstanceEntity entity);
 
         /// <summary>按主键删除活动实例。</summary>

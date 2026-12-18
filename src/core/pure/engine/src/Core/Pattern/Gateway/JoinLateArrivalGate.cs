@@ -174,6 +174,10 @@ internal static class JoinLateArrivalGate
             return;
 
         fromActivityInstance.CanNotRenewInstance = 1;
-        activityInstanceManager.Update(kit, fromActivityInstance);
+        activityInstanceManager.Update(kit, new ActivityInstanceEntity
+        {
+            ActivityInstanceId = fromActivityInstance.ActivityInstanceId,
+            CanNotRenewInstance = (byte)1
+        });
     }
 }

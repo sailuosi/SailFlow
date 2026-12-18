@@ -162,6 +162,10 @@ namespace sailflow.data
             Update(kit, entity);
         }
 
+        /// <summary>
+        /// 按主键更新。约定：实体只带主键与变更列，其余 null；
+        /// 复合 where / CAS 走 Storage.UpdateState。
+        /// </summary>
         public void Update(SQLBuilder kit, ProcessInstanceEntity entity)
             => Storage.Update(kit, entity);
 
@@ -547,12 +551,21 @@ namespace sailflow.data
                 if (entity == null || entity.ProcessState != (short)ProcessStateEnum.Running)
                     throw FailThrow(new WorkflowException(Sail.Messages.GetEngineMessage("processinstancemanager.cancel.error")), "Cancel");
 
+                var n = Storage.UpdateState(
+                    kit,
+                    entity.ProcessInstanceId,
+                    (short)ProcessStateEnum.Canceled,
+                    updatedUserId: context.UserId,
+                    updatedUserName: context.UserName,
+                    expectedCurrentState: (short)ProcessStateEnum.Running,
+                    recordStatusInvalid: 1);
+                if (n <= 0)
+                    throw FailThrow(new WorkflowException(Sail.Messages.GetEngineMessage("processinstancemanager.cancel.error")), "Cancel");
                 entity.ProcessState = (short)ProcessStateEnum.Canceled;
                 entity.RecordStatusInvalid = 1;
                 entity.UpdatedUserId = context.UserId;
                 entity.UpdatedUserName = context.UserName;
                 entity.UpdatedDateTime = DateTime.UtcNow;
-                Update(kit, entity);
                 return true;
             }
             catch (System.Exception e)
@@ -628,14 +641,33 @@ namespace sailflow.data
                 || entity.ProcessState == (int)ProcessStateEnum.Ready
                 || entity.ProcessState == (int)ProcessStateEnum.Suspended)
             {
+                var endedAt = DateTime.UtcNow;
+                var n = Storage.UpdateState(
+                    kit,
+                    entity.ProcessInstanceId,
+                    (short)ProcessStateEnum.Terminated,
+                    updatedUserId: userId,
+                    updatedUserName: userName,
+                    endedDateTime: endedAt,
+                    endedUserId: userId,
+                    endedUserName: userName,
+                    expectedCurrentStates: new short[]
+                    {
+                        (short)ProcessStateEnum.Running,
+                        (short)ProcessStateEnum.Ready,
+                        (short)ProcessStateEnum.Suspended
+                    });
+                if (n <= 0)
+                    throw FailThrow(new ProcessInstanceException(Sail.Messages.GetEngineMessage("processinstancemanager.terminate.error")), "Terminate");
                 entity.ProcessState = (short)ProcessStateEnum.Terminated;
                 entity.EndedUserId = userId;
                 entity.EndedUserName = userName;
-                entity.EndedDateTime = DateTime.UtcNow;
-                Update(kit, entity);
+                entity.EndedDateTime = endedAt;
+                entity.UpdatedUserId = userId;
+                entity.UpdatedUserName = userName;
+                entity.UpdatedDateTime = endedAt;
 
                 // 级联收口未完结活动与待办，避免实例已终止但待办仍可办
-                var endedAt = DateTime.UtcNow;
                 ActivityStorage.TerminateOpenByProcessInstance(
                     kit, entity.ProcessInstanceId, endedAt, userId, userName);
 
@@ -675,11 +707,19 @@ namespace sailflow.data
                 || entity.ProcessState == (int)ProcessStateEnum.Ready
                 || entity.ProcessState == (int)ProcessStateEnum.Suspended)
             {
+                var now = DateTime.UtcNow;
+                Update(kit, new ProcessInstanceEntity
+                {
+                    ProcessInstanceId = entity.ProcessInstanceId,
+                    DueAt = overdueDateTime,
+                    UpdatedUserId = context.UserId,
+                    UpdatedUserName = context.UserName,
+                    UpdatedDateTime = now
+                });
                 entity.DueAt = overdueDateTime;
                 entity.UpdatedUserId = context.UserId;
                 entity.UpdatedUserName = context.UserName;
-                entity.UpdatedDateTime = DateTime.UtcNow;
-                Update(kit, entity);
+                entity.UpdatedDateTime = now;
                 return true;
             }
             throw FailThrow(new ProcessInstanceException(Sail.Messages.GetEngineMessage("processinstancemanager.setoverdue.error")), "SetOverdue");

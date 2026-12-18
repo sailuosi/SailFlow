@@ -179,9 +179,15 @@ namespace sailflow.data
                 if (!PayloadActivityIdMatches(row.PayloadJson, activityId))
                     continue;
 
+                var now = DateTime.UtcNow;
+                Storage.Update(kit, new HookOutboxEntity
+                {
+                    HookOutboxId = row.HookOutboxId,
+                    ActivityInstanceId = activityInstanceId,
+                    UpdatedAt = now
+                });
                 row.ActivityInstanceId = activityInstanceId;
-                row.UpdatedAt = DateTime.UtcNow;
-                Storage.Update(kit, row);
+                row.UpdatedAt = now;
                 n++;
             }
 
@@ -246,16 +252,7 @@ namespace sailflow.data
 
         public void ResetDead(SQLBuilder kit, string id)
         {
-            var row = Storage.GetById(kit, id);
-            if (row == null || row.Status != HookOutboxStatus.Dead)
-                return;
-
-            row.Status = HookOutboxStatus.Pending;
-            row.Attempt = 0;
-            row.NextRetryAt = null;
-            row.LastError = null;
-            row.UpdatedAt = DateTime.UtcNow;
-            Storage.Update(kit, row);
+            Storage.CasResetDead(kit, id, DateTime.UtcNow);
         }
 
         public IList<HookOutboxEntity> QueryByStatus(SQLBuilder kit, string status, int limit = 100)
@@ -366,19 +363,7 @@ namespace sailflow.data
         }
 
         private bool ResetDeadIfDead(SQLBuilder kit, string id)
-        {
-            var row = Storage.GetById(kit, id);
-            if (row == null || row.Status != HookOutboxStatus.Dead)
-                return false;
-
-            row.Status = HookOutboxStatus.Pending;
-            row.Attempt = 0;
-            row.NextRetryAt = null;
-            row.LastError = null;
-            row.UpdatedAt = DateTime.UtcNow;
-            Storage.Update(kit, row);
-            return true;
-        }
+            => Storage.CasResetDead(kit, id, DateTime.UtcNow) > 0;
 
         private bool TryClaimOne(SQLBuilder kit, string id, int leaseSeconds, out HookOutboxEntity row)
         {

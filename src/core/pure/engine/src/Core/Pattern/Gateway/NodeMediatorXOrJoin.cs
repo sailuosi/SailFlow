@@ -123,7 +123,11 @@ namespace sailflow.run{
                 return;
 
             fromActivityInstance.CanNotRenewInstance = 1;
-            base.IActivityInstanceManager.Update(kit, fromActivityInstance);
+            base.IActivityInstanceManager.Update(kit, new ActivityInstanceEntity
+            {
+                ActivityInstanceId = fromActivityInstance.ActivityInstanceId,
+                CanNotRenewInstance = (byte)1
+            });
         }
     }
 }

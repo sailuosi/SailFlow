@@ -52,7 +52,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.RemoveAssignee_ErrorArguments;
-                result.Message = "RemoveAssignee requires TaskId.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.removeassignee.requiresTaskId.warn");
                 return false;
             }
 
@@ -61,7 +61,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.RemoveAssignee_NoneTargets;
-                result.Message = "RemoveAssignee requires NextActivityPerformers with at least one user.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.removeassignee.noneTargets.warn");
                 return false;
             }
 
@@ -71,7 +71,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.RemoveAssignee_ErrorArguments;
-                result.Message = "RemoveAssignee task not found.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.removeassignee.taskNotFound.warn");
                 return false;
             }
 
@@ -101,7 +101,7 @@ namespace sailflow.lanes
             }
 
             result.Status = WfExecutedStatus.Success;
-            result.Message = "RemoveAssignee succeeded.";
+            result.Message = Sail.Messages.GetEngineMessage("taskmanager.removeassignee.success");
         }
 
         /// <summary>
@@ -110,7 +110,7 @@ namespace sailflow.lanes
         protected override string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;
-            return "RemoveAssigneeProcess error: " + error;
+            return Sail.Messages.GetEngineMessage("workflowservice.removeassigneeprocess.error", error);
         }
 
         /// <summary>
@@ -125,15 +125,33 @@ namespace sailflow.lanes
         {
             if (string.IsNullOrEmpty(message))
                 return WfExceptionType.RemoveAssignee_RuntimeError;
-            if (message.Contains("last open", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "lastAssignee", "last open", "最后一名"))
                 return WfExceptionType.RemoveAssignee_LastAssignee;
-            if (message.Contains("ready/running", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "activityNotRunning", "ready/running", "不在就绪或运行"))
                 return WfExceptionType.RemoveAssignee_NotInRunning;
-            if (message.Contains("target", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("performer", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("matched", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "noMatched", "matched the targets", "没有匹配",
+                    "noneTargets", "at least one target", "至少需要一个"))
                 return WfExceptionType.RemoveAssignee_NoneTargets;
+
+            if (ContainsAny(message, "taskNotFound", "task not found", "任务不存在",
+                    "requiresTaskId", "requires TaskId", "需要指定待办"))
+                return WfExceptionType.RemoveAssignee_ErrorArguments;
+
             return WfExceptionType.RemoveAssignee_RuntimeError;
+        }
+
+        static bool ContainsAny(string message, params string[] tokens)
+        {
+            foreach (var t in tokens)
+            {
+                if (!string.IsNullOrEmpty(t)
+                    && message.Contains(t, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
         }
     }
 }

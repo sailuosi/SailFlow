@@ -48,7 +48,12 @@ namespace sailflow.run{
                     var seatCount = children.Count + 1;
                     container.CompleteOrder = seatCount;
                     container.LeaveJudgeParams = "{\"completeCount\":" + seatCount.ToString() + "}";
-                    base.IActivityInstanceManager.Update(Kit, container);
+                    base.IActivityInstanceManager.Update(Kit, new ActivityInstanceEntity
+                    {
+                        ActivityInstanceId = container.ActivityInstanceId,
+                        CompleteOrder = container.CompleteOrder,
+                        LeaveJudgeParams = container.LeaveJudgeParams
+                    });
                 }
             }
             catch (System.Exception)
@@ -70,7 +75,13 @@ namespace sailflow.run{
             if (IActivityInstanceManager.IsSignForwardContainer(current))
             {
                 ApplyStackLeaveOnContainer(current, signForwardType, controlParamSheet);
-                base.IActivityInstanceManager.Update(Kit, current);
+                base.IActivityInstanceManager.Update(Kit, new ActivityInstanceEntity
+                {
+                    ActivityInstanceId = current.ActivityInstanceId,
+                    LeaveJudgeType = current.LeaveJudgeType,
+                    LeaveJudgeParams = current.LeaveJudgeParams,
+                    MergeType = current.MergeType
+                });
                 // 前加签再加人：发起人待办仍后置
                 CloseInitiatorOpenTasksIfBefore(current, signForwardType, context);
                 return current;
@@ -90,7 +101,18 @@ namespace sailflow.run{
                 // 容器保持可办（发起人直属 Task）；勿 Suspended
                 if (current.ActivityState == (short)ActivityStateEnum.Suspended)
                     current.ActivityState = (short)ActivityStateEnum.Ready;
-                base.IActivityInstanceManager.Update(Kit, current);
+                base.IActivityInstanceManager.Update(Kit, new ActivityInstanceEntity
+                {
+                    ActivityInstanceId = current.ActivityInstanceId,
+                    LeaveJudgeType = current.LeaveJudgeType,
+                    LeaveJudgeParams = current.LeaveJudgeParams,
+                    MergeType = current.MergeType,
+                    ComplexType = current.ComplexType,
+                    SignForwardType = current.SignForwardType,
+                    SignIds = current.SignIds,
+                    SignNames = current.SignNames,
+                    ActivityState = current.ActivityState
+                });
                 EnsureInitiatorDirectTask(current, resource, signForwardType, context);
                 CloseInitiatorOpenTasksIfBefore(current, signForwardType, context);
                 return current;
@@ -137,8 +159,9 @@ namespace sailflow.run{
 
             foreach (var t in open)
             {
-                ITaskManager.ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.SignedForwardOut);
-                base.ITaskManager.Update(Kit, t);
+                // 复合 where：办结打开待办 CAS（EndState Waiting|Reading）
+                base.ITaskManager.EndTaskState(
+                    Kit, t.TaskId, TaskStateEnum.Closed, context, TaskEndTypes.SignedForwardOut);
             }
         }
 
@@ -189,7 +212,13 @@ namespace sailflow.run{
             task.ActivityInstanceId = container.ActivityInstanceId;
             task.ActivityId = container.ActivityId;
             task.ActivityName = container.ActivityName;
-            base.ITaskManager.Update(Kit, task);
+            base.ITaskManager.Update(Kit, new TaskEntity
+            {
+                TaskId = task.TaskId,
+                ActivityInstanceId = container.ActivityInstanceId,
+                ActivityId = container.ActivityId,
+                ActivityName = container.ActivityName
+            });
         }
 
         private void EnsureInitiatorDirectTask(

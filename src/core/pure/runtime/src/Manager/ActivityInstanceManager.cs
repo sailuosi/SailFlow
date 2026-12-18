@@ -1067,7 +1067,11 @@ namespace sailflow.data
             if (activityInstance.ApprovalStatus == (short)ApprovalStatusEnum.Null)
             {
                 activityInstance.ApprovalStatus = (short)status;
-                Update(kit, activityInstance);
+                Update(kit, new ActivityInstanceEntity
+                {
+                    ActivityInstanceId = activityInstance.ActivityInstanceId,
+                    ApprovalStatus = (short)status
+                });
             }
         }
 
@@ -1119,7 +1123,8 @@ namespace sailflow.data
         }
 
         /// <summary>
-        /// 更新活动实例
+        /// 按主键更新活动实例。约定：实体只带主键与变更列，其余 null；
+        /// 复合 where / CAS 走 UpdateState / EndState / CancelOpen。
         /// </summary>
         public void Update(ActivityInstanceEntity entity)
         {
@@ -1197,11 +1202,12 @@ namespace sailflow.data
                         || child.ActivityState == (short)ActivityStateEnum.Running
                         || child.ActivityState == (short)ActivityStateEnum.Suspended)
                     {
+                        // 复合 where：CancelOpen CAS，非整行 Update
+                        Cancel(kit, child.ActivityInstanceId, context);
                         child.ActivityState = (short)ActivityStateEnum.Cancelled;
                         child.UpdatedUserId = context?.UserId;
                         child.UpdatedUserName = context?.UserName;
                         child.UpdatedDateTime = System.DateTime.UtcNow;
-                        Update(kit, child);
                         Sail.ManagerFactory.Tasks.CloseOpenApproverTasksOnActivityIds(
                             kit,
                             root.ProcessInstanceId,

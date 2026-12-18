@@ -49,7 +49,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.Acknowledge_ErrorArguments;
-                result.Message = "Acknowledge requires TaskId.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.acknowledge.requiresTaskId.warn");
                 return false;
             }
 
@@ -59,7 +59,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.Acknowledge_ErrorArguments;
-                result.Message = "Acknowledge task not found.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.acknowledge.taskNotFound.warn");
                 return false;
             }
 
@@ -68,7 +68,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.Acknowledge_NotParticipant;
-                result.Message = "Acknowledge requires an Assist or Inform task.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.acknowledge.requiresAssistOrInform.warn");
                 return false;
             }
 
@@ -98,7 +98,7 @@ namespace sailflow.lanes
             }
 
             result.Status = WfExecutedStatus.Success;
-            result.Message = "Acknowledge succeeded.";
+            result.Message = Sail.Messages.GetEngineMessage("taskmanager.acknowledge.success");
         }
 
         /// <summary>
@@ -107,7 +107,7 @@ namespace sailflow.lanes
         protected override string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;
-            return "AcknowledgeProcess error: " + error;
+            return Sail.Messages.GetEngineMessage("workflowservice.acknowledgeprocess.error", error);
         }
 
         /// <summary>
@@ -122,13 +122,33 @@ namespace sailflow.lanes
         {
             if (string.IsNullOrEmpty(message))
                 return WfExceptionType.Acknowledge_RuntimeError;
-            if (message.Contains("participant", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "requiresAssistOrInform", "Assist or Inform", "协办或知会",
+                    "informNoComment", "cannot submit comments", "不能提交意见"))
                 return WfExceptionType.Acknowledge_NotParticipant;
-            if (message.Contains("current user's", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "notMine", "current user's", "只能阅办当前用户"))
                 return WfExceptionType.Acknowledge_NotMineTask;
-            if (message.Contains("ready/running", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "notTodo", "ready/running", "不在待办状态"))
                 return WfExceptionType.Acknowledge_NotInRunning;
+
+            if (ContainsAny(message, "taskNotFound", "task not found", "任务不存在",
+                    "requiresTaskId", "requires TaskId", "需要指定待办"))
+                return WfExceptionType.Acknowledge_ErrorArguments;
+
             return WfExceptionType.Acknowledge_RuntimeError;
+        }
+
+        static bool ContainsAny(string message, params string[] tokens)
+        {
+            foreach (var t in tokens)
+            {
+                if (!string.IsNullOrEmpty(t)
+                    && message.Contains(t, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
         }
     }
 }

@@ -49,7 +49,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.RecallConsult_ErrorArguments;
-                result.Message = "RecallConsult requires TaskId.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.recallconsult.requiresTaskId.warn");
                 return false;
             }
 
@@ -59,7 +59,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.RecallConsult_ErrorArguments;
-                result.Message = "RecallConsult task not found.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.recallconsult.taskNotFound.warn");
                 return false;
             }
 
@@ -89,7 +89,7 @@ namespace sailflow.lanes
             }
 
             result.Status = WfExecutedStatus.Success;
-            result.Message = "RecallConsult succeeded.";
+            result.Message = Sail.Messages.GetEngineMessage("taskmanager.recallconsult.success");
         }
 
         /// <summary>
@@ -98,7 +98,7 @@ namespace sailflow.lanes
         protected override string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;
-            return "RecallConsultProcess error: " + error;
+            return Sail.Messages.GetEngineMessage("workflowservice.recallconsultprocess.error", error);
         }
 
         /// <summary>
@@ -113,11 +113,29 @@ namespace sailflow.lanes
         {
             if (string.IsNullOrEmpty(message))
                 return WfExceptionType.RecallConsult_RuntimeError;
-            if (message.Contains("no open", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "noOpenParticipants", "no open participants", "没有打开的参与者"))
                 return WfExceptionType.RecallConsult_NoneOpen;
-            if (message.Contains("current user's", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "notMine", "current user's", "只能收回当前用户"))
                 return WfExceptionType.RecallConsult_NotMineTask;
+
+            if (ContainsAny(message, "taskNotFound", "task not found", "源任务不存在",
+                    "requiresTaskId", "requires TaskId", "需要指定待办"))
+                return WfExceptionType.RecallConsult_ErrorArguments;
+
             return WfExceptionType.RecallConsult_RuntimeError;
+        }
+
+        static bool ContainsAny(string message, params string[] tokens)
+        {
+            foreach (var t in tokens)
+            {
+                if (!string.IsNullOrEmpty(t)
+                    && message.Contains(t, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
         }
     }
 }

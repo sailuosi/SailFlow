@@ -50,7 +50,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.TakeOn_ErrorArguments;
-                result.Message = "TakeOn requires TaskId.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.takeon.requiresTaskId.warn");
                 return false;
             }
 
@@ -60,7 +60,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.TakeOn_ErrorArguments;
-                result.Message = "TakeOn task not found.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.takeon.taskNotFound.warn");
                 return false;
             }
 
@@ -68,7 +68,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.TakeOn_ErrorArguments;
-                result.Message = "TakeOn cannot start from a participant task.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.takeon.requiresHost.warn");
                 return false;
             }
 
@@ -77,7 +77,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.TakeOn_NotMineTask;
-                result.Message = "TakeOn requires the current user's to-do.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.takeon.notMine.warn");
                 return false;
             }
 
@@ -86,7 +86,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.TakeOn_ErrorArguments;
-                result.Message = "TakeOn activity not found.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.takeon.activityNotFound.warn");
                 return false;
             }
 
@@ -95,7 +95,7 @@ namespace sailflow.lanes
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.TakeOn_NotInRunning;
-                result.Message = "TakeOn activity is not ready/running.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.takeon.activityNotRunning.warn");
                 return false;
             }
 
@@ -105,7 +105,7 @@ namespace sailflow.lanes
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.TakeOn_LeaveNotAllowed;
                 result.ReasonCode = WfExceptionType.TakeOnLeaveNotAllowed;
-                result.Message = "TakeOn requires Leave=Race or GroupRace.";
+                result.Message = Sail.Messages.GetEngineMessage("taskmanager.takeon.leaveNotAllowed.warn");
                 return false;
             }
 
@@ -136,7 +136,7 @@ namespace sailflow.lanes
             }
 
             result.Status = WfExecutedStatus.Success;
-            result.Message = "TakeOn succeeded.";
+            result.Message = Sail.Messages.GetEngineMessage("taskmanager.takeon.success");
         }
 
         /// <summary>
@@ -145,7 +145,7 @@ namespace sailflow.lanes
         protected override string FormatFailedMessage(Exception e)
         {
             var error = e.InnerException != null ? e.InnerException.Message : e.Message;
-            return "TakeOnProcess error: " + error;
+            return Sail.Messages.GetEngineMessage("workflowservice.takeonprocess.error", error);
         }
 
         /// <summary>
@@ -179,18 +179,34 @@ namespace sailflow.lanes
         {
             if (string.IsNullOrEmpty(message))
                 return WfExceptionType.TakeOn_RuntimeError;
-            if (message.Contains("Leave", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("Race", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "leaveNotAllowed", "Leave=Race", "GroupRace", "仅支持 Leave"))
                 return WfExceptionType.TakeOn_LeaveNotAllowed;
-            if (message.Contains("ready/running", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "activityNotRunning", "notTodo", "ready/running",
+                    "不在就绪或运行", "不在待办状态"))
                 return WfExceptionType.TakeOn_NotInRunning;
-            if (message.Contains("not found", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("TaskId", StringComparison.OrdinalIgnoreCase))
-                return WfExceptionType.TakeOn_ErrorArguments;
-            if (message.Contains("current user", StringComparison.OrdinalIgnoreCase)
-                || message.Contains("mine", StringComparison.OrdinalIgnoreCase))
+
+            if (ContainsAny(message, "notMine", "current user's", "只能认领当前用户"))
                 return WfExceptionType.TakeOn_NotMineTask;
+
+            if (ContainsAny(message, "requiresHost", "Host assignee", "主办待办",
+                    "taskNotFound", "activityNotFound", "requiresTaskId", "requires TaskId",
+                    "任务不存在", "活动不存在", "需要指定待办"))
+                return WfExceptionType.TakeOn_ErrorArguments;
+
             return WfExceptionType.TakeOn_RuntimeError;
+        }
+
+        static bool ContainsAny(string message, params string[] tokens)
+        {
+            foreach (var t in tokens)
+            {
+                if (!string.IsNullOrEmpty(t)
+                    && message.Contains(t, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
         }
     }
 }
