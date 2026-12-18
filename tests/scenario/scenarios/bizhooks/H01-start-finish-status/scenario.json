@@ -1,0 +1,36 @@
+{
+  "id": "H01-start-finish-status",
+  "suite": "bizhooks",
+  "title": "发起至办结：ProcessStatus + OnFinish",
+  "tags": ["hooks", "status", "finish"],
+  "process": {
+    "ref": "../../engine/S01-linear-approve/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000d1",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver": { "userId": "u-apr", "userName": "乙" }
+    },
+    "businessKey": "H01"
+  },
+  "steps": [
+    { "verb": "start", "actor": "applicant", "args": { "assignee": "approver" } },
+    { "verb": "approve", "actor": "approver" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 },
+    "hooks": {
+      "match": "orderedSubtree",
+      "calls": [
+        { "hook": "ProcessStatus", "payload": { "status": "started" } },
+        { "hook": "ProcessStatus", "payload": { "status": "completed" } },
+        { "hook": "OnFinish" }
+      ],
+      "counts": { "OnFinish": 1 }
+    }
+  },
+  "options": { "keepOnFailure": true }
+}

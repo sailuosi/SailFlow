@@ -1,3 +1,5 @@
+using sailflow.scenario.bizhooks;
+using sailflow.scenario.core.Abstractions;
 using sailflow.scenario.core.Loading;
 using sailflow.scenario.core.Pipeline;
 using sailflow.scenario.core.Reporting;
@@ -7,12 +9,14 @@ static int Usage()
 {
     Console.WriteLine("""
         Usage:
-          run --suite engine --scenario <id> [--db <path>] [--keep] [--report <json>]
-          run --suite engine --all [--db <path>] [--keep] [--report <json>]
+          run --suite engine|bizhooks --scenario <id> [--db <path>] [--keep] [--report <json>]
+          run --suite engine|bizhooks --all [--db <path>] [--keep] [--report <json>]
+          run --all-suites [--keep] [--report <json>]
 
         Defaults:
           scenarios root: <repo>/tests/scenario/scenarios
           db: <repo>/tests/scenario/.runs/scenario.db
+               (bizhooks → .runs/bizhooks.db；--all-suites 各套件各一库)
         """);
     return 2;
 }
@@ -23,6 +27,7 @@ if (args.Length == 0 || !string.Equals(args[0], "run", StringComparison.OrdinalI
 string? suite = null;
 string? scenarioId = null;
 var all = false;
+var allSuites = false;
 var keep = false;
 string? dbPath = null;
 string? reportPath = null;
@@ -37,6 +42,7 @@ for (var i = 1; i < args.Length; i++)
         case "--scenario":
         case "--id": scenarioId = Next(); break;
         case "--all": all = true; break;
+        case "--all-suites": allSuites = true; break;
         case "--keep": keep = true; break;
         case "--db": dbPath = Next(); break;
         case "--report": reportPath = Next(); break;
@@ -46,56 +52,96 @@ for (var i = 1; i < args.Length; i++)
     }
 }
 
-suite ??= "engine";
-if (!all && string.IsNullOrWhiteSpace(scenarioId))
-    return Usage();
+if (allSuites)
+{
+    if (!string.IsNullOrWhiteSpace(suite) || !string.IsNullOrWhiteSpace(scenarioId) || all)
+        return Usage();
+}
+else
+{
+    suite ??= "engine";
+    if (!all && string.IsNullOrWhiteSpace(scenarioId))
+        return Usage();
+}
 
 var scenarioRoot = FindScenarioRoot();
 var scenariosRoot = Path.Combine(scenarioRoot, "scenarios");
-dbPath ??= Path.Combine(scenarioRoot, ".runs", "scenario.db");
 
-var host = new EngineScenarioHost();
-var assertor = new EngineTableAssertor();
-var runner = new ScenarioRunner(host, assertor);
-var options = new RunOptions
-{
-    Mode = RunMode.Auto,
-    Keep = keep,
-    DbPath = dbPath
-};
-
-var ids = all
-    ? ScenarioLoader.ListScenarioIds(scenariosRoot, suite)
-    : [scenarioId!];
-
-if (ids.Count == 0)
-{
-    Console.Error.WriteLine($"No scenarios under {Path.Combine(scenariosRoot, suite)}");
-    return 2;
-}
+var suites = allSuites
+    ? new[] { "engine", "bizhooks" }
+    : [suite!];
 
 var exit = 0;
 ScenarioRunResult? last = null;
-foreach (var id in ids)
+
+foreach (var s in suites)
 {
-    var package = ScenarioLoader.LoadById(scenariosRoot, suite, id);
-    if (!string.Equals(package.Suite, suite, StringComparison.OrdinalIgnoreCase))
+    var (host, assertor) = CreateSuite(s);
+    var runner = new ScenarioRunner(host, assertor);
+    var suiteDb = ResolveDbPath(scenarioRoot, s, allSuites ? null : dbPath);
+    var options = new RunOptions
     {
-        Console.Error.WriteLine($"suite mismatch: package={package.Suite} cli={suite}");
+        Mode = RunMode.Auto,
+        Keep = keep,
+        DbPath = suiteDb
+    };
+
+    var ids = allSuites || all
+        ? ScenarioLoader.ListScenarioIds(scenariosRoot, s)
+        : [scenarioId!];
+
+    if (ids.Count == 0)
+    {
+        Console.Error.WriteLine($"No scenarios under {Path.Combine(scenariosRoot, s)}");
         return 2;
     }
 
-    last = await runner.RunAsync(package, options);
-    ReportWriter.WriteConsole(last);
-    var code = ReportWriter.ToExitCode(last);
-    if (code != 0)
-        exit = code;
+    Console.WriteLine($"=== suite {s} ({ids.Count}) db={suiteDb} ===");
+    foreach (var id in ids)
+    {
+        var package = ScenarioLoader.LoadById(scenariosRoot, s, id);
+        if (!string.Equals(package.Suite, s, StringComparison.OrdinalIgnoreCase))
+        {
+            Console.Error.WriteLine($"suite mismatch: package={package.Suite} cli={s}");
+            return 2;
+        }
+
+        last = await runner.RunAsync(package, options);
+        ReportWriter.WriteConsole(last);
+        var code = ReportWriter.ToExitCode(last);
+        if (code != 0)
+            exit = code;
+    }
 }
 
 if (!string.IsNullOrWhiteSpace(reportPath) && last is not null)
     ReportWriter.WriteJson(last, reportPath);
 
 return exit;
+
+static (IScenarioHost Host, IScenarioAssertor Assertor) CreateSuite(string suite)
+{
+    if (string.Equals(suite, "engine", StringComparison.OrdinalIgnoreCase))
+        return (new EngineScenarioHost(), new EngineTableAssertor());
+
+    if (string.Equals(suite, "bizhooks", StringComparison.OrdinalIgnoreCase))
+    {
+        var (host, assertor, _) = BizHooksHostFactory.Create();
+        return (host, assertor);
+    }
+
+    throw new InvalidOperationException($"Unknown suite '{suite}'. Use engine or bizhooks.");
+}
+
+static string ResolveDbPath(string scenarioRoot, string suite, string? explicitDb)
+{
+    if (!string.IsNullOrWhiteSpace(explicitDb))
+        return explicitDb!;
+    var file = string.Equals(suite, "bizhooks", StringComparison.OrdinalIgnoreCase)
+        ? "bizhooks.db"
+        : "scenario.db";
+    return Path.Combine(scenarioRoot, ".runs", file);
+}
 
 static string FindScenarioRoot()
 {

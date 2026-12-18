@@ -23,8 +23,12 @@
 ## 当前进度
 
 - **规格已写**（含主骨架专章）。  
-- **竖切 1 已可跑**：代码在 `tests/scenario/`；CLI：  
-  `dotnet run --project tests/scenario/sailflow.scenario.cli -- run --suite engine --scenario S01-linear-approve`
+- **引擎套件可跑**（`--all` 六场景）：S01 / S07 / S08 / S12 / S12b / C01。  
+- **bizhooks 套件可跑**（H01 / H02）：办结 `ProcessStatus`+`OnFinish`；驳回有 Rejected、永不 `OnFinish`。  
+- CLI：  
+  `dotnet run --project tests/scenario/sailflow.scenario.cli -- run --suite engine --all`  
+  `dotnet run --project tests/scenario/sailflow.scenario.cli -- run --suite bizhooks --all`  
+  `dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites`
 
 ## 必读顺序
 

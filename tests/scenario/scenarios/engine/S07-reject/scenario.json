@@ -1,0 +1,34 @@
+{
+  "id": "S07-reject",
+  "suite": "engine",
+  "title": "二审驳回至上一用户任务",
+  "mapsTo": "专题测试 S7",
+  "tags": ["reject"],
+  "process": {
+    "ref": "../S08-sendback-resend/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000e8",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver1": { "userId": "u-a1", "userName": "乙" },
+      "approver2": { "userId": "u-a2", "userName": "丙" }
+    },
+    "businessKey": "S07"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver1" } },
+    { "id": "s2", "verb": "approve", "actor": "approver1", "args": { "nextAssignee": "approver2" } },
+    { "id": "s3", "verb": "reject", "actor": "approver2" }
+  ],
+  "expect": {
+    "processInstance": { "status": "running" },
+    "openTasks": { "count": 1, "containsActors": ["approver1"] },
+    "tracks": {
+      "match": "orderedSubtree",
+      "verbs": ["forward", "sendback"]
+    }
+  },
+  "options": { "keepOnFailure": true }
+}

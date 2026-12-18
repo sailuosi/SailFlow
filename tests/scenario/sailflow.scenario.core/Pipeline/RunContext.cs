@@ -10,6 +10,7 @@ public sealed class RunContext
     public string? ProcessId { get; set; }
     public string Version { get; set; } = "1";
     public string? ProcessInstanceId { get; set; }
+    public string? BizPK { get; set; }
     public Dictionary<string, ScenarioActor> ActorMap { get; init; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
@@ -19,6 +20,10 @@ public sealed class ScenarioSnapshot
     public string? ProcessStatus { get; init; }
     public int? ProcessStateCode { get; init; }
     public IReadOnlyList<OpenTaskInfo> OpenTasks { get; init; } = [];
+    public IReadOnlyList<string> TrackVerbs { get; init; } = [];
+    /// <summary>actor 键 → userId，供 containsActors 解析。</summary>
+    public IReadOnlyDictionary<string, string> ActorUserIds { get; init; }
+        = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 }
 
 public sealed class OpenTaskInfo

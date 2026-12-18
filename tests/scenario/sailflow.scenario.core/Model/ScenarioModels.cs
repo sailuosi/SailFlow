@@ -64,6 +64,8 @@ public sealed class ScenarioExpect
 {
     public ProcessInstanceExpect? ProcessInstance { get; init; }
     public OpenTasksExpect? OpenTasks { get; init; }
+    public TracksExpect? Tracks { get; init; }
+    public HooksExpect? Hooks { get; init; }
 }
 
 public sealed class ProcessInstanceExpect
@@ -76,7 +78,33 @@ public sealed class ProcessInstanceExpect
 public sealed class OpenTasksExpect
 {
     public int? Count { get; init; }
+    /// <summary>actor 键或 userId；断言时按 Snapshot.ActorUserIds 解析。</summary>
     public List<string>? ContainsActors { get; init; }
+    /// <summary>打开任务须覆盖的活动定义 Id（如 UserTask_Dept）。</summary>
+    public List<string>? ContainsActivityIds { get; init; }
+}
+
+public sealed class TracksExpect
+{
+    /// <summary>orderedSubtree（默认）或 exact。</summary>
+    public string Match { get; init; } = "orderedSubtree";
+    /// <summary>期望轨迹动词序列，如 forward / sendback / approve。</summary>
+    public List<string> Verbs { get; init; } = [];
+}
+
+public sealed class HooksExpect
+{
+    public string Match { get; init; } = "orderedSubtree";
+    public List<HookCallExpect> Calls { get; init; } = [];
+    public List<string> Never { get; init; } = [];
+    public Dictionary<string, int> Counts { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
+public sealed class HookCallExpect
+{
+    public required string Hook { get; init; }
+    public string? Event { get; init; }
+    public Dictionary<string, string>? Payload { get; init; }
 }
 
 public sealed class ScenarioOptions

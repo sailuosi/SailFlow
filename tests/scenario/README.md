@@ -13,5 +13,7 @@ tests/scenario/
 ```
 
 ```bash
-dotnet run --project tests/scenario/sailflow.scenario.cli -- run --suite engine --scenario S01-linear-approve
+dotnet run --project tests/scenario/sailflow.scenario.cli -- run --suite engine --all
 ```
+
+当前 engine 场景：`S01`、`S07-reject`、`S08-sendback-resend`、`S12-branch-condition`、`S12b-branch-high`、`C01-signforward-before`。

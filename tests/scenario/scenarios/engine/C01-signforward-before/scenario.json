@@ -1,0 +1,36 @@
+{
+  "id": "C01-signforward-before",
+  "suite": "engine",
+  "title": "前加签：加签人先办，本人后办再办结",
+  "mapsTo": "专题测试 S2",
+  "tags": ["signforward"],
+  "process": {
+    "ref": "../S01-linear-approve/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000d1",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver": { "userId": "u-apr", "userName": "乙" },
+      "signer": { "userId": "u-sign", "userName": "加签人" }
+    },
+    "businessKey": "C01"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver" } },
+    {
+      "id": "s2",
+      "verb": "signForward",
+      "actor": "approver",
+      "args": { "mode": "SignForwardBefore", "toActor": "signer" }
+    },
+    { "id": "s3", "verb": "approve", "actor": "signer" },
+    { "id": "s4", "verb": "approve", "actor": "approver" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 }
+  },
+  "options": { "keepOnFailure": true }
+}

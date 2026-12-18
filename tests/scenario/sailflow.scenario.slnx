@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="sailflow.scenario.core/sailflow.scenario.core.csproj" />
   <Project Path="sailflow.scenario.engine/sailflow.scenario.engine.csproj" />
+  <Project Path="sailflow.scenario.bizhooks/sailflow.scenario.bizhooks.csproj" />
   <Project Path="sailflow.scenario.cli/sailflow.scenario.cli.csproj" />
 </Solution>

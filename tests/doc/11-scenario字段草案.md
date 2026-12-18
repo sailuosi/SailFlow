@@ -247,3 +247,4 @@
 |------|------|------|
 | 0.1 | 2026-12-19 | 首版草案，随讨论落文档 |
 | 0.1.1 | 2026-12-19 | 对齐 D11：共用库 + 按流程实例 id 清理（`keepOnFailure` 语义） |
+| 0.2 | 2026-12-19 | 落地 `expect.tracks`；动词含 reject/sendBack/resend；approve 支持 nextAssignee |

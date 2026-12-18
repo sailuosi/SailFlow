@@ -1,6 +1,6 @@
 # sailflow · 场景运转测试（tests/doc）
 
-> 状态：**竖切 1 已可跑**（规格 2026-12-19；S01 CLI 通过）  
+> 状态：**阶段 3 主目标完成**（engine 六场景 + bizhooks H01/H02；`--all-suites`）  
 > 位置：仓库根 `tests/`（与 `src/tests/sailflow.engine.tests` **并列、勿混**）  
 > 用途：可重复、可一键、可断言表状态 / 钩子调用的**场景运转层**规范；供人与 Agent 独立开聊时仍能完整接手。
 

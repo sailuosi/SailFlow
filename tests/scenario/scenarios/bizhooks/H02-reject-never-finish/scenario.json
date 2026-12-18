@@ -1,0 +1,38 @@
+{
+  "id": "H02-reject-never-finish",
+  "suite": "bizhooks",
+  "title": "驳回触发 Rejected，不触发 OnFinish",
+  "tags": ["hooks", "reject"],
+  "process": {
+    "ref": "../../engine/S08-sendback-resend/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000e8",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver1": { "userId": "u-a1", "userName": "乙" },
+      "approver2": { "userId": "u-a2", "userName": "丙" }
+    },
+    "businessKey": "H02"
+  },
+  "steps": [
+    { "verb": "start", "actor": "applicant", "args": { "assignee": "approver1" } },
+    { "verb": "approve", "actor": "approver1", "args": { "nextAssignee": "approver2" } },
+    { "verb": "reject", "actor": "approver2" }
+  ],
+  "expect": {
+    "processInstance": { "status": "running" },
+    "openTasks": { "count": 1, "containsActors": ["approver1"] },
+    "hooks": {
+      "match": "orderedSubtree",
+      "calls": [
+        { "hook": "ProcessStatus", "payload": { "status": "started" } },
+        { "hook": "ProcessStatus", "payload": { "status": "rejected" } }
+      ],
+      "never": ["OnFinish"],
+      "counts": { "OnFinish": 0 }
+    }
+  },
+  "options": { "keepOnFailure": true }
+}

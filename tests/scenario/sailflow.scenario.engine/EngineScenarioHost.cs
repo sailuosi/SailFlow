@@ -17,18 +17,30 @@ using sailflow.utils;
 
 namespace sailflow.scenario.engine;
 
-/// <summary>引擎套件 Host：进程级单例 SailClient + 共用 SQLite。</summary>
+/// <summary>引擎套件 Host：按 SQLite 路径进程级复用 SailClient（套件可各用一库）。</summary>
 public sealed class EngineScenarioHost : IScenarioHost
 {
     static readonly object Gate = new();
-    static SailClient? SharedClient;
-    static ScenarioResourceService? SharedResource;
-    static string? SharedDbPath;
+    static readonly Dictionary<string, SharedEnv> Envs = new(StringComparer.OrdinalIgnoreCase);
 
-    SailClient Client => SharedClient
+    sealed class SharedEnv
+    {
+        public required SailClient Client { get; init; }
+        public required ScenarioResourceService Resource { get; init; }
+    }
+
+    SharedEnv? _env;
+
+    /// <summary>在首次建 Client 时追加服务（如 bizhooks 探针）。须在该库路径首次 EnsureEnvironment 前设置。</summary>
+    public Action<ISailCollection>? ConfigureServicesExtra { get; set; }
+
+    /// <summary>每个场景 Run 开始时回调（清空账本等）。</summary>
+    public Action? OnScenarioBegin { get; set; }
+
+    SailClient Client => _env?.Client
         ?? throw new InvalidOperationException("Call EnsureEnvironment first.");
 
-    ScenarioResourceService Resource => SharedResource
+    ScenarioResourceService Resource => _env?.Resource
         ?? throw new InvalidOperationException("Call EnsureEnvironment first.");
 
     IWorkflowService Wf => new WorkflowService(Client);
@@ -38,13 +50,10 @@ public sealed class EngineScenarioHost : IScenarioHost
         var full = Path.GetFullPath(dbPath);
         lock (Gate)
         {
-            if (SharedClient is not null)
+            if (Envs.TryGetValue(full, out var existing))
             {
-                if (!string.Equals(SharedDbPath, full, StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new InvalidOperationException(
-                        $"SailClient already bound to '{SharedDbPath}', cannot switch to '{full}' in the same process.");
-                }
+                _env = existing;
+                OnScenarioBegin?.Invoke();
                 return;
             }
 
@@ -66,6 +75,7 @@ public sealed class EngineScenarioHost : IScenarioHost
             var db = cash.getInstance(0);
             var configuration = new ConfigurationBuilder().Build();
             var resource = new ScenarioResourceService();
+            var extra = ConfigureServicesExtra;
 
             var client = SailConfigBizExtensions.CreateBuilder(configuration)
                 .UseDatabase(db)
@@ -82,12 +92,14 @@ public sealed class EngineScenarioHost : IScenarioHost
                         DependsOn = new[] { SailFeatureNames.Database },
                         PostBuild = (c, _) => ScenarioSchema.EnsureCoreTables(c)
                     });
+                    extra?.Invoke(s);
                 })
                 .Build();
 
-            SharedClient = client;
-            SharedResource = resource;
-            SharedDbPath = full;
+            var env = new SharedEnv { Client = client, Resource = resource };
+            Envs[full] = env;
+            _env = env;
+            OnScenarioBegin?.Invoke();
         }
     }
 
@@ -125,34 +137,52 @@ public sealed class EngineScenarioHost : IScenarioHost
 
     public void ExecuteStep(ScenarioStep step, StepOverrides? overrides, RunContext ctx)
     {
-        var verb = (overrides?.Actor is null ? step.Verb : step.Verb).Trim();
+        var verb = step.Verb.Trim();
         var actorKey = overrides?.Actor ?? step.Actor;
         var actor = ResolveActor(ctx, actorKey);
 
-        var verbKey = verb.ToLowerInvariant();
-        switch (verbKey)
+        switch (verb.ToLowerInvariant())
         {
             case "start":
                 ExecuteStart(step, actor, ctx);
                 break;
             case "approve":
             case "run":
-                ExecuteApprove(actor, ctx);
+                ExecuteApprove(step, actor, ctx);
+                break;
+            case "reject":
+                ExecuteTaskVerb(step, actor, ctx, b => b.Reject(), "reject");
+                break;
+            case "sendback":
+                ExecuteSendBack(step, actor, ctx);
+                break;
+            case "resend":
+                ExecuteTaskVerb(step, actor, ctx, b => b.Resend(), "resend");
+                break;
+            case "signforward":
+                ExecuteSignForward(step, actor, ctx);
                 break;
             default:
-                throw new NotSupportedException($"Skeleton host does not support verb '{step.Verb}'. Add in a later slice.");
+                throw new NotSupportedException($"Host does not support verb '{step.Verb}' yet.");
         }
     }
 
     public ScenarioSnapshot CreateSnapshot(RunContext ctx)
     {
+        var actorIds = ctx.ActorMap.ToDictionary(
+            kv => kv.Key,
+            kv => kv.Value.UserId,
+            StringComparer.OrdinalIgnoreCase);
+
         if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
         {
             return new ScenarioSnapshot
             {
                 ProcessInstanceId = null,
                 ProcessStatus = null,
-                OpenTasks = []
+                OpenTasks = [],
+                TrackVerbs = [],
+                ActorUserIds = actorIds
             };
         }
 
@@ -166,7 +196,9 @@ public sealed class EngineScenarioHost : IScenarioHost
             ProcessInstanceId = ctx.ProcessInstanceId,
             ProcessStatus = statusName,
             ProcessStateCode = pi?.ProcessState,
-            OpenTasks = open
+            OpenTasks = open,
+            TrackVerbs = ListTrackVerbs(ctx),
+            ActorUserIds = actorIds
         };
     }
 
@@ -198,27 +230,107 @@ public sealed class EngineScenarioHost : IScenarioHost
         var assignee = ResolveFirstHopAssignee(step, ctx, actor);
         var performers = ResolveFirstHopPerformers(
             processId, version, assignee.UserId, assignee.UserName ?? assignee.UserId);
+        // 每次运转唯一 BizPK，避免 keep 残留实例触发 Started_IsRunningAlready
         var bizPk = string.IsNullOrWhiteSpace(ctx.Package.Seed.BusinessKey)
             ? Guid.NewGuid().ToString("N")
-            : ctx.Package.Seed.BusinessKey!;
+            : ctx.Package.Seed.BusinessKey!.Trim() + "-" + Guid.NewGuid().ToString("N")[..8];
 
         var builder = Client.CreateRunBuilder(actor.UserId, actor.UserName ?? actor.UserId)
             .UseProcess(processId, version)
             .UseBiz(bizPk, "scenario", bizName: "scenario");
         if (performers is not null)
             builder.NextStep(performers);
+        ApplyConditions(builder, step, ctx);
 
         var exec = builder.Start();
         EnsureSuccess(exec, "start");
         if (string.IsNullOrWhiteSpace(exec.ProcessInstanceIdStarted))
             throw new InvalidOperationException("Start succeeded but ProcessInstanceIdStarted is empty.");
         ctx.ProcessInstanceId = exec.ProcessInstanceIdStarted;
+        ctx.BizPK = bizPk;
     }
 
-    void ExecuteApprove(ScenarioActor actor, RunContext ctx)
+    void ExecuteApprove(ScenarioStep step, ScenarioActor actor, RunContext ctx)
+    {
+        var command = BuildTaskCommand(actor, ctx);
+        MergeConditions(command, step, ctx);
+        var nextAssignee = TryResolveNextAssignee(step, ctx);
+        command.NextActivityPerformers = ResolveNextPerformers(command, nextAssignee);
+        var exec = Client.CreateRunBuilder(command).Run();
+        EnsureSuccess(exec, "approve");
+    }
+
+    void ExecuteSignForward(ScenarioStep step, ScenarioActor actor, RunContext ctx)
+    {
+        var command = BuildTaskCommand(actor, ctx);
+        var view = Wf.GetTaskView(command.TaskId!)
+                   ?? throw new InvalidOperationException($"TaskView not found: {command.TaskId}");
+        if (string.IsNullOrWhiteSpace(view.ActivityId))
+            throw new InvalidOperationException("signForward requires ActivityId on current task.");
+
+        var mode = TryGetArg(step, "mode") ?? "SignForwardBefore";
+        command.ControlParameterSheet ??= new ControlParameterSheet();
+        command.ControlParameterSheet.SignForwardType = mode;
+
+        var signers = ResolveToActors(step, ctx);
+        if (signers.Count == 0)
+            throw new InvalidOperationException("signForward requires args.toActor or args.toActors.");
+
+        var list = new PerformerList();
+        foreach (var s in signers)
+            list.Add(new Performer(s.UserId, s.UserName ?? s.UserId));
+
+        command.NextActivityPerformers = new Dictionary<string, PerformerList>(StringComparer.Ordinal)
+        {
+            [view.ActivityId!] = list
+        };
+
+        var exec = Client.CreateRunBuilder(command).SignForward();
+        EnsureSuccess(exec, "signForward");
+    }
+
+    void ExecuteSendBack(ScenarioStep step, ScenarioActor actor, RunContext ctx)
+    {
+        var command = BuildTaskCommand(actor, ctx);
+        var targetAct = TryGetArg(step, "targetActivityId") ?? TryGetArg(step, "toActivity");
+        if (!string.IsNullOrWhiteSpace(targetAct))
+        {
+            var backTo = TryResolveNextAssignee(step, ctx) ?? actor;
+            command.NextActivityPerformers = new Dictionary<string, PerformerList>
+            {
+                [targetAct!] = new PerformerList
+                {
+                    new Performer(backTo.UserId, backTo.UserName ?? backTo.UserId)
+                }
+            };
+        }
+        else
+        {
+            // 退回上一节点：Traced
+            command.NextPerformerType = NextPerformerIntTypeEnum.Traced;
+        }
+
+        var exec = Client.CreateRunBuilder(command).SendBack();
+        EnsureSuccess(exec, "sendBack");
+    }
+
+    void ExecuteTaskVerb(
+        ScenarioStep step,
+        ScenarioActor actor,
+        RunContext ctx,
+        Func<RunBuilder, WfExecutedResult> invoke,
+        string verbName)
+    {
+        _ = step;
+        var command = BuildTaskCommand(actor, ctx);
+        var exec = invoke(Client.CreateRunBuilder(command));
+        EnsureSuccess(exec, verbName);
+    }
+
+    FlowCommandContext BuildTaskCommand(ScenarioActor actor, RunContext ctx)
     {
         if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
-            throw new InvalidOperationException("approve requires processInstanceId from start.");
+            throw new InvalidOperationException("task verb requires processInstanceId from start.");
 
         var task = ListOpenTasks(ctx.ProcessInstanceId!)
             .FirstOrDefault(t => string.Equals(t.UserId, actor.UserId, StringComparison.OrdinalIgnoreCase))
@@ -228,7 +340,7 @@ public sealed class EngineScenarioHost : IScenarioHost
         var view = Wf.GetTaskView(task.TaskId)
                    ?? throw new InvalidOperationException($"TaskView not found: {task.TaskId}");
 
-        var command = new FlowCommandContext
+        return new FlowCommandContext
         {
             UserId = actor.UserId,
             UserName = actor.UserName ?? actor.UserId,
@@ -238,12 +350,10 @@ public sealed class EngineScenarioHost : IScenarioHost
             ProcessInstanceId = view.ProcessInstanceId,
             ActivityInstanceId = view.ActivityInstanceId,
             BizChannel = string.IsNullOrWhiteSpace(view.BizChannel) ? "scenario" : view.BizChannel,
-            BizPK = string.IsNullOrWhiteSpace(view.BizPK) ? view.ProcessInstanceId : view.BizPK
+            BizPK = string.IsNullOrWhiteSpace(view.BizPK)
+                ? (ctx.BizPK ?? view.ProcessInstanceId)
+                : view.BizPK
         };
-        command.NextActivityPerformers = ResolveNextPerformerPlaceholders(command);
-
-        var exec = Client.CreateRunBuilder(command).Run();
-        EnsureSuccess(exec, "approve");
     }
 
     IDictionary<string, PerformerList>? ResolveFirstHopPerformers(
@@ -272,7 +382,9 @@ public sealed class EngineScenarioHost : IScenarioHost
         }
     }
 
-    IDictionary<string, PerformerList> ResolveNextPerformerPlaceholders(FlowCommandContext context)
+    IDictionary<string, PerformerList> ResolveNextPerformers(
+        FlowCommandContext context,
+        ScenarioActor? nextAssignee)
     {
         var map = new Dictionary<string, PerformerList>(StringComparer.Ordinal);
         try
@@ -284,7 +396,20 @@ public sealed class EngineScenarioHost : IScenarioHost
                 {
                     if (string.IsNullOrWhiteSpace(node?.ActivityId))
                         continue;
-                    map[node.ActivityId!] = new PerformerList();
+                    var needsPeople = node.ActivityType is ActivityTypeEnum.TaskNode
+                        or ActivityTypeEnum.MultiSignNode
+                        or ActivityTypeEnum.SubProcessNode;
+                    if (needsPeople && nextAssignee is not null)
+                    {
+                        map[node.ActivityId!] = new PerformerList
+                        {
+                            new Performer(nextAssignee.UserId, nextAssignee.UserName ?? nextAssignee.UserId)
+                        };
+                    }
+                    else
+                    {
+                        map[node.ActivityId!] = new PerformerList();
+                    }
                 }
             }
         }
@@ -297,6 +422,133 @@ public sealed class EngineScenarioHost : IScenarioHost
             map["EndEvent_1"] = new PerformerList();
         return map;
     }
+
+    List<string> ListTrackVerbs(RunContext ctx)
+    {
+        if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId)
+            || string.IsNullOrWhiteSpace(ctx.ProcessId)
+            || string.IsNullOrWhiteSpace(ctx.BizPK))
+            return [];
+
+        try
+        {
+            var tracks = Client.ManagerFactory.Transitions
+                .GetTransitionInstanceListByProcessInstance(ctx.BizPK!, ctx.ProcessId!, ctx.ProcessInstanceId!)
+                ?.OrderBy(t => t.CreatedDateTime)
+                .ThenBy(t => t.TrackId)
+                .ToList()
+                ?? [];
+
+            var verbs = new List<string>();
+            foreach (var t in tracks)
+            {
+                if (t.TransitionType is byte tt)
+                {
+                    verbs.Add(((TransitionTypeEnum)tt).ToString().ToLowerInvariant());
+                    continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(t.VerbId))
+                    verbs.Add(t.VerbId.Trim().ToLowerInvariant());
+            }
+
+            return verbs;
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    ScenarioActor? TryResolveNextAssignee(ScenarioStep step, RunContext ctx)
+    {
+        var key = TryGetArg(step, "nextAssignee")
+                  ?? TryGetArg(step, "assignee")
+                  ?? TryGetArg(step, "toActor");
+        if (string.IsNullOrWhiteSpace(key))
+            return null;
+        return ResolveActor(ctx, key);
+    }
+
+    List<ScenarioActor> ResolveToActors(ScenarioStep step, RunContext ctx)
+    {
+        var list = new List<ScenarioActor>();
+        var single = TryGetArg(step, "toActor");
+        if (!string.IsNullOrWhiteSpace(single))
+            list.Add(ResolveActor(ctx, single));
+
+        if (step.Args is not null
+            && step.Args.TryGetValue("toActors", out var arr)
+            && arr.ValueKind == System.Text.Json.JsonValueKind.Array)
+        {
+            foreach (var el in arr.EnumerateArray())
+            {
+                var key = el.ValueKind == System.Text.Json.JsonValueKind.String
+                    ? el.GetString()
+                    : el.ToString();
+                if (!string.IsNullOrWhiteSpace(key))
+                    list.Add(ResolveActor(ctx, key!));
+            }
+        }
+
+        return list;
+    }
+
+    void ApplyConditions(RunBuilder builder, ScenarioStep step, RunContext ctx)
+    {
+        foreach (var (name, value) in CollectConditions(step, ctx))
+            builder.IfCondition(name, value);
+    }
+
+    void MergeConditions(FlowCommandContext command, ScenarioStep step, RunContext ctx)
+    {
+        command.Conditions ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (name, value) in CollectConditions(step, ctx))
+            command.Conditions[name] = value;
+    }
+
+    Dictionary<string, string> CollectConditions(ScenarioStep step, RunContext ctx)
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (ctx.Package.Seed.Variables is not null)
+        {
+            foreach (var (k, v) in ctx.Package.Seed.Variables)
+                map[k] = JsonToString(v);
+        }
+
+        if (step.Args is not null
+            && step.Args.TryGetValue("conditions", out var cond)
+            && cond.ValueKind == System.Text.Json.JsonValueKind.Object)
+        {
+            foreach (var p in cond.EnumerateObject())
+                map[p.Name] = JsonToString(p.Value);
+        }
+
+        // 扁平快捷：days / amount 等直接写在 args 上
+        if (step.Args is not null)
+        {
+            foreach (var (k, v) in step.Args)
+            {
+                if (k is "conditions" or "title" or "assignee" or "nextAssignee" or "toActor"
+                    or "toActors" or "mode" or "targetActivityId" or "toActivity")
+                    continue;
+                map[k] = JsonToString(v);
+            }
+        }
+
+        return map;
+    }
+
+    static string JsonToString(System.Text.Json.JsonElement el) =>
+        el.ValueKind switch
+        {
+            System.Text.Json.JsonValueKind.String => el.GetString() ?? "",
+            System.Text.Json.JsonValueKind.Number => el.ToString(),
+            System.Text.Json.JsonValueKind.True => "true",
+            System.Text.Json.JsonValueKind.False => "false",
+            System.Text.Json.JsonValueKind.Null => "",
+            _ => el.ToString()
+        };
 
     List<OpenTaskInfo> ListOpenTasks(string processInstanceId)
     {

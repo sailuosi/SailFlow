@@ -67,39 +67,110 @@ public sealed class EngineTableAssertor : IScenarioAssertor
                     .Select(t => t.UserId ?? "")
                     .Where(x => x.Length > 0)
                     .ToHashSet(StringComparer.OrdinalIgnoreCase);
-                foreach (var actorKeyOrUserId in ot.ContainsActors)
+                foreach (var key in ot.ContainsActors)
                 {
-                    // snapshot 里已是 userId；场景里若写 actor 键，由 Host 解析更佳——骨架先按 userId 比
-                    if (!users.Contains(actorKeyOrUserId))
+                    var userId = ResolveActorOrUser(key, snapshot);
+                    if (!users.Contains(userId))
                     {
                         failures.Add(new AssertFailure
                         {
                             Path = "expect.openTasks.containsActors",
-                            Expected = actorKeyOrUserId,
+                            Expected = $"{key}→{userId}",
                             Actual = string.Join(",", users)
+                        });
+                    }
+                }
+            }
+
+            if (ot.ContainsActivityIds is { Count: > 0 })
+            {
+                var acts = snapshot.OpenTasks
+                    .Select(t => t.ActivityId ?? "")
+                    .Where(x => x.Length > 0)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                foreach (var actId in ot.ContainsActivityIds)
+                {
+                    if (!acts.Contains(actId))
+                    {
+                        failures.Add(new AssertFailure
+                        {
+                            Path = "expect.openTasks.containsActivityIds",
+                            Expected = actId,
+                            Actual = string.Join(",", acts)
                         });
                     }
                 }
             }
         }
 
+        if (expect.Tracks is { Verbs.Count: > 0 } tracks)
+        {
+            var actual = snapshot.TrackVerbs.Select(NormalizeVerb).ToList();
+            var expected = tracks.Verbs.Select(NormalizeVerb).ToList();
+            var match = string.Equals(tracks.Match, "exact", StringComparison.OrdinalIgnoreCase)
+                ? actual.SequenceEqual(expected, StringComparer.OrdinalIgnoreCase)
+                : IsOrderedSubtree(actual, expected);
+            if (!match)
+            {
+                failures.Add(new AssertFailure
+                {
+                    Path = "expect.tracks.verbs",
+                    Expected = string.Join(",", expected) + $" ({tracks.Match})",
+                    Actual = string.Join(",", actual)
+                });
+            }
+        }
+
         return failures;
+    }
+
+    static string ResolveActorOrUser(string key, ScenarioSnapshot snapshot)
+    {
+        if (snapshot.ActorUserIds.TryGetValue(key, out var userId))
+            return userId;
+        return key;
+    }
+
+    static bool IsOrderedSubtree(IReadOnlyList<string> actual, IReadOnlyList<string> expected)
+    {
+        if (expected.Count == 0)
+            return true;
+        var i = 0;
+        foreach (var a in actual)
+        {
+            if (string.Equals(a, expected[i], StringComparison.OrdinalIgnoreCase))
+            {
+                i++;
+                if (i >= expected.Count)
+                    return true;
+            }
+        }
+        return false;
     }
 
     static bool StatusEquals(string expected, string? actual)
     {
         if (string.IsNullOrWhiteSpace(actual))
             return false;
-        return string.Equals(Normalize(expected), Normalize(actual), StringComparison.OrdinalIgnoreCase);
+        return string.Equals(NormalizeStatus(expected), NormalizeStatus(actual), StringComparison.OrdinalIgnoreCase);
     }
 
-    static string Normalize(string s) => s.Trim().ToLowerInvariant() switch
+    static string NormalizeStatus(string s) => s.Trim().ToLowerInvariant() switch
     {
         "complete" => "completed",
         "completed" => "completed",
         "running" => "running",
         "ready" => "ready",
         "canceled" or "cancelled" => "canceled",
+        "discarded" => "discarded",
+        var x => x
+    };
+
+    static string NormalizeVerb(string s) => s.Trim().ToLowerInvariant() switch
+    {
+        "send_back" or "send-back" or "backward" => "sendback",
+        "run" or "approve" or "forward" => "forward",
+        "resend" or "reversed" => "resend",
         var x => x
     };
 
