@@ -102,6 +102,7 @@ public sealed class EngineScenarioHost : IScenarioHost
                 {
                     s.UseForm();
                     s.UseResource(resource);
+                    s.UseScenarioDebugCapture(log);
                     s.AddFeature(new SailFeatureDescriptor
                     {
                         Name = "Scenario.Schema",
@@ -176,7 +177,7 @@ public sealed class EngineScenarioHost : IScenarioHost
         var actorKey = overrides?.Actor ?? step.Actor;
         var actor = ResolveActor(ctx, actorKey);
         var line = $"step:{verb} actor={actor.UserId}";
-        Log.Append(line);
+        Log.AddTrace($"步骤 · {verb}", $"actor={actor.UserId}", actor.UserName ?? actor.UserId);
         ctx.LogLines.Add(line);
 
         switch (verb.ToLowerInvariant())
@@ -308,6 +309,7 @@ public sealed class EngineScenarioHost : IScenarioHost
                 OpenTasks = [],
                 TrackVerbs = [],
                 LogLines = emptyLogs,
+                Traces = Log.SnapshotTraces(),
                 StepOutcomes = ctx.StepOutcomes.ToList(),
                 ActorUserIds = actorIds
             };
@@ -334,6 +336,7 @@ public sealed class EngineScenarioHost : IScenarioHost
             OpenTasks = open,
             TrackVerbs = ListTrackVerbs(ctx),
             LogLines = logs,
+            Traces = Log.SnapshotTraces(),
             StepOutcomes = ctx.StepOutcomes.ToList(),
             ActorUserIds = actorIds
         };

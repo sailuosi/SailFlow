@@ -357,7 +357,7 @@
                   <Border DockPanel.Dock="Top" Padding="12,10" BorderBrush="{StaticResource LineBrush}"
                           BorderThickness="0,0,0,1" Background="{StaticResource CyanSoftBrush}">
                     <Grid>
-                      <TextBlock Text="失败对照" FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold" />
+                      <TextBlock x:Name="FailPanelTitle" Text="调试轨迹" FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold" />
                       <TextBlock x:Name="FailCountText" Text="0" HorizontalAlignment="Right"
                                  FontFamily="{StaticResource MonoFont}" FontSize="11"
                                  Foreground="{StaticResource CyanBrush}" />
@@ -508,7 +508,7 @@
             </Border>
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" x:Name="StreamScroll">
               <StackPanel>
-                <TextBlock x:Name="StreamEmpty" Text="勾选场景后点列表「运行」，结果将按顺序瀑布展示"
+                <TextBlock x:Name="StreamEmpty" Text="勾选后批量「运行」按顺序瀑布展示；未勾选则跑当前选中项"
                            Foreground="{StaticResource MuteBrush}" HorizontalAlignment="Center"
                            Margin="0,48,0,0" FontSize="13" />
                 <ItemsControl x:Name="StreamList" ItemTemplate="{StaticResource StreamCardTemplate}" />

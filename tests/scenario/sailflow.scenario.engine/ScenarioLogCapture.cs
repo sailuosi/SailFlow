@@ -1,17 +1,22 @@
 using sailflow.log;
+using sailflow.scenario.core.Reporting;
 
 namespace sailflow.scenario.engine;
 
-/// <summary>进程内日志收集，供 expect.logContains。</summary>
+/// <summary>进程内日志 / 调试轨迹收集，供 expect.logContains 与工作台「失败对照」。</summary>
 public sealed class ScenarioLogCapture : ISailLogger
 {
     readonly object _gate = new();
     readonly List<string> _lines = [];
+    readonly List<AssertFailure> _traces = [];
 
     public void Clear()
     {
         lock (_gate)
+        {
             _lines.Clear();
+            _traces.Clear();
+        }
     }
 
     public IReadOnlyList<string> Snapshot()
@@ -20,12 +25,31 @@ public sealed class ScenarioLogCapture : ISailLogger
             return _lines.ToList();
     }
 
+    public IReadOnlyList<AssertFailure> SnapshotTraces()
+    {
+        lock (_gate)
+            return _traces.ToList();
+    }
+
     public void Append(string line)
     {
         if (string.IsNullOrWhiteSpace(line))
             return;
         lock (_gate)
             _lines.Add(line);
+    }
+
+    /// <summary>结构化调试行（钩子/通知/步骤），同时写入纯文本日志。</summary>
+    public void AddTrace(string path, string? expected, string? actual)
+    {
+        var p = string.IsNullOrWhiteSpace(path) ? "trace" : path.Trim();
+        var e = expected ?? "";
+        var a = actual ?? "";
+        lock (_gate)
+        {
+            _traces.Add(new AssertFailure { Path = p, Expected = e, Actual = a });
+            _lines.Add($"{p} | {e} | {a}");
+        }
     }
 
     public bool IsEnabled(SailLogLevel level) => level >= SailLogLevel.Debug;

@@ -102,6 +102,7 @@ public sealed class ScenarioRunner
                 TrackVerbs = snapshot.TrackVerbs,
                 ActorUserIds = snapshot.ActorUserIds,
                 LogLines = snapshot.LogLines.Count > 0 ? snapshot.LogLines : ctx.LogLines.ToList(),
+                Traces = snapshot.Traces,
                 StepOutcomes = ctx.StepOutcomes.ToList()
             };
 
@@ -117,7 +118,7 @@ public sealed class ScenarioRunner
             sw.Stop();
             var result = failures.Count == 0 ? "passed" : "failed";
             return BuildResult(package, mode, result, failures.Count == 0 ? null : "assert",
-                sw.ElapsedMilliseconds, dbPath, ctx, failures, keep, snapshot.LogLines);
+                sw.ElapsedMilliseconds, dbPath, ctx, failures, keep, snapshot.LogLines, snapshot.Traces);
         }
         catch (Exception ex)
         {
@@ -148,6 +149,8 @@ public sealed class ScenarioRunner
                     new AssertFailure
                     {
                         Path = $"phase:{phase}",
+                        Expected = "",
+                        Actual = ex.Message,
                         Message = ex.ToString()
                     }
                 ]
@@ -222,7 +225,8 @@ public sealed class ScenarioRunner
         RunContext ctx,
         List<AssertFailure> failures,
         bool keep,
-        IReadOnlyList<string> logLines)
+        IReadOnlyList<string> logLines,
+        IReadOnlyList<AssertFailure>? traces = null)
     {
         return new ScenarioRunResult
         {
@@ -235,6 +239,7 @@ public sealed class ScenarioRunner
             DbPath = dbPath,
             ProcessInstanceId = ctx.ProcessInstanceId,
             Failures = failures,
+            Traces = traces?.ToList() ?? [],
             LogLines = logLines.ToList(),
             WorkbenchHint = keep && !string.IsNullOrWhiteSpace(ctx.ProcessInstanceId)
                 ? FormatWorkbenchHint(dbPath, ctx.ProcessInstanceId!)

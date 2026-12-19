@@ -193,15 +193,23 @@ public partial class MainWindow : Window
         var visible = VisibleItems().ToList();
         var checkedAll = _items.Count(i => i.IsChecked);
         var visibleChecked = visible.Count(i => i.IsChecked);
-        CheckedHintText.Text = checkedAll == visibleChecked
-            ? $"已选 {checkedAll}"
-            : $"已选 {checkedAll} · 可见 {visibleChecked}";
-        BatchRunBtn.IsEnabled = !_busy && checkedAll > 0;
+        if (checkedAll == 0)
+            CheckedHintText.Text = ScenarioList.SelectedItem is ScenarioListItem
+                ? "未勾选 · 将跑选中项"
+                : "已选 0";
+        else
+            CheckedHintText.Text = checkedAll == visibleChecked
+                ? $"已勾选 {checkedAll}"
+                : $"已勾选 {checkedAll} · 可见 {visibleChecked}";
+        BatchRunBtn.IsEnabled = !_busy && CanRunFromList();
 
         _suppressCheckAll = true;
         CheckAllBox.IsChecked = visible.Count > 0 && visible.All(i => i.IsChecked);
         _suppressCheckAll = false;
     }
+
+    bool CanRunFromList()
+        => _items.Any(i => i.IsChecked) || ScenarioList.SelectedItem is ScenarioListItem;
 
     void CheckAll_Changed(object sender, RoutedEventArgs e)
     {
@@ -225,6 +233,7 @@ public partial class MainWindow : Window
         if (!IsLoaded) return;
         ShowSelectedDetail(preserveResult: true);
         ShowSingleView();
+        UpdateCheckedUi();
     }
 
     void ViewTab_Checked(object sender, RoutedEventArgs e)
@@ -277,9 +286,7 @@ public partial class MainWindow : Window
         }).ToList();
 
         if (preserveResult && _lastById.TryGetValue(item.Id, out var cached))
-            ApplyResult(cached, item);
-        else if (!preserveResult)
-            ClearResultPanel();
+            ApplyResult(cached, item, KeepBox.IsChecked == true);
         else
             ClearResultPanel();
     }
@@ -303,6 +310,7 @@ public partial class MainWindow : Window
         HintText.Text = "失败或勾选「保留实例」时显示对接提示";
         FailGrid.ItemsSource = null;
         FailCountText.Text = "0";
+        FailPanelTitle.Text = "调试轨迹";
         KvList.ItemsSource = null;
         BtnCopyPi.IsEnabled = false;
         BtnCopyHint.IsEnabled = false;
@@ -312,10 +320,12 @@ public partial class MainWindow : Window
         BtnCopyDb.Tag = null;
     }
 
-    void ApplyResult(ScenarioRunResult result, ScenarioListItem? item)
+    void ApplyResult(ScenarioRunResult result, ScenarioListItem? item, bool keep)
     {
-        var fail = result.Result is "FAIL" or "ERROR";
-        StatusValue.Text = result.Result switch
+        var status = NormalizeResult(result.Result);
+        var fail = status is "FAIL" or "ERROR";
+        var pass = status == "PASS";
+        StatusValue.Text = status switch
         {
             "PASS" => "通过",
             "FAIL" => "失败",
@@ -325,17 +335,17 @@ public partial class MainWindow : Window
         };
         StatusValue.Foreground = fail
             ? (Brush)FindResource("FailBrush")
-            : result.Result == "PASS"
+            : pass
                 ? (Brush)FindResource("PassBrush")
                 : (Brush)FindResource("MuteBrush");
         ResultHero.BorderBrush = fail
             ? (Brush)FindResource("FailBrush")
-            : result.Result == "PASS"
+            : pass
                 ? (Brush)FindResource("PassBrush")
                 : (Brush)FindResource("LineBrush");
         ResultHero.Background = fail
             ? new SolidColorBrush(Color.FromArgb(0x28, 0xFF, 0x6B, 0x7A))
-            : result.Result == "PASS"
+            : pass
                 ? new SolidColorBrush(Color.FromArgb(0x22, 0x3D, 0xD6, 0x8C))
                 : (Brush)FindResource("SurfaceBrush");
 
@@ -343,20 +353,47 @@ public partial class MainWindow : Window
             ? "—"
             : result.ProcessInstanceId![..Math.Min(8, result.ProcessInstanceId.Length)] + "…";
         HeroMeta.Text =
-            $"耗时 {result.DurationMs} ms    实例 {piShort}    保留实例 {(KeepBox.IsChecked == true ? "开" : "关")}";
+            $"耗时 {result.DurationMs} ms    实例 {piShort}    保留实例 {(keep ? "开" : "关")}";
         HintText.Text = string.IsNullOrWhiteSpace(result.WorkbenchHint)
-            ? (KeepBox.IsChecked == true
+            ? (keep
                 ? "已勾选保留实例；通过时也可能无 Hint"
                 : "失败或勾选「保留实例」时显示对接提示")
             : result.WorkbenchHint!;
 
-        FailGrid.ItemsSource = result.Failures.Select(f => new FailureRow
+        // 失败对照：断言失败置顶，其余为调试钩子 / 通知 / 日志轨迹（对齐 OA DebugConsole）
+        var rows = new List<FailureRow>();
+        foreach (var f in result.Failures)
         {
-            Path = f.Path,
-            Expected = f.Expected ?? "",
-            Actual = f.Actual ?? ""
-        }).ToList();
-        FailCountText.Text = result.Failures.Count.ToString();
+            rows.Add(new FailureRow
+            {
+                Path = f.Path.StartsWith("断言", StringComparison.Ordinal) ? f.Path : $"断言 · {f.Path}",
+                Expected = f.Expected ?? "",
+                Actual = string.IsNullOrWhiteSpace(f.Actual) ? (f.Message ?? "") : f.Actual!
+            });
+        }
+
+        foreach (var t in result.Traces)
+        {
+            rows.Add(new FailureRow
+            {
+                Path = t.Path,
+                Expected = t.Expected ?? "",
+                Actual = t.Actual ?? ""
+            });
+        }
+
+        // 无结构化轨迹时回落纯文本日志
+        if (rows.Count == 0 && result.LogLines.Count > 0)
+        {
+            foreach (var line in result.LogLines)
+            {
+                rows.Add(new FailureRow { Path = "日志", Expected = "", Actual = line });
+            }
+        }
+
+        FailGrid.ItemsSource = rows;
+        FailCountText.Text = rows.Count.ToString();
+        FailPanelTitle.Text = result.Failures.Count > 0 ? "失败对照" : "调试轨迹";
 
         KvList.ItemsSource = new List<KvRow>
         {
@@ -387,7 +424,7 @@ public partial class MainWindow : Window
     {
         _busy = on;
         RunBtn.IsEnabled = !on;
-        BatchRunBtn.IsEnabled = !on && _items.Any(i => i.IsChecked);
+        BatchRunBtn.IsEnabled = !on && CanRunFromList();
         RefreshBtn.IsEnabled = !on;
         SuiteBox.IsEnabled = !on;
         RunBtn.Content = on ? (batchLabel ?? "运行中…") : "运行";
@@ -406,9 +443,17 @@ public partial class MainWindow : Window
         var queue = _items.Where(i => i.IsChecked
                                      && string.Equals(i.Suite, SuiteName(), StringComparison.OrdinalIgnoreCase))
             .ToList();
+        // 未勾选时：对当前选中项生效
         if (queue.Count == 0)
         {
-            MessageBox.Show(this, "请先勾选场景。", "批量运行", MessageBoxButton.OK, MessageBoxImage.Information);
+            if (ScenarioList.SelectedItem is not ScenarioListItem selected)
+            {
+                MessageBox.Show(this, "请勾选场景，或先选中一项。", "运行", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            ShowSingleView();
+            await RunOneAsync(selected, appendStream: true);
             return;
         }
 
@@ -427,7 +472,7 @@ public partial class MainWindow : Window
             {
                 ScenarioList.SelectedItem = item;
                 var result = await RunOneAsync(item, appendStream: true, switchToSingle: false);
-                if (result.Result == "PASS") pass++;
+                if (NormalizeResult(result.Result) == "PASS") pass++;
                 else fail++;
             }
 
@@ -466,19 +511,21 @@ public partial class MainWindow : Window
         }
 
         AppendLog($"正在运行 {item.Suite}/{item.Id} …");
+        var keep = KeepBox.IsChecked == true;
         try
         {
-            var result = await Task.Run(() => ExecuteScenario(item));
+            var result = await Task.Run(() => ExecuteScenario(item, keep));
             _lastById[item.Id] = result;
-            item.LastResult = result.Result;
+            var status = NormalizeResult(result.Result);
+            item.LastResult = status;
             if (entry is not null)
             {
-                entry.Status = result.Result;
+                entry.Status = status;
                 entry.Result = result;
             }
 
             if (switchToSingle || ScenarioList.SelectedItem == item)
-                ApplyResult(result, item);
+                ApplyResult(result, item, keep);
 
             RefreshStreamSummary();
             await Dispatcher.InvokeAsync(() => StreamScroll.ScrollToEnd());
@@ -506,7 +553,7 @@ public partial class MainWindow : Window
             }
 
             if (switchToSingle || ScenarioList.SelectedItem == item)
-                ApplyResult(err, item);
+                ApplyResult(err, item, keep);
             AppendLog(ex.ToString(), bad: true);
             RefreshStreamSummary();
             return err;
@@ -524,7 +571,7 @@ public partial class MainWindow : Window
             ShowStreamView();
     }
 
-    ScenarioRunResult ExecuteScenario(ScenarioListItem item)
+    ScenarioRunResult ExecuteScenario(ScenarioListItem item, bool keep)
     {
         var suite = item.Suite;
         var (host, assertor) = CreateSuite(suite);
@@ -536,10 +583,20 @@ public partial class MainWindow : Window
         return runner.RunAsync(item.Package, new RunOptions
         {
             Mode = RunMode.Auto,
-            Keep = KeepBox.IsChecked == true,
+            Keep = keep,
             DbPath = db
         }).GetAwaiter().GetResult();
     }
+
+    /// <summary>Runner 产出 passed/failed/error；工作台统一成 PASS/FAIL/ERROR。</summary>
+    static string NormalizeResult(string? result) => result?.Trim().ToLowerInvariant() switch
+    {
+        "passed" or "pass" => "PASS",
+        "failed" or "fail" => "FAIL",
+        "error" => "ERROR",
+        "skip" or "skipped" => "SKIP",
+        _ => string.IsNullOrWhiteSpace(result) ? "idle" : result!
+    };
 
     void RefreshStreamSummary()
     {
@@ -558,10 +615,11 @@ public partial class MainWindow : Window
         var item = _items.FirstOrDefault(i => i.Id == entry.Id);
         if (item is null) return;
         ScenarioList.SelectedItem = item;
+        var keep = KeepBox.IsChecked == true;
         if (entry.Result is not null)
-            ApplyResult(entry.Result, item);
+            ApplyResult(entry.Result, item, keep);
         else if (_lastById.TryGetValue(entry.Id, out var cached))
-            ApplyResult(cached, item);
+            ApplyResult(cached, item, keep);
         ShowSingleView();
     }
 

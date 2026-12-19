@@ -1,5 +1,6 @@
 using sailflow.scenario.core.Abstractions;
 using sailflow.scenario.core.Model;
+using sailflow.scenario.core.Reporting;
 
 namespace sailflow.scenario.core.Pipeline;
 
@@ -34,6 +35,8 @@ public sealed class ScenarioSnapshot
     public IReadOnlyList<OpenTaskInfo> OpenTasks { get; init; } = [];
     public IReadOnlyList<string> TrackVerbs { get; init; } = [];
     public IReadOnlyList<string> LogLines { get; init; } = [];
+    /// <summary>调试钩子 / 通知 / 日志的结构化轨迹。</summary>
+    public IReadOnlyList<AssertFailure> Traces { get; init; } = [];
     public IReadOnlyList<StepOutcomeRecord> StepOutcomes { get; init; } = [];
     /// <summary>actor 键 → userId，供 containsActors 解析。</summary>
     public IReadOnlyDictionary<string, string> ActorUserIds { get; init; }
