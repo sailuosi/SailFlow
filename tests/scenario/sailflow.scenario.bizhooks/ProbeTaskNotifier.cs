@@ -19,6 +19,8 @@ public sealed class ProbeTaskNotifier : ITaskNotifier
     public Task NotifyAsync(TaskNotifyContext ctx, CancellationToken ct)
     {
         _ = ct;
+        if (_ledger.SuppressNotifier)
+            return Task.CompletedTask;
         _ledger.Append(
             Name,
             ctx.Kind.ToString(),

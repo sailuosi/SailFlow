@@ -12,7 +12,8 @@ public static class BizHooksHostFactory
         var host = new EngineScenarioHost
         {
             ConfigureServicesExtra = s => BizHookProbes.Register(s, ledger),
-            OnScenarioBegin = () => ledger.Clear()
+            OnScenarioBegin = () => ledger.Clear(),
+            OnPackageReady = pkg => ledger.SuppressNotifier = pkg.Options.SuppressNotifier
         };
         IScenarioAssertor assertor = new CompositeAssertor(
             new EngineTableAssertor(),

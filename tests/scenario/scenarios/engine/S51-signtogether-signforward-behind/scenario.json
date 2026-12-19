@@ -1,0 +1,42 @@
+{
+  "id": "S51-signtogether-signforward-behind",
+  "suite": "engine",
+  "title": "SignTogether + 后加签：甲折合一票后仍等乙",
+  "mapsTo": "SignTogether + Behind",
+  "tags": ["signtogether", "signforward", "behind"],
+  "process": {
+    "ref": "../C03-signtogether-nested-signforward/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000c3",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "发起人" },
+      "memberA": { "userId": "u-a", "userName": "甲" },
+      "memberB": { "userId": "u-b", "userName": "乙" },
+      "signer": { "userId": "u-sign", "userName": "丁" }
+    },
+    "businessKey": "S51"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": { "toActors": ["memberA", "memberB"] }
+    },
+    {
+      "id": "s2",
+      "verb": "signForward",
+      "actor": "memberA",
+      "args": { "mode": "SignForwardBehind", "toActor": "signer" }
+    },
+    { "id": "s3", "verb": "approve", "actor": "memberA" },
+    { "id": "s4", "verb": "approve", "actor": "signer" }
+  ],
+  "expect": {
+    "processInstance": { "status": "running" },
+    "openTasks": { "count": 1, "containsActors": ["memberB"] }
+  },
+  "options": { "keepOnFailure": true }
+}

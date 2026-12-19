@@ -1,0 +1,42 @@
+{
+  "id": "C04-collaborate-signforward-fold",
+  "suite": "engine",
+  "title": "Collaborate + 前加签：子帧折合一票后仍等旁人",
+  "mapsTo": "专题测试 C2 / S26",
+  "tags": ["collaborate", "signforward", "c2"],
+  "process": {
+    "ref": "../S30-remove-assignee/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000030",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "memberA": { "userId": "u-a", "userName": "乙" },
+      "memberB": { "userId": "u-b", "userName": "丙" },
+      "signer": { "userId": "u-sign", "userName": "加签人" }
+    },
+    "businessKey": "C04"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": { "toActors": ["memberA", "memberB"] }
+    },
+    {
+      "id": "s2",
+      "verb": "signForward",
+      "actor": "memberA",
+      "args": { "mode": "SignForwardBefore", "toActor": "signer" }
+    },
+    { "id": "s3", "verb": "approve", "actor": "signer" },
+    { "id": "s4", "verb": "approve", "actor": "memberA" }
+  ],
+  "expect": {
+    "processInstance": { "status": "running" },
+    "openTasks": { "count": 1, "containsActors": ["memberB"] }
+  },
+  "options": { "keepOnFailure": true }
+}

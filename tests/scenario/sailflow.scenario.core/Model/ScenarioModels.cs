@@ -159,4 +159,6 @@ public sealed class ScenarioOptions
     public bool KeepOnFailure { get; init; }
     public int? TimeoutMs { get; init; }
     public List<string> Requires { get; init; } = [];
+    /// <summary>bizhooks：探针 Notifier 不记账（对齐调试抑制推送；业务 Hook 仍记账）。</summary>
+    public bool SuppressNotifier { get; init; }
 }

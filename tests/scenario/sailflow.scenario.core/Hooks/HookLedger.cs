@@ -5,6 +5,13 @@ public sealed class HookLedger
     readonly object _gate = new();
     readonly List<HookCallRecord> _calls = [];
     int _seq;
+    bool _suppressNotifier;
+
+    public bool SuppressNotifier
+    {
+        get { lock (_gate) return _suppressNotifier; }
+        set { lock (_gate) _suppressNotifier = value; }
+    }
 
     public void Clear()
     {
@@ -12,6 +19,7 @@ public sealed class HookLedger
         {
             _calls.Clear();
             _seq = 0;
+            _suppressNotifier = false;
         }
     }
 

@@ -76,7 +76,8 @@
 | verb | 含义 | 典型 args |
 |------|------|-----------|
 | `start` | 发起 | `title`, `variables` |
-| `approve` / `run` | 同意/发送 | `nextAssignee`；并行多支用 `nextAssignees: { ActivityId\|code: actorKey }`；`toActors` 可按下一跳顺序 zip |
+| `startByMessage` | 消息启动 | `messageTopic`；第一岗办理人同 `start` |
+| `approve` / `run` | 同意/发送 | `nextAssignee`；并行多支用 `nextAssignees: { ActivityId\|code: actorKey }`；会签多人可用数组或 `toActors`；`toActors` 可按下一跳顺序 zip |
 | `reject` | 驳回 | `comment`, 驳回模式相关 |
 | `sendBack` | 退回 | 目标节点等 |
 | `resend` | 返送 | |
@@ -99,6 +100,9 @@
 | `close` | 关闭（Jump End） | 当前打开待办；发起人无待办亦可 |
 | `discard` | 作废实例 | 按 ProcessInstanceId |
 | `terminate` | 终止实例 | 按 ProcessInstanceId 或 BizPK+ProcessId |
+| `revise` | 修订（退回后重开 MI） | `nextAssignees`；会签目标用数组 |
+| `reverse` | 返签已完成实例 | 最后人工岗办理人 |
+| `runAuto` | 自动推进捕获/服务节点 | `nextAssignee` / `nextAssignees` |
 | 其它 | 与引擎命令对齐时追加 | 回写本文 §4.1 |
 
 负向步：`allowFailure: true` 时步骤失败不中断场景；用 `expect.stepOutcomes` 核对 `{ stepId, success, errorCode }`（`errorCode` 子串匹配 ExceptionType/ReasonCode/Message）。
@@ -173,6 +177,7 @@
 | `keepOnFailure` | bool | false | 失败是否等同 `--keep`（跳过按流程实例 id 删除） |
 | `timeoutMs` | number | 实现默认 | 整场景超时 |
 | `requires` | string[] | `[]` | 如 `["sqlserver"]`；当前环境不满足则 skip |
+| `suppressNotifier` | bool | false | bizhooks：探针 Notifier 不记账；业务 Status/Finish 等 Hook 仍记账 |
 
 ---
 

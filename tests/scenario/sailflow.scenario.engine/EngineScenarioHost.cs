@@ -40,6 +40,9 @@ public sealed class EngineScenarioHost : IScenarioHost
     /// <summary>每个场景 Run 开始时回调（清空账本等）。</summary>
     public Action? OnScenarioBegin { get; set; }
 
+    /// <summary>EnsureProcess 之后回调（如按 options 打开 Notifier 抑制）。</summary>
+    public Action<ScenarioPackage>? OnPackageReady { get; set; }
+
     SailClient Client => _env?.Client
         ?? throw new InvalidOperationException("Call EnsureEnvironment first.");
 
@@ -150,6 +153,9 @@ public sealed class EngineScenarioHost : IScenarioHost
         };
         Wf.SaveProcessFile(entity);
         Wf.UpdateProcessUsingState(processId, version, 1);
+        // 消息/定时启动依赖 p_start_type + p_start_expression；Save 本身不回写
+        Client.ManagerFactory.Processes.SetProcessTimerType(processId, version);
+        OnPackageReady?.Invoke(package);
     }
 
     public void EnsureSeed(ScenarioPackage package)
@@ -173,6 +179,9 @@ public sealed class EngineScenarioHost : IScenarioHost
         {
             case "start":
                 ExecuteStart(step, actor, ctx);
+                break;
+            case "startbymessage":
+                ExecuteStartByMessage(step, actor, ctx);
                 break;
             case "approve":
             case "run":
@@ -251,6 +260,15 @@ public sealed class EngineScenarioHost : IScenarioHost
                 break;
             case "terminate":
                 ExecuteInstanceVerb(step, actor, ctx, b => b.Terminate(), "terminate");
+                break;
+            case "revise":
+                ExecuteRevise(step, actor, ctx);
+                break;
+            case "reverse":
+                ExecuteReverse(step, actor, ctx);
+                break;
+            case "runauto":
+                ExecuteRunAuto(step, actor, ctx);
                 break;
             default:
                 throw new NotSupportedException($"Host does not support verb '{step.Verb}' yet.");
@@ -357,8 +375,47 @@ public sealed class EngineScenarioHost : IScenarioHost
 
         var exec = builder.Start();
         EnsureSuccess(exec, "start");
+        CaptureStarted(exec, ctx, bizPk, "start");
+    }
+
+    void ExecuteStartByMessage(ScenarioStep step, ScenarioActor actor, RunContext ctx)
+    {
+        var processId = string.IsNullOrWhiteSpace(ctx.Package.Process.ProcessId)
+            ? ReadProcessMeta(File.ReadAllText(ctx.Package.ResolvedProcessFile)).ProcessId
+            : ctx.Package.Process.ProcessId!.Trim();
+        var version = string.IsNullOrWhiteSpace(ctx.Package.Process.Version) ? "1" : ctx.Package.Process.Version!.Trim();
+        ctx.ProcessId = processId;
+        ctx.Version = version;
+
+        var topic = TryGetArg(step, "messageTopic") ?? TryGetArg(step, "topic");
+        if (string.IsNullOrWhiteSpace(topic))
+            throw new InvalidOperationException("startByMessage requires args.messageTopic.");
+
+        var assignees = ResolveFirstHopAssignees(step, ctx, actor);
+        var performers = ResolveFirstHopPerformers(processId, version, assignees)
+            ?? throw new InvalidOperationException(
+                "startByMessage requires NextActivityPerformers but first-hop activity could not be resolved.");
+        var bizPk = string.IsNullOrWhiteSpace(ctx.Package.Seed.BusinessKey)
+            ? Guid.NewGuid().ToString("N")
+            : ctx.Package.Seed.BusinessKey!.Trim() + "-" + Guid.NewGuid().ToString("N")[..8];
+
+        var builder = Client.CreateRunBuilder(actor.UserId, actor.UserName ?? actor.UserId)
+            .UseMessageTopic(topic!)
+            .UseBiz(bizPk, "scenario", bizName: "scenario")
+            .NextStep(performers);
+        ApplyConditions(builder, step, ctx);
+
+        var exec = builder.StartByMessage();
+        EnsureSuccess(exec, "startByMessage");
+        CaptureStarted(exec, ctx, bizPk, "startByMessage");
+        if (string.IsNullOrWhiteSpace(ctx.ProcessId))
+            ctx.ProcessId = processId;
+    }
+
+    static void CaptureStarted(WfExecutedResult exec, RunContext ctx, string bizPk, string verb)
+    {
         if (string.IsNullOrWhiteSpace(exec.ProcessInstanceIdStarted))
-            throw new InvalidOperationException("Start succeeded but ProcessInstanceIdStarted is empty.");
+            throw new InvalidOperationException($"{verb} succeeded but ProcessInstanceIdStarted is empty.");
         ctx.ProcessInstanceId = exec.ProcessInstanceIdStarted;
         ctx.BizPK = bizPk;
     }
@@ -538,6 +595,105 @@ public sealed class EngineScenarioHost : IScenarioHost
         EnsureSuccess(exec, "close");
     }
 
+    void ExecuteRevise(ScenarioStep step, ScenarioActor actor, RunContext ctx)
+    {
+        var command = BuildTaskCommand(actor, ctx);
+        MergeConditions(command, step, ctx);
+        command.NextActivityPerformers = ResolveNextPerformers(command, step, ctx);
+        var exec = Client.CreateRunBuilder(command).Revise();
+        EnsureSuccess(exec, "revise");
+    }
+
+    void ExecuteReverse(ScenarioStep step, ScenarioActor actor, RunContext ctx)
+    {
+        _ = step;
+        if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
+            throw new InvalidOperationException("reverse requires processInstanceId from start.");
+
+        var command = new FlowCommandContext
+        {
+            UserId = actor.UserId,
+            UserName = actor.UserName ?? actor.UserId,
+            ProcessInstanceId = ctx.ProcessInstanceId,
+            ProcessId = ctx.ProcessId,
+            Version = ctx.Version,
+            BizChannel = "scenario",
+            BizPK = ctx.BizPK ?? ctx.ProcessInstanceId
+        };
+        var exec = Client.CreateRunBuilder(command).Reverse();
+        EnsureSuccess(exec, "reverse");
+    }
+
+    void ExecuteRunAuto(ScenarioStep step, ScenarioActor actor, RunContext ctx)
+    {
+        if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
+            throw new InvalidOperationException("runAuto requires processInstanceId from start.");
+
+        var waiting = FindWaitingAutoActivity(ctx.ProcessInstanceId!, ctx.BizPK)
+                      ?? throw new InvalidOperationException(
+                          $"runAuto: no waiting auto/catch activity on processInstanceId={ctx.ProcessInstanceId}");
+
+        var command = new FlowCommandContext
+        {
+            UserId = actor.UserId,
+            UserName = actor.UserName ?? actor.UserId,
+            ProcessInstanceId = waiting.ProcessInstanceId ?? ctx.ProcessInstanceId,
+            ProcessId = ctx.ProcessId,
+            Version = ctx.Version,
+            ActivityInstanceId = waiting.ActivityInstanceId,
+            BizChannel = "scenario",
+            BizPK = ctx.BizPK ?? ctx.ProcessInstanceId
+        };
+        MergeConditions(command, step, ctx);
+        command.NextActivityPerformers = ResolveNextPerformers(command, step, ctx);
+        if (!HasAnyPerformer(command.NextActivityPerformers)
+            && !string.IsNullOrWhiteSpace(waiting.NextStepPerformers))
+        {
+            var stored = NextStepUtility.DeserializeNextStepPerformers(
+                waiting.NextStepPerformers, Client.JsonSerializer);
+            if (stored is { Count: > 0 })
+                command.NextActivityPerformers = stored;
+        }
+
+        var exec = Client.CreateRunBuilder(command).RunAuto();
+        EnsureSuccess(exec, "runAuto");
+    }
+
+    static bool HasAnyPerformer(IDictionary<string, PerformerList>? map)
+    {
+        if (map is null || map.Count == 0)
+            return false;
+        foreach (var list in map.Values)
+        {
+            if (list is { Count: > 0 })
+                return true;
+        }
+
+        return false;
+    }
+
+    ActivityInstanceEntity? FindWaitingAutoActivity(string processInstanceId, string? bizPk)
+    {
+        foreach (var piId in ResolveRelatedProcessInstanceIds(processInstanceId, bizPk))
+        {
+            var activities = Wf.GetActivityInstanceList(piId) ?? Array.Empty<ActivityInstanceEntity>();
+            foreach (var ai in activities)
+            {
+                if (ai is null || string.IsNullOrWhiteSpace(ai.ActivityInstanceId))
+                    continue;
+                if (ai.ActivityState is not ((short)ActivityStateEnum.Ready or (short)ActivityStateEnum.Running))
+                    continue;
+                if (ai.ActivityType is (short)ActivityTypeEnum.IntermediateNode
+                    or (short)ActivityTypeEnum.ServiceNode
+                    or (short)ActivityTypeEnum.AIServiceNode
+                    or (short)ActivityTypeEnum.ScriptNode)
+                    return ai;
+            }
+        }
+
+        return null;
+    }
+
     void ExecuteInstanceVerb(
         ScenarioStep step,
         ScenarioActor actor,
@@ -710,44 +866,62 @@ public sealed class EngineScenarioHost : IScenarioHost
         var pool = ResolveToActors(step, ctx);
         var poolIndex = 0;
         var map = new Dictionary<string, PerformerList>(StringComparer.Ordinal);
+        IList<NodeView>? next = null;
         try
         {
-            var next = Wf.GetNextActivityTree(context, context.Conditions);
-            if (next is not null)
-            {
-                foreach (var node in next)
-                {
-                    if (string.IsNullOrWhiteSpace(node?.ActivityId))
-                        continue;
-                    var needsPeople = node.ActivityType is ActivityTypeEnum.TaskNode
-                        or ActivityTypeEnum.MultiSignNode
-                        or ActivityTypeEnum.SubProcessNode;
-                    if (!needsPeople)
-                    {
-                        map[node.ActivityId!] = new PerformerList();
-                        continue;
-                    }
-
-                    ScenarioActor? assignee = null;
-                    if (byActivity.TryGetValue(node.ActivityId!, out var mapped))
-                        assignee = mapped;
-                    else if (!string.IsNullOrWhiteSpace(node.ActivityCode)
-                             && byActivity.TryGetValue(node.ActivityCode!, out mapped))
-                        assignee = mapped;
-                    else if (single is not null)
-                        assignee = single;
-                    else if (poolIndex < pool.Count)
-                        assignee = pool[poolIndex++];
-
-                    map[node.ActivityId!] = assignee is null
-                        ? new PerformerList()
-                        : new PerformerList { ToPerformer(assignee) };
-                }
-            }
+            next = Wf.GetNextActivityTree(context, context.Conditions);
         }
         catch
         {
             /* fall through */
+        }
+
+        if (next is not null)
+        {
+            var peopleNodes = next
+                .Where(n => n is not null
+                            && !string.IsNullOrWhiteSpace(n.ActivityId)
+                            && n.ActivityType is ActivityTypeEnum.TaskNode
+                                or ActivityTypeEnum.MultiSignNode
+                                or ActivityTypeEnum.SubProcessNode)
+                .ToList();
+            var assignWholePool = pool.Count > 1 && peopleNodes.Count == 1 && byActivity.Count == 0 && single is null;
+
+            foreach (var node in next)
+            {
+                if (string.IsNullOrWhiteSpace(node?.ActivityId))
+                    continue;
+                var needsPeople = node.ActivityType is ActivityTypeEnum.TaskNode
+                    or ActivityTypeEnum.MultiSignNode
+                    or ActivityTypeEnum.SubProcessNode;
+                if (!needsPeople)
+                {
+                    map[node.ActivityId!] = new PerformerList();
+                    continue;
+                }
+
+                if (TryGetMappedActors(byActivity, node, out var mappedActors))
+                {
+                    map[node.ActivityId!] = ToPerformerList(mappedActors);
+                    continue;
+                }
+
+                if (assignWholePool)
+                {
+                    map[node.ActivityId!] = ToPerformerList(pool);
+                    continue;
+                }
+
+                ScenarioActor? assignee = null;
+                if (single is not null)
+                    assignee = single;
+                else if (poolIndex < pool.Count)
+                    assignee = pool[poolIndex++];
+
+                map[node.ActivityId!] = assignee is null
+                    ? new PerformerList()
+                    : new PerformerList { ToPerformer(assignee) };
+            }
         }
 
         // ApprovalOr 办结前树可能 Waiting；nextAssignees 仍须写入办理人袋
@@ -755,7 +929,7 @@ public sealed class EngineScenarioHost : IScenarioHost
         {
             if (string.IsNullOrWhiteSpace(activityKey) || map.ContainsKey(activityKey))
                 continue;
-            map[activityKey] = new PerformerList { ToPerformer(mapped) };
+            map[activityKey] = ToPerformerList(mapped);
         }
 
         if (map.Count == 0)
@@ -763,10 +937,10 @@ public sealed class EngineScenarioHost : IScenarioHost
         return map;
     }
 
-    /// <summary>args.nextAssignees: { "UserTask_A": "actorKey", ... }（键可为 ActivityId 或 code）。</summary>
-    static Dictionary<string, ScenarioActor> TryResolveNextAssigneesByActivity(ScenarioStep step, RunContext ctx)
+    /// <summary>args.nextAssignees: { "UserTask_A": "actorKey" | ["a","b"], ... }（键可为 ActivityId 或 code）。</summary>
+    static Dictionary<string, List<ScenarioActor>> TryResolveNextAssigneesByActivity(ScenarioStep step, RunContext ctx)
     {
-        var map = new Dictionary<string, ScenarioActor>(StringComparer.OrdinalIgnoreCase);
+        var map = new Dictionary<string, List<ScenarioActor>>(StringComparer.OrdinalIgnoreCase);
         if (step.Args is null
             || !step.Args.TryGetValue("nextAssignees", out var el)
             || el.ValueKind != System.Text.Json.JsonValueKind.Object)
@@ -774,15 +948,55 @@ public sealed class EngineScenarioHost : IScenarioHost
 
         foreach (var p in el.EnumerateObject())
         {
-            var key = p.Value.ValueKind == System.Text.Json.JsonValueKind.String
-                ? p.Value.GetString()
-                : p.Value.ToString();
-            if (string.IsNullOrWhiteSpace(key))
-                continue;
-            map[p.Name] = ResolveActor(ctx, key!);
+            var actors = new List<ScenarioActor>();
+            if (p.Value.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                foreach (var item in p.Value.EnumerateArray())
+                {
+                    var key = item.ValueKind == System.Text.Json.JsonValueKind.String
+                        ? item.GetString()
+                        : item.ToString();
+                    if (!string.IsNullOrWhiteSpace(key))
+                        actors.Add(ResolveActor(ctx, key!));
+                }
+            }
+            else
+            {
+                var key = p.Value.ValueKind == System.Text.Json.JsonValueKind.String
+                    ? p.Value.GetString()
+                    : p.Value.ToString();
+                if (!string.IsNullOrWhiteSpace(key))
+                    actors.Add(ResolveActor(ctx, key!));
+            }
+
+            if (actors.Count > 0)
+                map[p.Name] = actors;
         }
 
         return map;
+    }
+
+    static bool TryGetMappedActors(
+        Dictionary<string, List<ScenarioActor>> byActivity,
+        NodeView node,
+        out List<ScenarioActor> actors)
+    {
+        if (byActivity.TryGetValue(node.ActivityId!, out actors!) && actors.Count > 0)
+            return true;
+        if (!string.IsNullOrWhiteSpace(node.ActivityCode)
+            && byActivity.TryGetValue(node.ActivityCode!, out actors!)
+            && actors.Count > 0)
+            return true;
+        actors = [];
+        return false;
+    }
+
+    static PerformerList ToPerformerList(IEnumerable<ScenarioActor> actors)
+    {
+        var list = new PerformerList();
+        foreach (var a in actors)
+            list.Add(ToPerformer(a));
+        return list;
     }
 
     List<string> ListTrackVerbs(RunContext ctx)
@@ -911,7 +1125,8 @@ public sealed class EngineScenarioHost : IScenarioHost
             {
                 if (k is "conditions" or "title" or "assignee" or "assignees" or "nextAssignee"
                     or "nextAssignees" or "toActor" or "toActors" or "mode" or "targetActivityId"
-                    or "toActivity" or "adminOps" or "jumpOption" or "opinionAttitude" or "attitude")
+                    or "toActivity" or "adminOps" or "jumpOption" or "opinionAttitude" or "attitude"
+                    or "messageTopic" or "topic")
                     continue;
                 map[k] = JsonToString(v);
             }
@@ -976,7 +1191,8 @@ public sealed class EngineScenarioHost : IScenarioHost
                 continue;
             if (ai.ActivityType is (short)ActivityTypeEnum.GatewayNode
                 or (short)ActivityTypeEnum.StartNode
-                or (short)ActivityTypeEnum.EndNode)
+                or (short)ActivityTypeEnum.EndNode
+                or (short)ActivityTypeEnum.IntermediateNode)
                 continue;
 
             var tasks = Client.ManagerFactory.Tasks.GetTaskListByActivity(processInstanceId, ai.ActivityInstanceId)

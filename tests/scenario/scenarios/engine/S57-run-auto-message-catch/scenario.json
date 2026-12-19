@@ -1,0 +1,42 @@
+{
+  "id": "S57-run-auto-message-catch",
+  "suite": "engine",
+  "title": "中间消息捕获：RunAuto 推进后二审办结",
+  "mapsTo": "RunAuto",
+  "tags": ["runAuto", "message"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000057",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "first": { "userId": "u-first", "userName": "一审" },
+      "second": { "userId": "u-second", "userName": "二审" },
+      "system": { "userId": "u-sys", "userName": "自动推进" }
+    },
+    "businessKey": "S57"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "first" } },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "first",
+      "args": { "nextAssignees": { "UserTask_2": "second" } }
+    },
+    {
+      "id": "s3",
+      "verb": "runAuto",
+      "actor": "system",
+      "args": { "nextAssignees": { "UserTask_2": "second" } }
+    },
+    { "id": "s4", "verb": "approve", "actor": "second" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 }
+  },
+  "options": { "keepOnFailure": true }
+}

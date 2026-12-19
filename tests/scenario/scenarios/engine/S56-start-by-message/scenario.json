@@ -1,0 +1,33 @@
+{
+  "id": "S56-start-by-message",
+  "suite": "engine",
+  "title": "消息启动：StartByMessage 后同意办结",
+  "mapsTo": "StartByMessage",
+  "tags": ["startByMessage", "message"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000056",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver": { "userId": "u-apr", "userName": "乙" }
+    },
+    "businessKey": "S56"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "startByMessage",
+      "actor": "applicant",
+      "args": { "messageTopic": "S56_MSG_START", "assignee": "approver" }
+    },
+    { "id": "s2", "verb": "approve", "actor": "approver" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 }
+  },
+  "options": { "keepOnFailure": true }
+}
