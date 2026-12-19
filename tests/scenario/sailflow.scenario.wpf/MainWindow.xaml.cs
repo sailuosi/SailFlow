@@ -276,7 +276,7 @@ public partial class MainWindow : Window
         chips.AddRange(item.Tags.Select(t => new ChipItem { Text = $"标签 {t}" }));
         HeadChips.ItemsSource = chips;
 
-        SidePanelTitle.Text = "现场快照 · 步骤";
+        SidePanelTitle.Text = "现场快照";
         StepList.ItemsSource = item.Package.Steps.Select((s, i) => new StepRow
         {
             Index = (i + 1).ToString("00"),
@@ -311,7 +311,7 @@ public partial class MainWindow : Window
         FailGrid.ItemsSource = null;
         FailCountText.Text = "0";
         FailPanelTitle.Text = "调试轨迹";
-        KvList.ItemsSource = null;
+        ScenePanels.ItemsSource = null;
         BtnCopyPi.IsEnabled = false;
         BtnCopyHint.IsEnabled = false;
         BtnCopyDb.IsEnabled = false;
@@ -395,14 +395,36 @@ public partial class MainWindow : Window
         FailCountText.Text = rows.Count.ToString();
         FailPanelTitle.Text = result.Failures.Count > 0 ? "失败对照" : "调试轨迹";
 
-        KvList.ItemsSource = new List<KvRow>
+        var panels = new List<ScenePanelVm>();
+        if (result.SceneBefore is not null)
+            panels.Add(ToScenePanel("执行前", result.SceneBefore));
+        if (result.SceneAfter is not null)
+            panels.Add(ToScenePanel("执行后", result.SceneAfter));
+        if (panels.Count == 0)
         {
-            new() { Key = "库路径", Value = result.DbPath ?? "" },
-            new() { Key = "流程实例 ID", Value = result.ProcessInstanceId ?? "" },
-            new() { Key = "结果", Value = result.Result },
-            new() { Key = "阶段", Value = result.Phase ?? "" },
-            new() { Key = "消息", Value = result.Message ?? "" }
-        };
+            panels.Add(new ScenePanelVm
+            {
+                Title = "现场",
+                Summary = "运行后显示执行前/后实例对照",
+                Fields =
+                [
+                    new KvRow { Key = "库路径", Value = result.DbPath ?? "" },
+                    new KvRow { Key = "流程实例", Value = result.ProcessInstanceId ?? "" },
+                    new KvRow { Key = "结果", Value = status },
+                    new KvRow { Key = "消息", Value = result.Message ?? "" }
+                ]
+            });
+        }
+        else
+        {
+            // 附加运行元信息到执行后
+            var after = panels[^1];
+            after.Fields.Insert(0, new KvRow { Key = "库路径", Value = result.DbPath ?? "" });
+            if (!string.IsNullOrWhiteSpace(result.Message))
+                after.Fields.Add(new KvRow { Key = "消息", Value = result.Message! });
+        }
+
+        ScenePanels.ItemsSource = panels;
 
         BtnCopyPi.IsEnabled = !string.IsNullOrWhiteSpace(result.ProcessInstanceId);
         BtnCopyHint.IsEnabled = !string.IsNullOrWhiteSpace(result.WorkbenchHint);
@@ -412,12 +434,45 @@ public partial class MainWindow : Window
         BtnCopyDb.Tag = result.DbPath;
 
         if (item is not null)
-            item.LastResult = result.Result;
+            item.LastResult = status;
 
         if (result.LogLines.Count > 0)
             LogDock.Text = string.Join(Environment.NewLine, result.LogLines);
         else
-            LogDock.Text = $"[{result.Result}] {result.Suite}/{result.ScenarioId} ({result.DurationMs} ms)";
+            LogDock.Text = $"[{status}] {result.Suite}/{result.ScenarioId} ({result.DurationMs} ms)";
+    }
+
+    static ScenePanelVm ToScenePanel(string title, SceneView scene) => new()
+    {
+        Title = title,
+        Summary = string.IsNullOrWhiteSpace(scene.Summary)
+            ? (scene.ProcessInstanceId ?? "尚无实例")
+            : scene.Summary,
+        Fields = scene.ProcessFields.Select(f => new KvRow { Key = f.Key, Value = f.Value }).ToList(),
+        Actors = scene.SeedActors.Select(f => new KvRow { Key = f.Key, Value = f.Value }).ToList(),
+        OpenTasks = scene.OpenTasks.Select(ToCard).ToList(),
+        Activities = scene.Activities.Select(ToCard).ToList(),
+        Tasks = scene.Tasks.Select(ToCard).ToList(),
+        Tracks = scene.Tracks.Select(ToCard).ToList()
+    };
+
+    static SceneCardVm ToCard(SceneCard card) => new()
+    {
+        Title = card.Title,
+        Badge = card.Badge,
+        Subtitle = card.Subtitle,
+        Meta = card.Meta,
+        Detail = card.Detail,
+        Chips = card.Chips.ToList(),
+        Fields = card.Fields.Select(f => new KvRow { Key = f.Key, Value = f.Value }).ToList()
+    };
+
+    void SceneCardTitle_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement fe || fe.DataContext is not SceneCardVm card)
+            return;
+        var dlg = new SceneDetailWindow(card) { Owner = this };
+        dlg.ShowDialog();
     }
 
     void SetBusy(bool on, string? batchLabel = null)

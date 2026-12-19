@@ -298,6 +298,11 @@ public sealed class EngineScenarioHost : IScenarioHost
             kv => kv.Key,
             kv => kv.Value.UserId,
             StringComparer.OrdinalIgnoreCase);
+        var seedActors = ctx.ActorMap.Select(kv => new sailflow.scenario.core.Reporting.SceneField
+        {
+            Key = kv.Key,
+            Value = $"{kv.Value.UserName ?? kv.Value.UserId} ({kv.Value.UserId})"
+        }).ToList();
 
         if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
         {
@@ -310,6 +315,18 @@ public sealed class EngineScenarioHost : IScenarioHost
                 TrackVerbs = [],
                 LogLines = emptyLogs,
                 Traces = Log.SnapshotTraces(),
+                Scene = new sailflow.scenario.core.Reporting.SceneView
+                {
+                    Summary = "尚无流程实例",
+                    SeedActors = seedActors,
+                    ProcessFields =
+                    [
+                        new() { Key = "流程实例", Value = "—" },
+                        new() { Key = "业务主键", Value = ctx.BizPK ?? "—" },
+                        new() { Key = "流程定义", Value = $"{ctx.ProcessId ?? ctx.Package.Process.ProcessId ?? "—"} / {ctx.Version}" },
+                        new() { Key = "场景", Value = $"{ctx.Package.Suite}/{ctx.Package.Id}" }
+                    ]
+                },
                 StepOutcomes = ctx.StepOutcomes.ToList(),
                 ActorUserIds = actorIds
             };
@@ -328,6 +345,7 @@ public sealed class EngineScenarioHost : IScenarioHost
                 or (short)ActivityTypeEnum.StartNode
                 or (short)ActivityTypeEnum.EndNode))
             .ToList();
+        var scene = BuildSceneView(ctx, pi, statusName, open, seedActors);
         return new ScenarioSnapshot
         {
             ProcessInstanceId = ctx.ProcessInstanceId,
@@ -337,10 +355,287 @@ public sealed class EngineScenarioHost : IScenarioHost
             TrackVerbs = ListTrackVerbs(ctx),
             LogLines = logs,
             Traces = Log.SnapshotTraces(),
+            Scene = scene,
             StepOutcomes = ctx.StepOutcomes.ToList(),
             ActorUserIds = actorIds
         };
     }
+
+    sailflow.scenario.core.Reporting.SceneView BuildSceneView(
+        RunContext ctx,
+        ProcessInstanceEntity? pi,
+        string? statusName,
+        IReadOnlyList<OpenTaskInfo> openTasks,
+        List<sailflow.scenario.core.Reporting.SceneField> seedActors)
+    {
+        var piId = ctx.ProcessInstanceId!;
+        var fields = new List<sailflow.scenario.core.Reporting.SceneField>();
+        void F(string k, string? v) => fields.Add(new() { Key = k, Value = string.IsNullOrWhiteSpace(v) ? "—" : v! });
+
+        F("流程实例", piId);
+        F("状态", statusName ?? (pi?.ProcessState?.ToString()));
+        F("流程定义", pi is null ? $"{ctx.ProcessId}/{ctx.Version}" : $"{pi.ProcessId} / {pi.Version}");
+        F("流程名", pi?.ProcessName);
+        F("标题", pi?.Title);
+        F("业务主键", pi?.BizPK ?? ctx.BizPK);
+        F("业务通道", pi?.BizChannel);
+        F("业务类型", pi?.BizType);
+        F("发起人", pi is null ? null : $"{pi.CreatedUserName} ({pi.CreatedUserId})");
+        F("创建时间", pi?.CreatedDateTime?.ToString("yyyy-MM-dd HH:mm:ss"));
+        F("更新时间", pi?.UpdatedDateTime?.ToString("yyyy-MM-dd HH:mm:ss"));
+        F("办结时间", pi?.EndedDateTime?.ToString("yyyy-MM-dd HH:mm:ss"));
+        F("子流程", pi?.SubProcessType is short spt ? ((SubProcessTypeEnum)spt).ToString() : null);
+
+        var openCards = openTasks.Select(t => ComposeCard(
+            title: t.ActivityId ?? "打开待办",
+            badge: TaskStateName(t.TaskState),
+            subtitle: $"办理 {t.UserName ?? "—"}（{t.UserId ?? "—"}）",
+            meta: $"任务 {FullId(t.TaskId)}",
+            detail: $"活动类型 {ActivityTypeName(t.ActivityType)}",
+            chips: [TaskStateName(t.TaskState), ActivityTypeName(t.ActivityType)],
+            fields:
+            [
+                ("任务Id", t.TaskId),
+                ("活动Id", t.ActivityId),
+                ("办理人", t.UserName),
+                ("办理人Id", t.UserId),
+                ("任务状态", TaskStateName(t.TaskState)),
+                ("活动类型", ActivityTypeName(t.ActivityType))
+            ]
+        )).ToList();
+
+        var activities = new List<sailflow.scenario.core.Reporting.SceneCard>();
+        var tasks = new List<sailflow.scenario.core.Reporting.SceneCard>();
+        foreach (var relatedPi in ResolveRelatedProcessInstanceIds(piId, ctx.BizPK ?? pi?.BizPK))
+        {
+            var ais = Wf.GetActivityInstanceList(relatedPi) ?? Array.Empty<ActivityInstanceEntity>();
+            foreach (var ai in ais.Where(a => a is not null).OrderBy(a => a.CreatedDateTime))
+            {
+                var who = string.IsNullOrWhiteSpace(ai.SignNames) ? "—" : ai.SignNames;
+                var group = string.IsNullOrWhiteSpace(ai.GroupId)
+                    ? null
+                    : $"组 {ai.GroupName ?? ai.GroupId}" + (string.IsNullOrWhiteSpace(ai.GroupRole) ? "" : $"/{ai.GroupRole}");
+                var unit = string.IsNullOrWhiteSpace(ai.UnitName) ? null : $"单位 {ai.UnitName}";
+                activities.Add(ComposeCard(
+                    title: ai.ActivityName ?? ai.ActivityCode ?? ai.ActivityId ?? "活动",
+                    badge: ActivityStateName(ai.ActivityState),
+                    subtitle: $"{ActivityTypeName(ai.ActivityType)} · 办理人 {who}",
+                    meta: $"实例 {FullId(ai.ActivityInstanceId)} · 节点 {ai.ActivityId ?? "—"}" +
+                          (relatedPi == piId ? "" : $" · 子流程 {FullId(relatedPi)}"),
+                    detail: JoinParts(
+                        group,
+                        unit,
+                        ai.Weight is null ? null : $"票权 {ai.Weight}",
+                        ai.CreatedDateTime is null ? null : ai.CreatedDateTime.Value.ToString("MM-dd HH:mm:ss")),
+                    chips: ChipList(
+                        ActivityStateName(ai.ActivityState),
+                        ActivityTypeName(ai.ActivityType),
+                        ai.WorkItemType is null ? null : $"WorkItem={ai.WorkItemType}",
+                        ai.GateWayTypeId is null ? null : $"GW={ai.GateWayTypeId}",
+                        string.IsNullOrWhiteSpace(ai.ActivityCode) ? null : ai.ActivityCode),
+                    fields:
+                    [
+                        ("活动实例Id", ai.ActivityInstanceId),
+                        ("流程实例Id", relatedPi),
+                        ("活动Id", ai.ActivityId),
+                        ("活动编码", ai.ActivityCode),
+                        ("活动名称", ai.ActivityName),
+                        ("类型", ActivityTypeName(ai.ActivityType)),
+                        ("状态", ActivityStateName(ai.ActivityState)),
+                        ("工作项", ai.WorkItemType?.ToString()),
+                        ("办理人汇总", ai.SignNames),
+                        ("办理人Ids", ai.SignIds),
+                        ("组别Id", ai.GroupId),
+                        ("组别名", ai.GroupName),
+                        ("组角色", ai.GroupRole),
+                        ("单位Id", ai.UnitId),
+                        ("单位名", ai.UnitName),
+                        ("票权", ai.Weight?.ToString()),
+                        ("代理SignId", ai.ProxySignId),
+                        ("网关类型", ai.GateWayTypeId?.ToString()),
+                        ("BizPK", ai.BizPK),
+                        ("创建时间", ai.CreatedDateTime?.ToString("yyyy-MM-dd HH:mm:ss"))
+                    ]
+                ));
+
+                var tkList = Client.ManagerFactory.Tasks.GetTaskListByActivity(relatedPi, ai.ActivityInstanceId) ?? [];
+                foreach (var t in tkList.OrderBy(x => x.CreatedDateTime))
+                {
+                    tasks.Add(ComposeCard(
+                        title: t.ActivityName ?? t.ActivityId ?? "任务",
+                        badge: TaskStateName(t.TaskState),
+                        subtitle: $"{t.SignName ?? "—"}（{t.SignId ?? "—"}）" +
+                                  (t.AssigneeRole is null ? "" : $" · 角色 {t.AssigneeRole}"),
+                        meta: $"任务 {FullId(t.TaskId)} · 活动实例 {FullId(t.ActivityInstanceId)}",
+                        detail: JoinParts(
+                            string.IsNullOrWhiteSpace(t.EndType) ? null : $"结束 {t.EndType} {t.EndText}".Trim(),
+                            string.IsNullOrWhiteSpace(t.EntrustedTaskId) ? null : $"委托自 {FullId(t.EntrustedTaskId)}",
+                            string.IsNullOrWhiteSpace(t.ConsultSrcTaskId) ? null : $"沟通源 {FullId(t.ConsultSrcTaskId)}",
+                            t.Weight is null ? null : $"票权 {t.Weight}",
+                            t.Hurry is null or 0 ? null : $"缓急 {t.Hurry}",
+                            t.CreatedDateTime is null ? null : t.CreatedDateTime.Value.ToString("MM-dd HH:mm:ss")),
+                        chips: ChipList(
+                            TaskStateName(t.TaskState),
+                            t.TaskType is null ? null : $"Type={t.TaskType}",
+                            t.SignKind is null ? null : $"Kind={t.SignKind}",
+                            t.Idx is null or 0 ? null : $"#{t.Idx}"),
+                        fields:
+                        [
+                            ("任务Id", t.TaskId),
+                            ("活动实例Id", t.ActivityInstanceId),
+                            ("流程实例Id", t.ProcessInstanceId ?? relatedPi),
+                            ("活动Id", t.ActivityId),
+                            ("活动名称", t.ActivityName),
+                            ("状态", TaskStateName(t.TaskState)),
+                            ("任务类型", t.TaskType?.ToString()),
+                            ("办理人", t.SignName),
+                            ("办理人Id", t.SignId),
+                            ("SignKind", t.SignKind?.ToString()),
+                            ("办理角色", t.AssigneeRole?.ToString()),
+                            ("序号Idx", t.Idx?.ToString()),
+                            ("缓急", t.Hurry?.ToString()),
+                            ("票权", t.Weight?.ToString()),
+                            ("结束类型", t.EndType),
+                            ("结束说明", t.EndText),
+                            ("委托自", t.EntrustedTaskId),
+                            ("代理SignId", t.ProxySignId),
+                            ("沟通源任务", t.ConsultSrcTaskId),
+                            ("BizPK", t.BizPK),
+                            ("创建时间", t.CreatedDateTime?.ToString("yyyy-MM-dd HH:mm:ss"))
+                        ]
+                    ));
+                }
+            }
+        }
+
+        var tracks = new List<sailflow.scenario.core.Reporting.SceneCard>();
+        if (!string.IsNullOrWhiteSpace(ctx.ProcessId) || !string.IsNullOrWhiteSpace(pi?.ProcessId))
+        {
+            var processId = ctx.ProcessId ?? pi!.ProcessId;
+            var bizPk = ctx.BizPK ?? pi?.BizPK;
+            if (!string.IsNullOrWhiteSpace(bizPk))
+            {
+                try
+                {
+                    var list = Client.ManagerFactory.Transitions
+                        .GetTransitionInstanceListByProcessInstance(bizPk!, processId!, piId)
+                        ?.OrderBy(t => t.CreatedDateTime)
+                        .ThenBy(t => t.TrackId)
+                        .ToList()
+                        ?? [];
+                    foreach (var t in list)
+                    {
+                        var verb = t.TransitionType is byte tt
+                            ? ((TransitionTypeEnum)tt).ToString()
+                            : (t.VerbId ?? "—");
+                        var from = t.FromActName ?? t.FromActId ?? "—";
+                        var to = t.ToActName ?? t.ToActId ?? "—";
+                        tracks.Add(ComposeCard(
+                            title: string.IsNullOrWhiteSpace(t.VerbId) ? verb : $"{verb} · {t.VerbId}",
+                            badge: t.FlyingType is null or 0 ? "流转" : $"飞 {t.FlyingType}",
+                            subtitle: $"{from}  →  {to}",
+                            meta: $"轨迹 {FullId(t.TrackId)}" +
+                                  (string.IsNullOrWhiteSpace(t.TaskId) ? "" : $" · 任务 {FullId(t.TaskId)}"),
+                            detail: JoinParts(
+                                $"{t.CreatedUserName ?? "—"}（{t.CreatedUserId ?? "—"}）",
+                                string.IsNullOrWhiteSpace(t.UnitName) ? null : t.UnitName,
+                                string.IsNullOrWhiteSpace(t.Msg) ? null : $"意见 {t.Msg}",
+                                string.IsNullOrWhiteSpace(t.Attitude) ? null : $"态度 {t.Attitude}",
+                                t.CreatedDateTime is null ? null : t.CreatedDateTime.Value.ToString("MM-dd HH:mm:ss")),
+                            chips: ChipList(
+                                verb,
+                                t.VerbId,
+                                string.IsNullOrWhiteSpace(t.TrackKind) ? null : t.TrackKind,
+                                string.IsNullOrWhiteSpace(t.Source) ? null : t.Source,
+                                t.ConditionParsedResult is null ? null : $"Cond={t.ConditionParsedResult}"),
+                            fields:
+                            [
+                                ("轨迹Id", t.TrackId),
+                                ("动词", t.VerbId),
+                                ("转移类型", verb),
+                                ("飞行类型", t.FlyingType?.ToString()),
+                                ("来源活动", t.FromActName),
+                                ("来源活动Id", t.FromActId),
+                                ("来源活动实例", t.FromActInstanceId),
+                                ("去向活动", t.ToActName),
+                                ("去向活动Id", t.ToActId),
+                                ("去向活动实例", t.ToActInstanceId),
+                                ("办理人", t.CreatedUserName),
+                                ("办理人Id", t.CreatedUserId),
+                                ("单位Id", t.UnitId),
+                                ("单位名", t.UnitName),
+                                ("意见", t.Msg),
+                                ("态度", t.Attitude),
+                                ("来源", t.Source),
+                                ("痕迹种类", t.TrackKind),
+                                ("分组Key", t.GroupKey),
+                                ("分组标题", t.GroupTitleSnapshot),
+                                ("关联任务", t.TaskId),
+                                ("条件结果", t.ConditionParsedResult?.ToString()),
+                                ("作废", t.RecordStatusInvalid?.ToString()),
+                                ("创建时间", t.CreatedDateTime?.ToString("yyyy-MM-dd HH:mm:ss"))
+                            ]
+                        ));
+                    }
+                }
+                catch { /* ignore */ }
+            }
+        }
+
+        return new sailflow.scenario.core.Reporting.SceneView
+        {
+            ProcessInstanceId = piId,
+            ProcessStatus = statusName,
+            BizPK = pi?.BizPK ?? ctx.BizPK,
+            Summary =
+                $"状态 {statusName ?? "—"} · 打开待办 {openCards.Count} · 活动 {activities.Count} · 任务 {tasks.Count} · 轨迹 {tracks.Count}",
+            ProcessFields = fields,
+            OpenTasks = openCards,
+            Tasks = tasks,
+            Activities = activities,
+            Tracks = tracks,
+            SeedActors = seedActors
+        };
+    }
+
+    static sailflow.scenario.core.Reporting.SceneCard ComposeCard(
+        string title,
+        string badge,
+        string subtitle,
+        string meta,
+        string detail,
+        IEnumerable<string?> chips,
+        params (string Key, string? Value)[] fields)
+        => new()
+        {
+            Title = title,
+            Badge = badge,
+            Subtitle = subtitle,
+            Meta = meta,
+            Detail = detail,
+            Chips = chips.Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c!.Trim()).Distinct().ToList(),
+            Fields = fields.Select(f => new sailflow.scenario.core.Reporting.SceneField
+            {
+                Key = f.Key,
+                Value = string.IsNullOrWhiteSpace(f.Value) ? "—" : f.Value!
+            }).ToList()
+        };
+
+    static string FullId(string? id) => string.IsNullOrWhiteSpace(id) ? "—" : id.Trim();
+
+    static string JoinParts(params string?[] parts) =>
+        string.Join(" · ", parts.Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => p!.Trim()));
+
+    static IEnumerable<string?> ChipList(params string?[] chips) => chips;
+
+    static string TaskStateName(short? state) =>
+        state is null ? "—" : ((TaskStateEnum)state.Value).ToString();
+
+    static string ActivityStateName(short? state) =>
+        state is null ? "—" : ((ActivityStateEnum)state.Value).ToString();
+
+    static string ActivityTypeName(short? type) =>
+        type is null ? "—" : ((ActivityTypeEnum)type.Value).ToString();
 
     IReadOnlyList<string> MergeLogs(RunContext ctx)
     {

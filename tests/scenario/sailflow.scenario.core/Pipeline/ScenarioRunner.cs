@@ -50,6 +50,10 @@ public sealed class ScenarioRunner
             ApplySnapshotAttach(package, options, ctx);
             processInstanceId = ctx.ProcessInstanceId;
 
+            // 执行前现场（附着续跑时有实例；全新 start 时仅 seed）
+            var beforeSnap = _host.CreateSnapshot(ctx);
+            var sceneBefore = CloneScene(beforeSnap.Scene ?? BuildEmptyScene("before", ctx), "before");
+
             var steps = SelectSteps(package, options);
             phase = "run";
             foreach (var step in steps)
@@ -103,8 +107,11 @@ public sealed class ScenarioRunner
                 ActorUserIds = snapshot.ActorUserIds,
                 LogLines = snapshot.LogLines.Count > 0 ? snapshot.LogLines : ctx.LogLines.ToList(),
                 Traces = snapshot.Traces,
+                Scene = snapshot.Scene,
                 StepOutcomes = ctx.StepOutcomes.ToList()
             };
+
+            var sceneAfter = CloneScene(snapshot.Scene ?? BuildEmptyScene("after", ctx), "after");
 
             var failures = _assertor.Assert(package.Expect, snapshot).ToList();
             var keep = options.Keep || (failures.Count > 0 && package.Options.KeepOnFailure);
@@ -118,12 +125,30 @@ public sealed class ScenarioRunner
             sw.Stop();
             var result = failures.Count == 0 ? "passed" : "failed";
             return BuildResult(package, mode, result, failures.Count == 0 ? null : "assert",
-                sw.ElapsedMilliseconds, dbPath, ctx, failures, keep, snapshot.LogLines, snapshot.Traces);
+                sw.ElapsedMilliseconds, dbPath, ctx, failures, keep, snapshot.LogLines, snapshot.Traces,
+                sceneBefore, sceneAfter);
         }
         catch (Exception ex)
         {
             sw.Stop();
             var keep = options.Keep || package.Options.KeepOnFailure;
+            SceneView? sceneAfterErr = null;
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(processInstanceId))
+                {
+                    // 尽量留下失败现场；ctx 可能未完整
+                    var errCtx = new RunContext
+                    {
+                        Package = package,
+                        DbPath = dbPath,
+                        ProcessInstanceId = processInstanceId
+                    };
+                    sceneAfterErr = _host.CreateSnapshot(errCtx).Scene;
+                }
+            }
+            catch { /* ignore */ }
+
             if (!keep && !string.IsNullOrWhiteSpace(processInstanceId))
             {
                 try { _host.DeleteInstance(processInstanceId!, forced: true); }
@@ -144,6 +169,7 @@ public sealed class ScenarioRunner
                 WorkbenchHint = keep && !string.IsNullOrWhiteSpace(processInstanceId)
                     ? FormatWorkbenchHint(dbPath, processInstanceId!)
                     : null,
+                SceneAfter = sceneAfterErr,
                 Failures =
                 [
                     new AssertFailure
@@ -157,6 +183,44 @@ public sealed class ScenarioRunner
             };
         }
     }
+
+    static SceneView BuildEmptyScene(string phase, RunContext ctx)
+    {
+        var actors = ctx.ActorMap.Select(kv => new SceneField
+        {
+            Key = kv.Key,
+            Value = $"{kv.Value.UserName ?? kv.Value.UserId} ({kv.Value.UserId})"
+        }).ToList();
+        return new SceneView
+        {
+            Phase = phase,
+            ProcessInstanceId = ctx.ProcessInstanceId,
+            BizPK = ctx.BizPK,
+            Summary = string.IsNullOrWhiteSpace(ctx.ProcessInstanceId) ? "尚无流程实例" : "仅有实例号",
+            SeedActors = actors,
+            ProcessFields =
+            [
+                new SceneField { Key = "流程实例", Value = ctx.ProcessInstanceId ?? "—" },
+                new SceneField { Key = "业务主键", Value = ctx.BizPK ?? "—" },
+                new SceneField { Key = "流程定义", Value = $"{ctx.ProcessId ?? "—"} / {ctx.Version}" }
+            ]
+        };
+    }
+
+    static SceneView CloneScene(SceneView src, string phase) => new()
+    {
+        Phase = phase,
+        ProcessInstanceId = src.ProcessInstanceId,
+        ProcessStatus = src.ProcessStatus,
+        BizPK = src.BizPK,
+        Summary = src.Summary,
+        ProcessFields = src.ProcessFields.ToList(),
+        OpenTasks = src.OpenTasks.ToList(),
+        Tasks = src.Tasks.ToList(),
+        Activities = src.Activities.ToList(),
+        Tracks = src.Tracks.ToList(),
+        SeedActors = src.SeedActors.ToList()
+    };
 
     static void ApplySnapshotAttach(ScenarioPackage package, RunOptions options, RunContext ctx)
     {
@@ -226,7 +290,9 @@ public sealed class ScenarioRunner
         List<AssertFailure> failures,
         bool keep,
         IReadOnlyList<string> logLines,
-        IReadOnlyList<AssertFailure>? traces = null)
+        IReadOnlyList<AssertFailure>? traces = null,
+        SceneView? sceneBefore = null,
+        SceneView? sceneAfter = null)
     {
         return new ScenarioRunResult
         {
@@ -240,6 +306,8 @@ public sealed class ScenarioRunner
             ProcessInstanceId = ctx.ProcessInstanceId,
             Failures = failures,
             Traces = traces?.ToList() ?? [],
+            SceneBefore = sceneBefore,
+            SceneAfter = sceneAfter,
             LogLines = logLines.ToList(),
             WorkbenchHint = keep && !string.IsNullOrWhiteSpace(ctx.ProcessInstanceId)
                 ? FormatWorkbenchHint(dbPath, ctx.ProcessInstanceId!)

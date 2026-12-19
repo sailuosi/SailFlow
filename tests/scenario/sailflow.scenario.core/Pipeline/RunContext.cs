@@ -37,6 +37,8 @@ public sealed class ScenarioSnapshot
     public IReadOnlyList<string> LogLines { get; init; } = [];
     /// <summary>调试钩子 / 通知 / 日志的结构化轨迹。</summary>
     public IReadOnlyList<AssertFailure> Traces { get; init; } = [];
+    /// <summary>现场实例详情（流程/活动/任务/轨迹）。</summary>
+    public SceneView? Scene { get; init; }
     public IReadOnlyList<StepOutcomeRecord> StepOutcomes { get; init; } = [];
     /// <summary>actor 键 → userId，供 containsActors 解析。</summary>
     public IReadOnlyDictionary<string, string> ActorUserIds { get; init; }

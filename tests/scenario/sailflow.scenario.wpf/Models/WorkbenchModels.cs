@@ -153,6 +153,37 @@ public sealed class KvRow
     public required string Value { get; init; }
 }
 
+public sealed class ScenePanelVm
+{
+    public required string Title { get; init; }
+    public string Summary { get; init; } = "";
+    public List<KvRow> Fields { get; init; } = [];
+    public List<KvRow> Actors { get; init; } = [];
+    public List<SceneCardVm> OpenTasks { get; init; } = [];
+    public List<SceneCardVm> Activities { get; init; } = [];
+    public List<SceneCardVm> Tasks { get; init; } = [];
+    public List<SceneCardVm> Tracks { get; init; } = [];
+    public bool HasActors => Actors.Count > 0;
+    public bool HasOpenTasks => OpenTasks.Count > 0;
+    public bool HasActivities => Activities.Count > 0;
+    public bool HasTasks => Tasks.Count > 0;
+    public bool HasTracks => Tracks.Count > 0;
+}
+
+public sealed class SceneCardVm
+{
+    public string Title { get; init; } = "";
+    public string Badge { get; init; } = "";
+    public string Subtitle { get; init; } = "";
+    public string Meta { get; init; } = "";
+    public string Detail { get; init; } = "";
+    public List<string> Chips { get; init; } = [];
+    public List<KvRow> Fields { get; init; } = [];
+    public bool HasMeta => !string.IsNullOrWhiteSpace(Meta);
+    public bool HasDetail => !string.IsNullOrWhiteSpace(Detail);
+    public bool HasChips => Chips.Count > 0;
+}
+
 public static class WorkbenchBrushes
 {
     public static readonly SolidColorBrush Bg0 = Brush("#06090F");

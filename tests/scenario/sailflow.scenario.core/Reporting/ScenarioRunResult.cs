@@ -14,6 +14,10 @@ public sealed class ScenarioRunResult
     public List<AssertFailure> Failures { get; init; } = [];
     /// <summary>调试钩子 / 通知 / 引擎日志轨迹（工作台「失败对照」主数据源）。</summary>
     public List<AssertFailure> Traces { get; init; } = [];
+    /// <summary>执行前现场（步骤跑之前；无实例时仅 seed）。</summary>
+    public SceneView? SceneBefore { get; init; }
+    /// <summary>执行后现场（断言前快照）。</summary>
+    public SceneView? SceneAfter { get; init; }
     /// <summary>失败保留实例时给调试工作台/SQL 排查的提示。</summary>
     public string? WorkbenchHint { get; init; }
     public List<string> LogLines { get; init; } = [];

@@ -1,0 +1,79 @@
+<Window x:Class="sailflow.scenario.wpf.SceneDetailWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="现场详情"
+        Height="560" Width="520"
+        MinHeight="360" MinWidth="400"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource Bg0Brush}"
+        Foreground="{StaticResource InkBrush}"
+        FontFamily="{StaticResource UiFont}">
+  <Grid Margin="16">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <Border Style="{StaticResource PanelBorder}" Padding="14,12" Margin="0,0,0,12">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock x:Name="HeadTitle" FontFamily="{StaticResource DisplayFont}"
+                     FontSize="16" FontWeight="Bold" TextWrapping="Wrap" />
+          <TextBlock x:Name="HeadSubtitle" FontSize="12" Foreground="{StaticResource InkSoftBrush}"
+                     TextWrapping="Wrap" Margin="0,4,0,0" />
+          <TextBlock x:Name="HeadMeta" FontSize="11" FontFamily="{StaticResource MonoFont}"
+                     Foreground="{StaticResource MuteBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+        </StackPanel>
+        <Border Grid.Column="1" Background="{StaticResource AmberSoftBrush}"
+                BorderBrush="#59F0B429" BorderThickness="1" CornerRadius="4"
+                Padding="10,4" VerticalAlignment="Top" Margin="12,0,0,0">
+          <TextBlock x:Name="HeadBadge" FontWeight="Bold" FontSize="12"
+                     Foreground="{StaticResource AmberBrush}" />
+        </Border>
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="1" Style="{StaticResource PanelBorder}">
+      <DockPanel>
+        <Border DockPanel.Dock="Top" Padding="12,10" BorderBrush="{StaticResource LineBrush}"
+                BorderThickness="0,0,0,1" Background="{StaticResource CyanSoftBrush}">
+          <TextBlock Text="详细字段" FontWeight="SemiBold" />
+        </Border>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="4,0">
+          <ItemsControl x:Name="FieldList" Margin="8">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="8,8">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="110" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Key}" FontWeight="SemiBold" FontSize="12"
+                               Foreground="{StaticResource MuteBrush}" VerticalAlignment="Top" />
+                    <TextBox Grid.Column="1" Text="{Binding Value, Mode=OneWay}" IsReadOnly="True"
+                             TextWrapping="Wrap" BorderThickness="0" Background="Transparent"
+                             Foreground="{StaticResource CyanBrush}" FontFamily="{StaticResource MonoFont}"
+                             FontSize="12" Padding="0" Cursor="IBeam" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </Border>
+
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button x:Name="CopyBtn" Style="{StaticResource SoftButton}" Content="复制全部" Margin="0,0,8,0"
+              Click="Copy_Click" />
+      <Button Style="{StaticResource PrimaryButton}" Content="关闭" IsDefault="True" IsCancel="True"
+              Click="Close_Click" />
+    </StackPanel>
+  </Grid>
+</Window>
