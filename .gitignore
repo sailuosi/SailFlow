@@ -10,6 +10,9 @@ release/
 # Other files and folders
 .settings/
 
+# Local-only notes (not versioned)
+/local/
+
 # Executables
 *.swf
 *.air

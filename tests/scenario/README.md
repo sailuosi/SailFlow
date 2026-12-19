@@ -45,7 +45,7 @@ dotnet test tests/scenario/sailflow.scenario.tests --filter "Suite=Engine"
 
 | 套件 | 场景 |
 |------|------|
-| engine | `S01` / `S03` / `S05` / `S07` / `S08` / `S10` / `S11` / `S12` / `S12b` / `S13` / `S15` / `S16` / `S18` / `S19` / `S20` / `S23` / `S24` / `S28`–`S76` / `C01`–`C05`（`--all` 73；跳过 `S01b`） |
+| engine | `S01` / `S03` / `S05` / `S07` / `S08` / `S10` / `S11` / `S12` / `S12b` / `S13` / `S15` / `S16` / `S18` / `S19` / `S20` / `S23` / `S24` / `S28`–`S76` / `C01`–`C05` / `Q01`–`Q06`（`--all` 79；跳过 `S01b`） |
 | engine (experimental) | `S01b-resume-approve`（中途快照；`--all` / xUnit 跳过） |
 | bizhooks | `H01`–`H10`（Status/Finish、Gate、Notifier、Sync、抑制、Consult） |
 

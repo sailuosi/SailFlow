@@ -174,7 +174,178 @@ public sealed class EngineTableAssertor : IScenarioAssertor
             }
         }
 
+        if (expect.Queries is { Count: > 0 })
+            AssertQueries(expect.Queries, snapshot, failures);
+
         return failures;
+    }
+
+    static void AssertQueries(
+        IReadOnlyList<QueryExpect> wants,
+        ScenarioSnapshot snapshot,
+        List<AssertFailure> failures)
+    {
+        for (var i = 0; i < wants.Count; i++)
+        {
+            var want = wants[i];
+            var path = $"expect.queries[{want.StepId ?? i.ToString()}]";
+            if (string.IsNullOrWhiteSpace(want.StepId)
+                || !snapshot.Queries.TryGetValue(want.StepId, out var actual))
+            {
+                failures.Add(new AssertFailure
+                {
+                    Path = path,
+                    Expected = $"stepId={want.StepId}",
+                    Actual = "<missing capture>"
+                });
+                continue;
+            }
+
+            if (!string.IsNullOrWhiteSpace(actual.Error))
+            {
+                failures.Add(new AssertFailure
+                {
+                    Path = path + ".error",
+                    Expected = "<success>",
+                    Actual = actual.Error
+                });
+            }
+
+            if (!string.IsNullOrWhiteSpace(want.Verb)
+                && !string.Equals(want.Verb, actual.Verb, StringComparison.OrdinalIgnoreCase))
+            {
+                failures.Add(new AssertFailure
+                {
+                    Path = path + ".verb",
+                    Expected = want.Verb,
+                    Actual = actual.Verb
+                });
+            }
+
+            var items = InboxOrViewItems(actual);
+            if (want.Empty is true && items.Count != 0)
+            {
+                failures.Add(new AssertFailure
+                {
+                    Path = path + ".empty",
+                    Expected = "true",
+                    Actual = items.Count.ToString()
+                });
+            }
+
+            if (want.Count is int expectedCount && items.Count != expectedCount)
+            {
+                failures.Add(new AssertFailure
+                {
+                    Path = path + ".count",
+                    Expected = expectedCount.ToString(),
+                    Actual = items.Count.ToString()
+                });
+            }
+
+            AssertActorSet(path + ".containsActors", want.ContainsActors, items, snapshot, failures, mustContain: true);
+            AssertActorSet(path + ".excludesActors", want.ExcludesActors, items, snapshot, failures, mustContain: false);
+            AssertIdSet(path + ".activityIds", want.ActivityIds, items.Select(x => x.ActivityId), failures);
+            AssertIdSet(path + ".activityNames", want.ActivityNames, items.Select(x => x.ActivityName), failures);
+
+            if (!string.IsNullOrWhiteSpace(want.TaskState))
+            {
+                var states = items.Select(x => x.TaskState ?? "").Where(x => x.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                if (states.Count == 0 || states.Any(s => !string.Equals(s, want.TaskState, StringComparison.OrdinalIgnoreCase)))
+                {
+                    failures.Add(new AssertFailure
+                    {
+                        Path = path + ".taskState",
+                        Expected = want.TaskState,
+                        Actual = states.Count == 0 ? "<empty>" : string.Join(",", states)
+                    });
+                }
+            }
+
+            if (want.IsLastTask is bool last && actual.IsLastTask != last)
+            {
+                failures.Add(new AssertFailure
+                {
+                    Path = path + ".isLastTask",
+                    Expected = last.ToString(),
+                    Actual = actual.IsLastTask?.ToString() ?? "<null>"
+                });
+            }
+
+            AssertIdSet(path + ".nextActivityIds", want.NextActivityIds, actual.NextNodes.Select(x => x.ActivityId), failures);
+            AssertIdSet(path + ".nextActivityNames", want.NextActivityNames, actual.NextNodes.Select(x => x.ActivityName), failures);
+            AssertIdSet(path + ".previousActivityIds", want.PreviousActivityIds, actual.PreviousNodes.Select(x => x.ActivityId), failures);
+
+            if (want.HasGatewayPassed is bool gw && actual.HasGatewayPassed != gw)
+            {
+                failures.Add(new AssertFailure
+                {
+                    Path = path + ".hasGatewayPassed",
+                    Expected = gw.ToString(),
+                    Actual = actual.HasGatewayPassed?.ToString() ?? "<null>"
+                });
+            }
+        }
+    }
+
+    static IReadOnlyList<QueryTaskItem> InboxOrViewItems(QueryCapture actual)
+    {
+        if (actual.TaskView is not null)
+            return [actual.TaskView];
+        return actual.Items;
+    }
+
+    static void AssertActorSet(
+        string path,
+        List<string>? keys,
+        IReadOnlyList<QueryTaskItem> items,
+        ScenarioSnapshot snapshot,
+        List<AssertFailure> failures,
+        bool mustContain)
+    {
+        if (keys is not { Count: > 0 })
+            return;
+        var users = items.Select(t => t.UserId ?? "")
+            .Where(x => x.Length > 0)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var key in keys)
+        {
+            var userId = ResolveActorOrUser(key, snapshot);
+            var hit = users.Contains(userId);
+            if (mustContain == hit)
+                continue;
+            failures.Add(new AssertFailure
+            {
+                Path = path,
+                Expected = mustContain ? $"{key}→{userId}" : $"exclude {key}→{userId}",
+                Actual = users.Count == 0 ? "<empty>" : string.Join(",", users)
+            });
+        }
+    }
+
+    static void AssertIdSet(
+        string path,
+        List<string>? expected,
+        IEnumerable<string?> actualValues,
+        List<AssertFailure> failures)
+    {
+        if (expected is not { Count: > 0 })
+            return;
+        var actual = actualValues
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Select(x => x!)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var id in expected)
+        {
+            if (actual.Contains(id))
+                continue;
+            failures.Add(new AssertFailure
+            {
+                Path = path,
+                Expected = id,
+                Actual = actual.Count == 0 ? "<empty>" : string.Join(",", actual)
+            });
+        }
     }
 
     static StepOutcomeRecord? FindStepOutcome(IReadOnlyList<StepOutcomeRecord> actual, string? stepId)

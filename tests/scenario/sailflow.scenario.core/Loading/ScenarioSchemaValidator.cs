@@ -34,10 +34,21 @@ public static class ScenarioSchemaValidator
             errors.Add("steps empty only allowed with snapshot");
         else
         {
+            var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             for (var i = 0; i < package.Steps.Count; i++)
             {
-                if (string.IsNullOrWhiteSpace(package.Steps[i].Verb))
+                var step = package.Steps[i];
+                if (string.IsNullOrWhiteSpace(step.Verb))
                     errors.Add($"steps[{i}].verb required");
+                if (!string.IsNullOrWhiteSpace(step.Id) && !seenIds.Add(step.Id!))
+                    errors.Add($"steps[{i}].id duplicate: {step.Id}");
+                if (IsQueryVerb(step.Verb))
+                {
+                    if (string.IsNullOrWhiteSpace(step.Id))
+                        errors.Add($"steps[{i}].id required for query verb");
+                    if (string.IsNullOrWhiteSpace(step.Actor))
+                        errors.Add($"steps[{i}].actor required for query verb");
+                }
             }
         }
 
@@ -54,6 +65,10 @@ public static class ScenarioSchemaValidator
 
         return errors;
     }
+
+    public static bool IsQueryVerb(string? verb)
+        => !string.IsNullOrWhiteSpace(verb)
+           && verb.StartsWith("query", StringComparison.OrdinalIgnoreCase);
 
     public static IReadOnlyList<string> ValidateJsonDocument(string json)
     {

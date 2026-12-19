@@ -80,6 +80,26 @@ public sealed class ScenarioExpect
     public List<string> LogContains { get; init; } = [];
     /// <summary>负向/允许失败步的终态核对。</summary>
     public List<StepOutcomeExpect> StepOutcomes { get; init; } = [];
+    /// <summary>只读 query 步的终态核对。</summary>
+    public List<QueryExpect> Queries { get; init; } = [];
+}
+
+public sealed class QueryExpect
+{
+    public string? StepId { get; init; }
+    public string? Verb { get; init; }
+    public int? Count { get; init; }
+    public bool? Empty { get; init; }
+    public List<string>? ContainsActors { get; init; }
+    public List<string>? ExcludesActors { get; init; }
+    public List<string>? ActivityIds { get; init; }
+    public List<string>? ActivityNames { get; init; }
+    public string? TaskState { get; init; }
+    public bool? IsLastTask { get; init; }
+    public List<string>? NextActivityIds { get; init; }
+    public List<string>? NextActivityNames { get; init; }
+    public List<string>? PreviousActivityIds { get; init; }
+    public bool? HasGatewayPassed { get; init; }
 }
 
 public sealed class StepOutcomeExpect

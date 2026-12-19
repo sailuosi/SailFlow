@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using mooSQL.config;
 using mooSQL.data;
 using sailflow.biz.Hosting;
+using sailflow.biz.query;
 using sailflow.data;
 using sailflow.factory;
 using sailflow.hooks;
@@ -23,7 +24,7 @@ using TriggerTypeEnum = sailflow.xml.TriggerTypeEnum;
 namespace sailflow.scenario.engine;
 
 /// <summary>引擎套件 Host：按 SQLite 路径进程级复用 SailClient（套件可各用一库）。</summary>
-public sealed class EngineScenarioHost : IScenarioHost
+public sealed partial class EngineScenarioHost : IScenarioHost
 {
     static readonly object Gate = new();
     static readonly Dictionary<string, SharedEnv> Envs = new(StringComparer.OrdinalIgnoreCase);
@@ -56,6 +57,8 @@ public sealed class EngineScenarioHost : IScenarioHost
         ?? throw new InvalidOperationException("Call EnsureEnvironment first.");
 
     IWorkflowService Wf => new WorkflowService(Client);
+
+    WorkflowQueryService Queries => new(Client);
 
     public void EnsureEnvironment(string dbPath)
     {
@@ -287,6 +290,13 @@ public sealed class EngineScenarioHost : IScenarioHost
             case "consumesignal":
                 ExecuteConsumeSignal(step, actor, ctx);
                 break;
+            case "queryready":
+            case "querycompleted":
+            case "querytaskview":
+            case "querynextstep":
+            case "querypreviousstep":
+                ExecuteQuery(step, actor, ctx);
+                break;
             default:
                 throw new NotSupportedException($"Host does not support verb '{step.Verb}' yet.");
         }
@@ -328,7 +338,8 @@ public sealed class EngineScenarioHost : IScenarioHost
                     ]
                 },
                 StepOutcomes = ctx.StepOutcomes.ToList(),
-                ActorUserIds = actorIds
+                ActorUserIds = actorIds,
+                Queries = CopyQueries(ctx)
             };
         }
 
@@ -357,9 +368,13 @@ public sealed class EngineScenarioHost : IScenarioHost
             Traces = Log.SnapshotTraces(),
             Scene = scene,
             StepOutcomes = ctx.StepOutcomes.ToList(),
-            ActorUserIds = actorIds
+            ActorUserIds = actorIds,
+            Queries = CopyQueries(ctx)
         };
     }
+
+    static IReadOnlyDictionary<string, QueryCapture> CopyQueries(RunContext ctx)
+        => new Dictionary<string, QueryCapture>(ctx.Queries, StringComparer.OrdinalIgnoreCase);
 
     sailflow.scenario.core.Reporting.SceneView BuildSceneView(
         RunContext ctx,
@@ -1655,7 +1670,7 @@ public sealed class EngineScenarioHost : IScenarioHost
                 if (k is "conditions" or "title" or "assignee" or "assignees" or "nextAssignee"
                     or "nextAssignees" or "toActor" or "toActors" or "mode" or "targetActivityId"
                     or "toActivity" or "adminOps" or "jumpOption" or "opinionAttitude" or "attitude"
-                    or "messageTopic" or "topic")
+                    or "messageTopic" or "topic" or "pageSize" or "pageIndex" or "signalTopic")
                     continue;
                 map[k] = JsonToString(v);
             }

@@ -7,6 +7,7 @@
 |------|------|
 | [doc/](./doc/README.md) | 场景运转等规格真源 |
 | [doc/AGENT-接手.md](./doc/AGENT-接手.md) | Agent 最短接手卡 |
+| [doc/16-查询与办理页读模型-实施规划.md](./doc/16-查询与办理页读模型-实施规划.md) | 查询与办理页读模型（Q01–Q06） |
 | [scenario/](./scenario/README.md) | **场景运转**工程 + 场景包（CLI / xUnit / WPF） |
 | [sailflow.engine.tests/](./sailflow.engine.tests/) | 引擎单元/局部契约（xUnit） |
 | [Module.External.Tests/](./Module.External.Tests/) | `samples/demos/hooks` 控制台联调（Supabase 等；非 CI 主路径） |

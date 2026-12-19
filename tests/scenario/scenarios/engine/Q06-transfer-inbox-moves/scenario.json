@@ -1,0 +1,46 @@
+{
+  "id": "Q06-transfer-inbox-moves",
+  "suite": "engine",
+  "title": "转办后待办从原办理人转到接手人",
+  "tags": ["query", "inbox", "transfer"],
+  "process": {
+    "ref": "../S01-linear-approve/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000d1",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver": { "userId": "u-apr", "userName": "乙" },
+      "handoff": { "userId": "u-hand", "userName": "接手人" }
+    },
+    "businessKey": "Q06"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver" } },
+    { "id": "s2", "verb": "transfer", "actor": "approver", "args": { "toActor": "handoff" } },
+    { "id": "q1", "verb": "queryReady", "actor": "approver" },
+    { "id": "q2", "verb": "queryReady", "actor": "handoff" }
+  ],
+  "expect": {
+    "processInstance": { "status": "running" },
+    "openTasks": { "count": 1, "containsActors": ["handoff"] },
+    "queries": [
+      {
+        "stepId": "q1",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      },
+      {
+        "stepId": "q2",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["handoff"],
+        "excludesActors": ["approver"],
+        "activityIds": ["UserTask_1"]
+      }
+    ]
+  },
+  "options": { "keepOnFailure": true }
+}

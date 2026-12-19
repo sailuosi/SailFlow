@@ -1,6 +1,6 @@
 # sailflow · 场景运转测试（tests/doc）
 
-> 状态：**阶段 0–4 完成**（engine 73 / bizhooks 10 + xUnit 83 + CLI 增强 + WPF 壳；2026-12-19 覆盖 S4/S17、信号·定时·条件捕获、条件/信号开始、startByTimer、Script/Service、XOR 复合表达式、中间·结束信号·消息 throw、MQ ConsumeMessage·ConsumeSignal、Notifier Completed/Cancelled/Entrusted、Consult 钩子）  
+> 状态：**阶段 0–4 完成**（engine 79 / bizhooks 10 + xUnit 89 + CLI 增强 + WPF 壳；2026-12-19 覆盖 S4/S17、信号·定时·条件捕获、条件/信号开始、startByTimer、Script/Service、XOR 复合表达式、中间·结束信号·消息 throw、MQ ConsumeMessage·ConsumeSignal、Notifier Completed/Cancelled/Entrusted、Consult 钩子、Q01–Q06 查询读模型）  
 > 位置：仓库根 `tests/`（与同树下的 [`sailflow.engine.tests`](../sailflow.engine.tests/) 单元层 **勿混**）  
 > 用途：可重复、可一键、可断言表状态 / 钩子调用的**场景运转层**规范；供人与 Agent 独立开聊时仍能完整接手。
 
@@ -35,7 +35,8 @@
 | [08-入口形态与AI操作.md](./08-入口形态与AI操作.md) | CLI、xUnit、WPF；AI/CI 怎么跑 |
 | [09-与现有能力对照.md](./09-与现有能力对照.md) | 单测、专题点验、调试工作台、勿替代关系 |
 | [13-调试工作台互操作.md](./13-调试工作台互操作.md) | `--keep` / snapshot / workbenchHint |
-| [14-场景覆盖面.md](./14-场景覆盖面.md) | 办理动词 / Leave / 拓扑 / 专题 S1–S30 覆盖矩阵与缺口 |
+| [14-场景覆盖面.md](./14-场景覆盖面.md) | 办理动词 / Leave / 拓扑 / 专题 S1–S30 / 查询读模型 覆盖矩阵与缺口 |
+| [16-查询与办理页读模型-实施规划.md](./16-查询与办理页读模型-实施规划.md) | 待办/已办 Inbox、办理页 Next/Previous 只读查询（Q01–Q06 已落地） |
 | [10-落地分期.md](./10-落地分期.md) | 第一刀到可扩展的分期 |
 | [11-scenario字段草案.md](./11-scenario字段草案.md) | `scenario.json` 字段级草案（实现真源） |
 | [12-主骨架.md](./12-主骨架.md) | **实施专章**：职责矩阵、调用时序、引擎接法、竖切顺序 |

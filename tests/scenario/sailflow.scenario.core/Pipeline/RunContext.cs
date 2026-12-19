@@ -15,6 +15,8 @@ public sealed class RunContext
     public Dictionary<string, ScenarioActor> ActorMap { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     public List<string> LogLines { get; } = [];
     public List<StepOutcomeRecord> StepOutcomes { get; } = [];
+    /// <summary>query 步采集：stepId → 结果。Assert 只读，CreateSnapshot 不重跑。</summary>
+    public Dictionary<string, QueryCapture> Queries { get; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 public sealed class StepOutcomeRecord
@@ -43,6 +45,40 @@ public sealed class ScenarioSnapshot
     /// <summary>actor 键 → userId，供 containsActors 解析。</summary>
     public IReadOnlyDictionary<string, string> ActorUserIds { get; init; }
         = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    /// <summary>query 步采集；CreateSnapshot 只拷贝，不重查。</summary>
+    public IReadOnlyDictionary<string, QueryCapture> Queries { get; init; }
+        = new Dictionary<string, QueryCapture>(StringComparer.OrdinalIgnoreCase);
+}
+
+public sealed class QueryCapture
+{
+    public required string Verb { get; init; }
+    public string? Actor { get; init; }
+    public string? UserId { get; init; }
+    public IReadOnlyList<QueryTaskItem> Items { get; init; } = [];
+    public int Total { get; init; }
+    public IReadOnlyList<QueryNodeItem> NextNodes { get; init; } = [];
+    public IReadOnlyList<QueryNodeItem> PreviousNodes { get; init; } = [];
+    public bool? HasGatewayPassed { get; init; }
+    public bool? IsLastTask { get; init; }
+    public QueryTaskItem? TaskView { get; init; }
+    public string? Error { get; init; }
+}
+
+public sealed class QueryTaskItem
+{
+    public string? TaskId { get; init; }
+    public string? ProcessInstanceId { get; init; }
+    public string? UserId { get; init; }
+    public string? ActivityId { get; init; }
+    public string? ActivityName { get; init; }
+    public string? TaskState { get; init; }
+}
+
+public sealed class QueryNodeItem
+{
+    public string? ActivityId { get; init; }
+    public string? ActivityName { get; init; }
 }
 
 public sealed class OpenTaskInfo

@@ -108,7 +108,8 @@ public sealed class ScenarioRunner
                 LogLines = snapshot.LogLines.Count > 0 ? snapshot.LogLines : ctx.LogLines.ToList(),
                 Traces = snapshot.Traces,
                 Scene = snapshot.Scene,
-                StepOutcomes = ctx.StepOutcomes.ToList()
+                StepOutcomes = ctx.StepOutcomes.ToList(),
+                Queries = snapshot.Queries
             };
 
             var sceneAfter = CloneScene(snapshot.Scene ?? BuildEmptyScene("after", ctx), "after");
