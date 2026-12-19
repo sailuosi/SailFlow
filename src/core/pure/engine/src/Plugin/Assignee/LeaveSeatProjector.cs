@@ -80,7 +80,8 @@ namespace sailflow.assignee
                     ClosedOrCancelled = closed,
                     TaskId = t.TaskId,
                     ActivityInstanceId = t.ActivityInstanceId,
-                    GroupId = t.GroupId
+                    GroupId = t.GroupId,
+                    GroupRole = t.GroupRole
                 });
             }
 
@@ -117,7 +118,8 @@ namespace sailflow.assignee
                     Abstain = a.ApprovalStatus == (short)ApprovalStatusEnum.Abstain,
                     ClosedOrCancelled = cancelled,
                     ActivityInstanceId = a.ActivityInstanceId,
-                    GroupId = a.GroupId
+                    GroupId = a.GroupId,
+                    GroupRole = a.GroupRole
                 });
             }
 

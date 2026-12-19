@@ -76,7 +76,7 @@
 | verb | 含义 | 典型 args |
 |------|------|-----------|
 | `start` | 发起 | `title`, `variables` |
-| `approve` / `run` | 同意/发送 | `next*`, `comment` |
+| `approve` / `run` | 同意/发送 | `nextAssignee`；并行多支用 `nextAssignees: { ActivityId\|code: actorKey }`；`toActors` 可按下一跳顺序 zip |
 | `reject` | 驳回 | `comment`, 驳回模式相关 |
 | `sendBack` | 退回 | 目标节点等 |
 | `resend` | 返送 | |

@@ -54,6 +54,10 @@ public sealed class ScenarioActor
     public string? UserName { get; init; }
     public string? DeptId { get; init; }
     public List<string>? Roles { get; init; }
+    /// <summary>写入 Performer.GroupId（GroupRace / Captain 等组 Leave）。</summary>
+    public string? GroupId { get; init; }
+    /// <summary>写入 Performer.GroupRole（如 Leader）。</summary>
+    public string? GroupRole { get; init; }
 }
 
 public sealed class ScenarioStep

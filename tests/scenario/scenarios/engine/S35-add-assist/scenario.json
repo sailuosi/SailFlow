@@ -1,0 +1,35 @@
+{
+  "id": "S35-add-assist",
+  "suite": "engine",
+  "title": "协办：追加协办席后主办单独办结",
+  "mapsTo": "AddAssist",
+  "tags": ["addAssist", "collaborate"],
+  "process": {
+    "ref": "../S30-remove-assignee/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000030",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "host": { "userId": "u-host", "userName": "主办" },
+      "assist": { "userId": "u-assist", "userName": "协办" }
+    },
+    "businessKey": "S35"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "host" } },
+    {
+      "id": "s2",
+      "verb": "addAssist",
+      "actor": "host",
+      "args": { "toActor": "assist" }
+    },
+    { "id": "s3", "verb": "approve", "actor": "host" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 }
+  },
+  "options": { "keepOnFailure": true }
+}

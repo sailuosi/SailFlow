@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  xmlns:sf="http://www.sailflow.com/schema/sf"
+  id="Definitions_S20Nested"
+  targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_b1e0e0015eed40008000000000000020" name="S20 Nested Sub" isExecutable="true" sf:code="S20_NESTED_SUB" sf:version="1">
+    <bpmn:startEvent id="Start_1" name="开始">
+      <bpmn:outgoing>f1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Task_ParentIn" name="父流程受理">
+      <bpmn:incoming>f1</bpmn:incoming>
+      <bpmn:outgoing>f2</bpmn:outgoing>
+      <bpmn:extensionElements>
+        <sf:assigneeResolve type="" selectModel="Pick" params="{}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:subProcess id="Sub_Compliance" name="合规子流程">
+      <bpmn:incoming>f2</bpmn:incoming>
+      <bpmn:outgoing>f3</bpmn:outgoing>
+      <bpmn:startEvent id="SubStart_1" name="子开始">
+        <bpmn:outgoing>sf1</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:userTask id="SubTask_Check" name="合规检查">
+        <bpmn:incoming>sf1</bpmn:incoming>
+        <bpmn:outgoing>sf2</bpmn:outgoing>
+        <bpmn:extensionElements>
+          <sf:assigneeResolve type="" selectModel="Pick" params="{}" />
+          <sf:leaveJudge type="Collaborate" completeRate="1" />
+        </bpmn:extensionElements>
+      </bpmn:userTask>
+      <bpmn:endEvent id="SubEnd_1" name="子结束">
+        <bpmn:incoming>sf2</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="sf1" sourceRef="SubStart_1" targetRef="SubTask_Check" />
+      <bpmn:sequenceFlow id="sf2" sourceRef="SubTask_Check" targetRef="SubEnd_1" />
+    </bpmn:subProcess>
+    <bpmn:userTask id="Task_ParentOut" name="父流程收尾">
+      <bpmn:incoming>f3</bpmn:incoming>
+      <bpmn:outgoing>f4</bpmn:outgoing>
+      <bpmn:extensionElements>
+        <sf:assigneeResolve type="" selectModel="Pick" params="{}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End_1" name="结束">
+      <bpmn:incoming>f4</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="Start_1" targetRef="Task_ParentIn" />
+    <bpmn:sequenceFlow id="f2" sourceRef="Task_ParentIn" targetRef="Sub_Compliance" />
+    <bpmn:sequenceFlow id="f3" sourceRef="Sub_Compliance" targetRef="Task_ParentOut" />
+    <bpmn:sequenceFlow id="f4" sourceRef="Task_ParentOut" targetRef="End_1" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_b1e0e0015eed40008000000000000020">
+      <bpmndi:BPMNShape id="Start_1_di" bpmnElement="Start_1">
+        <dc:Bounds x="120" y="160" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ParentIn_di" bpmnElement="Task_ParentIn">
+        <dc:Bounds x="200" y="138" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Sub_Compliance_di" bpmnElement="Sub_Compliance" isExpanded="true">
+        <dc:Bounds x="360" y="100" width="280" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ParentOut_di" bpmnElement="Task_ParentOut">
+        <dc:Bounds x="700" y="138" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_1_di" bpmnElement="End_1">
+        <dc:Bounds x="860" y="160" width="36" height="36" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

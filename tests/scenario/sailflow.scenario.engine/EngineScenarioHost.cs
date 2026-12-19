@@ -8,6 +8,7 @@ using sailflow.factory;
 using sailflow.hosting;
 using sailflow.hub.Form;
 using sailflow.hub.Hosting;
+using sailflow.nextStep;
 using sailflow.result;
 using sailflow.scenario.core.Abstractions;
 using sailflow.scenario.core.Model;
@@ -97,7 +98,19 @@ public sealed class EngineScenarioHost : IScenarioHost
                         Phase = SailFeaturePhase.PostBuild,
                         Order = 900,
                         DependsOn = new[] { SailFeatureNames.Database },
-                        PostBuild = (c, _) => ScenarioSchema.EnsureCoreTables(c)
+                        PostBuild = (c, _) =>
+                        {
+                            ScenarioSchema.EnsureCoreTables(c);
+                            // S13：仅 S13_PREPARE 缺 days 时注入 1（SetIfAbsent，不覆盖 step 条件袋）
+                            c.UseNextStepRoute(r => r.IfCondition(
+                                ctx =>
+                                {
+                                    if (ctx?.Conditions == null) return;
+                                    if (!ctx.Conditions.ContainsKey("days"))
+                                        ctx.Conditions["days"] = "1";
+                                },
+                                o => o.ProcessCodes = new[] { "S13_PREPARE" }));
+                        }
                     });
                     extra?.Invoke(s);
                 })
@@ -239,7 +252,13 @@ public sealed class EngineScenarioHost : IScenarioHost
         var statusName = pi?.ProcessState is short code
             ? ((ProcessStateEnum)code).ToString()
             : null;
-        var open = ListOpenTasks(ctx.ProcessInstanceId!);
+        var open = ListOpenTasks(ctx.ProcessInstanceId!, ctx.BizPK)
+            .Where(t => t.ActivityType is not (
+                (short)ActivityTypeEnum.SubProcessNode
+                or (short)ActivityTypeEnum.GatewayNode
+                or (short)ActivityTypeEnum.StartNode
+                or (short)ActivityTypeEnum.EndNode))
+            .ToList();
         return new ScenarioSnapshot
         {
             ProcessInstanceId = ctx.ProcessInstanceId,
@@ -315,8 +334,7 @@ public sealed class EngineScenarioHost : IScenarioHost
     {
         var command = BuildTaskCommand(actor, ctx);
         MergeConditions(command, step, ctx);
-        var nextAssignee = TryResolveNextAssignee(step, ctx);
-        command.NextActivityPerformers = ResolveNextPerformers(command, nextAssignee);
+        command.NextActivityPerformers = ResolveNextPerformers(command, step, ctx);
         var exec = Client.CreateRunBuilder(command).Run();
         EnsureSuccess(exec, "approve");
     }
@@ -339,7 +357,7 @@ public sealed class EngineScenarioHost : IScenarioHost
 
         var list = new PerformerList();
         foreach (var s in signers)
-            list.Add(new Performer(s.UserId, s.UserName ?? s.UserId));
+            list.Add(ToPerformer(s));
 
         command.NextActivityPerformers = new Dictionary<string, PerformerList>(StringComparer.Ordinal)
         {
@@ -361,7 +379,7 @@ public sealed class EngineScenarioHost : IScenarioHost
             {
                 [targetAct!] = new PerformerList
                 {
-                    new Performer(backTo.UserId, backTo.UserName ?? backTo.UserId)
+                    ToPerformer(backTo)
                 }
             };
         }
@@ -415,7 +433,7 @@ public sealed class EngineScenarioHost : IScenarioHost
 
         var list = new PerformerList();
         foreach (var t in targets)
-            list.Add(new Performer(t.UserId, t.UserName ?? t.UserId));
+            list.Add(ToPerformer(t));
 
         command.NextActivityPerformers = new Dictionary<string, PerformerList>(StringComparer.Ordinal)
         {
@@ -434,14 +452,17 @@ public sealed class EngineScenarioHost : IScenarioHost
         if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
             throw new InvalidOperationException("task verb requires processInstanceId from start.");
 
-        var open = ListOpenTasks(ctx.ProcessInstanceId!);
-        var task = open.FirstOrDefault(t =>
-            string.Equals(t.UserId, actor.UserId, StringComparison.OrdinalIgnoreCase));
+        var open = ListOpenTasks(ctx.ProcessInstanceId!, ctx.BizPK);
+        var mine = open
+            .Where(t => string.Equals(t.UserId, actor.UserId, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        // 嵌套子流程：同人可能同时有 SubProcess 壳待办与子内 Task；优先子内 Task/MultiSign
+        var task = PreferWorkItemTask(mine);
         if (task is null && allowPickAnyOpenTask)
-            task = open.FirstOrDefault();
+            task = PreferWorkItemTask(open) ?? open.FirstOrDefault();
         if (task is null)
             throw new InvalidOperationException(
-                $"No open task for actor={actor.UserId} processInstanceId={ctx.ProcessInstanceId}; open=[{string.Join(",", open.Select(t => t.UserId))}]");
+                $"No open task for actor={actor.UserId} processInstanceId={ctx.ProcessInstanceId}; open=[{string.Join(",", open.Select(t => $"{t.UserId}:{t.ActivityId}"))}]");
 
         var view = Wf.GetTaskView(task.TaskId)
                    ?? throw new InvalidOperationException($"TaskView not found: {task.TaskId}");
@@ -492,7 +513,7 @@ public sealed class EngineScenarioHost : IScenarioHost
 
         var list = new PerformerList();
         foreach (var a in assignees)
-            list.Add(new Performer(a.UserId, a.UserName ?? a.UserId));
+            list.Add(ToPerformer(a));
         return new Dictionary<string, PerformerList>
         {
             [activityId!] = list
@@ -501,8 +522,13 @@ public sealed class EngineScenarioHost : IScenarioHost
 
     IDictionary<string, PerformerList> ResolveNextPerformers(
         FlowCommandContext context,
-        ScenarioActor? nextAssignee)
+        ScenarioStep step,
+        RunContext ctx)
     {
+        var byActivity = TryResolveNextAssigneesByActivity(step, ctx);
+        var single = TryResolveNextAssignee(step, ctx);
+        var pool = ResolveToActors(step, ctx);
+        var poolIndex = 0;
         var map = new Dictionary<string, PerformerList>(StringComparer.Ordinal);
         try
         {
@@ -516,17 +542,26 @@ public sealed class EngineScenarioHost : IScenarioHost
                     var needsPeople = node.ActivityType is ActivityTypeEnum.TaskNode
                         or ActivityTypeEnum.MultiSignNode
                         or ActivityTypeEnum.SubProcessNode;
-                    if (needsPeople && nextAssignee is not null)
-                    {
-                        map[node.ActivityId!] = new PerformerList
-                        {
-                            new Performer(nextAssignee.UserId, nextAssignee.UserName ?? nextAssignee.UserId)
-                        };
-                    }
-                    else
+                    if (!needsPeople)
                     {
                         map[node.ActivityId!] = new PerformerList();
+                        continue;
                     }
+
+                    ScenarioActor? assignee = null;
+                    if (byActivity.TryGetValue(node.ActivityId!, out var mapped))
+                        assignee = mapped;
+                    else if (!string.IsNullOrWhiteSpace(node.ActivityCode)
+                             && byActivity.TryGetValue(node.ActivityCode!, out mapped))
+                        assignee = mapped;
+                    else if (single is not null)
+                        assignee = single;
+                    else if (poolIndex < pool.Count)
+                        assignee = pool[poolIndex++];
+
+                    map[node.ActivityId!] = assignee is null
+                        ? new PerformerList()
+                        : new PerformerList { ToPerformer(assignee) };
                 }
             }
         }
@@ -537,6 +572,28 @@ public sealed class EngineScenarioHost : IScenarioHost
 
         if (map.Count == 0)
             map["EndEvent_1"] = new PerformerList();
+        return map;
+    }
+
+    /// <summary>args.nextAssignees: { "UserTask_A": "actorKey", ... }（键可为 ActivityId 或 code）。</summary>
+    static Dictionary<string, ScenarioActor> TryResolveNextAssigneesByActivity(ScenarioStep step, RunContext ctx)
+    {
+        var map = new Dictionary<string, ScenarioActor>(StringComparer.OrdinalIgnoreCase);
+        if (step.Args is null
+            || !step.Args.TryGetValue("nextAssignees", out var el)
+            || el.ValueKind != System.Text.Json.JsonValueKind.Object)
+            return map;
+
+        foreach (var p in el.EnumerateObject())
+        {
+            var key = p.Value.ValueKind == System.Text.Json.JsonValueKind.String
+                ? p.Value.GetString()
+                : p.Value.ToString();
+            if (string.IsNullOrWhiteSpace(key))
+                continue;
+            map[p.Name] = ResolveActor(ctx, key!);
+        }
+
         return map;
     }
 
@@ -611,6 +668,16 @@ public sealed class EngineScenarioHost : IScenarioHost
         return list;
     }
 
+    static Performer ToPerformer(ScenarioActor a)
+    {
+        var p = new Performer(a.UserId, a.UserName ?? a.UserId);
+        if (!string.IsNullOrWhiteSpace(a.GroupId))
+            p.GroupId = a.GroupId;
+        if (!string.IsNullOrWhiteSpace(a.GroupRole))
+            p.GroupRole = a.GroupRole;
+        return p;
+    }
+
     void ApplyConditions(RunBuilder builder, ScenarioStep step, RunContext ctx)
     {
         foreach (var (name, value) in CollectConditions(step, ctx))
@@ -647,8 +714,8 @@ public sealed class EngineScenarioHost : IScenarioHost
             foreach (var (k, v) in step.Args)
             {
                 if (k is "conditions" or "title" or "assignee" or "assignees" or "nextAssignee"
-                    or "toActor" or "toActors" or "mode" or "targetActivityId" or "toActivity"
-                    or "adminOps")
+                    or "nextAssignees" or "toActor" or "toActors" or "mode" or "targetActivityId"
+                    or "toActivity" or "adminOps")
                     continue;
                 map[k] = JsonToString(v);
             }
@@ -668,9 +735,41 @@ public sealed class EngineScenarioHost : IScenarioHost
             _ => el.ToString()
         };
 
-    List<OpenTaskInfo> ListOpenTasks(string processInstanceId)
+    List<OpenTaskInfo> ListOpenTasks(string processInstanceId, string? bizPk = null)
     {
         var result = new List<OpenTaskInfo>();
+        foreach (var piId in ResolveRelatedProcessInstanceIds(processInstanceId, bizPk))
+            AppendOpenTasks(result, piId);
+        return result;
+    }
+
+    IEnumerable<string> ResolveRelatedProcessInstanceIds(string processInstanceId, string? bizPk)
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { processInstanceId };
+        if (string.IsNullOrWhiteSpace(bizPk))
+            return set;
+
+        try
+        {
+            var list = Wf.GetProcessInstanceListByBizPK(bizPk!) ?? [];
+            foreach (var pi in list)
+            {
+                if (string.IsNullOrWhiteSpace(pi?.ProcessInstanceId))
+                    continue;
+                // 含子流程实例（同 BizPK）；办结后的历史实例仍可扫，无打开待办则空
+                set.Add(pi.ProcessInstanceId!);
+            }
+        }
+        catch
+        {
+            /* ignore */
+        }
+
+        return set;
+    }
+
+    void AppendOpenTasks(List<OpenTaskInfo> result, string processInstanceId)
+    {
         var activities = Wf.GetActivityInstanceList(processInstanceId) ?? Array.Empty<ActivityInstanceEntity>();
         foreach (var ai in activities)
         {
@@ -696,12 +795,23 @@ public sealed class EngineScenarioHost : IScenarioHost
                     UserId = t.SignId,
                     UserName = t.SignName,
                     ActivityId = ai.ActivityId,
-                    TaskState = t.TaskState ?? 0
+                    TaskState = t.TaskState ?? 0,
+                    ActivityType = ai.ActivityType ?? 0
                 });
             }
         }
+    }
 
-        return result;
+    static OpenTaskInfo? PreferWorkItemTask(IReadOnlyList<OpenTaskInfo> candidates)
+    {
+        if (candidates.Count == 0)
+            return null;
+        return candidates.FirstOrDefault(t =>
+                   t.ActivityType is (short)ActivityTypeEnum.TaskNode
+                       or (short)ActivityTypeEnum.MultiSignNode)
+               ?? candidates.FirstOrDefault(t =>
+                   t.ActivityType is not (short)ActivityTypeEnum.SubProcessNode)
+               ?? candidates[0];
     }
 
     static List<ScenarioActor> ResolveFirstHopAssignees(ScenarioStep step, RunContext ctx, ScenarioActor starter)

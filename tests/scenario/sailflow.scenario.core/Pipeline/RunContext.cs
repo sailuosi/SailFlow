@@ -47,6 +47,8 @@ public sealed class OpenTaskInfo
     public string? UserName { get; init; }
     public string? ActivityId { get; init; }
     public short TaskState { get; init; }
+    /// <summary>ActivityTypeEnum 短整型；用于优先办理 Task/MultiSign 而非 SubProcess 壳。</summary>
+    public short ActivityType { get; init; }
 }
 
 public sealed class RunOptions

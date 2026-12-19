@@ -47,5 +47,8 @@ namespace sailflow.assignee
         /// 获取或设置 GroupId。
         /// </summary>
         public string GroupId { get; init; }
+
+        /// <summary>组角色（如 Leader / Member）；Captain Leave 关卡匹配用。</summary>
+        public string GroupRole { get; init; }
     }
 }

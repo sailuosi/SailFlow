@@ -92,6 +92,22 @@ public static class GroupLeaveHelper
         return group.All(a => a.ApprovalStatus == (short)ApprovalStatusEnum.Refused);
     }
 
+    /// <summary>扁节点席位：组内任一人同意 → 组完成。</summary>
+    public static bool IsGroupRaceSeatsDone(IList<LeaveSeatSnapshot> group) =>
+        group != null && group.Count > 0 && group.Any(s => s.Agreed);
+
+    public static bool IsGroupRaceSeatsFailed(IList<LeaveSeatSnapshot> group)
+    {
+        if (group == null || group.Count == 0)
+            return true;
+        if (group.Any(s => s.Agreed))
+            return false;
+        // 仍有未结清席 → 未失败
+        if (group.Any(s => !s.Refused && !s.ClosedOrCancelled && !s.Abstain))
+            return false;
+        return group.All(s => s.Refused || s.ClosedOrCancelled || s.Abstain);
+    }
+
     /// <summary>组内协办：组内按人数或比例（缺省全员同意）+ vetoPolicy。</summary>
     public static bool IsGroupCollaborateDone(IList<ActivityInstanceEntity> group, ConfigPair? config)
     {
@@ -133,6 +149,32 @@ public static class GroupLeaveHelper
         if (gates.Count == 0)
             return group.All(a => a.ApprovalStatus == (short)ApprovalStatusEnum.Refused);
         return gates.All(a => a.ApprovalStatus == (short)ApprovalStatusEnum.Refused);
+    }
+
+    /// <summary>扁节点席位队长：关卡身份同意 → 组完成。</summary>
+    public static bool IsCaptainSeatsDone(IList<LeaveSeatSnapshot> group, string[] gateRoles)
+    {
+        if (group == null || group.Count == 0)
+            return false;
+        var roles = gateRoles is { Length: > 0 } ? gateRoles : new[] { GroupRoles.Leader };
+        var gates = group.Where(s => RoleMatches(s.GroupRole, roles)).ToList();
+        if (gates.Count == 0)
+            return group.Any(s => s.Agreed);
+        return gates.Any(s => s.Agreed);
+    }
+
+    public static bool IsCaptainSeatsFailed(IList<LeaveSeatSnapshot> group, string[] gateRoles)
+    {
+        if (group == null || group.Count == 0)
+            return true;
+        var roles = gateRoles is { Length: > 0 } ? gateRoles : new[] { GroupRoles.Leader };
+        var gates = group.Where(s => RoleMatches(s.GroupRole, roles)).ToList();
+        var focus = gates.Count > 0 ? gates : group.ToList();
+        if (focus.Any(s => s.Agreed))
+            return false;
+        if (focus.Any(s => !s.Refused && !s.ClosedOrCancelled && !s.Abstain))
+            return false;
+        return focus.All(s => s.Refused || s.ClosedOrCancelled || s.Abstain);
     }
 
     public static string[] ParseGateRoles(ConfigPair? config)
