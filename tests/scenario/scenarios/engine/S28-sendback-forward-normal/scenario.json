@@ -1,0 +1,39 @@
+{
+  "id": "S28-sendback-forward-normal",
+  "suite": "engine",
+  "title": "退回后再正常发送（Approve 沿下一跳，非 Resend）",
+  "mapsTo": "专题测试 S28",
+  "tags": ["sendback", "forwardNormal"],
+  "description": "Host 办理台 ForwardNormal 露「通过」；场景层直接对退回落点调 approve+nextAssignee，断言可沿图办结。",
+  "process": {
+    "ref": "../S08-sendback-resend/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000e8",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver1": { "userId": "u-a1", "userName": "乙" },
+      "approver2": { "userId": "u-a2", "userName": "丙" }
+    },
+    "businessKey": "S28"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver1" } },
+    { "id": "s2", "verb": "approve", "actor": "approver1", "args": { "nextAssignee": "approver2" } },
+    { "id": "s3", "verb": "sendBack", "actor": "approver2" },
+    {
+      "id": "s4",
+      "verb": "approve",
+      "actor": "approver1",
+      "args": { "nextAssignee": "approver2" },
+      "note": "ForwardNormal：正常发送而非 resend"
+    },
+    { "id": "s5", "verb": "approve", "actor": "approver2" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 }
+  },
+  "options": { "keepOnFailure": true }
+}

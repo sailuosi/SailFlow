@@ -62,26 +62,48 @@ public sealed class ScenarioRunner
                     overrides = await options.ManualContinue(step).ConfigureAwait(false);
                 }
 
-                _host.ExecuteStep(step, overrides, ctx);
+                try
+                {
+                    _host.ExecuteStep(step, overrides, ctx);
+                    ctx.StepOutcomes.Add(new StepOutcomeRecord
+                    {
+                        StepId = step.Id,
+                        Verb = step.Verb,
+                        Success = true
+                    });
+                }
+                catch (Exception ex) when (step.AllowFailure)
+                {
+                    var failed = ex as ScenarioStepFailedException;
+                    ctx.StepOutcomes.Add(new StepOutcomeRecord
+                    {
+                        StepId = step.Id,
+                        Verb = step.Verb,
+                        Success = false,
+                        ErrorCode = failed?.ErrorCode,
+                        ReasonCode = failed?.ReasonCode,
+                        Message = ex.Message
+                    });
+                    ctx.LogLines.Add($"step:{step.Verb} allowFailure: {ex.Message}");
+                }
+
                 processInstanceId = ctx.ProcessInstanceId;
             }
 
             phase = "assert";
             var snapshot = _host.CreateSnapshot(ctx);
-            // Host 可能把日志写在共享收集器；合并到 snapshot
-            if (snapshot.LogLines.Count == 0 && ctx.LogLines.Count > 0)
+            // Host 可能把日志写在共享收集器；合并到 snapshot，并附带 stepOutcomes
+            snapshot = new ScenarioSnapshot
             {
-                snapshot = new ScenarioSnapshot
-                {
-                    ProcessInstanceId = snapshot.ProcessInstanceId,
-                    ProcessStatus = snapshot.ProcessStatus,
-                    ProcessStateCode = snapshot.ProcessStateCode,
-                    OpenTasks = snapshot.OpenTasks,
-                    TrackVerbs = snapshot.TrackVerbs,
-                    ActorUserIds = snapshot.ActorUserIds,
-                    LogLines = ctx.LogLines.ToList()
-                };
-            }
+                ProcessInstanceId = snapshot.ProcessInstanceId,
+                ProcessStatus = snapshot.ProcessStatus,
+                ProcessStateCode = snapshot.ProcessStateCode,
+                OpenTasks = snapshot.OpenTasks,
+                TrackVerbs = snapshot.TrackVerbs,
+                ActorUserIds = snapshot.ActorUserIds,
+                LogLines = snapshot.LogLines.Count > 0 ? snapshot.LogLines : ctx.LogLines.ToList(),
+                StepOutcomes = ctx.StepOutcomes.ToList()
+            };
 
             var failures = _assertor.Assert(package.Expect, snapshot).ToList();
             var keep = options.Keep || (failures.Count > 0 && package.Options.KeepOnFailure);

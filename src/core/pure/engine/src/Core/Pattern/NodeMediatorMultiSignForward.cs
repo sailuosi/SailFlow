@@ -210,6 +210,13 @@ namespace sailflow.run{
             {
                 var parentPass = base.IActivityInstanceManager.EvaluateLeaveOnActivity(
                     kit, container, parent);
+                // 嵌套前加签：内层塌缩后外层常因发起人席未重建判 NotPassed；先补建再等，勿当拒绝塌缩
+                if (parentPass == NodePassedTypeEnum.NotPassed
+                    && TryRestoreBeforeSignInitiator(kit, parent, activityResource, context))
+                {
+                    base.WfNodeMediatedResult.Feedback = WfNodeMediatedFeedback.WaitingForCompletedMore;
+                    return false;
+                }
                 if (parentPass == NodePassedTypeEnum.Passed
                     || parentPass == NodePassedTypeEnum.NotPassed)
                 {

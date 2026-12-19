@@ -39,9 +39,10 @@ dotnet test tests/scenario/sailflow.scenario.tests --filter "Suite=Engine"
 
 | 套件 | 场景 |
 |------|------|
-| engine | `S01` / `S07` / `S08` / `S12` / `S12b` / `C01` / `C02` / `C03` |
-| engine (experimental) | `S01b-resume-approve`（中途快照样例；`--all` / xUnit 跳过） |
+| engine | `S01` / `S03` / `S05` / `S07` / `S08` / `S10` / `S11` / `S12` / `S12b` / `S16` / `S18` / `S28` / `S29` / `S30` / `S31` / `S32` / `S33` / `C01` / `C02` / `C03` |
+| engine (experimental) | `S01b-resume-approve`（中途快照；`--all` / xUnit 跳过） |
 | bizhooks | `H01-start-finish-status` / `H02-reject-never-finish` |
 
 阶段 0–4 交付与判据 → [../doc/10-落地分期.md](../doc/10-落地分期.md)。  
-调试工作台互操作 → [../doc/13-调试工作台互操作.md](../doc/13-调试工作台互操作.md)。
+调试工作台互操作 → [../doc/13-调试工作台互操作.md](../doc/13-调试工作台互操作.md)。  
+动词 / Leave / 拓扑 / 专题覆盖面 → [../doc/14-场景覆盖面.md](../doc/14-场景覆盖面.md)。

@@ -173,6 +173,41 @@ public sealed class EngineScenarioHost : IScenarioHost
             case "signforward":
                 ExecuteSignForward(step, actor, ctx);
                 break;
+            case "transfer":
+                ExecuteAssigneeTargets(step, actor, ctx, b => b.Transfer(), "transfer");
+                break;
+            case "consult":
+                ExecuteAssigneeTargets(step, actor, ctx, b => b.Consult(), "consult");
+                break;
+            case "acknowledge":
+                ExecuteTaskVerb(step, actor, ctx, b => b.Acknowledge(), "acknowledge");
+                break;
+            case "recallconsult":
+                ExecuteTaskVerb(step, actor, ctx, b => b.RecallConsult(), "recallConsult");
+                break;
+            case "changeassignee":
+                ExecuteAssigneeTargets(step, actor, ctx, b => b.ChangeAssignee(), "changeAssignee",
+                    adminOps: true, allowPickAnyOpenTask: true);
+                break;
+            case "removeassignee":
+                ExecuteAssigneeTargets(step, actor, ctx, b => b.RemoveAssignee(), "removeAssignee");
+                break;
+            case "takeon":
+            case "claim":
+                ExecuteTaskVerb(step, actor, ctx, b => b.TakeOn(), "takeOn");
+                break;
+            case "delegate":
+                ExecuteAssigneeTargets(step, actor, ctx, b => b.Delegate(), "delegate");
+                break;
+            case "addassignee":
+                ExecuteAssigneeTargets(step, actor, ctx, b => b.AddAssignee(), "addAssignee");
+                break;
+            case "addassist":
+                ExecuteAssigneeTargets(step, actor, ctx, b => b.AddAssist(), "addAssist");
+                break;
+            case "addinform":
+                ExecuteAssigneeTargets(step, actor, ctx, b => b.AddInform(), "addInform");
+                break;
             default:
                 throw new NotSupportedException($"Host does not support verb '{step.Verb}' yet.");
         }
@@ -195,6 +230,7 @@ public sealed class EngineScenarioHost : IScenarioHost
                 OpenTasks = [],
                 TrackVerbs = [],
                 LogLines = logs,
+                StepOutcomes = ctx.StepOutcomes.ToList(),
                 ActorUserIds = actorIds
             };
         }
@@ -212,6 +248,7 @@ public sealed class EngineScenarioHost : IScenarioHost
             OpenTasks = open,
             TrackVerbs = ListTrackVerbs(ctx),
             LogLines = logs,
+            StepOutcomes = ctx.StepOutcomes.ToList(),
             ActorUserIds = actorIds
         };
     }
@@ -351,16 +388,60 @@ public sealed class EngineScenarioHost : IScenarioHost
         EnsureSuccess(exec, verbName);
     }
 
-    FlowCommandContext BuildTaskCommand(ScenarioActor actor, RunContext ctx)
+    /// <summary>
+    /// 转办/沟通/改派/减签等：目标人写入当前活动键下的 NextActivityPerformers（引擎 Flatten 任意键）。
+    /// </summary>
+    void ExecuteAssigneeTargets(
+        ScenarioStep step,
+        ScenarioActor actor,
+        RunContext ctx,
+        Func<RunBuilder, WfExecutedResult> invoke,
+        string verbName,
+        bool adminOps = false,
+        bool allowPickAnyOpenTask = false)
+    {
+        var command = BuildTaskCommand(actor, ctx, allowPickAnyOpenTask);
+        if (adminOps || IsTruthyArg(step, "adminOps"))
+            command.ElevateAdminOps();
+
+        var targets = ResolveToActors(step, ctx);
+        if (targets.Count == 0)
+            throw new InvalidOperationException($"{verbName} requires args.toActor or args.toActors.");
+
+        var view = Wf.GetTaskView(command.TaskId!)
+                   ?? throw new InvalidOperationException($"TaskView not found: {command.TaskId}");
+        if (string.IsNullOrWhiteSpace(view.ActivityId))
+            throw new InvalidOperationException($"{verbName} requires ActivityId on current task.");
+
+        var list = new PerformerList();
+        foreach (var t in targets)
+            list.Add(new Performer(t.UserId, t.UserName ?? t.UserId));
+
+        command.NextActivityPerformers = new Dictionary<string, PerformerList>(StringComparer.Ordinal)
+        {
+            [view.ActivityId!] = list
+        };
+
+        var exec = invoke(Client.CreateRunBuilder(command));
+        EnsureSuccess(exec, verbName);
+    }
+
+    FlowCommandContext BuildTaskCommand(
+        ScenarioActor actor,
+        RunContext ctx,
+        bool allowPickAnyOpenTask = false)
     {
         if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
             throw new InvalidOperationException("task verb requires processInstanceId from start.");
 
         var open = ListOpenTasks(ctx.ProcessInstanceId!);
         var task = open.FirstOrDefault(t =>
-                       string.Equals(t.UserId, actor.UserId, StringComparison.OrdinalIgnoreCase))
-                   ?? throw new InvalidOperationException(
-                       $"No open task for actor={actor.UserId} processInstanceId={ctx.ProcessInstanceId}; open=[{string.Join(",", open.Select(t => t.UserId))}]");
+            string.Equals(t.UserId, actor.UserId, StringComparison.OrdinalIgnoreCase));
+        if (task is null && allowPickAnyOpenTask)
+            task = open.FirstOrDefault();
+        if (task is null)
+            throw new InvalidOperationException(
+                $"No open task for actor={actor.UserId} processInstanceId={ctx.ProcessInstanceId}; open=[{string.Join(",", open.Select(t => t.UserId))}]");
 
         var view = Wf.GetTaskView(task.TaskId)
                    ?? throw new InvalidOperationException($"TaskView not found: {task.TaskId}");
@@ -379,6 +460,14 @@ public sealed class EngineScenarioHost : IScenarioHost
                 ? (ctx.BizPK ?? view.ProcessInstanceId)
                 : view.BizPK
         };
+    }
+
+    static bool IsTruthyArg(ScenarioStep step, string name)
+    {
+        var raw = TryGetArg(step, name);
+        if (string.IsNullOrWhiteSpace(raw))
+            return false;
+        return raw is "1" or "true" or "True" or "yes" or "YES";
     }
 
     IDictionary<string, PerformerList>? ResolveFirstHopPerformers(
@@ -558,7 +647,8 @@ public sealed class EngineScenarioHost : IScenarioHost
             foreach (var (k, v) in step.Args)
             {
                 if (k is "conditions" or "title" or "assignee" or "assignees" or "nextAssignee"
-                    or "toActor" or "toActors" or "mode" or "targetActivityId" or "toActivity")
+                    or "toActor" or "toActors" or "mode" or "targetActivityId" or "toActivity"
+                    or "adminOps")
                     continue;
                 map[k] = JsonToString(v);
             }
@@ -658,7 +748,10 @@ public sealed class EngineScenarioHost : IScenarioHost
     {
         if (exec.Status == WfExecutedStatus.Success)
             return;
-        throw new InvalidOperationException(
+        throw new ScenarioStepFailedException(
+            verb,
+            exec.ExceptionType,
+            exec.ReasonCode,
             $"{verb} failed: status={exec.Status} reason={exec.ReasonCode} message={exec.Message} exceptionType={exec.ExceptionType}");
     }
 

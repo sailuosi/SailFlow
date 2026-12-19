@@ -80,13 +80,19 @@
 | `reject` | 驳回 | `comment`, 驳回模式相关 |
 | `sendBack` | 退回 | 目标节点等 |
 | `resend` | 返送 | |
-| `transfer` | 转办 | `toActor` |
-| `signForward` | 加签 | `mode`, `toActors` |
+| `transfer` | 转办 | `toActor` / `toActors` |
+| `signForward` | 加签 | `mode`（Before/Behind/Parallel）, `toActors` |
 | `consult` | 沟通 | `toActors` |
-| `changeAssignee` | 改派 | |
-| `removeAssignee` | 减签 | |
-| `claim` | 认领 | |
+| `acknowledge` | 沟通阅办 | （参与者本人待办） |
+| `recallConsult` | 收回沟通 | |
+| `changeAssignee` | 改派（新全集） | `toActors`；Host 默认 `ElevateAdminOps`；可用 `adminOps` |
+| `removeAssignee` | 减签 | `toActors`（待移除人） |
+| `takeOn` / `claim` | 认领（Race 独占） | 无目标人 |
+| `delegate` | 委派（办结回转） | `toActor` |
+| `addAssignee` / `addAssist` / `addInform` | 加人 / 协办 / 知会 | `toActors` |
 | 其它 | 与引擎命令对齐时追加 | 回写本文 §4.1 |
+
+负向步：`allowFailure: true` 时步骤失败不中断场景；用 `expect.stepOutcomes` 核对 `{ stepId, success, errorCode }`（`errorCode` 子串匹配 ExceptionType/ReasonCode/Message）。
 
 `args` 内演员引用建议用 `toActor: "approver"` 由 Host 解析为 userId，避免步骤里写死 Id（Id 仍放 seed）。
 

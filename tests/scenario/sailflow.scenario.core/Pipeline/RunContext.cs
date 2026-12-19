@@ -13,6 +13,17 @@ public sealed class RunContext
     public string? BizPK { get; set; }
     public Dictionary<string, ScenarioActor> ActorMap { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     public List<string> LogLines { get; } = [];
+    public List<StepOutcomeRecord> StepOutcomes { get; } = [];
+}
+
+public sealed class StepOutcomeRecord
+{
+    public string? StepId { get; init; }
+    public required string Verb { get; init; }
+    public bool Success { get; init; }
+    public string? ErrorCode { get; init; }
+    public string? ReasonCode { get; init; }
+    public string? Message { get; init; }
 }
 
 public sealed class ScenarioSnapshot
@@ -23,6 +34,7 @@ public sealed class ScenarioSnapshot
     public IReadOnlyList<OpenTaskInfo> OpenTasks { get; init; } = [];
     public IReadOnlyList<string> TrackVerbs { get; init; } = [];
     public IReadOnlyList<string> LogLines { get; init; } = [];
+    public IReadOnlyList<StepOutcomeRecord> StepOutcomes { get; init; } = [];
     /// <summary>actor 键 → userId，供 containsActors 解析。</summary>
     public IReadOnlyDictionary<string, string> ActorUserIds { get; init; }
         = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

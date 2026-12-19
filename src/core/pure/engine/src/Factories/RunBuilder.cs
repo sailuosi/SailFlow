@@ -251,6 +251,9 @@ public sealed class RunBuilder
     /// </summary>
     public WfExecutedResult Transfer() => Service().TransferProcess(Build());
 
+    /// <summary>认领/承办：Race/GroupRace 下独占待办，旁关他人，不推进。</summary>
+    public WfExecutedResult TakeOn() => Service().TakeOnProcess(Build());
+
     /// <summary>减签：需 TaskId + NextActivityPerformers（待移除办理人）。</summary>
     public WfExecutedResult RemoveAssignee() => Service().RemoveAssigneeProcess(Build());
 

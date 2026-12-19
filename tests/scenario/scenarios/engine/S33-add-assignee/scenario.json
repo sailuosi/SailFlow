@@ -1,0 +1,36 @@
+{
+  "id": "S33-add-assignee",
+  "suite": "engine",
+  "title": "加人：扁节点追加办理人后双人办结",
+  "mapsTo": "AddAssignee",
+  "tags": ["addAssignee", "collaborate"],
+  "process": {
+    "ref": "../S30-remove-assignee/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000030",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "memberA": { "userId": "u-a", "userName": "乙" },
+      "memberB": { "userId": "u-b", "userName": "丙" }
+    },
+    "businessKey": "S33"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "memberA" } },
+    {
+      "id": "s2",
+      "verb": "addAssignee",
+      "actor": "memberA",
+      "args": { "toActor": "memberB" }
+    },
+    { "id": "s3", "verb": "approve", "actor": "memberA" },
+    { "id": "s4", "verb": "approve", "actor": "memberB" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 }
+  },
+  "options": { "keepOnFailure": true }
+}

@@ -135,8 +135,71 @@ public sealed class EngineTableAssertor : IScenarioAssertor
             }
         }
 
+        if (expect.StepOutcomes is { Count: > 0 })
+        {
+            foreach (var want in expect.StepOutcomes)
+            {
+                var actual = FindStepOutcome(snapshot.StepOutcomes, want.StepId);
+                if (actual is null)
+                {
+                    failures.Add(new AssertFailure
+                    {
+                        Path = "expect.stepOutcomes",
+                        Expected = $"stepId={want.StepId}",
+                        Actual = "<missing>"
+                    });
+                    continue;
+                }
+
+                if (want.Success is bool ok && actual.Success != ok)
+                {
+                    failures.Add(new AssertFailure
+                    {
+                        Path = $"expect.stepOutcomes[{want.StepId}].success",
+                        Expected = ok.ToString(),
+                        Actual = actual.Success.ToString()
+                    });
+                }
+
+                if (!string.IsNullOrWhiteSpace(want.ErrorCode)
+                    && !StepErrorMatches(actual, want.ErrorCode!))
+                {
+                    failures.Add(new AssertFailure
+                    {
+                        Path = $"expect.stepOutcomes[{want.StepId}].errorCode",
+                        Expected = want.ErrorCode,
+                        Actual = FormatStepError(actual)
+                    });
+                }
+            }
+        }
+
         return failures;
     }
+
+    static StepOutcomeRecord? FindStepOutcome(IReadOnlyList<StepOutcomeRecord> actual, string? stepId)
+    {
+        if (string.IsNullOrWhiteSpace(stepId))
+            return actual.LastOrDefault();
+        return actual.FirstOrDefault(x =>
+            string.Equals(x.StepId, stepId, StringComparison.OrdinalIgnoreCase));
+    }
+
+    static bool StepErrorMatches(StepOutcomeRecord actual, string needle)
+    {
+        if (string.IsNullOrWhiteSpace(needle))
+            return true;
+        return ContainsIgnore(actual.ErrorCode, needle)
+               || ContainsIgnore(actual.ReasonCode, needle)
+               || ContainsIgnore(actual.Message, needle);
+    }
+
+    static bool ContainsIgnore(string? hay, string needle)
+        => !string.IsNullOrEmpty(hay)
+           && hay.Contains(needle, StringComparison.OrdinalIgnoreCase);
+
+    static string FormatStepError(StepOutcomeRecord o)
+        => $"errorCode={o.ErrorCode}; reason={o.ReasonCode}; msg={o.Message}";
 
     static bool IsOrderedSubstring(IReadOnlyList<string> actual, IReadOnlyList<string> needles)
     {

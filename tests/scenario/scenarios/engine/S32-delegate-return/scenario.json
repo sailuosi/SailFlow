@@ -1,0 +1,41 @@
+{
+  "id": "S32-delegate-return",
+  "suite": "engine",
+  "title": "委派：受托人办结回转原人，再由原人办结",
+  "mapsTo": "OA 专题-委托代办 Delegate",
+  "tags": ["delegate"],
+  "process": {
+    "ref": "../S01-linear-approve/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000d1",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver": { "userId": "u-apr", "userName": "乙" },
+      "proxy": { "userId": "u-proxy", "userName": "受托人" }
+    },
+    "businessKey": "S32"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver" } },
+    {
+      "id": "s2",
+      "verb": "delegate",
+      "actor": "approver",
+      "args": { "toActor": "proxy" }
+    },
+    {
+      "id": "s3",
+      "verb": "approve",
+      "actor": "proxy",
+      "note": "受托办结 → 回转原人，不推进节点"
+    },
+    { "id": "s4", "verb": "approve", "actor": "approver" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 }
+  },
+  "options": { "keepOnFailure": true }
+}

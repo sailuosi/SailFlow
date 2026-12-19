@@ -74,6 +74,16 @@ public sealed class ScenarioExpect
     public HooksExpect? Hooks { get; init; }
     /// <summary>运行期日志须包含的子串（有序子序列，大小写不敏感）。</summary>
     public List<string> LogContains { get; init; } = [];
+    /// <summary>负向/允许失败步的终态核对。</summary>
+    public List<StepOutcomeExpect> StepOutcomes { get; init; } = [];
+}
+
+public sealed class StepOutcomeExpect
+{
+    public string? StepId { get; init; }
+    public bool? Success { get; init; }
+    /// <summary>子串匹配 ExceptionType / ReasonCode / Message（大小写不敏感）。</summary>
+    public string? ErrorCode { get; init; }
 }
 
 /// <summary>中途快照附着说明（可内联或 ref 文件）。</summary>
