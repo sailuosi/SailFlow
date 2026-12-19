@@ -74,8 +74,10 @@ public static class SailConfigBizExtensions
         if (bool.TryParse(configuration["Sailflow:ExpiredDaysEnabled"], out var enabled))
             config.ExpiredDaysEnabled = enabled;
 
+#pragma warning disable CS0618 // ExternalServiceFilePath is legacy unused for LocalService resolve
         config.ExternalServiceFilePath = configuration["Sailflow:ExternalServiceFilePath"]
                                          ?? config.ExternalServiceFilePath;
+#pragma warning restore CS0618
         config.WorkflowFileStorageType = configuration["Sailflow:WorkflowFileStorageType"]
                                          ?? configuration["WorkflowFileStorageType"]
                                          ?? config.WorkflowFileStorageType;

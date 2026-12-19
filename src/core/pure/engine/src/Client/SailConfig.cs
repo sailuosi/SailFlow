@@ -20,7 +20,7 @@ public class SailConfig
         _client = client ?? throw new ArgumentNullException(nameof(client));
         ExpiredDays = WfConfig.EXPIRED_DAYS;
         ExpiredDaysEnabled = WfConfig.EXPIRED_DAYS_ENABLED;
-        ExternalServiceFilePath = WfConfig.EXTERNAL_SERVICE_FILE_PATH;
+        ExternalServiceFilePath = string.Empty;
     }
 
     /// <summary>
@@ -34,7 +34,10 @@ public class SailConfig
     /// <summary>是否启用 BPMN 流程模型缓存。</summary>
     public bool ExpiredDaysEnabled { get; set; }
 
-    /// <summary>本地外部服务 DLL 路径。</summary>
+    /// <summary>
+    /// 遗留字段：LocalService 已改为在已加载程序集中按类型名解析，不再 LoadFrom 此路径。
+    /// </summary>
+    [Obsolete("LocalService resolves types from loaded assemblies; Plugins DLL path is unused.")]
     public string ExternalServiceFilePath { get; set; }
 
     /// <summary>

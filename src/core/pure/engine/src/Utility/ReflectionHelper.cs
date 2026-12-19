@@ -3,8 +3,6 @@ using System.Reflection;
 using System.Linq;
 using System.Linq.Expressions;
 using sailflow.hub.Localize;
-using sailflow.hosting;
-using System.IO;
 
 namespace sailflow.utils
 {
@@ -14,40 +12,65 @@ namespace sailflow.utils
     public static class ReflectionHelper
     {
         /// <summary>
-        /// Get Special Instance
+        /// 在已加载程序集中按类型全名或短名解析并创建实例（LocalService 等）。
+        /// 宿主须通过项目引用等方式加载实现程序集，不再从 Plugins 目录 LoadFrom。
         /// </summary>
         public static T GetSpecialInstance<T>(string fullName) where T : class
         {
-            var directory = AppDomain.CurrentDomain.BaseDirectory;
-            var serviceFile = Path.Combine(directory, WfConfig.EXTERNAL_SERVICE_FILE_PATH);
-            var assembly = Assembly.LoadFrom(serviceFile);
+            if (string.IsNullOrWhiteSpace(fullName))
+                throw new ApplicationException(LocalizeMessagesLocator.Current.GetEngineMessage(
+                    "reflectionhelper.GetSpecialInstance.error", fullName ?? string.Empty));
 
             var trimmed = fullName.Trim();
-            var list = assembly.GetTypes().Where(x => typeof(T).IsAssignableFrom(x)
-                        && !x.IsInterface
-                        && !x.IsAbstract
-                        && x.FullName != null
-                        && x.FullName.Equals(trimmed, StringComparison.OrdinalIgnoreCase)
-                        ).ToList();
+            var type = ResolveType<T>(trimmed);
+            if (type == null)
+                throw new ApplicationException(LocalizeMessagesLocator.Current.GetEngineMessage(
+                    "reflectionhelper.GetSpecialInstance.error", trimmed));
 
-            // Fallback: resolve by short class name in BPMN (e.g. MessageService, CustomerSaveService)
-            if (list == null || list.Count == 0)
-                list = assembly.GetTypes().Where(x => typeof(T).IsAssignableFrom(x)
-                            && !x.IsInterface
-                            && !x.IsAbstract
-                            && x.Name != null
-                            && x.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase)
-                            ).ToList();
+            return Activator.CreateInstance(type, true) as T
+                ?? throw new ApplicationException(LocalizeMessagesLocator.Current.GetEngineMessage(
+                    "reflectionhelper.GetSpecialInstance.error", trimmed));
+        }
 
-            if (list != null && list.Count > 0)
+        static Type ResolveType<T>(string trimmed) where T : class
+        {
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
-                var type = list[0];
-                var instance = Activator.CreateInstance(type, true);
+                Type[] types;
+                try
+                {
+                    types = assembly.GetTypes();
+                }
+                catch (ReflectionTypeLoadException ex)
+                {
+                    types = ex.Types.Where(t => t != null).ToArray()!;
+                }
+                catch
+                {
+                    continue;
+                }
 
-                return instance as T;
+                var match = types.FirstOrDefault(x =>
+                    x != null
+                    && typeof(T).IsAssignableFrom(x)
+                    && !x.IsInterface
+                    && !x.IsAbstract
+                    && x.FullName != null
+                    && x.FullName.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
+                if (match != null)
+                    return match;
+
+                match = types.FirstOrDefault(x =>
+                    x != null
+                    && typeof(T).IsAssignableFrom(x)
+                    && !x.IsInterface
+                    && !x.IsAbstract
+                    && x.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
+                if (match != null)
+                    return match;
             }
 
-            throw new ApplicationException(LocalizeMessagesLocator.Current.GetEngineMessage("reflectionhelper.GetSpecialInstance.error", fullName));
+            return Type.GetType(trimmed, throwOnError: false, ignoreCase: true);
         }
 
         /// <summary>
