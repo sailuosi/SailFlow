@@ -30,3 +30,4 @@ samples/demos/oa/backend/.vs
 samples/demos/oa/backend/oa/sql
 samples/demos/oa/backend/core/SleveenAdmin.Web.Api/uploads/2026
 tests/scenario/.vs/sailflow.scenario.slnx
+tests/scenario/.vs

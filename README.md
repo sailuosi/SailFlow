@@ -9,12 +9,12 @@
 > **致敬 [Slickflow](https://github.com/besley/slickflow)**  
 > 本仓库基于开源工作流引擎 [Slickflow](https://github.com/besley/slickflow) 二次改造而来。感谢 Besley / 杭州砺工科技及社区的杰出贡献。原项目采用 MIT 协议，源授权说明见 [NOTICE](./NOTICE)。
 
-自研流程引擎。**NuGet 正式版 1.0.3**（2026-12-12）：中国式办理动词面与 Assignee / Leave / NextStep / Join·迟到令牌 / 回调插槽已立住。相对上游 Slickflow 已完成数据层、结构与前端改造，此后**持续独立演进**，不再同步上游源码。
+自研流程引擎。**NuGet 正式版 1.0.5**（2026-12-19）：中国式办理动词面与 Assignee / Leave / NextStep / Join·迟到令牌 / 回调插槽已立住。相对上游 Slickflow 已完成数据层、结构与前端改造，此后**持续独立演进**，不再同步上游源码。
 
 安装（推荐宿主入口）：
 
 ```bash
-dotnet add package sailflow.biz --version 1.0.3
+dotnet add package sailflow.biz --version 1.0.5
 ```
 
 仅引擎骨架或可选实现层：`sailflow.pure` / `sailflow.ext`。包说明与打包步骤见 [packfile/readme.md](./packfile/readme.md)；能力基准见 [doc/sail](./doc/sail/README.md)。
