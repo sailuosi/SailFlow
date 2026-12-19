@@ -1,33 +1,39 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using mooSQL.data;
-using sailflow.utils;
 using sailflow.events;
+using sailflow.hosting;
+using sailflow.utils;
 
 namespace sailflow.hub.External
 {
     /// <summary>
-    /// In-memory IEventService for testing CustomerExtractService, CustomerSaveService and MessageService
-    /// without a real workflow engine. Variables are stored in a dictionary.
+    /// In-memory <see cref="IEventService"/> for exercising samples/demos/hooks services without a real engine run.
     /// </summary>
     public sealed class MockEventService : IEventService
     {
-        private readonly Dictionary<string, string> _variables = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        private readonly int _processInstanceId;
+        private readonly Dictionary<string, string> _variables = new(StringComparer.OrdinalIgnoreCase);
+        private readonly string _processInstanceId;
 
-        public MockEventService(int processInstanceId = 90001)
+        public MockEventService(string processInstanceId = "90001")
         {
             _processInstanceId = processInstanceId;
         }
 
-        public int GetProcessInstanceId() => _processInstanceId;
-
-        public SQLBuilder GetKit() => null;
-
-        public string GetVariable(ProcessVariableScopeEnum variableType, string name)
+        public MockEventService(int processInstanceId)
+            : this(processInstanceId.ToString())
         {
-            return GetVariableByScopePriority(name);
         }
+
+        public SailClient Sail =>
+            throw new NotSupportedException("MockEventService does not host a SailClient.");
+
+        public string GetProcessInstanceId() => _processInstanceId;
+
+        public SQLBuilder GetKit() => null!;
+
+        public string GetVariable(ProcessVariableScopeEnum variableType, string name) =>
+            GetVariableByScopePriority(name);
 
         public string GetVariableByScopePriority(string name)
         {
@@ -45,20 +51,14 @@ namespace sailflow.hub.External
 
         public void SetCondition(string name, string value) { }
 
-        public T GetInstance<T>(int id) where T : class => null;
+        public T GetInstance<T>(string id) where T : class => null!;
 
-        /// <summary>
-        /// Set process variable (for test setup).
-        /// </summary>
         public void SetVariable(string name, string value)
         {
             if (string.IsNullOrWhiteSpace(name)) return;
             _variables[name.Trim()] = value ?? string.Empty;
         }
 
-        /// <summary>
-        /// Get current variables (for test assertion).
-        /// </summary>
         public IReadOnlyDictionary<string, string> Variables => _variables;
     }
 }

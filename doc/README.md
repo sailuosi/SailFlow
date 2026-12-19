@@ -31,7 +31,7 @@
 | `doc/sail` / `doc/helps` / `doc/skills` | 产品语义、接入与 Agent 执行规范；场景断言须对齐其口径，不在测试树另造动词定义 |
 | [`tests/doc`](../tests/doc/README.md) | 场景运转层规格（架构、数据包、生命周期、覆盖面、Agent 接手） |
 | [`tests/scenario`](../tests/scenario/README.md) | 实现：CLI / xUnit / 可选 WPF；套件 `engine` + `bizhooks` |
-| `src/tests/sailflow.engine.tests` | 单元/局部契约；与场景层互补，**不**替代全量场景回归 |
+| [`tests/sailflow.engine.tests`](../tests/sailflow.engine.tests/) | 单元/局部契约；与场景层互补，**不**替代全量场景回归 |
 
 **门禁：** 凡改动引擎能力、办理动词、插槽、表终态或业务钩子语义的功能改进，合并前须跑通全部场景套件：
 

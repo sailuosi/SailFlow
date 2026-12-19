@@ -1,7 +1,7 @@
 # sailflow · 场景运转测试（tests/doc）
 
 > 状态：**阶段 0–4 完成**（engine 73 / bizhooks 10 + xUnit 83 + CLI 增强 + WPF 壳；2026-12-19 覆盖 S4/S17、信号·定时·条件捕获、条件/信号开始、startByTimer、Script/Service、XOR 复合表达式、中间·结束信号·消息 throw、MQ ConsumeMessage·ConsumeSignal、Notifier Completed/Cancelled/Entrusted、Consult 钩子）  
-> 位置：仓库根 `tests/`（与 `src/tests/sailflow.engine.tests` **并列、勿混**）  
+> 位置：仓库根 `tests/`（与同树下的 [`sailflow.engine.tests`](../sailflow.engine.tests/) 单元层 **勿混**）  
 > 用途：可重复、可一键、可断言表状态 / 钩子调用的**场景运转层**规范；供人与 Agent 独立开聊时仍能完整接手。
 
 ---
@@ -27,7 +27,7 @@
 |------|------|
 | [01-目标与边界.md](./01-目标与边界.md) | 痛点、要解决什么、明确不做 |
 | [02-已定决策.md](./02-已定决策.md) | 讨论拍板清单（SQLite、直调、双套件、场景粒度等） |
-| [03-架构与目录.md](./03-架构与目录.md) | core / engine / bizhooks / CLI / 可选 WPF；与 `src/tests` 划界 |
+| [03-架构与目录.md](./03-架构与目录.md) | core / engine / bizhooks / CLI / 可选 WPF；与单元测试划界 |
 | [04-场景包规范.md](./04-场景包规范.md) | 一场景一目录、资源布局、命名 |
 | [05-运转生命周期.md](./05-运转生命周期.md) | Init / Run / Assert / Cleanup；auto 与 manual |
 | [06-SQLite与隔离.md](./06-SQLite与隔离.md) | 共用一库、按流程实例 id 清理、建表与锁注意 |
@@ -50,7 +50,7 @@
 | `doc/sail/` | 引擎/OA **产品与实现规范**；场景断言应对齐其语义，本树不另造动词口径 |
 | `doc/sail/theme/专题测试.md` | 真人点验归档（S1–S30）；场景套件优先把其中高价值场景**脚本化** |
 | `doc/sail/OA/专题-调试工作台.md` | 人连办 UX；本套件失败时可 `--keep` 留库，**不**把调试枢纽当回归主通路 |
-| `src/tests/sailflow.engine.tests` | 单元/局部契约；本套件是**中间场景层**，互补不替代 |
+| [`../sailflow.engine.tests`](../sailflow.engine.tests/) | 单元/局部契约；本套件是**中间场景层**，互补不替代 |
 | `samples/demos/*` | 可运行宿主样例；业务钩子层可借鉴接线面，**不**要求仿完整 OA 页面 |
 | 仓库根 [README](../../README.md) | 产品总览 + Logo；含场景测试门禁命令 |
 

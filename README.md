@@ -25,13 +25,14 @@ dotnet add package sailflow.biz --version 1.0.3
 
 ## 场景运转测试（质量门禁）
 
-仓库根 [`tests/`](./tests/README.md) 与 `src/tests` **并列**：前者是**场景运转层**（共用 SQLite + 进程内直调，Init → Run → 表/钩子断言 → Cleanup），规格真源 [`tests/doc`](./tests/doc/README.md)；后者是单元/局部契约，互补不替代。
+仓库根 [`tests/`](./tests/README.md) 集中全部测试面：
 
 | 入口 | 说明 |
 |------|------|
-| [tests/scenario](./tests/scenario/README.md) | CLI / xUnit / 可选 WPF 壳；双套件 `engine` + `bizhooks` |
-| [tests/doc](./tests/doc/README.md) | 架构、场景包、生命周期、覆盖面与 Agent 接手卡 |
-| `sailflow.scenario.wpf` | 人工失败取证壳，只调同一 `ScenarioRunner` |
+| [tests/scenario](./tests/scenario/README.md) | **场景运转层**（SQLite + 直调）；CLI / xUnit / 可选 WPF；双套件 `engine` + `bizhooks` |
+| [tests/doc](./tests/doc/README.md) | 场景规格、覆盖面与 Agent 接手卡 |
+| [tests/sailflow.engine.tests](./tests/sailflow.engine.tests/) | 单元/局部契约（xUnit） |
+| [tests/Module.External.Tests](./tests/Module.External.Tests/) | `samples/demos/hooks` 控制台联调（非 CI 主路径） |
 
 **功能改进后必须跑通全部场景套件**（引擎语义、办理动词、插槽、表终态、业务钩子等改动合并前）：
 
@@ -39,11 +40,12 @@ dotnet add package sailflow.biz --version 1.0.3
 dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
 ```
 
-单套件或 xUnit：
+单套件 / 场景 xUnit / 单元：
 
 ```bash
 dotnet run --project tests/scenario/sailflow.scenario.cli -- run --suite engine --all
 dotnet test tests/scenario/sailflow.scenario.tests
+dotnet test tests/sailflow.engine.tests/sailflow.engine.tests.csproj -f net8.0
 ```
 
 文档侧约定见 [doc/README.md](./doc/README.md)「场景测试关联」。
@@ -213,11 +215,11 @@ Gate（校验拦截）/ Hook（生命周期副作用）/ Task Notifier（待办�
 ## 快速感知
 
 ```text
-├── src/                 引擎源码（pure / ext / biz）与单元测试
-├── tests/               场景运转测试（doc + scenario 工程）
+├── src/                 引擎源码（pure / ext / biz）
+├── tests/               全部测试（场景 + 单元 + 样例外挂联调）
 ├── doc/                 产品与接入文档（sail / helps / skills）
 ├── branding/            Logo 与品牌资源
-├── samples/             宿主 Demo
+├── samples/             样例（demos 宿主 / hooks 钩子写法 + abouts）
 └── packfile/            NuGet 打包
 ```
 

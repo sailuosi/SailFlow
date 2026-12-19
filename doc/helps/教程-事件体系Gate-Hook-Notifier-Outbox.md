@@ -1,4 +1,4 @@
-# SailFlow 事件体系完整使用教程（Gate / Hook / Notifier / Outbox）
+﻿# SailFlow 事件体系完整使用教程（Gate / Hook / Notifier / Outbox）
 
 > 状态：对照 **Phase 1–3b 已落地代码**（`sailflow.hooks` + `sailflow.msg`）整理的使用教程，非设计草案。  
 > 设计全文：[特性设计-回调与事件.md](../sail/特性设计-回调与事件.md) · 能力基线：[特性说明-引擎能力基线.md](../sail/特性说明-引擎能力基线.md)  
@@ -142,7 +142,7 @@ client.CapabilityMetrics = new InMemoryFlowCapabilityMetrics();
 `SailClientBuilder` 与 `ISailCollection` 均有同名扩展，可链式写在 Builder 上，也可写在 `UseFlowAspects` 回调里。
 
 ```csharp
-// 无参 Gate / Hook（samples/external 样例 FinancePreSendGate、FinanceAggregateHook 均满足 new()）
+// 无参 Gate / Hook（samples/demos/hooks 样例 FinancePreSendGate、FinanceAggregateHook 均满足 new()）
 var client = SailClient.CreateBuilder(configuration)
     .UseDatabase(/* ... */)
     .AddGate<FinancePreSendGate>(o =>
@@ -290,7 +290,7 @@ public sealed class AmountLimitGate : IFlowGate
 }
 ```
 
-文档样例（`samples/external`）：`sailflow.external.Hooks.FinancePreSendGate`。
+文档样例（`samples/demos/hooks`）：`sailflow.external.Hooks.FinancePreSendGate`。
 
 **适合**：Start / Run / Reject / SendBack / Transfer 等推进前规则。  
 **不要**：Gate 内打慢外部 HTTP / MQ（会阻塞审批；超时体验差）。  
@@ -374,7 +374,7 @@ builder.AddHook(new UpdateBillStatusHook(bills), o =>
 });
 ```
 
-文档样例（`samples/external`）：`FinanceAggregateHook`（过滤 `OnProcessContinued`）。
+文档样例（`samples/demos/hooks`）：`FinanceAggregateHook`（过滤 `OnProcessContinued`）。
 
 **建议**
 

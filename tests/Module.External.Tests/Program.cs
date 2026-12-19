@@ -4,9 +4,7 @@ using System.IO;
 using System.Reflection;
 using System.Text.Json;
 using sailflow.plugin;
-using sailflow.hub.External.Customer;
-using sailflow.hub.External.Customer.Entity;
-using sailflow.hub.External.Data;
+using sailflow.hub.External;
 
 namespace sailflow.hub.External
 {

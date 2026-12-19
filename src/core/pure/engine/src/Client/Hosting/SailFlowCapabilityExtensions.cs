@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -102,14 +102,14 @@ public static class SailFlowCapabilityExtensions
     /// <code>
     /// services.UseFlowAspects(s =>
     /// {
-    ///     // 样例类型在 samples/external（sailflow.external.Hooks）
+    ///     // 样例类型在 samples/demos/hooks（sailflow.external.Hooks）
     ///     s.AddGate&lt;FinancePreSendGate&gt;(o => o.ProcessCodes = new[] { "EXPENSE" });
     ///     s.AddHook(new FinanceAggregateHook(), o =>
     ///     {
     ///         o.ProcessCodes = new[] { "EXPENSE" };
     ///         o.Events = new[] { EventFireTypeEnum.OnProcessContinued };
     ///     });
-    ///     // SampleHttpTaskNotifier → samples/external（sailflow.external.Notify）
+    ///     // SampleHttpTaskNotifier → samples/demos/hooks（sailflow.external.Notify）
     ///     s.AddNotifier(new SampleHttpTaskNotifier(url), o =>
     ///     {
     ///         o.Match = HookMatch.All;

@@ -19,13 +19,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\core\pure\engine\sailflow.engine.csproj" />
-    <ProjectReference Include="..\..\core\ext\msg\sailflow.msg.csproj" />
-    <ProjectReference Include="..\..\core\ext\data\sailflow.data.csproj" />
-    <ProjectReference Include="..\..\core\ext\form\sailflow.form.csproj" />
-    <ProjectReference Include="..\..\biz\host\sailflow.biz.csproj" />
-    <ProjectReference Include="..\..\biz\AI\sailflow.biz.AI.csproj" />
-    <ProjectReference Include="..\..\biz\query\sailflow.biz.query.csproj" />
+    <ProjectReference Include="..\..\..\src\core\pure\engine\sailflow.engine.csproj" />
+    <ProjectReference Include="..\..\..\src\core\ext\msg\sailflow.msg.csproj" />
+    <ProjectReference Include="..\..\..\src\core\ext\data\sailflow.data.csproj" />
+    <ProjectReference Include="..\..\..\src\core\ext\form\sailflow.form.csproj" />
+    <ProjectReference Include="..\..\..\src\biz\host\sailflow.biz.csproj" />
+    <ProjectReference Include="..\..\..\src\biz\AI\sailflow.biz.AI.csproj" />
+    <ProjectReference Include="..\..\..\src\biz\query\sailflow.biz.query.csproj" />
   </ItemGroup>
 
 </Project>

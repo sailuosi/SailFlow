@@ -17,7 +17,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "sailflow.bizRule", "core\ex
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "samples", "samples", "{A11C0001-5A27-4E2F-9B8D-0F1E2D3C4B5A}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "sailflow.external", "samples\external\sailflow.external.csproj", "{77D194BB-9516-4ACC-D489-4681E6A14E0E}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "sailflow.external", "..\samples\demos\hooks\sailflow.external.csproj", "{77D194BB-9516-4ACC-D489-4681E6A14E0E}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "sailflow.form", "core\ext\form\sailflow.form.csproj", "{1B30FA4F-611F-2572-218C-B454E24AC269}"
 EndProject
@@ -51,7 +51,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "sailflow.msg", "core\ext\ms
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{F1A2B3C4-D5E6-7890-ABCD-EF1234567890}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "sailflow.engine.tests", "tests\sailflow.engine.tests\sailflow.engine.tests.csproj", "{A1B2C3D4-E5F6-7890-ABCD-123456789ABC}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "sailflow.engine.tests", "..\tests\sailflow.engine.tests\sailflow.engine.tests.csproj", "{A1B2C3D4-E5F6-7890-ABCD-123456789ABC}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "sailflow.assignee", "core\pure\assignee\sailflow.assignee.csproj", "{44445A81-B1F5-4340-AB93-62131AA442CE}"
 EndProject

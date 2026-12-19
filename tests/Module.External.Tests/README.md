@@ -1,4 +1,4 @@
-# sailflow.hub.External
+﻿# sailflow.hub.External
 
 Console test for **CustomerService** and **MessageService**: simulates a customer–AI chat, extracts contact info, and saves to Supabase (`biz_customer`, `biz_conversation`).
 
@@ -32,10 +32,9 @@ Copy `appsettings.Development.json` or edit `appsettings.json` with real values 
 ## Run
 
 ```bash
-cd source/core/sailflow.hub.External
-dotnet run
+dotnet run --project tests/Module.External.Tests/Slickflow.Module.External.Tests.csproj -f net10.0
 ```
 
-Or run the built exe from `bin/Debug/net8.0` (ensure `appsettings.json` is in the same directory).
+样例实现程序集：`samples/demos/hooks`（`sailflow.external`）。确保输出目录有 `appsettings.json`。
 
 If Supabase is not configured, the program exits with a short message and exit code 1.

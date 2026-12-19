@@ -5,7 +5,7 @@
 ## 这是什么
 
 仓库根 **`tests/`** 下规划的 **场景运转测试层**（SQLite + 进程内直调引擎 + 一场景一数据包）。  
-与 **`src/tests/sailflow.engine.tests`（单测）** 不同；也不是完整 OA 手工点验。
+与同树 **`tests/sailflow.engine.tests`（单测）** 不同；也不是完整 OA 手工点验。
 
 ## 已定（勿擅自改）
 

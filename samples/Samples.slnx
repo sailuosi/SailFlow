@@ -32,5 +32,7 @@
   <Project Path="../src/core/pure/engine/sailflow.engine.csproj" />
   <Project Path="../src/core/pure/join/sailflow.join.csproj" />
   <Project Path="../src/core/pure/runtime/sailflow.runtime.csproj" />
-  <Project Path="../src/samples/external/sailflow.external.csproj" />
+  <Folder Name="/demos/hooks/">
+    <Project Path="demos/hooks/sailflow.external.csproj" />
+  </Folder>
 </Solution>

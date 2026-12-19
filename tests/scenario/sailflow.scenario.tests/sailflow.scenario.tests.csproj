@@ -21,14 +21,14 @@
     <ProjectReference Include="..\sailflow.scenario.core\sailflow.scenario.core.csproj" />
     <ProjectReference Include="..\sailflow.scenario.engine\sailflow.scenario.engine.csproj" />
     <ProjectReference Include="..\sailflow.scenario.bizhooks\sailflow.scenario.bizhooks.csproj" />
-    <ProjectReference Include="..\..\..\src\samples\external\sailflow.external.csproj">
+    <ProjectReference Include="..\..\..\samples\demos\hooks\sailflow.external.csproj">
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
     </ProjectReference>
   </ItemGroup>
 
   <Target Name="CopyHubExternalPlugin" AfterTargets="Build">
     <MakeDir Directories="$(OutDir)Plugins" />
-    <Copy SourceFiles="..\..\..\src\samples\external\bin\$(Configuration)\net8.0\sailflow.external.dll"
+    <Copy SourceFiles="..\..\..\samples\demos\hooks\bin\$(Configuration)\net8.0\sailflow.external.dll"
           DestinationFiles="$(OutDir)Plugins\sailflow.hub.External.dll"
           SkipUnchangedFiles="true" />
   </Target>

@@ -1,4 +1,4 @@
-# sailflow
+﻿# sailflow
 
 **English:** sailflow is a plugin-style .NET workflow engine for **.NET 6 / 8 / 10**, with pluggable capabilities via `UseXxx`, multi-database access through **mooSQL**, and clear **pure / ext / biz** layering.
 
@@ -49,7 +49,7 @@ dotnet add package sailflow.ext --version 1.0.4
 Host → sailflow.biz → sailflow.ext → sailflow.pure → mooSQL.Ext
 ```
 
-**未纳入正式发包**：`sailflow.graph`、`samples/external`、测试项目。
+**未纳入正式发包**：`sailflow.graph`、`samples/demos/hooks`、测试项目。
 
 > 注意：全仓默认 `IsPackable=false`，请勿对叶子工程执行 `dotnet pack`。
 
