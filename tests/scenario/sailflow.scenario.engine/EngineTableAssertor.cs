@@ -257,6 +257,7 @@ public sealed class EngineTableAssertor : IScenarioAssertor
         "ready" => "ready",
         "canceled" or "cancelled" => "canceled",
         "discarded" => "discarded",
+        "suspended" => "suspended",
         var x => x
     };
 

@@ -23,10 +23,10 @@
 ## 当前进度
 
 - **规格已写**（含主骨架专章）。  
-- **引擎套件可跑**（`--all` 25 场景）：含 S15/S16 负向、S18 再加签、S20 嵌套子流程、S23/S24 网关叠用、S34 并行 And、S31–S33 认领/委派/加人等（另 S01b experimental）。  
-- **bizhooks**（H01 / H02）；**xUnit** 约 27 条。  
+- **引擎套件可跑**（`--all` 36 场景）：含 S13 Prepare、S19 综合复杂路由、S31–S43 认领/Leave/生命周期/Or 网关等（另 S01b experimental）。  
+- **bizhooks**（H01 / H02）；**xUnit** 38 条。  
 - **阶段 4**：`--tag` / `--parallel` / `validate` / 快照 / WPF / `workbenchHint`。  
-- **覆盖面**：[14-场景覆盖面.md](./14-场景覆盖面.md)（下一刀：S13 Prepare、S19、Group* Leave）。  
+- **覆盖面**：[14-场景覆盖面.md](./14-场景覆盖面.md)（下一刀：ApprovalOr、Withdraw/Jump、bizhooks Gate/Notifier）。  
 - CLI：  
   `dotnet run --project tests/scenario/sailflow.scenario.cli -- run --suite engine --all`  
   `dotnet run --project tests/scenario/sailflow.scenario.cli -- run --suite engine --all --tag signforward`  

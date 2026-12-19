@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  xmlns:sf="http://www.sailflow.com/schema/sf"
+  id="Definitions_S43Or"
+  targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_b1e0e0015eed40008000000000000043" name="S43 Or Gateway" isExecutable="true" sf:code="S43_OR" sf:version="1">
+    <bpmn:startEvent id="StartEvent_1" name="开始">
+      <bpmn:outgoing>Flow_s_gate</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="UserTask_Gate" name="分发前">
+      <bpmn:incoming>Flow_s_gate</bpmn:incoming>
+      <bpmn:outgoing>Flow_gate_split</bpmn:outgoing>
+      <bpmn:extensionElements>
+        <sf:assigneeResolve type="" selectModel="Pick" params="{}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:inclusiveGateway id="Or_Split" name="包容拆分" sf:code="or_split">
+      <bpmn:incoming>Flow_gate_split</bpmn:incoming>
+      <bpmn:outgoing>Flow_a</bpmn:outgoing>
+      <bpmn:outgoing>Flow_b</bpmn:outgoing>
+    </bpmn:inclusiveGateway>
+    <bpmn:userTask id="UserTask_A" name="支路甲">
+      <bpmn:incoming>Flow_a</bpmn:incoming>
+      <bpmn:outgoing>Flow_a_join</bpmn:outgoing>
+      <bpmn:extensionElements>
+        <sf:assigneeResolve type="" selectModel="Pick" params="{}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:userTask id="UserTask_B" name="支路乙">
+      <bpmn:incoming>Flow_b</bpmn:incoming>
+      <bpmn:outgoing>Flow_b_join</bpmn:outgoing>
+      <bpmn:extensionElements>
+        <sf:assigneeResolve type="" selectModel="Pick" params="{}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:inclusiveGateway id="Or_Join" name="包容汇合" sf:code="or_join">
+      <bpmn:incoming>Flow_a_join</bpmn:incoming>
+      <bpmn:incoming>Flow_b_join</bpmn:incoming>
+      <bpmn:outgoing>Flow_join_close</bpmn:outgoing>
+    </bpmn:inclusiveGateway>
+    <bpmn:userTask id="UserTask_Close" name="汇合后">
+      <bpmn:incoming>Flow_join_close</bpmn:incoming>
+      <bpmn:outgoing>Flow_close_end</bpmn:outgoing>
+      <bpmn:extensionElements>
+        <sf:assigneeResolve type="" selectModel="Pick" params="{}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:endEvent id="EndEvent_1" name="结束">
+      <bpmn:incoming>Flow_close_end</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_s_gate" sourceRef="StartEvent_1" targetRef="UserTask_Gate" />
+    <bpmn:sequenceFlow id="Flow_gate_split" sourceRef="UserTask_Gate" targetRef="Or_Split" />
+    <bpmn:sequenceFlow id="Flow_a" name="flagA=1" sourceRef="Or_Split" targetRef="UserTask_A">
+      <bpmn:conditionExpression>flagA==1</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_b" name="flagB=1" sourceRef="Or_Split" targetRef="UserTask_B">
+      <bpmn:conditionExpression>flagB==1</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_a_join" sourceRef="UserTask_A" targetRef="Or_Join" />
+    <bpmn:sequenceFlow id="Flow_b_join" sourceRef="UserTask_B" targetRef="Or_Join" />
+    <bpmn:sequenceFlow id="Flow_join_close" sourceRef="Or_Join" targetRef="UserTask_Close" />
+    <bpmn:sequenceFlow id="Flow_close_end" sourceRef="UserTask_Close" targetRef="EndEvent_1" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_b1e0e0015eed40008000000000000043">
+      <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1">
+        <dc:Bounds x="140" y="160" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="UserTask_Gate_di" bpmnElement="UserTask_Gate">
+        <dc:Bounds x="220" y="138" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Or_Split_di" bpmnElement="Or_Split">
+        <dc:Bounds x="370" y="153" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="UserTask_A_di" bpmnElement="UserTask_A">
+        <dc:Bounds x="480" y="60" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="UserTask_B_di" bpmnElement="UserTask_B">
+        <dc:Bounds x="480" y="220" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Or_Join_di" bpmnElement="Or_Join">
+        <dc:Bounds x="630" y="153" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="UserTask_Close_di" bpmnElement="UserTask_Close">
+        <dc:Bounds x="730" y="138" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_1_di" bpmnElement="EndEvent_1">
+        <dc:Bounds x="880" y="160" width="36" height="36" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

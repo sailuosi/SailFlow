@@ -1,0 +1,44 @@
+{
+  "id": "S43-or-gateway",
+  "suite": "engine",
+  "title": "包容网关 Or：仅 flagA=1 走甲支，汇合办结",
+  "mapsTo": "Or 网关",
+  "tags": ["gateway", "or", "inclusive"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000043",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "gate": { "userId": "u-gate", "userName": "分发人" },
+      "branchA": { "userId": "u-a", "userName": "支路甲" },
+      "branchB": { "userId": "u-b", "userName": "支路乙" },
+      "closer": { "userId": "u-close", "userName": "汇合人" }
+    },
+    "businessKey": "S43"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "gate" } },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "gate",
+      "args": { "flagA": "1", "flagB": "0", "nextAssignee": "branchA" },
+      "note": "Or 只激活 flagA 支；branchB 不应出现"
+    },
+    {
+      "id": "s3",
+      "verb": "approve",
+      "actor": "branchA",
+      "args": { "nextAssignee": "closer" }
+    },
+    { "id": "s4", "verb": "approve", "actor": "closer" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 }
+  },
+  "options": { "keepOnFailure": true }
+}

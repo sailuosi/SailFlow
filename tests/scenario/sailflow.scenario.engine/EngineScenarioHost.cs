@@ -86,6 +86,7 @@ public sealed class EngineScenarioHost : IScenarioHost
 
             var client = SailConfigBizExtensions.CreateBuilder(configuration)
                 .UseDatabase(db)
+                .UseBizJson()
                 .UseBizAssignees()
                 .useLogger(log)
                 .ConfigureServices(s =>
@@ -220,6 +221,18 @@ public sealed class EngineScenarioHost : IScenarioHost
                 break;
             case "addinform":
                 ExecuteAssigneeTargets(step, actor, ctx, b => b.AddInform(), "addInform");
+                break;
+            case "urge":
+                ExecuteTaskVerb(step, actor, ctx, b => b.Urge(), "urge");
+                break;
+            case "suspend":
+                ExecuteTaskVerb(step, actor, ctx, b => b.Suspend(), "suspend");
+                break;
+            case "resume":
+                ExecuteInstanceVerb(step, actor, ctx, b => b.Resume(), "resume");
+                break;
+            case "cancel":
+                ExecuteInstanceVerb(step, actor, ctx, b => b.Cancel(), "cancel");
                 break;
             default:
                 throw new NotSupportedException($"Host does not support verb '{step.Verb}' yet.");
@@ -439,6 +452,48 @@ public sealed class EngineScenarioHost : IScenarioHost
         {
             [view.ActivityId!] = list
         };
+
+        var exec = invoke(Client.CreateRunBuilder(command));
+        EnsureSuccess(exec, verbName);
+    }
+
+    /// <summary>实例级命令：Cancel/Resume 等；有打开待办则附带 TaskId。</summary>
+    void ExecuteInstanceVerb(
+        ScenarioStep step,
+        ScenarioActor actor,
+        RunContext ctx,
+        Func<RunBuilder, WfExecutedResult> invoke,
+        string verbName)
+    {
+        _ = step;
+        if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
+            throw new InvalidOperationException($"{verbName} requires processInstanceId from start.");
+
+        var command = new FlowCommandContext
+        {
+            UserId = actor.UserId,
+            UserName = actor.UserName ?? actor.UserId,
+            ProcessInstanceId = ctx.ProcessInstanceId,
+            ProcessId = ctx.ProcessId,
+            Version = ctx.Version,
+            BizChannel = "scenario",
+            BizPK = ctx.BizPK ?? ctx.ProcessInstanceId
+        };
+
+        try
+        {
+            var taskCmd = BuildTaskCommand(actor, ctx, allowPickAnyOpenTask: true);
+            command.TaskId = taskCmd.TaskId;
+            command.ActivityInstanceId = taskCmd.ActivityInstanceId;
+            if (!string.IsNullOrWhiteSpace(taskCmd.ProcessId))
+                command.ProcessId = taskCmd.ProcessId;
+            if (!string.IsNullOrWhiteSpace(taskCmd.BizPK))
+                command.BizPK = taskCmd.BizPK;
+        }
+        catch (InvalidOperationException)
+        {
+            // 挂起后可能无打开待办；Cancel/Resume 仍可按 PI 执行
+        }
 
         var exec = invoke(Client.CreateRunBuilder(command));
         EnsureSuccess(exec, verbName);

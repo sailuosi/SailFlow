@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using sailflow.hosting;
@@ -19,6 +20,9 @@ namespace sailflow.utils
             IDictionary<string, PerformerList> nextSteps = null;
             if (!string.IsNullOrEmpty(jsonNextStep))
             {
+                if (json == null)
+                    throw new InvalidOperationException(
+                        "IJsonSerializer is not configured. Call UseBizJson / UseJsonSerializer.");
                 nextSteps = json.Deserialize<IDictionary<string, PerformerList>>(jsonNextStep);
             }
             return nextSteps;
@@ -37,6 +41,9 @@ namespace sailflow.utils
                 && nextSteps.First().Value != null
                 && nextSteps.First().Value.Count > 0)
             {
+                if (json == null)
+                    throw new InvalidOperationException(
+                        "IJsonSerializer is not configured. Call UseBizJson / UseJsonSerializer.");
                 jsonNextSteps = json.Serialize(nextSteps);
             }
             return jsonNextSteps;

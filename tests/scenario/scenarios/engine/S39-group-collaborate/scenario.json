@@ -1,0 +1,39 @@
+{
+  "id": "S39-group-collaborate",
+  "suite": "engine",
+  "title": "GroupCollaborate：两组各两人会签，组间 And 须全组过",
+  "mapsTo": "Leave GroupCollaborate",
+  "tags": ["groupCollaborate", "leave"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000039",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "g1a": { "userId": "u-g1a", "userName": "一组甲", "groupId": "dept-a" },
+      "g1b": { "userId": "u-g1b", "userName": "一组乙", "groupId": "dept-a" },
+      "g2a": { "userId": "u-g2a", "userName": "二组甲", "groupId": "dept-b" },
+      "g2b": { "userId": "u-g2b", "userName": "二组乙", "groupId": "dept-b" }
+    },
+    "businessKey": "S39"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": { "toActors": ["g1a", "g1b", "g2a", "g2b"] }
+    },
+    { "id": "s2", "verb": "approve", "actor": "g1a" },
+    { "id": "s3", "verb": "approve", "actor": "g1b", "note": "一组完成；组间 And 仍等二组" },
+    { "id": "s4", "verb": "approve", "actor": "g2a" },
+    { "id": "s5", "verb": "approve", "actor": "g2b" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 }
+  },
+  "options": { "keepOnFailure": true }
+}

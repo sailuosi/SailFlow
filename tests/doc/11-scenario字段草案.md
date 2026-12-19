@@ -90,6 +90,10 @@
 | `takeOn` / `claim` | 认领（Race 独占） | 无目标人 |
 | `delegate` | 委派（办结回转） | `toActor` |
 | `addAssignee` / `addAssist` / `addInform` | 加人 / 协办 / 知会 | `toActors` |
+| `urge` | 催办（不改待办态） | 当前办理人 TaskId |
+| `suspend` | 挂起 | 当前办理人 TaskId |
+| `resume` | 恢复 | 按 ProcessInstanceId；可无打开待办 |
+| `cancel` | 取消实例 | 按 ProcessInstanceId 或 BizPK+ProcessId |
 | 其它 | 与引擎命令对齐时追加 | 回写本文 §4.1 |
 
 负向步：`allowFailure: true` 时步骤失败不中断场景；用 `expect.stepOutcomes` 核对 `{ stepId, success, errorCode }`（`errorCode` 子串匹配 ExceptionType/ReasonCode/Message）。
