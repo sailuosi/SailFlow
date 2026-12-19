@@ -17,6 +17,7 @@ public sealed class BizSaCrmReceiptService : BizServiceBase<BizSaCrmReceiptRow>
         foreach (var r in rows)
         {
             if (r == null) continue;
+            PreserveApprovalFields(r);
             r.DocStatus ??= 0;
             if (string.IsNullOrWhiteSpace(r.ReceiptNo))
                 r.ReceiptNo = "R" + DateTime.Now.ToString("yyyyMMddHHmmss");
@@ -35,5 +36,25 @@ public sealed class BizSaCrmReceiptService : BizServiceBase<BizSaCrmReceiptRow>
             }
         }
         return result;
+    }
+
+    /// <summary>更新时保留审批/流程字段，避免保存把已发起回款打回草稿。</summary>
+    void PreserveApprovalFields(BizSaCrmReceiptRow header)
+    {
+        var oid = header.Sa_CrmReceiptOID ?? Guid.Empty;
+        if (oid == Guid.Empty) return;
+        var kit = Db.useSQL();
+        var dt = kit.select("mtb.*").from("Sa_CrmReceipt as mtb")
+            .whereGuid("mtb.Sa_CrmReceiptOID", oid).whereIsOrNull("mtb.SYS_Deleted", 0).query();
+        if (dt.Rows.Count == 0) return;
+        var existing = Db.toEntity<BizSaCrmReceiptRow>(dt.Rows[0]);
+        header.DocStatus = existing.DocStatus ?? 0;
+        header.ProcDefId = existing.ProcDefId;
+        header.ProcInstId = existing.ProcInstId;
+        header.ProcVer = existing.ProcVer;
+        header.FlowNo = existing.FlowNo;
+        header.FlowProgress = existing.FlowProgress;
+        header.FlowBizState = existing.FlowBizState;
+        header.FlowStarted = existing.FlowStarted;
     }
 }

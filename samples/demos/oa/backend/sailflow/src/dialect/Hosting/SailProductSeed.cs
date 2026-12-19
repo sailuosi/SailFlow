@@ -100,6 +100,7 @@ public static class SailProductSeed
         n += EnsureMeta(kit, RefParentMetaId, RefParentProcessId, "1");
         n += EnsureMeta(kit, ComplexRouteMetaId, ComplexRouteProcessId, "1");
         n += EnsureCrmDealStartBind(kit);
+        n += EnsureCrmReceiptStartBind(kit);
         return n;
     }
 
@@ -133,6 +134,42 @@ public static class SailProductSeed
             DefaultStartParams = "",
             Tip = "合同草稿提交审批",
             Description = "种子边：CrmDeal → CRM_DEAL；可在「发起绑定」管理页调整。",
+            Remark = "seed",
+            UpdatedAt = DateTime.UtcNow
+        });
+        return 1;
+    }
+
+    /// <summary>回款样板发起绑定：CrmReceipt → CRM_RECEIPT（公共边，幂等）。</summary>
+    public const string CrmReceiptStartBindBizKey = "CrmReceipt";
+    public const string CrmReceiptStartBindProcessKey = "CRM_RECEIPT";
+    public const string CrmReceiptStartBindId = "a0e0e001-5eed-4000-8000-0000000000b2";
+
+    static int EnsureCrmReceiptStartBind(SQLBuilder kit)
+    {
+        var exists = kit.countBy<SailStartBindEntity>((c, t) =>
+        {
+            c.where(() => t.BizKey, CrmReceiptStartBindBizKey);
+            c.where(() => t.ProcessKey, CrmReceiptStartBindProcessKey);
+            c.where(() => t.OrgId, "");
+            c.where(() => t.MatchQuery, "");
+        });
+        if (exists > 0)
+            return 0;
+
+        kit.useRepo<SailStartBindEntity>().Insert(new SailStartBindEntity
+        {
+            Id = SailId.Parse(CrmReceiptStartBindId),
+            BizKey = CrmReceiptStartBindBizKey,
+            ProcessKey = CrmReceiptStartBindProcessKey,
+            SortNo = 0,
+            OrgId = "",
+            MatchQuery = "",
+            Alias = "回款审批",
+            Enabled = 1,
+            DefaultStartParams = "",
+            Tip = "回款草稿提交审批",
+            Description = "种子边：CrmReceipt → CRM_RECEIPT；可在「发起绑定」管理页调整。",
             Remark = "seed",
             UpdatedAt = DateTime.UtcNow
         });

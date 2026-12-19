@@ -60,6 +60,61 @@ public sealed class CrmSaDocStore
     public Dictionary<string, object?>? GetReceipt(string bizPk)
         => GetHeader(ReceiptTable, ReceiptOid, bizPk);
 
+    /// <summary>草稿或已驳回且无启流痕迹才可发起；否则返回原因。</summary>
+    public string? CheckReceiptCanStart(string? bizPk)
+    {
+        if (string.IsNullOrWhiteSpace(bizPk))
+            return "业务主键 required";
+        var header = GetReceipt(bizPk);
+        if (header == null)
+            return "receipt not found";
+        var deny = CrmReceiptStartGate.DenyReason(
+            AsInt(header.GetValueOrDefault("DocStatus")),
+            header.GetValueOrDefault("FlowStarted") is null or DBNull
+                ? null
+                : AsInt(header.GetValueOrDefault("FlowStarted")),
+            AsGuid(header.GetValueOrDefault("ProcInstId")));
+        if (deny != null)
+            return deny;
+        return CheckReceiptLinkedDealApproved(header);
+    }
+
+    /// <summary>回款发起须关联已通过合同；StartBind 不走 FormBiz OnSubmit，因此在闸门一并校验。</summary>
+    public string? CheckReceiptLinkedDealApproved(Dictionary<string, object?> header)
+    {
+        var dealOid = AsGuid(header.GetValueOrDefault("DealOID"));
+        if (dealOid == null)
+            return "dealOID required on receipt";
+        var deal = GetDeal(dealOid.Value.ToString("D"));
+        if (deal == null)
+            return "linked deal not found";
+        if (AsInt(deal.GetValueOrDefault("DocStatus")) != BizDocStatus.Approved)
+            return "linked deal must be approved";
+        return null;
+    }
+
+    /// <summary>
+    /// StartBind 启流后的回写闸门：允许草稿/驳回落「审批中」；同一实例幂等；已通过/在途其它实例拒绝。
+    /// </summary>
+    public string? CheckReceiptCanBindStart(string? bizPk, Guid processInstanceId)
+    {
+        if (string.IsNullOrWhiteSpace(bizPk))
+            return "业务主键 required";
+        var header = GetReceipt(bizPk);
+        if (header == null)
+            return "receipt not found";
+
+        var status = AsInt(header.GetValueOrDefault("DocStatus"));
+        var currentInst = AsGuid(header.GetValueOrDefault("ProcInstId"));
+        if (currentInst == processInstanceId)
+            return null;
+        if (status == BizDocStatus.Draft || status == BizDocStatus.Rejected)
+            return null;
+        if (status == BizDocStatus.Running && (currentInst == null || currentInst == Guid.Empty))
+            return null;
+        return "回款已进入审批，不能再次发起";
+    }
+
     public List<Dictionary<string, object?>> GetDealLines(Guid dealId)
     {
         var sql = BizSql();

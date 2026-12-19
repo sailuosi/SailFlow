@@ -181,6 +181,7 @@ public class SailStartBindService
 
         var bizPk = FirstNonEmpty(query.BizPk, query.AppInstanceCode);
         AssertCrmDealCanStart(query.BizKey, bizPk);
+        AssertCrmReceiptCanStart(query.BizKey, bizPk);
         var meta = _meta.GetMeta(edge.ProcessId!, edge.Version!);
         var isCustom = meta != null
                        && (meta.FormType == 20
@@ -334,18 +335,30 @@ public class SailStartBindService
         var deny = _crmDocs.CheckDealCanStart(bizPk);
         if (deny != null)
             throw new InvalidOperationException(deny);
-        if (HasRunningDealInstance(bizPk))
+        if (HasRunningBizInstance(CrmDealCodes.FormCode, bizPk))
             throw new InvalidOperationException("合同审批进行中，不能再次发起");
     }
 
-    bool HasRunningDealInstance(string? bizPk)
+    /// <summary>回款 StartBind 启流前校验单据态与在途实例，避免同一回款重复发起。</summary>
+    void AssertCrmReceiptCanStart(string? bizKey, string? bizPk)
+    {
+        if (!string.Equals((bizKey ?? "").Trim(), CrmReceiptCodes.FormCode, StringComparison.OrdinalIgnoreCase))
+            return;
+        var deny = _crmDocs.CheckReceiptCanStart(bizPk);
+        if (deny != null)
+            throw new InvalidOperationException(deny);
+        if (HasRunningBizInstance(CrmReceiptCodes.FormCode, bizPk))
+            throw new InvalidOperationException("回款审批进行中，不能再次发起");
+    }
+
+    bool HasRunningBizInstance(string bizChannel, string? bizPk)
     {
         if (!Guid.TryParse(bizPk, out var id) || id == Guid.Empty)
             return false;
         using var kit = _sail.UseRunSQL();
         var clip = kit.useClip();
         clip.from<ProcessInstanceEntity>(out var pi);
-        clip.where(() => pi.BizChannel, CrmDealCodes.FormCode);
+        clip.where(() => pi.BizChannel, bizChannel);
         clip.where(() => pi.ProcessState, (short)ProcessStateEnum.Running);
         var rows = clip.select(pi).queryList()?.ToList() ?? new List<ProcessInstanceEntity>();
         return rows.Any(x => Guid.TryParse(x.BizPK, out var pk) && pk == id);

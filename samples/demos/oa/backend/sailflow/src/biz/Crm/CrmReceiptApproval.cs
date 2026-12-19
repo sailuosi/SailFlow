@@ -41,10 +41,10 @@ public sealed class CrmReceiptApproval(CrmSaDocStore docs) : SailFormBizHandlerB
             return;
         }
 
-        var status = CrmSaDocStore.AsInt(header.GetValueOrDefault("DocStatus"));
-        if (status != BizDocStatus.Draft && status != BizDocStatus.Rejected)
+        var deny = docs.CheckReceiptCanStart(receiptId);
+        if (deny != null)
         {
-            ctx.Error = "only draft/rejected can submit";
+            ctx.Error = deny;
             return;
         }
 

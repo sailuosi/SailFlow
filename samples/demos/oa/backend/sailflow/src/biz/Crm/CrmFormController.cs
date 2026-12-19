@@ -80,6 +80,7 @@ public class CrmFormController(
         var formCode = body.TryGetProperty("formCode", out var fc) ? fc.GetString() : null;
         var billId = body.TryGetProperty("billId", out var bi) ? bi.GetString()
             : body.TryGetProperty("dealId", out var di) ? di.GetString()
+            : body.TryGetProperty("receiptId", out var ri) ? ri.GetString()
             : null;
         var processInstanceId = body.TryGetProperty("processInstanceId", out var pi)
             ? pi.GetString()
@@ -117,6 +118,9 @@ public class CrmFormController(
 
         if (string.Equals(formCode, CrmReceiptCodes.FormCode, StringComparison.OrdinalIgnoreCase))
         {
+            var deny = docs.CheckReceiptCanBindStart(billId, iid);
+            if (deny != null)
+                return ResponseResult<object>.Error(deny);
             docs.SetReceiptRunning(id, procDef, version);
             docs.SetReceiptProcInst(id, iid);
             docs.ApplyReceiptFlowFields(id, flowPatch);
