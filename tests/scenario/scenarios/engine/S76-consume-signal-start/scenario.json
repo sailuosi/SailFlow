@@ -1,0 +1,35 @@
+{
+  "id": "S76-consume-signal-start",
+  "suite": "engine",
+  "title": "信号开始：ConsumeSignal（JobInfo 订阅 + MQ 广播消费）后办结",
+  "mapsTo": "MQ ConsumeSignal / 信号启动广播",
+  "tags": ["signal", "consume", "mq", "start"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000076",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver": { "userId": "u-apr", "userName": "乙" }
+    },
+    "businessKey": "S76"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "consumeSignal",
+      "actor": "applicant",
+      "args": { "signalTopic": "S76_SIG_START", "assignee": "approver" },
+      "note": "Host 种子 sf_job_detail Subscribed 后走 SignalDelegateService.ConsumeSignal→StartProcess"
+    },
+    { "id": "s2", "verb": "approve", "actor": "approver" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 },
+    "logContains": ["mq:consume topic=S76_SIG_START"]
+  },
+  "options": { "keepOnFailure": true }
+}

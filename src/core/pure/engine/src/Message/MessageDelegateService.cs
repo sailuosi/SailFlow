@@ -173,6 +173,7 @@ namespace sailflow.signal
             if (runningActivityInstance != null)
             {
                 context.ActivityInstanceId = runningActivityInstance.ActivityInstanceId;
+                context.ProcessInstanceId = runningActivityInstance.ProcessInstanceId;
                 if (!string.IsNullOrEmpty(runningActivityInstance.NextStepPerformers))
                 {
                     context.NextActivityPerformers = NextStepUtility.DeserializeNextStepPerformers(

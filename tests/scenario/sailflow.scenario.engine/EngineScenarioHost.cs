@@ -15,7 +15,10 @@ using sailflow.scenario.core.Abstractions;
 using sailflow.scenario.core.Model;
 using sailflow.scenario.core.Pipeline;
 using sailflow.service;
+using sailflow.signal;
 using sailflow.utils;
+using Action = System.Action;
+using TriggerTypeEnum = sailflow.xml.TriggerTypeEnum;
 
 namespace sailflow.scenario.engine;
 
@@ -276,6 +279,12 @@ public sealed class EngineScenarioHost : IScenarioHost
                 break;
             case "runauto":
                 ExecuteRunAuto(step, actor, ctx);
+                break;
+            case "consumemessage":
+                ExecuteConsumeMessage(step, actor, ctx);
+                break;
+            case "consumesignal":
+                ExecuteConsumeSignal(step, actor, ctx);
                 break;
             default:
                 throw new NotSupportedException($"Host does not support verb '{step.Verb}' yet.");
@@ -699,6 +708,170 @@ public sealed class EngineScenarioHost : IScenarioHost
 
         var exec = Client.CreateRunBuilder(command).RunAuto();
         EnsureSuccess(exec, "runAuto");
+    }
+
+    /// <summary>
+    /// 走引擎 MessageDelegateService.ConsumeMessage（模拟 MQ 投递后消费），
+    /// 与 runAuto 直调区分：须组装 MessageRunnerView JSON。
+    /// </summary>
+    void ExecuteConsumeMessage(ScenarioStep step, ScenarioActor actor, RunContext ctx)
+    {
+        if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
+            throw new InvalidOperationException("consumeMessage requires processInstanceId from start.");
+
+        var waiting = FindWaitingAutoActivity(ctx.ProcessInstanceId!, ctx.BizPK)
+                      ?? throw new InvalidOperationException(
+                          $"consumeMessage: no waiting message-catch activity on processInstanceId={ctx.ProcessInstanceId}");
+
+        var processId = string.IsNullOrWhiteSpace(waiting.ProcessId) ? ctx.ProcessId : waiting.ProcessId;
+        var version = string.IsNullOrWhiteSpace(ctx.Version) ? "1" : ctx.Version;
+        if (string.IsNullOrWhiteSpace(processId))
+            throw new InvalidOperationException("consumeMessage requires processId.");
+
+        var processEntity = Client.ManagerFactory.Processes.GetByVersion(processId!, version!)
+            ?? throw new InvalidOperationException($"consumeMessage: process not found {processId}/{version}");
+        var model = Client.ProcessModelFactory.CreateByProcess(processEntity)
+            ?? throw new InvalidOperationException("consumeMessage: process model load failed.");
+        var activity = model.GetActivity(waiting.ActivityCode ?? waiting.ActivityId)
+            ?? throw new InvalidOperationException(
+                $"consumeMessage: activity not found id={waiting.ActivityId}");
+        if (activity.TriggerDetail?.TriggerType != TriggerTypeEnum.Message
+            || activity.TriggerDetail.MessageDirection != MessageDirectionEnum.Catch)
+            throw new InvalidOperationException(
+                $"consumeMessage: waiting activity is not message catch ({activity.ActivityId}).");
+
+        var topic = TryGetArg(step, "messageTopic")
+                    ?? TryGetArg(step, "topic")
+                    ?? activity.TriggerDetail.Expression;
+        if (string.IsNullOrWhiteSpace(topic))
+            throw new InvalidOperationException("consumeMessage requires args.messageTopic or catch Expression.");
+
+        var command = new FlowCommandContext
+        {
+            MessageTopic = topic,
+            UserId = actor.UserId,
+            UserName = actor.UserName ?? actor.UserId,
+            BizChannel = waiting.BizChannel ?? "scenario",
+            BizPK = waiting.BizPK ?? ctx.BizPK ?? ctx.ProcessInstanceId,
+            BizCode = waiting.BizCode ?? "scenario"
+        };
+        var runner = new MessageRunnerView
+        {
+            ProcessEntity = processEntity,
+            ActivityEntity = activity,
+            CommandContext = command
+        };
+        var line = Client.JsonSerializer.Serialize(runner);
+        var result = new MessageDelegateService(Client).ConsumeMessage(
+            new MessageEntity(topic!, line, "scenario-consume-message"));
+        if (result.Status != MessageConsumedStatus.Success)
+            throw new InvalidOperationException(
+                $"consumeMessage failed: {result.Status} {result.Message}");
+
+        var logLine = $"mq:consume topic={topic!.Trim()}";
+        Log.Append(logLine);
+        ctx.LogLines.Add(logLine);
+    }
+
+    /// <summary>
+    /// 走引擎 SignalDelegateService.ConsumeSignal（广播订阅 JobInfo 后拉起），
+    /// 用于信号开始：须先在 sf_job_detail 有 Topic+Subscribed 作业行。
+    /// </summary>
+    void ExecuteConsumeSignal(ScenarioStep step, ScenarioActor actor, RunContext ctx)
+    {
+        var topic = TryGetArg(step, "signalTopic")
+                    ?? TryGetArg(step, "messageTopic")
+                    ?? TryGetArg(step, "topic");
+        if (string.IsNullOrWhiteSpace(topic))
+            throw new InvalidOperationException("consumeSignal requires args.signalTopic.");
+
+        EnsureSignalStartJobSubscribed(ctx, topic!);
+
+        var processId = string.IsNullOrWhiteSpace(ctx.Package.Process.ProcessId)
+            ? ReadProcessMeta(File.ReadAllText(ctx.Package.ResolvedProcessFile)).ProcessId
+            : ctx.Package.Process.ProcessId!.Trim();
+        var version = string.IsNullOrWhiteSpace(ctx.Package.Process.Version) ? "1" : ctx.Package.Process.Version!.Trim();
+        ctx.ProcessId = processId;
+        ctx.Version = version;
+
+        var assignees = ResolveFirstHopAssignees(step, ctx, actor);
+        var performers = ResolveFirstHopPerformers(processId, version, assignees);
+        var bizPk = string.IsNullOrWhiteSpace(ctx.Package.Seed.BusinessKey)
+            ? Guid.NewGuid().ToString("N")
+            : ctx.Package.Seed.BusinessKey!.Trim() + "-" + Guid.NewGuid().ToString("N")[..8];
+
+        var command = new FlowCommandContext
+        {
+            MessageTopic = topic,
+            UserId = actor.UserId,
+            UserName = actor.UserName ?? actor.UserId,
+            BizChannel = "scenario",
+            BizPK = bizPk,
+            BizCode = "scenario",
+            NextActivityPerformers = performers
+        };
+        var runner = new SignalRunnerView { CommandContext = command };
+        var line = Client.JsonSerializer.Serialize(runner);
+        var results = new SignalDelegateService(Client).ConsumeSignal(
+            new SignalEntity(topic!, line, "scenario-consume-signal"));
+        if (results is null || results.Count == 0)
+            throw new InvalidOperationException("consumeSignal: no job subscribed for topic (sf_job_detail).");
+        foreach (var r in results)
+        {
+            if (r.Status is SignalConsumedStatus.Exception or SignalConsumedStatus.Failed)
+                throw new InvalidOperationException($"consumeSignal failed: {r.Status} {r.Message}");
+        }
+
+        // ConsumeSignal→StartProcess 不经 RunBuilder，按 BizPK 回填实例
+        var pi = Client.ManagerFactory.ProcessInstances.GetProcessInstanceLatest(bizPk, processId, version)
+                 ?? throw new InvalidOperationException(
+                     $"consumeSignal: process instance not found after start bizPk={bizPk}");
+        ctx.ProcessInstanceId = pi.ProcessInstanceId;
+        ctx.BizPK = bizPk;
+        var logLine = $"mq:consume topic={topic!.Trim()}";
+        Log.Append(logLine);
+        ctx.LogLines.Add(logLine);
+    }
+
+    void EnsureSignalStartJobSubscribed(RunContext ctx, string topic)
+    {
+        var processId = string.IsNullOrWhiteSpace(ctx.Package.Process.ProcessId)
+            ? ReadProcessMeta(File.ReadAllText(ctx.Package.ResolvedProcessFile)).ProcessId
+            : ctx.Package.Process.ProcessId!.Trim();
+        var version = string.IsNullOrWhiteSpace(ctx.Package.Process.Version) ? "1" : ctx.Package.Process.Version!.Trim();
+        var existing = Client.ManagerFactory.JobInfos.GetJobSubscribedByTopic(topic);
+        if (existing.Any(j => string.Equals(j.ProcessId, processId, StringComparison.OrdinalIgnoreCase)))
+            return;
+
+        var processEntity = Client.ManagerFactory.Processes.GetByVersion(processId, version)
+            ?? throw new InvalidOperationException($"consumeSignal: process not found {processId}/{version}");
+        var model = Client.ProcessModelFactory.CreateByProcess(processEntity)
+            ?? throw new InvalidOperationException("consumeSignal: process model load failed.");
+        var start = model.GetStartActivity()
+            ?? throw new InvalidOperationException("consumeSignal: start activity missing.");
+        if (start.TriggerDetail?.TriggerType != TriggerTypeEnum.Signal
+            || start.TriggerDetail.MessageDirection != MessageDirectionEnum.Catch)
+            throw new InvalidOperationException("consumeSignal job seed requires signal-start catch.");
+
+        using var kit = Client.UseRunSQL();
+        kit.insert(new JobInfoEntity
+        {
+            JobInfoId = Guid.NewGuid().ToString("N"),
+            JobName = "scenario-signal-start",
+            Topic = topic,
+            ProcessId = processId,
+            ProcessName = processEntity.ProcessName,
+            Version = version,
+            ActivityId = start.ActivityId,
+            ActivityName = start.ActivityName,
+            ActivityType = ActivityTypeEnum.StartNode.ToString(),
+            TriggerType = TriggerTypeEnum.Signal.ToString(),
+            MessageDirection = MessageDirectionEnum.Catch.ToString(),
+            JobStatus = "Subscribed",
+            CreatedDateTime = DateTime.Now,
+            CreatedUserId = "scenario",
+            CreatedUserName = "scenario"
+        });
     }
 
     static bool HasAnyPerformer(IDictionary<string, PerformerList>? map)

@@ -1,0 +1,37 @@
+{
+  "id": "S72-message-throw",
+  "suite": "engine",
+  "title": "中间消息抛出：协作 messageFlow(sourceRef/targetRef) 后 Publish",
+  "mapsTo": "消息 throw / MQ Publish",
+  "tags": ["message", "throw", "mq", "collaboration"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "B1E0E001-5EED-4000-8000-000000000072",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "first": { "userId": "u-first", "userName": "一审" },
+      "second": { "userId": "u-second", "userName": "二审" }
+    },
+    "businessKey": "S72"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "first" } },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "first",
+      "args": { "nextAssignees": { "UserTask_2": "second" } },
+      "note": "路过 intermediateThrowEvent：按 messageFlow sourceRef/targetRef 解析 catch 后 Publish"
+    },
+    { "id": "s3", "verb": "approve", "actor": "second" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 },
+    "logContains": ["mq:publish topic=S72_MSG_THROW"]
+  },
+  "options": { "keepOnFailure": true }
+}

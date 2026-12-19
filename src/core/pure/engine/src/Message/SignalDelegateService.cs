@@ -143,6 +143,8 @@ namespace sailflow.signal
             context.BizCode = msgRunnerView.CommandContext.BizCode;
             context.UserId = msgRunnerView.CommandContext.UserId;
             context.UserName = msgRunnerView.CommandContext.UserName;
+            // Pick 首岗：消费端须带上 NextActivityPerformers（与 startByMessage 对齐）
+            context.NextActivityPerformers = msgRunnerView.CommandContext.NextActivityPerformers;
             return context;
         }
 

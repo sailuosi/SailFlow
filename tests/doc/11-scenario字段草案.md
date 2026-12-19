@@ -105,6 +105,8 @@
 | `revise` | 修订（退回后重开 MI） | `nextAssignees`；会签目标用数组 |
 | `reverse` | 返签已完成实例 | 最后人工岗办理人 |
 | `runAuto` | 自动推进捕获/服务节点 | `nextAssignee` / `nextAssignees`；定时捕获须 DueAt 已到期；条件捕获须实例变量满足表达式 |
+| `consumeMessage` | MQ 消费推进消息捕获 | `messageTopic`；挂起捕获上组装 `MessageRunnerView` 后 `ConsumeMessage` |
+| `consumeSignal` | MQ 广播消费拉起信号开始 | `signalTopic` + 首岗 `assignee`；Host 可种子 `sf_job_detail` Subscribed |
 | 其它 | 与引擎命令对齐时追加 | 回写本文 §4.1 |
 
 负向步：`allowFailure: true` 时步骤失败不中断场景；用 `expect.stepOutcomes` 核对 `{ stepId, success, errorCode }`（`errorCode` 子串匹配 ExceptionType/ReasonCode/Message）。
@@ -122,7 +124,7 @@
 | `nodes` | object | 可选 | 节点实例摘要 |
 | `tracks` | object | 可选 | 轨迹 |
 | `hooks` | object | bizhooks 主 | 账本期望 |
-| `logContains` | string[] | 可选 | 运行日志有序子串（Host 记 `step:verb`；信号 throw 另记 `mq:publish topic=…`） |
+| `logContains` | string[] | 可选 | 运行日志有序子串（Host 记 `step:verb`；MQ Publish 记 `mq:publish topic=…`；Consume 记 `mq:consume topic=…`） |
 | `stepOutcomes` | array | 可选 | 负向步结果 |
 | `bizRows` | object | 后置 | 假业务表行 |
 | `snapshot` | object | 可选 | 中途附着：`ref`/`file`/`processInstanceId`/`fromStep` |

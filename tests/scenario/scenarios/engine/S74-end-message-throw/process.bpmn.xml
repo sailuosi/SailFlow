@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  xmlns:sf="http://www.sailflow.com/schema/sf"
+  id="Definitions_S74EndMessageThrow"
+  targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:message id="Message_S74" name="S74_MSG_END" />
+  <!-- 场景 SQLite 的 sail.id 列为 Guid，写入后常为大写；BPMN @id 须与库中 ProcessId 大小写一致 -->
+  <bpmn:collaboration id="B1E0E001-5EED-4000-8000-00000000C074" name="S74 End Message Collaboration" code="S74_COLLAB">
+    <bpmn:participant id="Participant_Throw" name="抛出方" processRef="B1E0E001-5EED-4000-8000-000000000074" />
+    <bpmn:participant id="Participant_Catch" name="捕获方" processRef="B1E0E001-5EED-4000-8000-00000000007E" />
+    <bpmn:messageFlow id="MessageFlow_S74" sourceRef="EndEvent_Throw" targetRef="CatchEvent_1" />
+  </bpmn:collaboration>
+  <bpmn:process id="B1E0E001-5EED-4000-8000-000000000074" name="S74 Throw" isExecutable="true" sf:code="S74_MSG_END" sf:version="1">
+    <bpmn:startEvent id="StartEvent_Throw" name="开始">
+      <bpmn:outgoing>Flow_s_t1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="UserTask_1" name="审批">
+      <bpmn:incoming>Flow_s_t1</bpmn:incoming>
+      <bpmn:outgoing>Flow_t1_end</bpmn:outgoing>
+      <bpmn:extensionElements>
+        <sf:assigneeResolve type="" selectModel="Pick" params="{}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:endEvent id="EndEvent_Throw" name="消息结束">
+      <bpmn:incoming>Flow_t1_end</bpmn:incoming>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_End_S74" messageRef="Message_S74" />
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_s_t1" sourceRef="StartEvent_Throw" targetRef="UserTask_1" />
+    <bpmn:sequenceFlow id="Flow_t1_end" sourceRef="UserTask_1" targetRef="EndEvent_Throw" />
+  </bpmn:process>
+  <bpmn:process id="B1E0E001-5EED-4000-8000-00000000007E" name="S74 Catch" isExecutable="true" sf:code="S74_MSG_CATCH" sf:version="1">
+    <bpmn:startEvent id="StartEvent_Catch" name="开始">
+      <bpmn:outgoing>Flow_s_catch</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:intermediateCatchEvent id="CatchEvent_1" name="收消息">
+      <bpmn:incoming>Flow_s_catch</bpmn:incoming>
+      <bpmn:outgoing>Flow_catch_e</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MessageEventDefinition_Catch_S74" messageRef="Message_S74" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="EndEvent_Catch" name="结束">
+      <bpmn:incoming>Flow_catch_e</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_s_catch" sourceRef="StartEvent_Catch" targetRef="CatchEvent_1" />
+    <bpmn:sequenceFlow id="Flow_catch_e" sourceRef="CatchEvent_1" targetRef="EndEvent_Catch" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="B1E0E001-5EED-4000-8000-00000000C074">
+      <bpmndi:BPMNShape id="StartEvent_Throw_di" bpmnElement="StartEvent_Throw">
+        <dc:Bounds x="160" y="160" width="36" height="36" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

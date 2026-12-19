@@ -1,0 +1,44 @@
+{
+  "id": "S75-consume-message-catch",
+  "suite": "engine",
+  "title": "中间消息捕获：ConsumeMessage（MQ 消费）推进后二审办结",
+  "mapsTo": "MQ ConsumeMessage / 中间消息捕获",
+  "tags": ["message", "consume", "mq"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000075",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "first": { "userId": "u-first", "userName": "一审" },
+      "second": { "userId": "u-second", "userName": "二审" },
+      "system": { "userId": "u-sys", "userName": "消息消费" }
+    },
+    "businessKey": "S75"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "first" } },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "first",
+      "args": { "nextAssignees": { "UserTask_2": "second" } }
+    },
+    {
+      "id": "s3",
+      "verb": "consumeMessage",
+      "actor": "system",
+      "args": { "messageTopic": "S75_MSG_CATCH" },
+      "note": "组装 MessageRunnerView 后走 MessageDelegateService.ConsumeMessage（非 runAuto）"
+    },
+    { "id": "s4", "verb": "approve", "actor": "second" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 },
+    "logContains": ["mq:consume topic=S75_MSG_CATCH"]
+  },
+  "options": { "keepOnFailure": true }
+}

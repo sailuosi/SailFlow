@@ -118,7 +118,7 @@ namespace sailflow.xml
         }
 
         /// <summary>
-        /// 获取跨流程XML的消息节点实体对象
+        /// 获取跨流程 XML 中 messageFlow 指向的捕获活动（按设计器 sourceRef/targetRef）。
         /// </summary>
         public static Activity GetMessageCatchActivity(SailClient client,
             ProcessInstanceEntity processInstance,
@@ -126,35 +126,82 @@ namespace sailflow.xml
             ActivityInstanceEntity throwActivityInstance,
             out ProcessEntity catchProcessEntity)
         {
-            Activity catchActivity = null;
+            catchProcessEntity = null;
+            if (throwActivity == null || string.IsNullOrWhiteSpace(throwActivity.ActivityId))
+                throw new WfXpdlException(
+                    "Message throw activity id is required. ReasonCode=MessageThrowActivityMissing");
+
             var pm = client.ManagerFactory.Processes;
             var processEntity = pm.GetByVersion(processInstance.ProcessId, processInstance.Version);
+            if (processEntity == null || string.IsNullOrWhiteSpace(processEntity.XmlContent))
+                throw new WfXpdlException(
+                    "Message throw process definition not found. ReasonCode=MessageThrowProcessMissing");
+
             var xmlDoc = new XmlDocument();
             xmlDoc.LoadXml(processEntity.XmlContent);
-            var xnpmgr = XPDLHelper.GetSailflowXmlNamespaceManager(xmlDoc);
+            var xnpmgr = GetSailflowXmlNamespaceManager(xmlDoc);
+            var root = xmlDoc.DocumentElement
+                ?? throw new WfXpdlException(
+                    "Message throw definition root missing. ReasonCode=MessageThrowXmlInvalid");
 
-            var root = xmlDoc.DocumentElement;
-            var xmlNodeCollaboration = root.SelectSingleNode(XPDLDefinition.BPMN_StrXmlPath_Collaboration,
-                XPDLHelper.GetSailflowXmlNamespaceManager(xmlDoc));
+            var xmlNodeCollaboration = root.SelectSingleNode(XPDLDefinition.BPMN_StrXmlPath_Collaboration, xnpmgr);
+            if (xmlNodeCollaboration == null)
+                throw new WfXpdlException(
+                    "Message throw requires bpmn:collaboration. ReasonCode=MessageCollaborationMissing");
 
-            var strFromPath = string.Format("{0}[@id='{1}']", XPDLDefinition.BPMN_StrXmlPath_MessageFlow, throwActivity.ActivityId);
-            var xmlMessageFlow = xmlNodeCollaboration.SelectSingleNode(strFromPath, XPDLHelper.GetSailflowXmlNamespaceManager(xmlDoc));
+            // 设计器：messageFlow@sourceRef=throw 活动，@targetRef=catch 活动
+            if (throwActivity.ActivityId.IndexOf('\'') >= 0)
+                throw new WfXpdlException(
+                    "Message throw activity id must not contain quotes. ReasonCode=MessageThrowActivityInvalid");
 
-            var catchActivityId = XMLHelper.GetXmlAttribute(xmlMessageFlow, "id");
-            var strXmlActivityPath = string.Format("//*[@id='{0}']", catchActivityId);
+            var xmlMessageFlow = xmlNodeCollaboration.SelectSingleNode(
+                string.Format("{0}[@sourceRef='{1}']", XPDLDefinition.BPMN_StrXmlPath_MessageFlow, throwActivity.ActivityId),
+                xnpmgr);
+            if (xmlMessageFlow == null)
+                throw new WfXpdlException(
+                    $"No bpmn:messageFlow with sourceRef='{throwActivity.ActivityId}'. ReasonCode=MessageFlowMissing");
 
-            var catchActivityNode = xmlNodeCollaboration.SelectSingleNode(strXmlActivityPath, XPDLHelper.GetSailflowXmlNamespaceManager(xmlDoc));
+            var catchActivityId = XMLHelper.GetXmlAttribute(xmlMessageFlow, "targetRef");
+            if (string.IsNullOrWhiteSpace(catchActivityId))
+                throw new WfXpdlException(
+                    "messageFlow@targetRef is empty. ReasonCode=MessageFlowTargetMissing");
+            if (catchActivityId.IndexOf('\'') >= 0)
+                throw new WfXpdlException(
+                    "messageFlow@targetRef must not contain quotes. ReasonCode=MessageFlowTargetInvalid");
+
+            var catchActivityNode = root.SelectSingleNode(
+                string.Format("//*[@id='{0}']", catchActivityId),
+                xnpmgr);
+            if (catchActivityNode == null)
+                throw new WfXpdlException(
+                    $"Catch activity '{catchActivityId}' not found in definition. ReasonCode=MessageCatchMissing");
+
             var catchProcessNode = catchActivityNode.ParentNode;
+            while (catchProcessNode != null
+                   && !string.Equals(catchProcessNode.Name, XPDLDefinition.BPMN_ElementName_Process, StringComparison.Ordinal))
+            {
+                catchProcessNode = catchProcessNode.ParentNode;
+            }
+            if (catchProcessNode == null)
+                throw new WfXpdlException(
+                    $"Catch activity '{catchActivityId}' is not under bpmn:process. ReasonCode=MessageCatchProcessMissing");
 
-            catchProcessEntity = new ProcessEntity();
-            catchProcessEntity.ProcessName = XMLHelper.GetXmlAttribute(catchProcessNode, "name");
-            catchProcessEntity.ProcessId = XMLHelper.GetXmlAttribute(catchProcessNode, "id");
-            catchProcessEntity.Version = processInstance.Version;
-            catchProcessEntity.ProcessCode = XMLHelper.GetXmlAttribute(catchProcessNode, "sf:code");
+            catchProcessEntity = new ProcessEntity
+            {
+                ProcessName = XMLHelper.GetXmlAttribute(catchProcessNode, "name"),
+                ProcessId = XMLHelper.GetXmlAttribute(catchProcessNode, "id"),
+                Version = processInstance.Version,
+                ProcessCode = XMLHelper.GetXmlAttribute(catchProcessNode, "code")
+            };
+            if (string.IsNullOrWhiteSpace(catchProcessEntity.ProcessCode)
+                && catchProcessNode is XmlElement catchProcessEl)
+            {
+                catchProcessEntity.ProcessCode = catchProcessEl.GetAttribute("code", XPDLDefinition.Sf_NameSpacePrefix_Value)
+                    ?? catchProcessEl.GetAttribute("code");
+            }
 
-            catchActivity = ConvertHelper.ConvertXmlActivityNodeToActivityEntity(catchActivityNode, xnpmgr, catchProcessEntity.ProcessId);
-
-            return catchActivity;
+            return ConvertHelper.ConvertXmlActivityNodeToActivityEntity(
+                catchActivityNode, xnpmgr, catchProcessEntity.ProcessId);
         }
 
 
