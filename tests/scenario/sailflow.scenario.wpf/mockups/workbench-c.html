@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>sailflow · 场景测试工作台（方案 C · 失败取证）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg0: #06090f;
+      --bg1: #0a1018;
+      --surface: #0e1622;
+      --surface-2: #131c2b;
+      --surface-3: #182334;
+      --ink: #e8eef8;
+      --ink-soft: #b7c2d4;
+      --mute: #7d8ba3;
+      --line: #243246;
+      --line-strong: #334761;
+      --cyan: #3de0c8;
+      --cyan-dim: #1a9f8c;
+      --cyan-soft: rgba(61, 224, 200, 0.14);
+      --amber: #f0b429;
+      --amber-soft: rgba(240, 180, 41, 0.12);
+      --fail: #ff6b7a;
+      --fail-bg: rgba(255, 107, 122, 0.1);
+      --fail-line: rgba(255, 107, 122, 0.35);
+      --pass: #3dd68c;
+      --pass-bg: rgba(61, 214, 140, 0.1);
+      --pass-line: rgba(61, 214, 140, 0.32);
+      --focus: #5b8cff;
+      --radius: 8px;
+      --font-ui: "Outfit", system-ui, sans-serif;
+      --font-display: "Space Grotesk", "Outfit", sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: var(--font-ui);
+      color: var(--ink);
+      background: var(--bg0);
+      letter-spacing: -0.01em;
+      overflow: hidden;
+    }
+
+    /* atmosphere layers */
+    .fx {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .fx-grid {
+      background-image:
+        linear-gradient(rgba(61, 224, 200, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(61, 224, 200, 0.035) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 20%, transparent 75%);
+    }
+    .fx-glow-a {
+      background:
+        radial-gradient(900px 520px at 8% -8%, rgba(61, 224, 200, 0.16), transparent 60%),
+        radial-gradient(700px 480px at 96% 0%, rgba(91, 140, 255, 0.12), transparent 55%),
+        radial-gradient(640px 420px at 70% 110%, rgba(240, 180, 41, 0.07), transparent 55%);
+    }
+    .fx-scan {
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 3px,
+        rgba(0, 0, 0, 0.08) 3px,
+        rgba(0, 0, 0, 0.08) 4px
+      );
+      opacity: 0.35;
+    }
+    .fx-vignette {
+      background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.55) 100%);
+    }
+
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      max-width: 1460px;
+      margin: 0 auto;
+      padding: 18px 20px 14px;
+      gap: 14px;
+    }
+
+    /* —— top —— */
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 11px 14px;
+      background: linear-gradient(180deg, rgba(24, 35, 52, 0.92), rgba(14, 22, 34, 0.88));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      position: relative;
+      overflow: hidden;
+    }
+    .top::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--cyan), var(--amber), transparent);
+      opacity: 0.7;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background: var(--cyan);
+      box-shadow: 0 0 0 3px var(--cyan-soft);
+      transform: translateY(1px);
+    }
+    .brand h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1;
+      background: linear-gradient(90deg, #f2f7ff 30%, var(--cyan));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .brand .edition {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      opacity: 0.9;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .field {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--mute);
+    }
+    .field select,
+    .field input[type="search"] {
+      border: 1px solid var(--line-strong);
+      background: var(--bg1);
+      border-radius: 5px;
+      padding: 6px 9px;
+      min-height: 32px;
+      color: var(--ink);
+    }
+    .field input[type="search"] { width: 168px; }
+    .field select:hover,
+    .field input[type="search"]:hover { border-color: var(--cyan-dim); }
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+      font-size: 0.78rem;
+      color: var(--ink-soft);
+    }
+    .btn {
+      border: 1px solid transparent;
+      background: linear-gradient(180deg, #45eccf, #1fb89f);
+      color: #04140f;
+      border-radius: 5px;
+      padding: 7px 14px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      letter-spacing: 0.01em;
+      transition: filter 120ms ease, transform 120ms ease;
+    }
+    .btn:hover { filter: brightness(1.08); }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; filter: none; }
+    .btn.ghost {
+      background: transparent;
+      color: var(--ink-soft);
+      border-color: var(--line-strong);
+    }
+    .btn.ghost:hover {
+      border-color: var(--cyan-dim);
+      color: var(--cyan);
+      background: var(--cyan-soft);
+    }
+    .btn.soft {
+      background: var(--surface-3);
+      color: var(--ink-soft);
+      border-color: var(--line);
+    }
+    .btn.soft:hover {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    /* —— main —— */
+    .main {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    .rail {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(19, 28, 43, 0.95), rgba(10, 16, 24, 0.92));
+      overflow: hidden;
+      position: relative;
+    }
+    .rail::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 2px;
+      background: linear-gradient(180deg, var(--cyan), transparent 70%);
+      opacity: 0.55;
+    }
+    .rail-head {
+      padding: 10px 10px 10px;
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      gap: 8px;
+      background: rgba(61, 224, 200, 0.04);
+    }
+    .rail-head-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .rail-head strong {
+      font-family: var(--font-display);
+      font-size: 0.84rem;
+      letter-spacing: -0.02em;
+    }
+    .rail-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .rail-head .btn {
+      padding: 5px 10px;
+      font-size: 0.72rem;
+    }
+    .rail-head .btn:disabled {
+      opacity: 0.35;
+    }
+    .check-all {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.7rem;
+      color: var(--mute);
+      user-select: none;
+    }
+    .count {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--cyan);
+      opacity: 0.85;
+    }
+    .checked-hint {
+      font-size: 0.66rem;
+      color: var(--amber);
+      font-family: var(--font-mono);
+    }
+    .scenario-list {
+      list-style: none;
+      margin: 0;
+      padding: 6px;
+      overflow: auto;
+      flex: 1;
+    }
+    .group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 10px 5px;
+      margin-top: 4px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: none;
+      color: var(--cyan);
+      border-top: 1px solid rgba(61, 224, 200, 0.12);
+    }
+    .group-head:first-child {
+      margin-top: 0;
+      border-top: none;
+      padding-top: 6px;
+    }
+    .group-head .g-count {
+      font-family: var(--font-mono);
+      font-weight: 500;
+      color: var(--mute);
+      letter-spacing: 0;
+      font-size: 0.62rem;
+    }
+    .scenario-list li.row {
+      display: grid;
+      grid-template-columns: 22px 1fr;
+      gap: 4px;
+      align-items: start;
+      padding: 2px 2px;
+    }
+    .scenario-list li.row > input[type="checkbox"] {
+      margin: 11px 0 0 4px;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+    .scenario-list li.row button {
+      min-width: 0;
+      text-align: left;
+      border: 1px solid transparent;
+      background: transparent;
+      border-radius: 6px;
+      padding: 8px 9px;
+      display: grid;
+      gap: 3px;
+      transition: background 100ms ease, border-color 100ms ease;
+    }
+    .scenario-list li.row button:hover {
+      background: rgba(61, 224, 200, 0.06);
+      border-color: var(--line);
+    }
+    .scenario-list li.row button.active {
+      background: rgba(61, 224, 200, 0.1);
+      border-color: rgba(61, 224, 200, 0.45);
+      box-shadow: inset 3px 0 0 var(--cyan);
+    }
+    .stitle {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+    .sid {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      color: var(--mute);
+      letter-spacing: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .smeta {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-top: 2px;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot.pass { background: var(--pass); box-shadow: 0 0 8px rgba(61, 214, 140, 0.55); }
+    .dot.fail { background: var(--fail); box-shadow: 0 0 8px rgba(255, 107, 122, 0.55); }
+    .dot.idle { background: var(--line-strong); }
+    .tag {
+      font-size: 0.64rem;
+      font-weight: 600;
+      color: var(--mute);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .board {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 12px;
+    }
+    .board-tabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .tabs {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: rgba(14, 22, 34, 0.8);
+    }
+    .tabs button {
+      border: 0;
+      background: transparent;
+      color: var(--mute);
+      padding: 6px 12px;
+      border-radius: 4px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .tabs button.active {
+      background: var(--cyan-soft);
+      color: var(--cyan);
+    }
+    .tabs button:hover:not(.active) { color: var(--ink-soft); }
+    .board-views {
+      min-height: 0;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+    .view {
+      display: none;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .view.active { display: grid; }
+    .view-single {
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      gap: 12px;
+    }
+    .view-stream {
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 10px;
+    }
+    .stream-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      align-items: center;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(14, 22, 34, 0.92);
+      font-size: 0.78rem;
+      color: var(--ink-soft);
+    }
+    .stream-summary b { font-family: var(--font-mono); color: var(--cyan); }
+    .stream-summary .fail-n { color: var(--fail); }
+    .stream-summary .pass-n { color: var(--pass); }
+    .stream-feed {
+      min-height: 0;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 2px;
+      font-family: var(--font-mono);
+    }
+    .stream-empty {
+      margin: auto;
+      text-align: center;
+      color: var(--mute);
+      font-family: var(--font-ui);
+      font-size: 0.84rem;
+      padding: 40px 16px;
+    }
+    .stream-card {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: rgba(14, 22, 34, 0.95);
+      padding: 10px 12px;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      color: inherit;
+      transition: border-color 100ms ease, background 100ms ease;
+      position: relative;
+    }
+    .stream-card:hover {
+      border-color: var(--cyan-dim);
+      background: rgba(61, 224, 200, 0.05);
+    }
+    .stream-card.pass { border-left: 3px solid var(--pass); }
+    .stream-card.fail { border-left: 3px solid var(--fail); }
+    .stream-card.running {
+      border-left: 3px solid var(--amber);
+      opacity: 0.9;
+    }
+    .stream-card-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: baseline;
+      margin-bottom: 4px;
+    }
+    .stream-card .idx {
+      color: var(--mute);
+      font-size: 0.66rem;
+      margin-right: 6px;
+    }
+    .stream-card .name {
+      font-family: var(--font-ui);
+      font-weight: 650;
+      font-size: 0.84rem;
+      color: var(--ink);
+    }
+    .stream-card .code {
+      font-size: 0.66rem;
+      color: var(--mute);
+      margin-top: 2px;
+    }
+    .stream-card .badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .stream-card.pass .badge { color: var(--pass); }
+    .stream-card.fail .badge { color: var(--fail); }
+    .stream-card.running .badge { color: var(--amber); }
+    .stream-card .meta {
+      margin-top: 6px;
+      font-size: 0.68rem;
+      color: var(--ink-soft);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+    }
+    .stream-card .fail-line {
+      margin-top: 6px;
+      font-size: 0.66rem;
+      color: var(--fail);
+      opacity: 0.9;
+    }
+    .stream-card .hint {
+      margin-top: 4px;
+      font-size: 0.64rem;
+      color: var(--amber);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .result-hero {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(145deg, rgba(24, 35, 52, 0.95), rgba(14, 22, 34, 0.9));
+      padding: 16px 18px;
+      display: grid;
+      gap: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .result-hero::before,
+    .result-hero::after {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border: 1px solid rgba(61, 224, 200, 0.45);
+      pointer-events: none;
+    }
+    .result-hero::before { top: 8px; left: 8px; border-right: 0; border-bottom: 0; }
+    .result-hero::after { right: 8px; bottom: 8px; border-left: 0; border-top: 0; }
+    .result-hero.fail {
+      border-color: var(--fail-line);
+      background:
+        radial-gradient(500px 180px at 0% 0%, rgba(255, 107, 122, 0.18), transparent 60%),
+        linear-gradient(145deg, rgba(40, 18, 24, 0.95), rgba(14, 22, 34, 0.92));
+    }
+    .result-hero.pass {
+      border-color: var(--pass-line);
+      background:
+        radial-gradient(500px 180px at 0% 0%, rgba(61, 214, 140, 0.16), transparent 60%),
+        linear-gradient(145deg, rgba(14, 36, 28, 0.95), rgba(14, 22, 34, 0.92));
+    }
+    .result-hero.idle {
+      background: linear-gradient(145deg, rgba(19, 28, 43, 0.9), rgba(10, 16, 24, 0.9));
+    }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .status-block { display: grid; gap: 4px; }
+    .status-label {
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--mute);
+    }
+    .status-value {
+      font-family: var(--font-display);
+      font-size: 2.05rem;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+    .result-hero.fail .status-value { color: var(--fail); text-shadow: 0 0 24px rgba(255, 107, 122, 0.35); }
+    .result-hero.pass .status-value { color: var(--pass); text-shadow: 0 0 24px rgba(61, 214, 140, 0.3); }
+    .result-hero.idle .status-value { color: var(--mute); }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      align-items: center;
+      justify-content: flex-end;
+      font-size: 0.78rem;
+      color: var(--ink-soft);
+    }
+    .hero-meta b {
+      font-family: var(--font-mono);
+      font-weight: 500;
+      color: var(--cyan);
+    }
+    .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .scenario-head {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      align-items: baseline;
+      padding-top: 10px;
+      border-top: 1px solid rgba(61, 224, 200, 0.12);
+    }
+    .scenario-head .id {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--amber);
+    }
+    .scenario-head .title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      font-size: 0.66rem;
+      font-weight: 600;
+      padding: 3px 7px;
+      border: 1px solid var(--line-strong);
+      border-radius: 3px;
+      color: var(--ink-soft);
+      background: rgba(61, 224, 200, 0.05);
+    }
+
+    .hint-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      border: 1px dashed rgba(240, 180, 41, 0.35);
+      background: linear-gradient(90deg, rgba(240, 180, 41, 0.08), rgba(14, 22, 34, 0.6));
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-soft);
+      min-height: 42px;
+    }
+    .hint-bar strong {
+      font-family: var(--font-ui);
+      font-size: 0.68rem;
+      color: var(--amber);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      flex-shrink: 0;
+    }
+    .hint-bar code {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--ink);
+    }
+
+    .panels {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 980px) {
+      .main { grid-template-columns: 1fr; }
+      .panels { grid-template-columns: 1fr; }
+      .rail { max-height: 220px; }
+      body { overflow: auto; }
+    }
+
+    .panel {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(14, 22, 34, 0.92);
+      overflow: hidden;
+      position: relative;
+    }
+    .panel::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 12px; right: 12px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(61, 224, 200, 0.35), transparent);
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(61, 224, 200, 0.04);
+    }
+    .panel-head h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 0.86rem;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+    .panel-body {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 0;
+    }
+
+    table.fail-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.76rem;
+    }
+    table.fail-table th,
+    table.fail-table td {
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+    table.fail-table th {
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--mute);
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      background: #101926;
+    }
+    table.fail-table td.path {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--amber);
+      max-width: 180px;
+      word-break: break-all;
+    }
+    table.fail-table td.mono {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-soft);
+    }
+    table.fail-table tr:hover td { background: rgba(61, 224, 200, 0.04); }
+    table.fail-table tr:last-child td { border-bottom: none; }
+    .empty {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--mute);
+      font-size: 0.8rem;
+    }
+
+    .kv { display: grid; gap: 0; }
+    .kv-row {
+      display: grid;
+      grid-template-columns: 118px 1fr;
+      gap: 8px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--line);
+      font-size: 0.76rem;
+    }
+    .kv-row:last-child { border-bottom: none; }
+    .kv-row .k { color: var(--mute); font-weight: 600; }
+    .kv-row .v {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--cyan);
+      word-break: break-all;
+    }
+    .steps {
+      list-style: none;
+      margin: 0;
+      padding: 8px;
+      display: grid;
+      gap: 4px;
+      border-top: 1px solid var(--line);
+    }
+    .steps li {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      gap: 8px;
+      padding: 8px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+    }
+    .steps li:hover {
+      background: rgba(61, 224, 200, 0.05);
+      border-color: var(--line);
+    }
+    .steps .n {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: var(--cyan-dim);
+      padding-top: 2px;
+    }
+    .steps .verb {
+      font-weight: 650;
+      font-size: 0.78rem;
+      letter-spacing: -0.01em;
+    }
+    .steps .note {
+      font-size: 0.7rem;
+      color: var(--mute);
+      margin-top: 2px;
+    }
+
+    .log-dock {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background:
+        linear-gradient(180deg, rgba(8, 14, 22, 0.98), rgba(4, 8, 14, 0.98));
+      color: #c5d0e0;
+      min-height: 108px;
+      max-height: 150px;
+      overflow: auto;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      line-height: 1.55;
+      padding: 10px 12px;
+      position: relative;
+    }
+    .log-dock::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 1px;
+      background: linear-gradient(90deg, var(--cyan), transparent 40%);
+      opacity: 0.5;
+    }
+    .log-dock .dim { color: #6d7c93; }
+    .log-dock .ok { color: var(--pass); }
+    .log-dock .bad { color: var(--fail); }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: rgba(14, 22, 34, 0.96);
+      color: var(--cyan);
+      border: 1px solid rgba(61, 224, 200, 0.4);
+      padding: 10px 14px;
+      border-radius: 5px;
+      font-size: 0.78rem;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 160ms ease, transform 160ms ease;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .footer-note {
+      font-size: 0.66rem;
+      color: var(--mute);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: var(--font-mono);
+    }
+    .footer-note span.pulse {
+      color: var(--cyan);
+    }
+  </style>
+</head>
+<body>
+  <div class="fx fx-glow-a" aria-hidden="true"></div>
+  <div class="fx fx-grid" aria-hidden="true"></div>
+  <div class="fx fx-scan" aria-hidden="true"></div>
+  <div class="fx fx-vignette" aria-hidden="true"></div>
+
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <h1>场景测试工作台</h1>
+        <span class="edition">方案 C · 失败取证</span>
+      </div>
+      <div class="controls">
+        <label class="field">套件
+          <select id="suite">
+            <option value="engine" selected>engine 引擎</option>
+            <option value="bizhooks">bizhooks 钩子</option>
+          </select>
+        </label>
+        <label class="field">
+          <input id="filter" type="search" placeholder="过滤编号 / 标签" />
+        </label>
+        <label class="toggle">
+          <input id="keep" type="checkbox" checked /> 保留实例
+        </label>
+        <button class="btn ghost" type="button" id="refreshBtn">刷新</button>
+        <button class="btn" type="button" id="runBtn">运行</button>
+      </div>
+    </header>
+
+    <div class="main">
+      <aside class="rail">
+        <div class="rail-head">
+          <div class="rail-head-top">
+            <strong>场景列表</strong>
+            <div class="rail-head-actions">
+              <span class="count" id="listCount">0</span>
+              <button class="btn" type="button" id="batchRunBtn" disabled title="运行已勾选场景">运行</button>
+            </div>
+          </div>
+          <div class="rail-head-top">
+            <label class="check-all">
+              <input type="checkbox" id="checkAll" />
+              全选当前列表
+            </label>
+            <span class="checked-hint" id="checkedHint">已选 0</span>
+          </div>
+        </div>
+        <ul class="scenario-list" id="scenarioList"></ul>
+      </aside>
+
+      <section class="board">
+        <div class="board-tabs">
+          <div class="tabs" role="tablist">
+            <button type="button" class="active" data-view="single" id="tabSingle">单场景详情</button>
+            <button type="button" data-view="stream" id="tabStream">运行流水</button>
+          </div>
+          <span class="checked-hint" id="streamTabHint">流水 0 条</span>
+        </div>
+
+        <div class="board-views">
+          <div class="view view-single active" id="viewSingle">
+            <div class="result-hero idle" id="resultHero">
+              <div class="hero-top">
+                <div class="status-block">
+                  <div class="status-label">运行结果</div>
+                  <div class="status-value" id="statusValue">—</div>
+                </div>
+                <div>
+                  <div class="hero-meta" id="heroMeta">
+                    <span>选中场景后点击「运行」</span>
+                  </div>
+                  <div class="hero-actions" style="margin-top:10px;justify-content:flex-end">
+                    <button class="btn soft" type="button" data-copy="pi" disabled id="btnCopyPi">复制实例 ID</button>
+                    <button class="btn soft" type="button" data-copy="hint" disabled id="btnCopyHint">复制提示</button>
+                    <button class="btn soft" type="button" data-copy="db" disabled id="btnCopyDb">复制库路径</button>
+                  </div>
+                </div>
+              </div>
+              <div class="scenario-head" id="scenarioHead">
+                <span class="id" id="headId">—</span>
+                <span class="title" id="headTitle">尚未选择场景</span>
+                <div class="chips" id="headChips"></div>
+              </div>
+            </div>
+
+            <div class="hint-bar" id="hintBar">
+              <strong>工作台提示</strong>
+              <code id="hintText">失败或勾选「保留实例」时显示对接提示</code>
+            </div>
+
+            <div class="panels">
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>失败对照</h2>
+                  <span class="count" id="failCount">0</span>
+                </div>
+                <div class="panel-body" id="failBody">
+                  <div class="empty">暂无失败对照</div>
+                </div>
+              </div>
+              <div class="panel">
+                <div class="panel-head">
+                  <h2 id="sidePanelTitle">现场快照</h2>
+                  <span class="count">只读</span>
+                </div>
+                <div class="panel-body" id="sideBody">
+                  <div class="empty">运行后显示待办 / 轨迹 / 步骤</div>
+                </div>
+              </div>
+            </div>
+
+            <pre class="log-dock" id="logDock"><span class="dim">// 运行日志</span></pre>
+          </div>
+
+          <div class="view view-stream" id="viewStream">
+            <div class="stream-summary" id="streamSummary">
+              <span>合计 <b id="streamTotal">0</b></span>
+              <span class="pass-n">通过 <b id="streamPass">0</b></span>
+              <span class="fail-n">失败 <b id="streamFail">0</b></span>
+              <span>点击卡片可打开单场景详情</span>
+            </div>
+            <div class="stream-feed" id="streamFeed">
+              <div class="stream-empty">勾选场景后点列表「运行」，结果将按顺序瀑布展示</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="footer-note">
+      <span>HTML 选型稿 · 方案 C · 深色科技风</span>
+      <span class="pulse">青绿 / 琥珀 / 网格</span>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">已复制</div>
+
+  <script>
+    /** 办理 OA 动词分组顺序（选型稿；实施时可按 scenario tags/steps 推导） */
+    const GROUP_ORDER = [
+      "发起同意",
+      "加签",
+      "退回驳回",
+      "转办改派",
+      "沟通阅办",
+      "认领委派",
+      "会签Leave",
+      "生命周期",
+      "消息信号",
+      "网关条件",
+      "业务钩子"
+    ];
+
+    function stubDemo(id, suite, result = "PASS") {
+      const pi = crypto.randomUUID?.() || ("demo-" + id);
+      return {
+        result,
+        durationMs: 320 + (id.length * 7) % 400,
+        processInstanceId: pi,
+        dbPath: suite === "bizhooks"
+          ? "tests/scenario/.runs/bizhooks.db"
+          : "tests/scenario/.runs/scenario.db",
+        workbenchHint: `keep db=… pi=${String(pi).slice(0, 8)}…`,
+        failures: result === "FAIL"
+          ? [{ path: "processInstance.status", expected: "completed", actual: "running" }]
+          : [],
+        openTasks: result === "FAIL" ? 1 : 0,
+        tracks: ["start", "…"],
+        logs: [
+          `step:start`,
+          result === "FAIL" ? `[FAIL] ${suite}/${id}` : `[PASS] ${suite}/${id}`
+        ]
+      };
+    }
+
+    function sc(partial) {
+      const suite = partial.suite || "engine";
+      return {
+        tags: [],
+        steps: [{ id: "s1", verb: "start", actor: "applicant" }],
+        ...partial,
+        suite,
+        demo: partial.demo || stubDemo(partial.id, suite, partial.stubResult || "PASS")
+      };
+    }
+
+    const SCENARIOS = [
+      // —— 发起同意 ——
+      sc({
+        id: "S01-linear-approve", group: "发起同意", title: "直线同意办结",
+        mapsTo: "S1", tags: ["start", "approve"],
+        steps: [
+          { id: "s1", verb: "start", actor: "applicant" },
+          { id: "s2", verb: "approve", actor: "approver" }
+        ]
+      }),
+      sc({
+        id: "S28-sendback-forward-normal", group: "发起同意", title: "退回后正常发送",
+        mapsTo: "S28", tags: ["approve", "sendBack"]
+      }),
+
+      // —— 加签 ——
+      sc({ id: "C01-signforward-before", group: "加签", title: "前加签", mapsTo: "S2", tags: ["signForward", "Before"] }),
+      sc({ id: "S03-signforward-behind", group: "加签", title: "后加签", mapsTo: "S3", tags: ["signForward", "Behind"] }),
+      sc({ id: "S10-signforward-parallel", group: "加签", title: "并加签", mapsTo: "S10", tags: ["signForward", "Parallel"] }),
+      sc({ id: "S18-signforward-nested", group: "加签", title: "加签人再加签", mapsTo: "S18", tags: ["signForward"] }),
+      sc({ id: "S58-signforward-fold-send", group: "加签", title: "加签折合发送", mapsTo: "S4", tags: ["signForward"] }),
+      sc({ id: "S59-signforward-before-behind", group: "加签", title: "前后加签合测", mapsTo: "S17", tags: ["signForward"] }),
+
+      // —— 退回驳回 ——
+      sc({ id: "S07-reject", group: "退回驳回", title: "驳回", mapsTo: "S7", tags: ["reject"] }),
+      sc({ id: "S08-sendback-resend", group: "退回驳回", title: "退回返送", mapsTo: "S8/S9", tags: ["sendBack", "resend"] }),
+      sc({
+        id: "S16-sendback-no-target", group: "退回驳回", title: "首岗退回负向：无目标",
+        mapsTo: "S16", tags: ["sendBack", "negative"],
+        steps: [
+          { id: "s1", verb: "start", actor: "applicant" },
+          { id: "s2", verb: "sendBack", actor: "approver", note: "allowFailure" }
+        ],
+        demo: {
+          result: "PASS",
+          durationMs: 681,
+          processInstanceId: "28a58988-0c7a-4efc-8214-192c84ef8067",
+          dbPath: "tests/scenario/.runs/scenario.db",
+          workbenchHint: "keep db=…\\scenario.db pi=28a58988-…",
+          failures: [],
+          openTasks: 1,
+          tracks: ["start", "sendBack(fail)"],
+          logs: [
+            "step:start actor=u-app",
+            "step:sendBack actor=u-apr",
+            "stepOutcomes: s2 success=false",
+            "[PASS] engine/S16-sendback-no-target (681 ms)"
+          ]
+        }
+      }),
+
+      // —— 转办改派 ——
+      sc({ id: "S11-transfer", group: "转办改派", title: "转办", mapsTo: "S11", tags: ["transfer"] }),
+      sc({ id: "S15-transfer-target-has-open", group: "转办改派", title: "转办目标已有待办", mapsTo: "S15", tags: ["transfer"] }),
+      sc({ id: "S29-change-assignee", group: "转办改派", title: "改派", mapsTo: "S29", tags: ["changeAssignee"] }),
+      sc({ id: "S30-remove-assignee", group: "转办改派", title: "减签", mapsTo: "S30", tags: ["removeAssignee"] }),
+      sc({ id: "S33-add-assignee", group: "转办改派", title: "加人", mapsTo: "AddAssignee", tags: ["addAssignee"] }),
+
+      // —— 沟通阅办 ——
+      sc({ id: "S05-consult-acknowledge", group: "沟通阅办", title: "沟通与阅办", mapsTo: "S5/S6", tags: ["consult", "acknowledge"] }),
+      sc({ id: "S53-recall-consult", group: "沟通阅办", title: "收回沟通", mapsTo: "RecallConsult", tags: ["recallConsult"] }),
+
+      // —— 认领委派 ——
+      sc({ id: "S31-takeon-race", group: "认领委派", title: "认领（Race）", mapsTo: "TakeOn", tags: ["takeOn"] }),
+      sc({ id: "S32-delegate-return", group: "认领委派", title: "委派回转", mapsTo: "Delegate", tags: ["delegate"] }),
+
+      // —— 会签 Leave ——
+      sc({ id: "S50-sequence-signtogether", group: "会签Leave", title: "串行会签", mapsTo: "Sequence", tags: ["SignTogether"] }),
+      sc({ id: "C03-signtogether-nested-signforward", group: "会签Leave", title: "会签再加签", mapsTo: "S27", tags: ["SignTogether"] }),
+      sc({ id: "S37-group-race", group: "会签Leave", title: "组间竞签", mapsTo: "GroupRace", tags: ["GroupRace"] }),
+      sc({ id: "S38-captain", group: "会签Leave", title: "队长关卡", mapsTo: "Captain", tags: ["Captain"] }),
+      sc({ id: "S39-group-collaborate", group: "会签Leave", title: "组内协作", mapsTo: "GroupCollaborate", tags: ["GroupCollaborate"] }),
+
+      // —— 生命周期 ——
+      sc({ id: "S40-urge", group: "生命周期", title: "催办", mapsTo: "Urge", tags: ["urge"] }),
+      sc({ id: "S41-suspend-resume", group: "生命周期", title: "挂起恢复", mapsTo: "Suspend/Resume", tags: ["suspend", "resume"] }),
+      sc({ id: "S42-cancel", group: "生命周期", title: "取消", mapsTo: "Cancel", tags: ["cancel"] }),
+      sc({ id: "S45-withdraw", group: "生命周期", title: "撤回", mapsTo: "Withdraw", tags: ["withdraw"] }),
+      sc({ id: "S46-jump", group: "生命周期", title: "跳转", mapsTo: "Jump", tags: ["jump"] }),
+      sc({ id: "S54-reverse", group: "生命周期", title: "返签", mapsTo: "Reverse", tags: ["reverse"] }),
+      sc({ id: "S55-revise", group: "生命周期", title: "修订", mapsTo: "Revise", tags: ["revise"] }),
+
+      // —— 消息信号 ——
+      sc({ id: "S56-start-by-message", group: "消息信号", title: "消息启动", mapsTo: "StartByMessage", tags: ["startByMessage"] }),
+      sc({ id: "S57-run-auto-message-catch", group: "消息信号", title: "消息捕获 RunAuto", mapsTo: "RunAuto", tags: ["runAuto"] }),
+      sc({
+        id: "S72-message-throw", group: "消息信号", title: "中间消息抛出",
+        mapsTo: "消息 throw / MQ", tags: ["message", "throw", "mq"],
+        steps: [
+          { id: "s1", verb: "start", actor: "applicant" },
+          { id: "s2", verb: "approve", actor: "first", note: "路过 throw → Publish" },
+          { id: "s3", verb: "approve", actor: "second" }
+        ],
+        demo: {
+          result: "FAIL",
+          durationMs: 1063,
+          processInstanceId: "3a4d33e1-b2ce-4cc3-91d9-c1c4517b65eb",
+          dbPath: "tests/scenario/.runs/scenario.db",
+          workbenchHint: "keep db=G:\\…\\scenario.db pi=3a4d33e1-… · SQL 按 PI 过滤",
+          failures: [
+            { path: "expect.logContains[0]", expected: "mq:publish topic=S72_MSG_THROW", actual: "(missing)" },
+            { path: "processInstance.status", expected: "completed", actual: "running" }
+          ],
+          openTasks: 1,
+          tracks: ["start", "approve"],
+          logs: [
+            "step:start actor=u-app",
+            "step:approve actor=u-first",
+            "phase:run ERROR processmanager.setprocesstimertype.error",
+            "[FAIL] engine/S72-message-throw (1063 ms)"
+          ]
+        }
+      }),
+      sc({
+        id: "S75-consume-message-catch", group: "消息信号", title: "消息捕获 ConsumeMessage",
+        mapsTo: "MQ ConsumeMessage", tags: ["message", "consume", "mq"],
+        steps: [
+          { id: "s1", verb: "start", actor: "applicant", note: "assignee=first" },
+          { id: "s2", verb: "approve", actor: "first", note: "nextAssignees → UserTask_2" },
+          { id: "s3", verb: "consumeMessage", actor: "system", note: "MessageRunnerView → ConsumeMessage" },
+          { id: "s4", verb: "approve", actor: "second" }
+        ],
+        demo: {
+          result: "PASS",
+          durationMs: 412,
+          processInstanceId: "af3106d7-aab6-4be3-8aeb-6313a11d3d5b",
+          dbPath: "tests/scenario/.runs/scenario.db",
+          workbenchHint: "keep db=…\\scenario.db pi=af3106d7-… · 按 PI 查 sf_task / sf_track",
+          failures: [],
+          openTasks: 0,
+          tracks: ["start", "approve", "consumeMessage", "approve"],
+          logs: [
+            "step:start actor=u-app",
+            "step:approve actor=u-first",
+            "mq:consume topic=S75_MSG_CATCH",
+            "step:approve actor=u-second",
+            "[PASS] engine/S75-consume-message-catch (412 ms)"
+          ]
+        }
+      }),
+      sc({ id: "S76-consume-signal-start", group: "消息信号", title: "信号广播启动", mapsTo: "ConsumeSignal", tags: ["consumeSignal"] }),
+      sc({ id: "S71-signal-throw", group: "消息信号", title: "中间信号抛出", mapsTo: "信号 throw", tags: ["signal", "throw"] }),
+
+      // —— 网关条件 ——
+      sc({ id: "S12-branch-condition", group: "网关条件", title: "XOR 分流", mapsTo: "S12", tags: ["XOR"] }),
+      sc({ id: "S34-parallel-and", group: "网关条件", title: "并行 And", mapsTo: "And", tags: ["And"] }),
+      sc({ id: "S43-or-gateway", group: "网关条件", title: "包容网关", mapsTo: "Or", tags: ["Or"] }),
+      sc({ id: "S70-xor-compound-high", group: "网关条件", title: "XOR 复合表达式", mapsTo: "XOR", tags: ["XOR"] }),
+
+      // —— 业务钩子 ——
+      sc({
+        id: "H01-start-finish-status", suite: "bizhooks", group: "业务钩子",
+        title: "办结 Status + OnFinish", mapsTo: "bizhooks", tags: ["status", "finish"],
+        steps: [
+          { id: "s1", verb: "start", actor: "applicant" },
+          { id: "s2", verb: "approve", actor: "approver" }
+        ],
+        demo: {
+          result: "PASS",
+          durationMs: 501,
+          processInstanceId: "f80c5ded-9620-4e3e-ad50-d4aa71164df4",
+          dbPath: "tests/scenario/.runs/bizhooks.db",
+          workbenchHint: "keep db=…\\bizhooks.db pi=f80c5ded-…",
+          failures: [],
+          openTasks: 0,
+          tracks: ["ProcessStatus:started", "ProcessStatus:completed", "OnFinish"],
+          logs: [
+            "step:start",
+            "step:approve",
+            "ledger: ProcessStatus completed",
+            "[PASS] bizhooks/H01-start-finish-status (501 ms)"
+          ]
+        }
+      }),
+      sc({ id: "H04-notifier-created-urged", suite: "bizhooks", group: "业务钩子", title: "Notifier 创建/催办", mapsTo: "Notifier", tags: ["notifier"] }),
+      sc({ id: "H09-consult-hook", suite: "bizhooks", group: "业务钩子", title: "沟通钩子", mapsTo: "Consulted", tags: ["consult"] })
+    ];
+
+    let selectedId = "S72-message-throw";
+    let lastResult = null;
+    let viewMode = "single"; // single | stream
+    /** @type {Set<string>} */
+    const checkedIds = new Set();
+    /** id → 最近一次批量/单次结果 PASS|FAIL */
+    const resultById = new Map();
+    /** @type {{ id: string, title: string, suite: string, status: 'running'|'PASS'|'FAIL', demo?: object, seq: number }[]} */
+    let runStream = [];
+    let streamSeq = 0;
+
+    const els = {
+      suite: document.getElementById("suite"),
+      filter: document.getElementById("filter"),
+      list: document.getElementById("scenarioList"),
+      listCount: document.getElementById("listCount"),
+      checkAll: document.getElementById("checkAll"),
+      checkedHint: document.getElementById("checkedHint"),
+      batchRunBtn: document.getElementById("batchRunBtn"),
+      tabSingle: document.getElementById("tabSingle"),
+      tabStream: document.getElementById("tabStream"),
+      streamTabHint: document.getElementById("streamTabHint"),
+      viewSingle: document.getElementById("viewSingle"),
+      viewStream: document.getElementById("viewStream"),
+      streamFeed: document.getElementById("streamFeed"),
+      streamTotal: document.getElementById("streamTotal"),
+      streamPass: document.getElementById("streamPass"),
+      streamFail: document.getElementById("streamFail"),
+      resultHero: document.getElementById("resultHero"),
+      statusValue: document.getElementById("statusValue"),
+      heroMeta: document.getElementById("heroMeta"),
+      headId: document.getElementById("headId"),
+      headTitle: document.getElementById("headTitle"),
+      headChips: document.getElementById("headChips"),
+      hintText: document.getElementById("hintText"),
+      failBody: document.getElementById("failBody"),
+      failCount: document.getElementById("failCount"),
+      sideBody: document.getElementById("sideBody"),
+      sidePanelTitle: document.getElementById("sidePanelTitle"),
+      logDock: document.getElementById("logDock"),
+      runBtn: document.getElementById("runBtn"),
+      refreshBtn: document.getElementById("refreshBtn"),
+      btnCopyPi: document.getElementById("btnCopyPi"),
+      btnCopyHint: document.getElementById("btnCopyHint"),
+      btnCopyDb: document.getElementById("btnCopyDb"),
+      toast: document.getElementById("toast"),
+      keep: document.getElementById("keep")
+    };
+
+    function setView(mode) {
+      viewMode = mode;
+      els.viewSingle.classList.toggle("active", mode === "single");
+      els.viewStream.classList.toggle("active", mode === "stream");
+      els.tabSingle.classList.toggle("active", mode === "single");
+      els.tabStream.classList.toggle("active", mode === "stream");
+    }
+
+    function renderStream() {
+      const done = runStream.filter((x) => x.status !== "running");
+      const pass = done.filter((x) => x.status === "PASS").length;
+      const fail = done.filter((x) => x.status === "FAIL").length;
+      els.streamTotal.textContent = String(runStream.length);
+      els.streamPass.textContent = String(pass);
+      els.streamFail.textContent = String(fail);
+      els.streamTabHint.textContent = `流水 ${runStream.length} 条`;
+
+      if (!runStream.length) {
+        els.streamFeed.innerHTML = '<div class="stream-empty">勾选场景后点列表「运行」，结果将按顺序瀑布展示</div>';
+        return;
+      }
+
+      els.streamFeed.innerHTML = runStream.map((entry) => {
+        const cls = entry.status === "PASS" ? "pass" : entry.status === "FAIL" ? "fail" : "running";
+        const badge = entry.status === "PASS" ? "通过" : entry.status === "FAIL" ? "失败" : "运行中…";
+        const demo = entry.demo;
+        const failOne = demo?.failures?.[0];
+        return `<button type="button" class="stream-card ${cls}" data-stream-id="${escapeHtml(entry.id)}">
+          <div class="stream-card-top">
+            <div>
+              <span class="idx">#${entry.seq}</span>
+              <span class="name">${escapeHtml(entry.title)}</span>
+              <div class="code">${escapeHtml(entry.id)}</div>
+            </div>
+            <span class="badge">${badge}</span>
+          </div>
+          ${demo ? `<div class="meta">
+            <span>耗时 ${demo.durationMs} ms</span>
+            <span>实例 ${escapeHtml(String(demo.processInstanceId).slice(0, 8))}…</span>
+            <span>待办 ${demo.openTasks}</span>
+          </div>` : ""}
+          ${failOne ? `<div class="fail-line">${escapeHtml(failOne.path)} · 期望 ${escapeHtml(failOne.expected)} / 实际 ${escapeHtml(failOne.actual)}</div>` : ""}
+          ${demo?.workbenchHint ? `<div class="hint">${escapeHtml(demo.workbenchHint)}</div>` : ""}
+        </button>`;
+      }).join("");
+      els.streamFeed.scrollTop = els.streamFeed.scrollHeight;
+    }
+
+    function openSingleFromStream(id) {
+      const s = SCENARIOS.find((x) => x.id === id);
+      if (!s) return;
+      selectedId = id;
+      const entry = [...runStream].reverse().find((x) => x.id === id && x.demo);
+      lastResult = entry?.demo || (resultById.has(id) ? s.demo : null);
+      setView("single");
+      renderList();
+      renderHead(s);
+      renderResult(lastResult);
+    }
+
+    function updateCheckedUi() {
+      const visible = filtered();
+      const visibleChecked = visible.filter((s) => checkedIds.has(s.id)).length;
+      els.checkedHint.textContent = `已选 ${checkedIds.size}` +
+        (visibleChecked !== checkedIds.size ? ` · 可见 ${visibleChecked}` : "");
+      els.batchRunBtn.disabled = checkedIds.size === 0;
+      els.checkAll.checked = visible.length > 0 && visible.every((s) => checkedIds.has(s.id));
+      els.checkAll.indeterminate = visibleChecked > 0 && visibleChecked < visible.length;
+    }
+
+    function filtered() {
+      const suite = els.suite.value;
+      const q = els.filter.value.trim().toLowerCase();
+      return SCENARIOS.filter((s) => {
+        if (s.suite !== suite) return false;
+        if (!q) return true;
+        const hay = [s.id, s.title, s.mapsTo, s.group, ...(s.tags || [])].join(" ").toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function groupItems(items) {
+      const map = new Map();
+      for (const g of GROUP_ORDER) map.set(g, []);
+      for (const s of items) {
+        const g = s.group && map.has(s.group) ? s.group : "发起同意";
+        if (!map.has(g)) map.set(g, []);
+        map.get(g).push(s);
+      }
+      return [...map.entries()].filter(([, list]) => list.length > 0);
+    }
+
+    function renderList() {
+      const items = filtered();
+      els.listCount.textContent = String(items.length);
+      const groups = groupItems(items);
+      els.list.innerHTML = groups.map(([groupName, list]) => {
+        const head = `<li class="group-head" aria-hidden="false"><span>${groupName}</span><span class="g-count">${list.length}</span></li>`;
+        const rows = list.map((s) => {
+          const last = resultById.get(s.id)
+            || (s.id === selectedId && lastResult ? lastResult.result : "idle");
+          const dot = last === "PASS" ? "pass" : last === "FAIL" ? "fail" : "idle";
+          const checked = checkedIds.has(s.id) ? "checked" : "";
+          return `<li class="row">
+            <input type="checkbox" data-check="${s.id}" ${checked} aria-label="勾选 ${s.title}" />
+            <button type="button" data-id="${s.id}" class="${s.id === selectedId ? "active" : ""}">
+              <span class="stitle">${s.title}</span>
+              <span class="sid">${s.id}</span>
+              <span class="smeta"><span class="dot ${dot}"></span><span class="tag">${(s.tags || [])[0] || s.group}</span></span>
+            </button>
+          </li>`;
+        }).join("");
+        return head + rows;
+      }).join("");
+      updateCheckedUi();
+    }
+
+    function current() {
+      return SCENARIOS.find((s) => s.id === selectedId);
+    }
+
+    function renderHead(s) {
+      els.headId.textContent = s ? s.id : "—";
+      els.headTitle.textContent = s ? s.title : "尚未选择场景";
+      els.headChips.innerHTML = s
+        ? [`映射 ${s.mapsTo}`, ...s.tags.map((t) => `标签 ${t}`)].map((t) => `<span class="chip">${t}</span>`).join("")
+        : "";
+    }
+
+    function setCopyEnabled(on) {
+      els.btnCopyPi.disabled = !on;
+      els.btnCopyHint.disabled = !on;
+      els.btnCopyDb.disabled = !on;
+    }
+
+    function renderResult(demo) {
+      if (!demo) {
+        els.resultHero.className = "result-hero idle";
+        els.statusValue.textContent = "—";
+        els.heroMeta.innerHTML = "<span>选中场景后点击「运行」</span>";
+        els.hintText.textContent = "失败或勾选「保留实例」时显示对接提示";
+        els.failBody.innerHTML = '<div class="empty">暂无失败对照</div>';
+        els.failCount.textContent = "0";
+        els.sideBody.innerHTML = '<div class="empty">运行后显示待办 / 轨迹 / 步骤</div>';
+        els.logDock.innerHTML = '<span class="dim">// 运行日志</span>';
+        setCopyEnabled(false);
+        return;
+      }
+
+      const fail = demo.result === "FAIL";
+      els.resultHero.className = "result-hero " + (fail ? "fail" : "pass");
+      els.statusValue.textContent = fail ? "失败" : "通过";
+      els.heroMeta.innerHTML = `
+        <span>耗时 <b>${demo.durationMs} ms</b></span>
+        <span>实例 <b>${demo.processInstanceId.slice(0, 8)}…</b></span>
+        <span>待办数 <b>${demo.openTasks}</b></span>
+        <span>保留实例 <b>${els.keep.checked ? "开" : "关"}</b></span>`;
+      els.hintText.textContent = demo.workbenchHint;
+      setCopyEnabled(true);
+
+      if (!demo.failures.length) {
+        els.failBody.innerHTML = '<div class="empty">无失败项 · 断言通过</div>';
+        els.failCount.textContent = "0";
+      } else {
+        els.failCount.textContent = String(demo.failures.length);
+        els.failBody.innerHTML = `<table class="fail-table">
+          <thead><tr><th>路径</th><th>期望</th><th>实际</th></tr></thead>
+          <tbody>
+            ${demo.failures.map((f) => `
+              <tr>
+                <td class="path">${escapeHtml(f.path)}</td>
+                <td class="mono">${escapeHtml(f.expected)}</td>
+                <td class="mono">${escapeHtml(f.actual)}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>`;
+      }
+
+      const s = current();
+      els.sidePanelTitle.textContent = "现场快照 · 步骤";
+      els.sideBody.innerHTML = `
+        <div class="kv">
+          <div class="kv-row"><span class="k">库路径</span><span class="v">${escapeHtml(demo.dbPath)}</span></div>
+          <div class="kv-row"><span class="k">流程实例 ID</span><span class="v">${escapeHtml(demo.processInstanceId)}</span></div>
+          <div class="kv-row"><span class="k">打开待办</span><span class="v">${demo.openTasks}</span></div>
+          <div class="kv-row"><span class="k">轨迹</span><span class="v">${escapeHtml(demo.tracks.join(" → "))}</span></div>
+        </div>
+        <ul class="steps">
+          ${(s?.steps || []).map((st, i) => `
+            <li>
+              <span class="n">${String(i + 1).padStart(2, "0")}</span>
+              <div>
+                <div class="verb">${escapeHtml(st.verb)} <span style="color:var(--mute);font-weight:500">· ${escapeHtml(st.actor)}</span></div>
+                ${st.note ? `<div class="note">${escapeHtml(st.note)}</div>` : ""}
+              </div>
+            </li>`).join("")}
+        </ul>`;
+
+      els.logDock.innerHTML = demo.logs.map((line) => {
+        if (line.includes("[PASS]") || line.startsWith("mq:")) return `<span class="ok">${escapeHtml(line)}</span>`;
+        if (line.includes("[FAIL]") || line.includes("ERROR")) return `<span class="bad">${escapeHtml(line)}</span>`;
+        return `<span class="dim">${escapeHtml(line)}</span>`;
+      }).join("\n");
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function toast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => els.toast.classList.remove("show"), 1400);
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        toast("已复制");
+      } catch {
+        toast("复制失败");
+      }
+    }
+
+    els.tabSingle.addEventListener("click", () => setView("single"));
+    els.tabStream.addEventListener("click", () => {
+      setView("stream");
+      renderStream();
+    });
+
+    els.streamFeed.addEventListener("click", (e) => {
+      const card = e.target.closest("button[data-stream-id]");
+      if (!card) return;
+      openSingleFromStream(card.dataset.streamId);
+    });
+
+    els.list.addEventListener("click", (e) => {
+      if (e.target.matches("input[type=checkbox][data-check]")) return;
+      const btn = e.target.closest("button[data-id]");
+      if (!btn) return;
+      selectedId = btn.dataset.id;
+      const cached = [...runStream].reverse().find((x) => x.id === selectedId && x.demo);
+      lastResult = cached?.demo || null;
+      setView("single");
+      renderList();
+      renderHead(current());
+      renderResult(lastResult);
+    });
+
+    els.list.addEventListener("change", (e) => {
+      const box = e.target.closest("input[type=checkbox][data-check]");
+      if (!box) return;
+      const id = box.dataset.check;
+      if (box.checked) checkedIds.add(id);
+      else checkedIds.delete(id);
+      updateCheckedUi();
+    });
+
+    els.checkAll.addEventListener("change", () => {
+      const visible = filtered();
+      if (els.checkAll.checked) {
+        for (const s of visible) checkedIds.add(s.id);
+      } else {
+        for (const s of visible) checkedIds.delete(s.id);
+      }
+      renderList();
+    });
+
+    els.suite.addEventListener("change", () => {
+      const items = filtered();
+      selectedId = items[0]?.id || null;
+      lastResult = null;
+      checkedIds.clear();
+      renderList();
+      renderHead(current());
+      renderResult(null);
+    });
+
+    els.filter.addEventListener("input", () => renderList());
+
+    async function runOne(s, { quiet } = {}) {
+      if (!quiet) {
+        els.logDock.innerHTML = '<span class="dim">正在运行 ' + escapeHtml(s.suite + "/" + s.id) + " …</span>";
+      }
+      await new Promise((r) => setTimeout(r, quiet ? 180 : 420));
+      const demo = s.demo;
+      resultById.set(s.id, demo.result);
+      return demo;
+    }
+
+    function setRunning(on, label) {
+      els.runBtn.disabled = on;
+      els.batchRunBtn.disabled = on || checkedIds.size === 0;
+      els.runBtn.textContent = on ? (label || "运行中…") : "运行";
+      els.batchRunBtn.textContent = on ? (label || "运行中…") : "运行";
+    }
+
+    els.runBtn.addEventListener("click", async () => {
+      const s = current();
+      if (!s) return;
+      setView("single");
+      setRunning(true);
+      streamSeq += 1;
+      runStream.push({
+        id: s.id, title: s.title, suite: s.suite, status: "running", seq: streamSeq
+      });
+      const demo = await runOne(s);
+      const entry = runStream[runStream.length - 1];
+      entry.status = demo.result;
+      entry.demo = demo;
+      lastResult = demo;
+      selectedId = s.id;
+      renderList();
+      renderHead(s);
+      renderResult(demo);
+      renderStream();
+      setRunning(false);
+    });
+
+    els.batchRunBtn.addEventListener("click", async () => {
+      // 按勾选跑当前套件（不受搜索过滤限制）
+      const queue = SCENARIOS.filter((s) => checkedIds.has(s.id) && s.suite === els.suite.value);
+      if (!queue.length) {
+        toast("请先勾选场景");
+        return;
+      }
+      setRunning(true, "批量中…");
+      setView("stream");
+      runStream = [];
+      streamSeq = 0;
+      renderStream();
+
+      let pass = 0;
+      let fail = 0;
+      let last = null;
+      for (let i = 0; i < queue.length; i++) {
+        const s = queue[i];
+        selectedId = s.id;
+        streamSeq += 1;
+        runStream.push({
+          id: s.id, title: s.title, suite: s.suite, status: "running", seq: streamSeq
+        });
+        renderStream();
+        renderList();
+
+        const demo = await runOne(s, { quiet: true });
+        const entry = runStream[runStream.length - 1];
+        entry.status = demo.result;
+        entry.demo = demo;
+        last = demo;
+        lastResult = demo;
+        if (demo.result === "PASS") pass++;
+        else fail++;
+        renderStream();
+        renderList();
+      }
+      els.logDock.innerHTML = `<span class="${fail ? "bad" : "ok"}">批量完成：通过 ${pass} · 失败 ${fail} · 见「运行流水」</span>`;
+      setRunning(false);
+      toast(`批量完成 · 通过 ${pass} / 失败 ${fail}`);
+    });
+
+    els.refreshBtn.addEventListener("click", () => {
+      renderList();
+      toast("列表已刷新");
+    });
+
+    els.btnCopyPi.addEventListener("click", () => lastResult && copyText(lastResult.processInstanceId));
+    els.btnCopyHint.addEventListener("click", () => lastResult && copyText(lastResult.workbenchHint));
+    els.btnCopyDb.addEventListener("click", () => lastResult && copyText(lastResult.dbPath));
+
+    renderList();
+    renderHead(current());
+    renderResult(null);
+  </script>
+</body>
+</html>
