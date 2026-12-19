@@ -122,7 +122,7 @@
 | `nodes` | object | 可选 | 节点实例摘要 |
 | `tracks` | object | 可选 | 轨迹 |
 | `hooks` | object | bizhooks 主 | 账本期望 |
-| `logContains` | string[] | 可选 | 运行日志有序子串（Host 记 `step:verb`） |
+| `logContains` | string[] | 可选 | 运行日志有序子串（Host 记 `step:verb`；信号 throw 另记 `mq:publish topic=…`） |
 | `stepOutcomes` | array | 可选 | 负向步结果 |
 | `bizRows` | object | 后置 | 假业务表行 |
 | `snapshot` | object | 可选 | 中途附着：`ref`/`file`/`processInstanceId`/`fromStep` |

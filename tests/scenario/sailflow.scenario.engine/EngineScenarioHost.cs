@@ -93,6 +93,7 @@ public sealed class EngineScenarioHost : IScenarioHost
                 .UseDatabase(db)
                 .UseBizJson()
                 .UseBizAssignees()
+                .UseMessageQueue(new ScenarioRecordingMessageQueue(log))
                 .useLogger(log)
                 .ConfigureServices(s =>
                 {

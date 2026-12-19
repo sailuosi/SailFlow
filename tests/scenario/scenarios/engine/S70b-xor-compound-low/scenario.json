@@ -1,0 +1,37 @@
+{
+  "id": "S70b-xor-compound-low",
+  "suite": "engine",
+  "title": "XOR 复合表达式：level!=A 或 amount<100 走高管",
+  "mapsTo": "XOR 其它表达式",
+  "tags": ["gateway", "condition", "compound"],
+  "process": {
+    "ref": "../S70-xor-compound-high/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000070",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "apply": { "userId": "u-apply", "userName": "申请人岗" },
+      "dept": { "userId": "u-dept", "userName": "部门经理" },
+      "ceo": { "userId": "u-ceo", "userName": "高管" }
+    },
+    "businessKey": "S70b"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "apply" } },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "apply",
+      "args": { "level": "B", "amount": "50", "nextAssignee": "ceo" },
+      "note": "level!=A || amount<100 → 高管"
+    },
+    { "id": "s3", "verb": "approve", "actor": "ceo" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 }
+  },
+  "options": { "keepOnFailure": true }
+}

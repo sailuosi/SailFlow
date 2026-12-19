@@ -1,0 +1,37 @@
+{
+  "id": "S71-signal-throw",
+  "suite": "engine",
+  "title": "中间信号抛出：一审后 Publish 主题再出二审办结",
+  "mapsTo": "信号 throw / MQ Publish",
+  "tags": ["signal", "throw", "mq"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000071",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "first": { "userId": "u-first", "userName": "一审" },
+      "second": { "userId": "u-second", "userName": "二审" }
+    },
+    "businessKey": "S71"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "first" } },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "first",
+      "args": { "nextAssignees": { "UserTask_2": "second" } },
+      "note": "路过 intermediateThrowEvent 时 Publish S71_SIG_THROW"
+    },
+    { "id": "s3", "verb": "approve", "actor": "second" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 },
+    "logContains": ["mq:publish topic=S71_SIG_THROW"]
+  },
+  "options": { "keepOnFailure": true }
+}

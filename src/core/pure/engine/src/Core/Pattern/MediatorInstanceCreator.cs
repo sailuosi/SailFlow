@@ -547,6 +547,24 @@ namespace sailflow.run{
                     ));
                 }
             }
+            else if (endActivity.TriggerDetail.TriggerType == TriggerTypeEnum.Signal)
+            {
+                if (endActivity.TriggerDetail.MessageDirection == MessageDirectionEnum.Catch)
+                {
+                    return new NodeMediatorEndSignalCatch(forwardContext, kit, _sail);
+                }
+                else if (endActivity.TriggerDetail.MessageDirection == MessageDirectionEnum.Throw)
+                {
+                    return new NodeMediatorEndSignalThrow(forwardContext, kit, _sail);
+                }
+                else
+                {
+                    throw new ApplicationException(_sail.Messages.GetEngineMessage("nodemediatorfactory.CreateNodeMediator.uncertain.warn",
+                        string.Format("ActivityType:{0},trigger:{1}", endActivity.ActivityType.ToString(),
+                                                            endActivity.TriggerDetail.TriggerType)
+                    ));
+                }
+            }
             else
             {
                 throw new ApplicationException(_sail.Messages.GetEngineMessage("nodemediatorfactory.CreateNodeMediator.uncertain.warn",

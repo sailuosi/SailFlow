@@ -1,0 +1,34 @@
+{
+  "id": "S73-end-signal-throw",
+  "suite": "engine",
+  "title": "结束信号抛出：办结时 PublishSignal",
+  "mapsTo": "结束信号 throw / MQ Publish",
+  "tags": ["signal", "throw", "mq", "end"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000073",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver": { "userId": "u-apr", "userName": "乙" }
+    },
+    "businessKey": "S73"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver" } },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "approver",
+      "note": "进入 endEvent(signal) 时 PublishSignal S73_SIG_END"
+    }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 },
+    "logContains": ["mq:publish topic=S73_SIG_END"]
+  },
+  "options": { "keepOnFailure": true }
+}

@@ -34,9 +34,9 @@ namespace sailflow.run{
             var processInstance = pim.Complete(kit, ActivityForwardContext.ProcessInstance.ProcessInstanceId,
                 ActivityForwardContext.ActivityResource.Context);
 
-            //在执行节点发布信号
-            var msgDelegateService = new MessageDelegateService(Sail);
-            msgDelegateService.PublishMessage(processInstance, LinkContext.CurrentActivity, ActivityForwardContext.FromActivityInstance);
+            // 结束信号抛出：走 PublishSignal（勿走 PublishMessage，后者须协作 messageFlow）
+            var signalDelegateService = new SignalDelegateService(Sail);
+            signalDelegateService.PublishSignal(processInstance, LinkContext.CurrentActivity, ActivityForwardContext.FromActivityInstance);
 
             OnAfterExecuteWorkItem();
         }
