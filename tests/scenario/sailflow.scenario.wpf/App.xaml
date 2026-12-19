@@ -4,6 +4,10 @@
              StartupUri="MainWindow.xaml">
   <Application.Resources>
     <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="Assets/SailflowLogo.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+
       <Color x:Key="Bg0">#06090F</Color>
       <Color x:Key="Surface">#0E1622</Color>
       <Color x:Key="Surface2">#131C2B</Color>

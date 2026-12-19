@@ -5,6 +5,7 @@
         Height="560" Width="520"
         MinHeight="360" MinWidth="400"
         WindowStartupLocation="CenterOwner"
+        Icon="pack://application:,,,/Assets/sailflow.ico"
         Background="{StaticResource Bg0Brush}"
         Foreground="{StaticResource InkBrush}"
         FontFamily="{StaticResource UiFont}">

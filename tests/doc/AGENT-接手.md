@@ -46,4 +46,5 @@
 - 场景包放 `tests/scenario/scenarios/{suite}/{id}/`。  
 - 探针钩子默认只写内存账本，钩子内不要再查引擎库。  
 - AI 验证用 CLI 退出码 + JSON 报告，不要依赖点 WPF。  
+- **功能改进后必须** `run --all-suites` 通过再合入（与 [../../doc/README.md#场景测试关联](../../doc/README.md#场景测试关联) 一致）。  
 - 竖切 1 只做 S01 + start/approve；不提前铺满全部动词空壳。

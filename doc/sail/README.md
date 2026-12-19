@@ -9,6 +9,13 @@
 **未升格草案**见 [talk/](./talk/)。  
 **业务接入 howto**见 [biz/](./biz/)。
 
+**场景运转测试：** 本树定义引擎/OA **应有语义**；可重复验证落在仓库根 [`tests/`](../../tests/README.md)（规格 [`tests/doc`](../../tests/doc/README.md)，工程 `tests/scenario`）。关联总述见 [../README.md](../README.md)#场景测试关联。  
+**门禁：** 功能改进（动词、插槽、表终态、钩子等）合并前须：
+
+```bash
+dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
+```
+
 ## 特性说明
 
 | 文档 | 用途 |

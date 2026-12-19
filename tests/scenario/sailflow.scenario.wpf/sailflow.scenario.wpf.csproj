@@ -8,7 +8,14 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>sailflow.scenario.wpf</RootNamespace>
     <IsPackable>false</IsPackable>
+    <ApplicationIcon>Assets\sailflow.ico</ApplicationIcon>
+    <AssemblyName>sailflow.scenario.wpf</AssemblyName>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\sailflow.ico" />
+    <Resource Include="Assets\sailflow-logo.png" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\sailflow.scenario.core\sailflow.scenario.core.csproj" />

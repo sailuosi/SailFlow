@@ -46,17 +46,23 @@
 
 | 区域 | 关系 |
 |------|------|
+| [`doc/README`](../../doc/README.md#场景测试关联) | **总关联入口**：`doc` ↔ `tests` 职责与全量场景门禁 |
 | `doc/sail/` | 引擎/OA **产品与实现规范**；场景断言应对齐其语义，本树不另造动词口径 |
 | `doc/sail/theme/专题测试.md` | 真人点验归档（S1–S30）；场景套件优先把其中高价值场景**脚本化** |
 | `doc/sail/OA/专题-调试工作台.md` | 人连办 UX；本套件失败时可 `--keep` 留库，**不**把调试枢纽当回归主通路 |
 | `src/tests/sailflow.engine.tests` | 单元/局部契约；本套件是**中间场景层**，互补不替代 |
 | `samples/demos/*` | 可运行宿主样例；业务钩子层可借鉴接线面，**不**要求仿完整 OA 页面 |
+| 仓库根 [README](../../README.md) | 产品总览 + Logo；含场景测试门禁命令 |
+
+**门禁（与 `doc` / 根 README 一致）：** 功能改进合并前须：
+
+```bash
+dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
+```
 
 ---
 
-## 3. 计划中的代码落点（尚未创建）
-
-规格约定目标树（实现时按 [03](./03-架构与目录.md) 落地，可微调但须回写本文档）：
+## 3. 代码落点
 
 ```text
 tests/
@@ -64,12 +70,15 @@ tests/
 └── scenario/                         # 场景运转独立项目
     ├── sailflow.scenario.core/
     ├── sailflow.scenario.engine/
-    ├── sailflow.scenario.bizhooks/   # 后置
+    ├── sailflow.scenario.bizhooks/
     ├── sailflow.scenario.cli/
-    ├── sailflow.scenario.ui/         # 后置
+    ├── sailflow.scenario.tests/
+    ├── sailflow.scenario.wpf/        # 可选人工壳
     ├── scenarios/                    # 一场景一目录
-    └── .runs/                        # 共用 SQLite
+    └── .runs/                        # 共用 SQLite（gitignore）
 ```
+
+详情见 [../scenario/README.md](../scenario/README.md)。
 
 ---
 
@@ -78,4 +87,5 @@ tests/
 - 改已定决策：先改 [02](./02-已定决策.md) 与本 README 状态行，再改实现。  
 - 改主骨架职责/时序：先改 [12](./12-主骨架.md)，并同步 [03](./03-架构与目录.md) / [05](./05-运转生命周期.md) 若冲突。  
 - 改场景字段：先改 [11](./11-scenario字段草案.md)，并在本 README「状态」旁注修订日期。  
+- **改引擎/动词/插槽/表终态/钩子等功能后：必须 `run --all-suites` 通过**，再合入。  
 - 本目录文档使用中文；标识符、文件名、JSON 字段名保持英文。

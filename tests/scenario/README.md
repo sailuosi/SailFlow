@@ -1,6 +1,12 @@
 # sailflow · scenario 测试项目
 
-场景运转层代码与数据包。规格见 [../doc/](../doc/README.md)。
+场景运转层代码与数据包。规格见 [../doc/](../doc/README.md)；与引擎文档的关联与门禁见 [../../doc/README.md#场景测试关联](../../doc/README.md#场景测试关联)。
+
+**功能改进后必须全量回归：**
+
+```bash
+dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
+```
 
 ```text
 tests/scenario/

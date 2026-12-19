@@ -1,9 +1,13 @@
-﻿# sailflow
+﻿<p align="center">
+  <img src="./branding/sailflow-logo.svg" alt="sailflow" width="128" height="128" />
+</p>
+
+<h1 align="center">sailflow</h1>
+
+<p align="center"><b>插件式 · 可插拔 · 多数据库 · .NET 6 / 8 / 10</b><br/>工作流引擎 · 场景测试工作台</p>
 
 > **致敬 [Slickflow](https://github.com/besley/slickflow)**  
 > 本仓库基于开源工作流引擎 [Slickflow](https://github.com/besley/slickflow) 二次改造而来。感谢 Besley / 杭州砺工科技及社区的杰出贡献。原项目采用 MIT 协议，源授权说明见 [NOTICE](./NOTICE)。
-
-**插件式 · 可插拔 · 多数据库 · .NET 6 / 8 / 10**
 
 自研流程引擎。**NuGet 正式版 1.0.3**（2026-12-12）：中国式办理动词面与 Assignee / Leave / NextStep / Join·迟到令牌 / 回调插槽已立住。相对上游 Slickflow 已完成数据层、结构与前端改造，此后**持续独立演进**，不再同步上游源码。
 
@@ -16,6 +20,33 @@ dotnet add package sailflow.biz --version 1.0.3
 仅引擎骨架或可选实现层：`sailflow.pure` / `sailflow.ext`。包说明与打包步骤见 [packfile/readme.md](./packfile/readme.md)；能力基准见 [doc/sail](./doc/sail/README.md)。
 
 **宿主 Agent 接入**：把 [doc/skills](./doc/skills/README.md) 挂到宿主 `.cursor/skills/`（或 AGENTS 指过去）；总入口 [sailflow-host](./doc/skills/sailflow-host/SKILL.md)。
+
+---
+
+## 场景运转测试（质量门禁）
+
+仓库根 [`tests/`](./tests/README.md) 与 `src/tests` **并列**：前者是**场景运转层**（共用 SQLite + 进程内直调，Init → Run → 表/钩子断言 → Cleanup），规格真源 [`tests/doc`](./tests/doc/README.md)；后者是单元/局部契约，互补不替代。
+
+| 入口 | 说明 |
+|------|------|
+| [tests/scenario](./tests/scenario/README.md) | CLI / xUnit / 可选 WPF 壳；双套件 `engine` + `bizhooks` |
+| [tests/doc](./tests/doc/README.md) | 架构、场景包、生命周期、覆盖面与 Agent 接手卡 |
+| `sailflow.scenario.wpf` | 人工失败取证壳，只调同一 `ScenarioRunner` |
+
+**功能改进后必须跑通全部场景套件**（引擎语义、办理动词、插槽、表终态、业务钩子等改动合并前）：
+
+```bash
+dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
+```
+
+单套件或 xUnit：
+
+```bash
+dotnet run --project tests/scenario/sailflow.scenario.cli -- run --suite engine --all
+dotnet test tests/scenario/sailflow.scenario.tests
+```
+
+文档侧约定见 [doc/README.md](./doc/README.md)「场景测试关联」。
 
 ---
 
@@ -182,11 +213,12 @@ Gate（校验拦截）/ Hook（生命周期副作用）/ Task Notifier（待办�
 ## 快速感知
 
 ```text
-src/
-├── core/pure/     engine · baseHub · basis · assignee · AI
-├── core/ext/      form · msg · bizRule · action · localize · data · …
-├── biz/           host（组合根）· query · docs · AI
-└── tests/
+├── src/                 引擎源码（pure / ext / biz）与单元测试
+├── tests/               场景运转测试（doc + scenario 工程）
+├── doc/                 产品与接入文档（sail / helps / skills）
+├── branding/            Logo 与品牌资源
+├── samples/             宿主 Demo
+└── packfile/            NuGet 打包
 ```
 
 引擎能力基准（命令、查询、节点、插槽边界）：[特性说明-引擎能力基线.md](./doc/sail/特性说明-引擎能力基线.md)。  
