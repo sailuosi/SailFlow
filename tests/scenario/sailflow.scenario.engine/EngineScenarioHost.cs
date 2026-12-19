@@ -5,6 +5,7 @@ using mooSQL.data;
 using sailflow.biz.Hosting;
 using sailflow.data;
 using sailflow.factory;
+using sailflow.hooks;
 using sailflow.hosting;
 using sailflow.hub.Form;
 using sailflow.hub.Hosting;
@@ -59,6 +60,7 @@ public sealed class EngineScenarioHost : IScenarioHost
             {
                 _env = existing;
                 existing.Log.Clear();
+                DrainHookOutbox();
                 OnScenarioBegin?.Invoke();
                 return;
             }
@@ -121,6 +123,7 @@ public sealed class EngineScenarioHost : IScenarioHost
             Envs[full] = env;
             _env = env;
             log.Clear();
+            DrainHookOutbox();
             OnScenarioBegin?.Invoke();
         }
     }
@@ -234,6 +237,21 @@ public sealed class EngineScenarioHost : IScenarioHost
             case "cancel":
                 ExecuteInstanceVerb(step, actor, ctx, b => b.Cancel(), "cancel");
                 break;
+            case "withdraw":
+                ExecuteWithdraw(step, actor, ctx);
+                break;
+            case "jump":
+                ExecuteJump(step, actor, ctx);
+                break;
+            case "close":
+                ExecuteClose(step, actor, ctx);
+                break;
+            case "discard":
+                ExecuteInstanceVerb(step, actor, ctx, b => b.Discard(), "discard");
+                break;
+            case "terminate":
+                ExecuteInstanceVerb(step, actor, ctx, b => b.Terminate(), "terminate");
+                break;
             default:
                 throw new NotSupportedException($"Host does not support verb '{step.Verb}' yet.");
         }
@@ -246,21 +264,23 @@ public sealed class EngineScenarioHost : IScenarioHost
             kv => kv.Value.UserId,
             StringComparer.OrdinalIgnoreCase);
 
-        var logs = MergeLogs(ctx);
         if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
         {
+            var emptyLogs = MergeLogs(ctx);
             return new ScenarioSnapshot
             {
                 ProcessInstanceId = null,
                 ProcessStatus = null,
                 OpenTasks = [],
                 TrackVerbs = [],
-                LogLines = logs,
+                LogLines = emptyLogs,
                 StepOutcomes = ctx.StepOutcomes.ToList(),
                 ActorUserIds = actorIds
             };
         }
 
+        DrainHookOutbox();
+        var logs = MergeLogs(ctx);
         var pi = Wf.GetProcessInstance(ctx.ProcessInstanceId!);
         var statusName = pi?.ProcessState is short code
             ? ((ProcessStateEnum)code).ToString()
@@ -458,6 +478,66 @@ public sealed class EngineScenarioHost : IScenarioHost
     }
 
     /// <summary>实例级命令：Cancel/Resume 等；有打开待办则附带 TaskId。</summary>
+    void ExecuteWithdraw(ScenarioStep step, ScenarioActor actor, RunContext ctx)
+    {
+        _ = step;
+        var command = BuildCompletedTaskCommand(actor, ctx);
+        var exec = Client.CreateRunBuilder(command).Withdraw();
+        EnsureSuccess(exec, "withdraw");
+    }
+
+    void ExecuteJump(ScenarioStep step, ScenarioActor actor, RunContext ctx)
+    {
+        var command = BuildTaskCommand(actor, ctx, allowPickAnyOpenTask: true);
+        command.ElevateAdminOps();
+
+        var optionRaw = TryGetArg(step, "jumpOption") ?? "Default";
+        if (!Enum.TryParse<JumpOptionEnum>(optionRaw, ignoreCase: true, out var jumpOption))
+            jumpOption = JumpOptionEnum.Default;
+
+        if (jumpOption == JumpOptionEnum.Default)
+        {
+            var targetAct = TryGetArg(step, "toActivity") ?? TryGetArg(step, "targetActivityId");
+            if (string.IsNullOrWhiteSpace(targetAct))
+                throw new InvalidOperationException("jump requires args.toActivity (or jumpOption Startup|End).");
+
+            var assignee = TryResolveNextAssignee(step, ctx) ?? actor;
+            command.NextActivityPerformers = new Dictionary<string, PerformerList>(StringComparer.Ordinal)
+            {
+                [targetAct!] = new PerformerList { ToPerformer(assignee) }
+            };
+        }
+
+        var exec = Client.CreateRunBuilder(command).Jump(jumpOption);
+        EnsureSuccess(exec, "jump");
+    }
+
+    void ExecuteClose(ScenarioStep step, ScenarioActor actor, RunContext ctx)
+    {
+        _ = step;
+        FlowCommandContext command;
+        try
+        {
+            command = BuildTaskCommand(actor, ctx, allowPickAnyOpenTask: true);
+        }
+        catch (InvalidOperationException)
+        {
+            command = new FlowCommandContext
+            {
+                UserId = actor.UserId,
+                UserName = actor.UserName ?? actor.UserId,
+                ProcessInstanceId = ctx.ProcessInstanceId,
+                ProcessId = ctx.ProcessId,
+                Version = ctx.Version,
+                BizChannel = "scenario",
+                BizPK = ctx.BizPK ?? ctx.ProcessInstanceId
+            };
+        }
+
+        var exec = Client.CreateRunBuilder(command).Close();
+        EnsureSuccess(exec, "close");
+    }
+
     void ExecuteInstanceVerb(
         ScenarioStep step,
         ScenarioActor actor,
@@ -522,7 +602,53 @@ public sealed class EngineScenarioHost : IScenarioHost
         var view = Wf.GetTaskView(task.TaskId)
                    ?? throw new InvalidOperationException($"TaskView not found: {task.TaskId}");
 
-        return new FlowCommandContext
+        return CommandFromTaskView(actor, ctx, view);
+    }
+
+    FlowCommandContext BuildCompletedTaskCommand(ScenarioActor actor, RunContext ctx)
+    {
+        if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
+            throw new InvalidOperationException("withdraw requires processInstanceId from start.");
+
+        OpenTaskInfo? found = null;
+        foreach (var piId in ResolveRelatedProcessInstanceIds(ctx.ProcessInstanceId!, ctx.BizPK))
+        {
+            var activities = Wf.GetActivityInstanceList(piId) ?? Array.Empty<ActivityInstanceEntity>();
+            foreach (var ai in activities)
+            {
+                if (ai is null || string.IsNullOrWhiteSpace(ai.ActivityInstanceId))
+                    continue;
+                var tasks = Client.ManagerFactory.Tasks.GetTaskListByActivity(piId, ai.ActivityInstanceId) ?? [];
+                foreach (var t in tasks)
+                {
+                    if (t.TaskState != (short)TaskStateEnum.Completed)
+                        continue;
+                    if (!string.Equals(t.SignId, actor.UserId, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    found = new OpenTaskInfo
+                    {
+                        TaskId = t.TaskId,
+                        UserId = t.SignId,
+                        UserName = t.SignName,
+                        ActivityId = ai.ActivityId,
+                        TaskState = t.TaskState ?? 0,
+                        ActivityType = ai.ActivityType ?? 0
+                    };
+                }
+            }
+        }
+
+        if (found is null)
+            throw new InvalidOperationException(
+                $"No completed task for actor={actor.UserId} processInstanceId={ctx.ProcessInstanceId}");
+
+        var view = Wf.GetTaskView(found.TaskId)
+                   ?? throw new InvalidOperationException($"TaskView not found: {found.TaskId}");
+        return CommandFromTaskView(actor, ctx, view);
+    }
+
+    FlowCommandContext CommandFromTaskView(ScenarioActor actor, RunContext ctx, TaskViewEntity view)
+        => new()
         {
             UserId = actor.UserId,
             UserName = actor.UserName ?? actor.UserId,
@@ -536,7 +662,6 @@ public sealed class EngineScenarioHost : IScenarioHost
                 ? (ctx.BizPK ?? view.ProcessInstanceId)
                 : view.BizPK
         };
-    }
 
     static bool IsTruthyArg(ScenarioStep step, string name)
     {
@@ -623,6 +748,14 @@ public sealed class EngineScenarioHost : IScenarioHost
         catch
         {
             /* fall through */
+        }
+
+        // ApprovalOr 办结前树可能 Waiting；nextAssignees 仍须写入办理人袋
+        foreach (var (activityKey, mapped) in byActivity)
+        {
+            if (string.IsNullOrWhiteSpace(activityKey) || map.ContainsKey(activityKey))
+                continue;
+            map[activityKey] = new PerformerList { ToPerformer(mapped) };
         }
 
         if (map.Count == 0)
@@ -744,6 +877,14 @@ public sealed class EngineScenarioHost : IScenarioHost
         command.Conditions ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (name, value) in CollectConditions(step, ctx))
             command.Conditions[name] = value;
+
+        // Vote / Custom 态度：写入约定键，供 SeatApprovalResolver 读取
+        var attitude = TryGetArg(step, "opinionAttitude") ?? TryGetArg(step, "attitude");
+        if (!string.IsNullOrWhiteSpace(attitude))
+        {
+            command.Conditions[TrackContextKeys.OpinionAttitude] = attitude!;
+            command.Conditions[TrackContextKeys.Attitude] = attitude!;
+        }
     }
 
     Dictionary<string, string> CollectConditions(ScenarioStep step, RunContext ctx)
@@ -770,7 +911,7 @@ public sealed class EngineScenarioHost : IScenarioHost
             {
                 if (k is "conditions" or "title" or "assignee" or "assignees" or "nextAssignee"
                     or "nextAssignees" or "toActor" or "toActors" or "mode" or "targetActivityId"
-                    or "toActivity" or "adminOps")
+                    or "toActivity" or "adminOps" or "jumpOption" or "opinionAttitude" or "attitude")
                     continue;
                 map[k] = JsonToString(v);
             }
@@ -913,11 +1054,29 @@ public sealed class EngineScenarioHost : IScenarioHost
     {
         if (exec.Status == WfExecutedStatus.Success)
             return;
+        var reason = string.IsNullOrWhiteSpace(exec.ReasonCode) ? exec.ValidationCode : exec.ReasonCode;
         throw new ScenarioStepFailedException(
             verb,
             exec.ExceptionType,
-            exec.ReasonCode,
-            $"{verb} failed: status={exec.Status} reason={exec.ReasonCode} message={exec.Message} exceptionType={exec.ExceptionType}");
+            reason,
+            $"{verb} failed: status={exec.Status} reason={reason} message={exec.Message} exceptionType={exec.ExceptionType} validation={exec.ValidationCode}");
+    }
+
+    void DrainHookOutbox()
+    {
+        try
+        {
+            var worker = new HookOutboxWorker(Client);
+            for (var i = 0; i < 20; i++)
+            {
+                if (worker.ProcessPending(null!, 50) <= 0)
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException("hook outbox drain failed: " + ex.Message, ex);
+        }
     }
 
     static string? TryGetArg(ScenarioStep step, string name)

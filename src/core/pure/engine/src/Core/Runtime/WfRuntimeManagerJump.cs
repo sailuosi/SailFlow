@@ -21,40 +21,38 @@ namespace sailflow.run{
             WfExecutedResult result = base.WfExecutedResult;
 
             var aim = Sail.ManagerFactory.Activities;
+            if (base.TaskView != null && !string.IsNullOrWhiteSpace(base.TaskView.TaskId))
+                Sail.ManagerFactory.Tasks.Complete(kit, base.TaskView.TaskId, this.CmdContext);
+
             aim.Complete(kit, base.RunningActivityInstance.ActivityInstanceId, this.CmdContext);
 
-            //构建跳转上下文
-            //Build jump context
+            //构建跳转上下文：目标节点用 Jumpforward，勿按当前 Task 再建办理 mediator
             var jumpActivityId = base.CmdContext.NextActivityPerformers.First().Key;
             var jumpforwardActivity = base.ProcessModel.GetActivity(jumpActivityId);
             var processInstance = Sail.ProcessInstances.GetById(kit, base.RunningActivityInstance.ProcessInstanceId);
 
-            var jumpforwardExecutionContext = ActivityForwardContext.CreateRunningContextByTask(base.TaskView,
-                    base.ProcessModel,
-                    base.ActivityResource,
-                    true,
-                    kit, Sail);
-            jumpforwardExecutionContext.TaskId = this.TaskView.TaskId;
+            var jumpforwardExecutionContext = ActivityForwardContext.CreateJumpforwardContext(
+                jumpforwardActivity,
+                base.ProcessModel,
+                processInstance,
+                base.ActivityResource);
             jumpforwardExecutionContext.FromActivityInstance = base.RunningActivityInstance;
 
             INodeMediator mediator = Sail.MediatorFactory.CreateNodeMediator(jumpforwardExecutionContext, kit);
             mediator.LinkContext.FromActivityInstance = base.RunningActivityInstance;
             mediator.LinkContext.CurrentActivity = jumpforwardActivity;
 
+            mediator.CreateActivityTaskTransitionInstance(jumpforwardActivity,
+                processInstance,
+                base.RunningActivityInstance,
+                WfDefine.WF_XPDL_JUMP_BYPASS_GUID,
+                TransitionTypeEnum.Forward,
+                TransitionFlyingTypeEnum.ForwardFlying,
+                base.ActivityResource,
+                kit);
+
             if (mediator is NodeMediatorEnd)
-            {
-                //结束节点的连线转移
-                //Insert transition instance of End activity
-                mediator.CreateActivityTaskTransitionInstance(jumpforwardActivity,
-                    processInstance,
-                    base.RunningActivityInstance,
-                    WfDefine.WF_XPDL_JUMP_BYPASS_GUID,
-                    TransitionTypeEnum.Forward,
-                    TransitionFlyingTypeEnum.ForwardFlying,
-                    base.ActivityResource,
-                    kit);
-            }
-            mediator.ExecuteWorkItem(null);
+                mediator.ExecuteWorkItem(null);
 
             result.Status = WfExecutedStatus.Success;
             result.Message = mediator.GetNodeMediatedMessage();

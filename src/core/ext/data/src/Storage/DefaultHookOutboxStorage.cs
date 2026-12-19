@@ -306,15 +306,19 @@ public class DefaultHookOutboxStorage : IHookOutboxStorage
         var take = Math.Max(1, limit);
         var clip = kit.useClip();
         clip.from<HookOutboxEntity>(out var o)
-            .where(() => o.Status, HookOutboxStatus.Pending)
-            .where(() => o.NextRetryAt == null || o.NextRetryAt <= nowUtc);
+            .where(() => o.Status, HookOutboxStatus.Pending);
         if (!string.IsNullOrEmpty(kind))
             clip.where(() => o.Kind, kind);
         else
             clip.where(() => o.Kind != HookOutboxKinds.AssigneeAutoApprove);
         clip.orderBy(() => o.CreatedAt);
-        return clip.select(o).take(take).queryList()?.ToList()
-               ?? new List<HookOutboxEntity>();
+        // SQLite 上 `NextRetryAt == null` 的 clip 可能匹配不到，改内存过滤到期行
+        var pending = clip.select(o).take(Math.Max(take * 3, take)).queryList()?.ToList()
+                      ?? new List<HookOutboxEntity>();
+        return pending
+            .Where(r => r.NextRetryAt == null || r.NextRetryAt <= nowUtc)
+            .Take(take)
+            .ToList();
     }
 
     public virtual IList<HookOutboxEntity> ListByStatus(SQLBuilder kit, string status, int limit)

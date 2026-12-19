@@ -94,6 +94,11 @@
 | `suspend` | 挂起 | 当前办理人 TaskId |
 | `resume` | 恢复 | 按 ProcessInstanceId；可无打开待办 |
 | `cancel` | 取消实例 | 按 ProcessInstanceId 或 BizPK+ProcessId |
+| `withdraw` | 撤回已办 | 当前演员最近一条 Completed TaskId |
+| `jump` | 跳转 | `toActivity` + `nextAssignee`；Host 默认 `ElevateAdminOps`；可选 `jumpOption` |
+| `close` | 关闭（Jump End） | 当前打开待办；发起人无待办亦可 |
+| `discard` | 作废实例 | 按 ProcessInstanceId |
+| `terminate` | 终止实例 | 按 ProcessInstanceId 或 BizPK+ProcessId |
 | 其它 | 与引擎命令对齐时追加 | 回写本文 §4.1 |
 
 负向步：`allowFailure: true` 时步骤失败不中断场景；用 `expect.stepOutcomes` 核对 `{ stepId, success, errorCode }`（`errorCode` 子串匹配 ExceptionType/ReasonCode/Message）。

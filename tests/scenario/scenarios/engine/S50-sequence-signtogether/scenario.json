@@ -1,0 +1,34 @@
+{
+  "id": "S50-sequence-signtogether",
+  "suite": "engine",
+  "title": "SignTogether Sequence：甲办完后才出现乙待办",
+  "mapsTo": "Sequence 串行会签",
+  "tags": ["signtogether", "sequence"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000050",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "发起人" },
+      "memberA": { "userId": "u-a", "userName": "甲" },
+      "memberB": { "userId": "u-b", "userName": "乙" }
+    },
+    "businessKey": "S50"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": { "toActors": ["memberA", "memberB"] }
+    },
+    { "id": "s2", "verb": "approve", "actor": "memberA" }
+  ],
+  "expect": {
+    "processInstance": { "status": "running" },
+    "openTasks": { "count": 1, "containsActors": ["memberB"] }
+  },
+  "options": { "keepOnFailure": true }
+}

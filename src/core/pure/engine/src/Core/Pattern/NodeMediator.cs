@@ -1682,6 +1682,46 @@ namespace sailflow.run{
         }
 
         /// <summary>
+        /// Leave NotPassed 且出线落到 ApprovalOrSplit：办结本节点并继续正向，由网关按 Refused 选边。
+        /// </summary>
+        protected bool TryCompleteLeaveVetoForApprovalOr(
+            SQLBuilder kit,
+            ActivityInstanceEntity from,
+            FlowCommandContext context)
+        {
+            if (from == null || string.IsNullOrEmpty(from.ActivityId) || context == null)
+                return false;
+            if (!OutgoingLeadsToApprovalOrSplit(from.ActivityId))
+                return false;
+
+            CompleteActivityInstance(from.ActivityInstanceId, context, kit);
+            from.ActivityState = (short)ActivityStateEnum.Completed;
+            return true;
+        }
+
+        bool OutgoingLeadsToApprovalOrSplit(string activityId)
+        {
+            var processModel = ActivityForwardContext?.ProcessModel;
+            if (processModel == null || string.IsNullOrWhiteSpace(activityId))
+                return false;
+
+            var transitions = processModel.GetForwardTransitionList(activityId);
+            if (transitions == null)
+                return false;
+
+            foreach (var transition in transitions)
+            {
+                if (transition == null || string.IsNullOrWhiteSpace(transition.ToActivityId))
+                    continue;
+                var to = processModel.GetActivity(transition.ToActivityId);
+                if (to?.GatewayDetail?.DirectionType == GatewayDirectionEnum.ApprovalOrSplit)
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// 节点 Leave NotPassed：取消未办子树，同事务走 RejectLane。
         /// RejectMode <b>以节点设计为准</b>（Activity.RejectMode ← sf:NodePolicy）；无设计时再认 sheet，空则 Previous。
         /// </summary>

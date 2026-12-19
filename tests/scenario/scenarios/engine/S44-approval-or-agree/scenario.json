@@ -1,0 +1,39 @@
+{
+  "id": "S44-approval-or-agree",
+  "suite": "engine",
+  "title": "ApprovalOr：Vote Yes 走同意边并办结",
+  "mapsTo": "ApprovalOr 网关",
+  "tags": ["gateway", "approvalor", "vote"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000044",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "voter": { "userId": "u-vote", "userName": "审批人" },
+      "agree": { "userId": "u-agree", "userName": "同意后" },
+      "refuse": { "userId": "u-refuse", "userName": "拒绝后" }
+    },
+    "businessKey": "S44"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "voter" } },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "voter",
+      "args": {
+        "opinionAttitude": "Yes",
+        "nextAssignees": { "UserTask_Agree": "agree", "UserTask_Refuse": "refuse" }
+      }
+    },
+    { "id": "s3", "verb": "approve", "actor": "agree" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 }
+  },
+  "options": { "keepOnFailure": true }
+}

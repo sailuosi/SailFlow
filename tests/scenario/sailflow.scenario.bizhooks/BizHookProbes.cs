@@ -7,9 +7,12 @@ namespace sailflow.scenario.bizhooks;
 
 public static class BizHookProbes
 {
+    public const string H03ProcessId = "b1e0e001-5eed-4000-8000-0000000000a3";
+    public const string H05ProcessId = "b1e0e001-5eed-4000-8000-0000000000a5";
+
     /// <summary>
-    /// 注册 Sync 探针：Started / Completed(OnFinish) / Rejected。
-    /// 逻辑名：ProcessStatus、OnFinish。
+    /// 注册 Sync 探针：Started / Completed(OnFinish) / Rejected；
+    /// Gate 拒绝 H03；Sync Hook 记 H05 推进；Notifier 记账 Created/Urged 等。
     /// </summary>
     public static void Register(ISailCollection services, HookLedger ledger)
     {
@@ -40,6 +43,41 @@ public static class BizHookProbes
                 o.Match = HookMatch.All;
                 o.Mode = HookMode.Sync;
                 o.Events = [EventFireTypeEnum.OnProcessCompleted];
+            });
+
+        services.AddGate(
+            new ProbeFlowGate("Gate", ledger, [H03ProcessId]),
+            o =>
+            {
+                o.Match = HookMatch.Whitelist;
+                o.ProcessIds = [H03ProcessId];
+            });
+
+        services.AddHook(
+            new ProbeFlowHook("SyncRewrite", ledger, ctx => new Dictionary<string, string>
+            {
+                ["event"] = ctx.EventType.ToString()
+            }),
+            o =>
+            {
+                o.Match = HookMatch.Whitelist;
+                o.ProcessIds = [H05ProcessId];
+                o.Mode = HookMode.Sync;
+                o.Events = [EventFireTypeEnum.OnProcessContinued];
+            });
+
+        services.AddNotifier(
+            new ProbeTaskNotifier("TaskNotifier", ledger),
+            o =>
+            {
+                o.Match = HookMatch.All;
+                o.TaskKinds =
+                [
+                    TaskNotifyKind.Created,
+                    TaskNotifyKind.Completed,
+                    TaskNotifyKind.Cancelled,
+                    TaskNotifyKind.Urged
+                ];
             });
     }
 

@@ -99,7 +99,12 @@ namespace sailflow.run{
                 }
 
                 if (passed == NodePassedTypeEnum.NotPassed)
+                {
+                    // ApprovalOrSplit 拒绝边是网关分流，不是 RejectMode 落点
+                    if (TryCompleteLeaveVetoForApprovalOr(kit, from, activityResource.Context))
+                        return from.CanNotRenewInstance == 0;
                     return ApplyLeaveVetoAsReject(kit, activityResource, from);
+                }
 
                 // Passed
                 CompleteActivityInstance(from.ActivityInstanceId, context, kit);

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  xmlns:sf="http://www.sailflow.com/schema/sf"
+  id="Definitions_S44ApprovalOr"
+  targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_b1e0e0015eed40008000000000000044" name="S44 ApprovalOr" isExecutable="true" sf:code="S44_APPROVAL_OR" sf:version="1">
+    <bpmn:startEvent id="StartEvent_1" name="开始">
+      <bpmn:outgoing>Flow_s_vote</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="UserTask_Vote" name="审批">
+      <bpmn:incoming>Flow_s_vote</bpmn:incoming>
+      <bpmn:outgoing>Flow_vote_gw</bpmn:outgoing>
+      <bpmn:extensionElements>
+        <sf:assigneeResolve type="" selectModel="Pick" params="{}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
+        <sf:opinionPolicy attitudeModel="Vote" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:inclusiveGateway id="Gw_Approval" name="审批分流" sf:code="approval_or">
+      <bpmn:incoming>Flow_vote_gw</bpmn:incoming>
+      <bpmn:outgoing>Flow_agree</bpmn:outgoing>
+      <bpmn:outgoing>Flow_refuse</bpmn:outgoing>
+      <bpmn:extensionElements>
+        <sf:gatewayDetail extraSplitType="ApprovalOrSplit" />
+      </bpmn:extensionElements>
+    </bpmn:inclusiveGateway>
+    <bpmn:userTask id="UserTask_Agree" name="同意支">
+      <bpmn:incoming>Flow_agree</bpmn:incoming>
+      <bpmn:outgoing>Flow_agree_end</bpmn:outgoing>
+      <bpmn:extensionElements>
+        <sf:assigneeResolve type="" selectModel="Pick" params="{}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:userTask id="UserTask_Refuse" name="拒绝支">
+      <bpmn:incoming>Flow_refuse</bpmn:incoming>
+      <bpmn:outgoing>Flow_refuse_end</bpmn:outgoing>
+      <bpmn:extensionElements>
+        <sf:assigneeResolve type="" selectModel="Pick" params="{}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:endEvent id="EndEvent_Agree" name="同意结束">
+      <bpmn:incoming>Flow_agree_end</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="EndEvent_Refuse" name="拒绝结束">
+      <bpmn:incoming>Flow_refuse_end</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_s_vote" sourceRef="StartEvent_1" targetRef="UserTask_Vote" />
+    <bpmn:sequenceFlow id="Flow_vote_gw" sourceRef="UserTask_Vote" targetRef="Gw_Approval" />
+    <bpmn:sequenceFlow id="Flow_agree" name="同意" sourceRef="Gw_Approval" targetRef="UserTask_Agree">
+      <bpmn:extensionElements>
+        <sf:groupBehaviours approval="Agreed" />
+      </bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_refuse" name="拒绝" sourceRef="Gw_Approval" targetRef="UserTask_Refuse">
+      <bpmn:extensionElements>
+        <sf:groupBehaviours approval="Refused" />
+      </bpmn:extensionElements>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_agree_end" sourceRef="UserTask_Agree" targetRef="EndEvent_Agree" />
+    <bpmn:sequenceFlow id="Flow_refuse_end" sourceRef="UserTask_Refuse" targetRef="EndEvent_Refuse" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_b1e0e0015eed40008000000000000044">
+      <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1">
+        <dc:Bounds x="140" y="160" width="36" height="36" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
