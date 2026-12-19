@@ -68,6 +68,7 @@ export const views: Record<RouteFileKey, RawRouteComponent> = {
   _widgets_officeman_views_crm_receipt_Page_Biz_Sa_CrmReceiptList: () => import("@/widgets/officeman/views/crm/receipt/Page/Biz_Sa_CrmReceiptList.vue"),
   _widgets_officeman_views_crm_sku_Page_Biz_Sa_CrmSkuList: () => import("@/widgets/officeman/views/crm/sku/Page/Biz_Sa_CrmSkuList.vue"),
   _widgets_officeman_views_crm_skucategory_Page_Biz_Sa_CrmskucategoryList: () => import("@/widgets/officeman/views/crm/skucategory/Page/Biz_Sa_CrmskucategoryList.vue"),
+  _widgets_officeman_views_crm_skucategory_Page_Biz_Sa_CrmSkuCategorySelect: () => import("@/widgets/officeman/views/crm/skucategory/Page/Biz_Sa_CrmSkuCategorySelect.vue"),
   _widgets_officeman_views_crm_stats_CrmStatsPage: () => import("@/widgets/officeman/views/crm/stats/CrmStatsPage.vue"),
   _widgets_officeman_views_ebook_category_Page_Biz_Sa_EbCataList: () => import("@/widgets/officeman/views/ebook/category/Page/Biz_Sa_EbCataList.vue"),
   _widgets_officeman_views_ebook_material_Page_Biz_Sa_EbMatList: () => import("@/widgets/officeman/views/ebook/material/Page/Biz_Sa_EbMatList.vue"),

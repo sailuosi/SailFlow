@@ -135,6 +135,9 @@ builder.Services.AddControllers(options =>
         options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
         // Biz 前端新增常传 id: null；非空 Guid 默认无法反序列化
         options.JsonSerializerOptions.Converters.Add(new NullableGuidJsonConverter());
+        // fminput datetime 绑定值为 yyyy-MM-dd HH:mm:ss，默认 STJ 只接受 ISO 8601
+        options.JsonSerializerOptions.Converters.Add(new FlexibleDateTimeJsonConverter());
+        options.JsonSerializerOptions.Converters.Add(new FlexibleNullableDateTimeJsonConverter());
     })
     .AddApplicationPart(typeof(BizSysUserListController).Assembly)
     .AddApplicationPart(typeof(AiChatController).Assembly)

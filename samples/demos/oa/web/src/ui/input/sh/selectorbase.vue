@@ -16,7 +16,8 @@
                 @remove="onRmLinkItem"
             >
 
-                <template #dropdown>
+                <template #dropdown="dd">
+                    <slot name="dropdown" v-bind="dd" :list="selectList" :select="onSelect" :query="query">
                     <searchbody :list="selectList" :rowKey="rowKey"
                         :onload="loadListForSearchBody"
                         @update:modelValue="onSelect($event)"
@@ -35,6 +36,7 @@
                             </el-button>
                         </template>
                     </searchbody>
+                    </slot>
                 </template>
                 <template #tag="opt">
                     <slot name="tag" v-bind="opt"></slot>

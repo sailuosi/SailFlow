@@ -80,6 +80,7 @@ declare module "@elegant-router/types" {
     "_widgets_officeman_views_crm_receipt_Page_Biz_Sa_CrmReceiptList": "/widgets/officeman/views/crm/receipt/Page/Biz_Sa_CrmReceiptList";
     "_widgets_officeman_views_crm_sku_Page_Biz_Sa_CrmSkuList": "/widgets/officeman/views/crm/sku/Page/Biz_Sa_CrmSkuList";
     "_widgets_officeman_views_crm_skucategory_Page_Biz_Sa_CrmskucategoryList": "/widgets/officeman/views/crm/skucategory/Page/Biz_Sa_CrmskucategoryList";
+    "_widgets_officeman_views_crm_skucategory_Page_Biz_Sa_CrmSkuCategorySelect": "/widgets/officeman/views/crm/skucategory/Page/Biz_Sa_CrmSkuCategorySelect";
     "_widgets_officeman_views_crm_stats_CrmStatsPage": "/widgets/officeman/views/crm/stats/CrmStatsPage";
     "_widgets_officeman_views_ebook_category_Page_Biz_Sa_EbCataList": "/widgets/officeman/views/ebook/category/Page/Biz_Sa_EbCataList";
     "_widgets_officeman_views_ebook_material_Page_Biz_Sa_EbMatList": "/widgets/officeman/views/ebook/material/Page/Biz_Sa_EbMatList";

@@ -39,6 +39,17 @@ export function loadCrmDealSelector(para) {
   });
 }
 
+export function normalizeCrmSkuCategoryRow(r) {
+  if (!r || typeof r !== 'object') return r;
+  return {
+    ...r,
+    Sa_CrmSkuCategoryOID: r.Sa_CrmSkuCategoryOID ?? r.sa_CrmSkuCategoryOID ?? null,
+    CategoryName: r.CategoryName ?? r.categoryName ?? '',
+    ParentOID: r.ParentOID ?? r.parentOID ?? null,
+    ParentName: r.ParentName ?? r.parentName ?? '',
+  };
+}
+
 /** 客户选择器轻量快搜 */
 export function loadCrmAccountSelector(para) {
   return request({
@@ -48,5 +59,21 @@ export function loadCrmAccountSelector(para) {
   }).then(res => {
     const list = Array.isArray(res) ? res : (res?.data || res?.Data || []);
     return list.map(normalizeCrmAccountRow);
+  });
+}
+
+/** 产品分类选择器轻量快搜 */
+export function loadCrmSkuCategorySelector(para) {
+  return request({
+    url: '/biz/sacrmskucategorylist/sh/skucategory',
+    method: 'post',
+    data: {
+      keyword: para?.keyword ?? para?.txt ?? '',
+      top: para?.top ?? 50,
+      excludeOid: para?.excludeOid || undefined
+    }
+  }).then(res => {
+    const list = Array.isArray(res) ? res : (res?.data || res?.Data || []);
+    return list.map(normalizeCrmSkuCategoryRow);
   });
 }

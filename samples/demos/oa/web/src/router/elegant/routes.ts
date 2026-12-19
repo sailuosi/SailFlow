@@ -339,6 +339,12 @@ export const routes: AutoRouterRoute[] = [
     component: '_widgets_officeman_views_crm_skucategory_Page_Biz_Sa_CrmskucategoryList',
   },
   {
+    name: '_widgets_officeman_views_crm_skucategory_Page_Biz_Sa_CrmSkuCategorySelect',
+    path: '/widgets/officeman/views/crm/skucategory/Page/Biz_Sa_CrmSkuCategorySelect',
+    layout: 'base',
+    component: '_widgets_officeman_views_crm_skucategory_Page_Biz_Sa_CrmSkuCategorySelect',
+  },
+  {
     name: '_widgets_officeman_views_crm_stats_CrmStatsPage',
     path: '/widgets/officeman/views/crm/stats/CrmStatsPage',
     layout: 'base',
