@@ -66,6 +66,18 @@ public static class BizHookProbes
                 o.Events = [EventFireTypeEnum.OnProcessContinued];
             });
 
+        services.AddHook(
+            new ProbeFlowHook("Consulted", ledger, ctx => new Dictionary<string, string>
+            {
+                ["event"] = ctx.EventType.ToString()
+            }),
+            o =>
+            {
+                o.Match = HookMatch.All;
+                o.Mode = HookMode.Sync;
+                o.Events = [EventFireTypeEnum.OnProcessConsulted];
+            });
+
         services.AddNotifier(
             new ProbeTaskNotifier("TaskNotifier", ledger),
             o =>
@@ -76,7 +88,8 @@ public static class BizHookProbes
                     TaskNotifyKind.Created,
                     TaskNotifyKind.Completed,
                     TaskNotifyKind.Cancelled,
-                    TaskNotifyKind.Urged
+                    TaskNotifyKind.Urged,
+                    TaskNotifyKind.Entrusted
                 ];
             });
     }

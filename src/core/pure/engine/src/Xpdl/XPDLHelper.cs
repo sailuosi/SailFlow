@@ -24,6 +24,7 @@ namespace sailflow.xml
             if (activityType == ActivityTypeEnum.TaskNode
                     || activityType == ActivityTypeEnum.ServiceNode
                     || activityType == ActivityTypeEnum.AIServiceNode
+                    || activityType == ActivityTypeEnum.ScriptNode
                     || activityType == ActivityTypeEnum.MultiSignNode
                     || activityType == ActivityTypeEnum.SubProcessNode
                     || activityType == ActivityTypeEnum.StartNode

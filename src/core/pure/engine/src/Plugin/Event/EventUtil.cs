@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -14,6 +15,9 @@ namespace sailflow.events
         public static string CompositeJsonValue(string arguments, IEventService eventService)
         {
             var jsonValue = string.Empty;
+            if (string.IsNullOrWhiteSpace(arguments))
+                return jsonValue;
+
             var arguValue = string.Empty;
             var arguList = arguments.Split(',');
 
@@ -57,6 +61,8 @@ namespace sailflow.events
         public static IDictionary<string, object> CompositeSqlParametersValue(string arguments, IEventService eventService)
         {
             var parameters = new Dictionary<string, object>();
+            if (string.IsNullOrWhiteSpace(arguments))
+                return parameters;
 
             var arguValue = string.Empty;
             var arguList = arguments.Split(',');
@@ -74,6 +80,9 @@ namespace sailflow.events
         public static IDictionary<string, string> CompositeKeyValue(string arguments, IEventService eventService)
         {
             var dictionary = new Dictionary<string, string>();
+            if (string.IsNullOrWhiteSpace(arguments))
+                return dictionary;
+
             var arguValue = string.Empty;
             var arguList = arguments.Split(',');
             foreach (var name in arguList)
@@ -89,6 +98,9 @@ namespace sailflow.events
         /// </summary>
         public static object[] CompositeParameterValues(string arguments, IEventService eventService)
         {
+            if (string.IsNullOrWhiteSpace(arguments))
+                return Array.Empty<object>();
+
             var arguList = arguments.Split(',');
             object[] valueArray = new object[arguList.Length];
             for (var i = 0; i < arguList.Length; i++)

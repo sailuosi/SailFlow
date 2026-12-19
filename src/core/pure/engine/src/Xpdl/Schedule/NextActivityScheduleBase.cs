@@ -85,7 +85,9 @@ namespace sailflow.xml
                         out resultType);
                 }
             }
-            else if (forwardTransition.ToActivity.ActivityType == ActivityTypeEnum.ServiceNode)
+            else if (forwardTransition.ToActivity.ActivityType == ActivityTypeEnum.ServiceNode
+                || forwardTransition.ToActivity.ActivityType == ActivityTypeEnum.AIServiceNode
+                || forwardTransition.ToActivity.ActivityType == ActivityTypeEnum.ScriptNode)
             {
                 NextActivityScheduleBase activitySchedule = DefaultProcessModelFactory.CreateActivityScheduleIntermediate(this.ProcessModel);
                 child = activitySchedule.GetNextActivityListFromGateway(forwardTransition,

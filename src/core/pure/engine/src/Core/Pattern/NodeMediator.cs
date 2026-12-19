@@ -387,6 +387,22 @@ namespace sailflow.run{
         }
 
         /// <summary>
+        /// 自动节点重算资源后，把上一拍已经明确指定的下一跳办理人覆写回去。
+        /// </summary>
+        private static void OverlayExplicitNextPerformers(ActivityResource target, ActivityResource source)
+        {
+            if (target == null || source?.NextActivityPerformers == null || source.NextActivityPerformers.Count == 0)
+                return;
+            target.NextActivityPerformers ??= new Dictionary<string, PerformerList>();
+            foreach (var kv in source.NextActivityPerformers)
+            {
+                if (string.IsNullOrEmpty(kv.Key) || kv.Value == null || kv.Value.Count == 0)
+                    continue;
+                target.NextActivityPerformers[kv.Key] = kv.Value;
+            }
+        }
+
+        /// <summary>
         /// 递归执行后续节点：
         /// 1) 创建常规任务节点；
         /// 2) 创建会签（多实例）节点。
@@ -764,6 +780,8 @@ namespace sailflow.run{
                     activityResource.Context,
                     newConditionKeyValuePair);
 
+                OverlayExplicitNextPerformers(newActivityResource, activityResource);
+
                 ContinueForwardCurrentNodeRecurisivly(aiServiceNodeMediator.LinkContext.CurrentActivity,
                     currentActivityInstance,
                     aiServiceNextMatchedResult.Root,
@@ -843,6 +861,9 @@ namespace sailflow.run{
                     activityResource.Context,
                     newConditionKeyValuePair);
 
+                // 发起时 Pick 的下一跳办理人须带到服务节点之后，勿回落成发起人
+                OverlayExplicitNextPerformers(newActivityResource, activityResource);
+
                 // 继续遍历后续子节点
                 ContinueForwardCurrentNodeRecurisivly(serviceNodeMediator.LinkContext.CurrentActivity,
                     currentActivityInstance,
@@ -897,12 +918,40 @@ namespace sailflow.run{
                 Kit);
             if (scriptExecutedResult.Status == NodeAutoExecutedStatus.Successed)
             {
+                var outputVariableNameList = ActivityForwardContext.ProcessModel.GetActivityOutputVarialbeNameList(comp.Activity);
+
+                var pvm = Sail.ManagerFactory.ProcessVariables;
+                var currentActivityVariableList = pvm.GetVariableListByActivity(Kit, ActivityForwardContext.ProcessInstance.ProcessInstanceId, toActivityInstance.ActivityInstanceId,
+                    outputVariableNameList);
+                var newConditionKeyValuePair = MergeActivityConditions(activityResource, currentActivityVariableList);
+
+                var processModelBPMNCore = new ProcessModelBPMNCore();
+                var scriptNextMatchedResult = processModelBPMNCore.GetNextActivityTreeListCore(
+                    Sail, ActivityForwardContext.ProcessModel, comp.Activity.ActivityId,
+                    toActivityInstance.ActivityInstanceId, newConditionKeyValuePair, Kit,
+                    context: activityResource?.Context);
+
+                if (scriptNextMatchedResult.MatchedType != NextActivityMatchedType.Successed
+                    || scriptNextMatchedResult.Root == null
+                    || scriptNextMatchedResult.Root.HasChildren == false)
+                {
+                    throw new WfRuntimeException(
+                        "ScriptTask output variables did not match any outgoing transition conditions.");
+                }
+
+                var newActivityResource = Sail.RuntimeFactory.CreateActivityResource(ActivityForwardContext.ProcessModel,
+                    scriptNextMatchedResult.Root,
+                    activityResource.Context,
+                    newConditionKeyValuePair);
+
+                OverlayExplicitNextPerformers(newActivityResource, activityResource);
+
                 ContinueForwardCurrentNodeRecurisivly(scriptNodeMediator.LinkContext.CurrentActivity,
                     toActivityInstance,
-                    comp,
-                    conditionKeyValuePair,
+                    scriptNextMatchedResult.Root,
+                    newConditionKeyValuePair,
                     isNotParsedForward,
-                    activityResource,
+                    newActivityResource,
                     ref mediatorResult);
             }
             else

@@ -1,0 +1,35 @@
+{
+  "id": "H08-notifier-cancelled",
+  "suite": "bizhooks",
+  "title": "取消实例：Notifier Cancelled",
+  "tags": ["hooks", "notifier", "cancel"],
+  "process": {
+    "ref": "../../engine/S01-linear-approve/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000d1",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver": { "userId": "u-apr", "userName": "乙" }
+    },
+    "businessKey": "H08"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver" } },
+    { "id": "s2", "verb": "cancel", "actor": "approver" }
+  ],
+  "expect": {
+    "processInstance": { "status": "canceled" },
+    "openTasks": { "count": 0 },
+    "hooks": {
+      "match": "orderedSubtree",
+      "calls": [
+        { "hook": "TaskNotifier", "payload": { "kind": "Created" } },
+        { "hook": "TaskNotifier", "payload": { "kind": "Cancelled" } }
+      ],
+      "never": ["OnFinish"]
+    }
+  },
+  "options": { "keepOnFailure": true }
+}

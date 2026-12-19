@@ -72,6 +72,7 @@ namespace sailflow.xml
                 .ConvertSections()
                 .ConvertServices()
                 .ConvertAIServices()
+                .ConvertScripts()
                 .ConvertBoundires()
                 .ConvertRuleConfigs()
                 .ConvertVariables()

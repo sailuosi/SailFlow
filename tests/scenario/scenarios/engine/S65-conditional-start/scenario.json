@@ -1,0 +1,33 @@
+{
+  "id": "S65-conditional-start",
+  "suite": "engine",
+  "title": "条件开始事件：days<3 满足后发起并办结",
+  "mapsTo": "条件启动",
+  "tags": ["conditional", "start"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000065",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver": { "userId": "u-apr", "userName": "乙" }
+    },
+    "businessKey": "S65"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": { "assignee": "approver", "days": "1" }
+    },
+    { "id": "s2", "verb": "approve", "actor": "approver" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 }
+  },
+  "options": { "keepOnFailure": true }
+}

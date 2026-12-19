@@ -1,0 +1,35 @@
+{
+  "id": "S58-signforward-fold-send",
+  "suite": "engine",
+  "title": "前加签折合：加签人办完后仍回到发起人，未自动出节点",
+  "mapsTo": "专题测试 S4",
+  "tags": ["signforward", "fold"],
+  "process": {
+    "ref": "../S01-linear-approve/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000d1",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver": { "userId": "u-apr", "userName": "乙" },
+      "signer": { "userId": "u-sign", "userName": "加签人" }
+    },
+    "businessKey": "S58"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver" } },
+    {
+      "id": "s2",
+      "verb": "signForward",
+      "actor": "approver",
+      "args": { "mode": "SignForwardBefore", "toActor": "signer" }
+    },
+    { "id": "s3", "verb": "approve", "actor": "signer" }
+  ],
+  "expect": {
+    "processInstance": { "status": "running" },
+    "openTasks": { "count": 1, "containsActors": ["approver"] }
+  },
+  "options": { "keepOnFailure": true }
+}

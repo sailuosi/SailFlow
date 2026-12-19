@@ -183,6 +183,12 @@ public sealed class EngineScenarioHost : IScenarioHost
             case "startbymessage":
                 ExecuteStartByMessage(step, actor, ctx);
                 break;
+            case "startbytimer":
+                ExecuteStartByTimer(step, actor, ctx);
+                break;
+            case "savevariable":
+                ExecuteSaveVariable(step, actor, ctx);
+                break;
             case "approve":
             case "run":
                 ExecuteApprove(step, actor, ctx);
@@ -410,6 +416,41 @@ public sealed class EngineScenarioHost : IScenarioHost
         CaptureStarted(exec, ctx, bizPk, "startByMessage");
         if (string.IsNullOrWhiteSpace(ctx.ProcessId))
             ctx.ProcessId = processId;
+    }
+
+    void ExecuteStartByTimer(ScenarioStep step, ScenarioActor actor, RunContext ctx)
+    {
+        var processId = string.IsNullOrWhiteSpace(ctx.Package.Process.ProcessId)
+            ? ReadProcessMeta(File.ReadAllText(ctx.Package.ResolvedProcessFile)).ProcessId
+            : ctx.Package.Process.ProcessId!.Trim();
+        var version = string.IsNullOrWhiteSpace(ctx.Package.Process.Version) ? "1" : ctx.Package.Process.Version!.Trim();
+        var def = Client.ManagerFactory.Processes.GetByVersion(processId, version);
+        if (def?.StartType != (byte)ProcessStartTypeEnum.Timer)
+            throw new InvalidOperationException(
+                $"startByTimer requires StartType=Timer after SetProcessTimerType; actual={def?.StartType}.");
+
+        ExecuteStart(step, actor, ctx);
+    }
+
+    void ExecuteSaveVariable(ScenarioStep step, ScenarioActor actor, RunContext ctx)
+    {
+        if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
+            throw new InvalidOperationException("saveVariable requires processInstanceId from start.");
+
+        var name = TryGetArg(step, "name");
+        var value = TryGetArg(step, "value");
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(value))
+            throw new InvalidOperationException("saveVariable requires args.name and args.value.");
+
+        Wf.SaveProcessVariable(new ProcessVariableEntity
+        {
+            ProcessInstanceId = ctx.ProcessInstanceId,
+            ProcessId = ctx.ProcessId,
+            BizPK = ctx.BizPK,
+            VariableScope = ProcessVariableScopeEnum.Process.ToString(),
+            Name = name,
+            Value = value
+        });
     }
 
     static void CaptureStarted(WfExecutedResult exec, RunContext ctx, string bizPk, string verb)
@@ -850,10 +891,26 @@ public sealed class EngineScenarioHost : IScenarioHost
         var list = new PerformerList();
         foreach (var a in assignees)
             list.Add(ToPerformer(a));
-        return new Dictionary<string, PerformerList>
+        var map = new Dictionary<string, PerformerList>
         {
             [activityId!] = list
         };
+
+        // 开始后首跳若是 Service/Script 等自动节点，运行时按 NextActivityPerformers 键过滤；
+        // 办理人仍挂在其后的人工岗，自动节点键复用同一批人以免被裁掉。
+        var model = Client.ProcessModelFactory.CreateByProcess(processId, version);
+        var start = model.GetStartActivity();
+        if (start != null)
+        {
+            foreach (var tran in model.GetForwardTransitionList(start.ActivityId) ?? [])
+            {
+                var hopId = tran?.ToActivity?.ActivityId;
+                if (!string.IsNullOrWhiteSpace(hopId) && !map.ContainsKey(hopId!))
+                    map[hopId!] = list;
+            }
+        }
+
+        return map;
     }
 
     IDictionary<string, PerformerList> ResolveNextPerformers(

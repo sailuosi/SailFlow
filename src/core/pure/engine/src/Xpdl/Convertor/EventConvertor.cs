@@ -76,6 +76,11 @@ namespace sailflow.xml
                         }
                     }
                 }
+                else if (triggerType == TriggerTypeEnum.Timer)
+                {
+                    triggerDetail.Expression = ReadTimerExpression(eventDefinitionNode);
+                    triggerDetail.MessageDirection = GetMessageDirectionFromEventNode(eventNode);
+                }
                 entity.TriggerDetail = triggerDetail;
             }
             return entity;
@@ -147,6 +152,34 @@ namespace sailflow.xml
                 messageDirection = MessageDirectionEnum.Throw;
             }
             return messageDirection;
+        }
+
+        /// <summary>定时表达式：子节点 timeDuration/timeCycle/timeDate 正文，或同名属性。</summary>
+        static string ReadTimerExpression(XmlNode eventDefinitionNode)
+        {
+            if (eventDefinitionNode == null)
+                return null;
+            foreach (XmlNode child in eventDefinitionNode.ChildNodes)
+            {
+                if (child == null)
+                    continue;
+                var local = child.LocalName;
+                if (local is "timeDuration" or "timeCycle" or "timeDate")
+                {
+                    var text = child.InnerText?.Trim();
+                    if (!string.IsNullOrEmpty(text))
+                        return text;
+                }
+            }
+
+            foreach (var attrName in new[] { "timeDuration", "timeCycle", "timeDate" })
+            {
+                var attr = XMLHelper.GetXmlAttribute(eventDefinitionNode, attrName);
+                if (!string.IsNullOrEmpty(attr))
+                    return attr;
+            }
+
+            return eventDefinitionNode.InnerText?.Trim();
         }
 
     }

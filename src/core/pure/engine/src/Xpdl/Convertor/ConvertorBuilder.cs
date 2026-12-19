@@ -445,6 +445,8 @@ namespace sailflow.xml
                 List<ServiceDetail> serviceList = new List<ServiceDetail>();
                 foreach (XmlNode element in xmlServiceList)
                 {
+                    if (element == null || element.NodeType != XmlNodeType.Element)
+                        continue;
                     serviceList.Add(ConvertXmlServiceNodeToServiceEntity(element));
                 }
                 mActivityEntity.ServiceList = serviceList;
@@ -485,6 +487,8 @@ namespace sailflow.xml
                 List<ScriptDetail> scriptList = new List<ScriptDetail>();
                 foreach (XmlNode element in xmlScriptList)
                 {
+                    if (element == null || element.NodeType != XmlNodeType.Element)
+                        continue;
                     scriptList.Add(ConvertXmlScriptNodeToScriptEntity(element));
                 }
                 mActivityEntity.ScriptList = scriptList;
