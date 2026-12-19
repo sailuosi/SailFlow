@@ -8,7 +8,7 @@
     </header>
     <main class="biz-page__main">
       <el-alert
-        title="提交后立即启流（FormCode=TimeOff）。折合天数由服务端计算。"
+        title="先保存草稿，再打开发起弹窗提交审批。折合天数由服务端计算。"
         type="info"
         show-icon
         :closable="false"
@@ -33,27 +33,47 @@
             <el-input v-model="draft.Excuse" type="textarea" :rows="4" style="max-width: 480px" />
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" :loading="saving" @click="onCreate">提交并发起</el-button>
+            <el-button :loading="saving" @click="onSaveDraft">保存草稿</el-button>
+            <el-button type="primary" :loading="saving" @click="onSubmit">提交审批</el-button>
           </el-form-item>
         </el-form>
       </el-card>
     </main>
+    <BizStartDialog
+      v-model="startVisible"
+      biz-key="TimeOff"
+      :biz-pk="draftId"
+      :conditions="startConditions"
+      :after-start="afterTimeOffStartBind"
+      @done="onStartDone"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { asOne, sailFail } from '@sail/api/bizDoc';
-import { createTimeOff, TIMEOFF_DETAIL_PATH, TIMEOFF_LIST_PATH, type TimeOffRow } from '@sail/api/timeOff';
+import { saveTimeOffDraft, updateTimeOff, TIMEOFF_DETAIL_PATH, TIMEOFF_LIST_PATH, type TimeOffRow } from '@sail/api/timeOff';
+import { afterTimeOffStartBind } from '@sail/api/bizStart';
 import { unpackSailResult } from '@sail/utils/sailResult';
+import BizStartDialog from '@sail/components/start/BizStartDialog.vue';
 
 defineOptions({ name: 'TimeOffCreatePage' });
 
 const router = useRouter();
 const saving = ref(false);
+const draftId = ref('');
+const startVisible = ref(false);
 const draft = reactive({ LeaveKind: 2, Excuse: '', BeginAt: '', FinishAt: '' });
+const startConditions = computed(() => {
+  if (!draft.BeginAt || !draft.FinishAt) return { span_days: '1' };
+  const begin = new Date(String(draft.BeginAt).slice(0, 10));
+  const finish = new Date(String(draft.FinishAt).slice(0, 10));
+  const days = Math.floor((finish.getTime() - begin.getTime()) / 86400000) + 1;
+  return { span_days: String(Math.max(1, days || 1)) };
+});
 
 function todayStamp() {
   const d = new Date();
@@ -67,36 +87,62 @@ onMounted(() => {
   draft.FinishAt = `${day}T18:00:00`;
 });
 
-async function onCreate() {
+async function persistDraft() {
   if (!draft.BeginAt || !draft.FinishAt || !draft.Excuse.trim()) {
     ElMessage.warning('请填写起止与事由');
-    return;
+    return null;
   }
   saving.value = true;
   try {
-    const data = await createTimeOff({
-      LeaveKind: draft.LeaveKind,
-      Excuse: draft.Excuse.trim(),
-      BeginAt: draft.BeginAt,
-      FinishAt: draft.FinishAt
-    });
+    const data = draftId.value
+      ? await updateTimeOff({
+          Id: draftId.value,
+          LeaveKind: draft.LeaveKind,
+          Excuse: draft.Excuse.trim(),
+          BeginAt: draft.BeginAt,
+          FinishAt: draft.FinishAt
+        })
+      : await saveTimeOffDraft({
+          LeaveKind: draft.LeaveKind,
+          Excuse: draft.Excuse.trim(),
+          BeginAt: draft.BeginAt,
+          FinishAt: draft.FinishAt
+        });
     const packed = unpackSailResult<TimeOffRow>(data);
     if (sailFail(data)) {
-      ElMessage.error(packed.message || '发起失败');
-      return;
+      ElMessage.error(packed.message || '保存失败');
+      return null;
     }
     const row = asOne<TimeOffRow>(packed.entity);
-    ElMessage.success('已提交并发起');
-    if (row?.ToffId) {
-      router.push({ path: TIMEOFF_DETAIL_PATH, query: { id: String(row.ToffId) } });
-    } else {
-      router.push(TIMEOFF_LIST_PATH);
-    }
+    draftId.value = String(row?.ToffId || '');
+    return row;
   } catch (e: unknown) {
     ElMessage.error(e instanceof Error ? e.message : String(e));
+    return null;
   } finally {
     saving.value = false;
   }
+}
+
+async function onSaveDraft() {
+  const row = await persistDraft();
+  if (!row?.ToffId) return;
+  ElMessage.success('草稿已保存');
+  router.push({ path: TIMEOFF_DETAIL_PATH, query: { id: String(row.ToffId) } });
+}
+
+async function onSubmit() {
+  const row = await persistDraft();
+  if (!row?.ToffId) return;
+  startVisible.value = true;
+}
+
+function onStartDone(payload: { processInstanceId: string }) {
+  if (draftId.value) {
+    router.push({ path: TIMEOFF_DETAIL_PATH, query: { id: draftId.value, pi: payload.processInstanceId } });
+    return;
+  }
+  router.push(TIMEOFF_LIST_PATH);
 }
 </script>
 

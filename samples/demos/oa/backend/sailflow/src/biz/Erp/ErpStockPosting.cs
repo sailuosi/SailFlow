@@ -8,12 +8,13 @@ public sealed class ErpStockPosting(ErpDocStore docs)
     public void PostIfNeeded(ErpDocCatalog.DocMeta meta, string bizPk, SQLBuilder kit)
     {
         if (meta.Posting == ErpDocCatalog.PostingKind.None) return;
-        var header = docs.GetHeader(meta, bizPk, kit)
+        var sql = ErpDocStore.BizSql();
+        var header = docs.GetHeader(meta, bizPk)
             ?? throw new InvalidOperationException("bill not found for posting");
         if (ErpDocStore.AsInt(header.GetValueOrDefault("Posted")) == 1) return;
 
         var headerId = ErpDocStore.AsGuid(header[meta.HeaderOid]) ?? Guid.Empty;
-        var lines = docs.GetLines(meta, headerId, kit);
+        var lines = docs.GetLines(meta, headerId);
         var whId = ErpDocStore.AsGuid(header.GetValueOrDefault("WarehouseOID"));
         var whName = ErpDocStore.AsStr(header.GetValueOrDefault("WarehouseName"));
         var billNo = ErpDocStore.AsStr(header.GetValueOrDefault("BillNo"));
@@ -24,21 +25,21 @@ public sealed class ErpStockPosting(ErpDocStore docs)
             case ErpDocCatalog.PostingKind.Xin:
             case ErpDocCatalog.PostingKind.Sr:
                 foreach (var ln in lines)
-                    AdjustStock(kit, ln, whId, whName, +ErpDocStore.AsDec(ln.GetValueOrDefault("Count")), headerId, billNo, meta.FormCode);
+                    AdjustStock(sql, ln, whId, whName, +ErpDocStore.AsDec(ln.GetValueOrDefault("Count")), headerId, billNo, meta.FormCode);
                 if (meta.Posting == ErpDocCatalog.PostingKind.Pin)
-                    WriteBackOrderQty(kit, lines, "Sa_ErpPoLine", "Sa_ErpPoLineOID", "InCount");
+                    WriteBackOrderQty(sql, lines, "Sa_ErpPoLine", "Sa_ErpPoLineOID", "InCount");
                 if (meta.Posting == ErpDocCatalog.PostingKind.Sr)
-                    WriteBackOrderQty(kit, lines, "Sa_ErpSoLine", "Sa_ErpSoLineOID", "ReturnCount");
+                    WriteBackOrderQty(sql, lines, "Sa_ErpSoLine", "Sa_ErpSoLineOID", "ReturnCount");
                 break;
             case ErpDocCatalog.PostingKind.Pr:
             case ErpDocCatalog.PostingKind.Xout:
             case ErpDocCatalog.PostingKind.Sout:
                 foreach (var ln in lines)
-                    AdjustStock(kit, ln, whId, whName, -ErpDocStore.AsDec(ln.GetValueOrDefault("Count")), headerId, billNo, meta.FormCode);
+                    AdjustStock(sql, ln, whId, whName, -ErpDocStore.AsDec(ln.GetValueOrDefault("Count")), headerId, billNo, meta.FormCode);
                 if (meta.Posting == ErpDocCatalog.PostingKind.Pr)
-                    WriteBackOrderQty(kit, lines, "Sa_ErpPoLine", "Sa_ErpPoLineOID", "ReturnCount");
+                    WriteBackOrderQty(sql, lines, "Sa_ErpPoLine", "Sa_ErpPoLineOID", "ReturnCount");
                 if (meta.Posting == ErpDocCatalog.PostingKind.Sout)
-                    WriteBackOrderQty(kit, lines, "Sa_ErpSoLine", "Sa_ErpSoLineOID", "OutCount");
+                    WriteBackOrderQty(sql, lines, "Sa_ErpSoLine", "Sa_ErpSoLineOID", "OutCount");
                 break;
             case ErpDocCatalog.PostingKind.Move:
                 var toWh = ErpDocStore.AsGuid(header.GetValueOrDefault("ToWarehouseOID"));
@@ -47,8 +48,8 @@ public sealed class ErpStockPosting(ErpDocStore docs)
                 foreach (var ln in lines)
                 {
                     var qty = ErpDocStore.AsDec(ln.GetValueOrDefault("Count"));
-                    AdjustStock(kit, ln, whId, whName, -qty, headerId, billNo, meta.FormCode);
-                    AdjustStock(kit, ln, toWh, toName, +qty, headerId, billNo, meta.FormCode);
+                    AdjustStock(sql, ln, whId, whName, -qty, headerId, billNo, meta.FormCode);
+                    AdjustStock(sql, ln, toWh, toName, +qty, headerId, billNo, meta.FormCode);
                 }
                 break;
             case ErpDocCatalog.PostingKind.Check:
@@ -56,19 +57,19 @@ public sealed class ErpStockPosting(ErpDocStore docs)
                 {
                     var target = ErpDocStore.AsDec(ln.GetValueOrDefault("Count"));
                     if (target < 0) throw new InvalidOperationException("盘点数量不能为负");
-                    var cur = GetStockCount(kit, ErpDocStore.AsGuid(ln.GetValueOrDefault("ProductOID")), whId);
-                    AdjustStock(kit, ln, whId, whName, target - cur, headerId, billNo, meta.FormCode);
+                    var cur = GetStockCount(sql, ErpDocStore.AsGuid(ln.GetValueOrDefault("ProductOID")), whId);
+                    AdjustStock(sql, ln, whId, whName, target - cur, headerId, billNo, meta.FormCode);
                 }
                 break;
             case ErpDocCatalog.PostingKind.Pay:
-                WriteBackMoney(kit, lines, "Sa_ErpPin", "Sa_ErpPinOID", "PaidAmount");
+                WriteBackMoney(sql, lines, "Sa_ErpPin", "Sa_ErpPinOID", "PaidAmount");
                 break;
             case ErpDocCatalog.PostingKind.Collect:
-                WriteBackMoney(kit, lines, "Sa_ErpSout", "Sa_ErpSoutOID", "CollectedAmount");
+                WriteBackMoney(sql, lines, "Sa_ErpSout", "Sa_ErpSoutOID", "CollectedAmount");
                 break;
         }
 
-        docs.MarkPosted(meta, headerId, kit);
+        docs.MarkPosted(meta, headerId);
     }
 
     static void WriteBackOrderQty(SQLBuilder kit, List<Dictionary<string, object?>> lines, string lineTable, string lineOid, string field)

@@ -40,6 +40,56 @@ public sealed class PermRequestController(
         postTypes = Array.Empty<object>()
     });
 
+    [HttpPost("draft")]
+    [Permission(OaAccessPermissionCodes.PermRequestsEdit)]
+    public IActionResult SaveDraft([FromBody] CreateBody? body)
+    {
+        if (body == null) return BadRequest("body required");
+        if (string.IsNullOrWhiteSpace(body.TargetKind) ||
+            (string.IsNullOrWhiteSpace(body.TargetCode) && body.TargetId == null))
+            return BadRequest("targetKind + targetCode/targetId required");
+        if (string.IsNullOrWhiteSpace(body.Reason))
+            return BadRequest("reason required");
+
+        SailAuthIdentity.BindCreator(User, out var account, out var displayName);
+        var applicantId = string.IsNullOrWhiteSpace(body.ApplicantId) ? account : body.ApplicantId!.Trim();
+        if (store.HasPending(applicantId, body.TargetKind!, body.TargetCode, body.TargetId))
+            return BadRequest("同一目标已有待审批申请");
+
+        var row = store.Insert(new PermRequestEntity
+        {
+            ApplicantId = applicantId,
+            ApplicantName = string.IsNullOrWhiteSpace(body.ApplicantName) ? displayName : body.ApplicantName!.Trim(),
+            InitiatorId = account,
+            TargetKind = body.TargetKind!.Trim(),
+            TargetCode = body.TargetCode?.Trim(),
+            TargetId = body.TargetId,
+            Reason = body.Reason!.Trim(),
+            ExpectedExpireAt = body.ExpectedExpireAt,
+            DocStatus = PermRequestStatus.Draft,
+            ConstraintRuleCode = body.ConstraintRuleCode,
+            AppliedAt = DateTime.Now
+        });
+        return Ok(row);
+    }
+
+    [HttpPost("afterStartBind")]
+    [Permission(OaAccessPermissionCodes.PermRequestsEdit)]
+    public IActionResult AfterStartBind([FromBody] AfterStartBindBody? body)
+    {
+        if (body == null || string.IsNullOrWhiteSpace(body.BillId) || string.IsNullOrWhiteSpace(body.ProcessInstanceId))
+            return BadRequest("billId and processInstanceId required");
+        if (!Guid.TryParse(body.ProcessInstanceId, out var iid))
+            return BadRequest("processInstanceId invalid");
+        var deny = store.CheckCanBindStart(body.BillId, iid);
+        if (deny != null) return BadRequest(deny);
+        var row = store.Get(body.BillId);
+        if (row == null) return NotFound();
+        Guid? procDef = Guid.TryParse(body.ProcessId, out var pd) ? pd : null;
+        store.BindStart(row, iid, procDef, body.Version, body.ProcessCode ?? body.ProcessKey);
+        return Ok(store.Get(body.BillId) ?? row);
+    }
+
     [HttpPost]
     [Permission(OaAccessPermissionCodes.PermRequestsEdit)]
     public async Task<IActionResult> Create([FromBody] CreateBody? body)
@@ -105,5 +155,15 @@ public sealed class PermRequestController(
         public string? Reason { get; set; }
         public DateTime? ExpectedExpireAt { get; set; }
         public string? ConstraintRuleCode { get; set; }
+    }
+
+    public sealed class AfterStartBindBody
+    {
+        public string? BillId { get; set; }
+        public string? ProcessInstanceId { get; set; }
+        public string? ProcessId { get; set; }
+        public string? ProcessCode { get; set; }
+        public string? ProcessKey { get; set; }
+        public string? Version { get; set; }
     }
 }

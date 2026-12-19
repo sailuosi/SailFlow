@@ -16,6 +16,7 @@ public class SailFormBindResolverTests
     [InlineData("CrmReceipt", "Biz_Sa_CrmReceiptHandle.vue", "receiptId")]
     [InlineData("ErpPo", "Biz_Sa_ErpBillHandle.vue", "billId")]
     [InlineData("SailLeave", "Biz_Sail_LeaveHandle.vue", "leaveId")]
+    [InlineData("PermRequest", "Biz_Sa_PermRequestHandle.vue", "permRequestId")]
     public void Resolve_registry_fallback_by_biz_channel(string channel, string viewContains, string pkProp)
     {
         var r = Sut().Resolve(processId: null, version: "1", bizChannel: channel, client: "pc");

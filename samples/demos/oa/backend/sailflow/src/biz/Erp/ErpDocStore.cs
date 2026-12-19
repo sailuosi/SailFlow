@@ -1,18 +1,20 @@
 using System.Data;
 using mooSQL.data;
-using sailflow.hosting;
+using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Sailflow.Biz.Crm;
 using SleveenAdmin.Sailflow.Biz.Hosting;
 
 namespace SleveenAdmin.Sailflow.Biz.Erp;
 
-/// <summary>分表单据读写（FormBiz / 过账共用 Kit）。</summary>
-public sealed class ErpDocStore(SailClient sail)
+/// <summary>分表单据读写；业务表固定主库，勿用 Sail 引擎库。</summary>
+public sealed class ErpDocStore
 {
+    internal static SQLBuilder BizSql() => DBCash.useSQL(MooSqlSetup.DefaultPosition);
+
     public Dictionary<string, object?>? GetHeader(ErpDocCatalog.DocMeta meta, string bizPk, SQLBuilder? kit = null)
     {
         if (!Guid.TryParse(bizPk, out var id)) return null;
-        var sql = kit ?? sail.UseRunSQL();
+        var sql = BizSql();
         var dt = sql.clear().select("mtb.*")
             .from($"{meta.HeaderTable} as mtb")
             .where($"mtb.{meta.HeaderOid}", id)
@@ -24,7 +26,7 @@ public sealed class ErpDocStore(SailClient sail)
 
     public List<Dictionary<string, object?>> GetLines(ErpDocCatalog.DocMeta meta, Guid headerId, SQLBuilder? kit = null)
     {
-        var sql = kit ?? sail.UseRunSQL();
+        var sql = BizSql();
         var dt = sql.clear().select("mtb.*")
             .from($"{meta.LineTable} as mtb")
             .where("mtb.HeaderOID", headerId)
@@ -42,7 +44,31 @@ public sealed class ErpDocStore(SailClient sail)
         return new { header, lines = GetLines(meta, oid, kit) };
     }
 
-    public void ApplyStatus(ErpDocCatalog.DocMeta meta, string bizPk, int status, SQLBuilder kit)
+    public string? CheckCanStart(ErpDocCatalog.DocMeta meta, string? bizPk)
+    {
+        if (string.IsNullOrWhiteSpace(bizPk)) return "业务主键 required";
+        var header = GetHeader(meta, bizPk);
+        if (header == null) return "bill not found";
+        return BizStartGate.DenyReason(
+            meta.Title,
+            AsInt(header.GetValueOrDefault("DocStatus")),
+            header.GetValueOrDefault("FlowStarted") is null or DBNull ? null : AsInt(header.GetValueOrDefault("FlowStarted")),
+            AsGuid(header.GetValueOrDefault("ProcInstId")));
+    }
+
+    public string? CheckCanBindStart(ErpDocCatalog.DocMeta meta, string? bizPk, Guid processInstanceId)
+    {
+        if (string.IsNullOrWhiteSpace(bizPk)) return "业务主键 required";
+        var header = GetHeader(meta, bizPk);
+        if (header == null) return "bill not found";
+        return BizStartGate.DenyBind(
+            meta.Title,
+            AsInt(header.GetValueOrDefault("DocStatus")),
+            AsGuid(header.GetValueOrDefault("ProcInstId")),
+            processInstanceId);
+    }
+
+    public void ApplyStatus(ErpDocCatalog.DocMeta meta, string bizPk, int status, SQLBuilder? kit = null)
     {
         var header = GetHeader(meta, bizPk, kit);
         if (header == null) return;
@@ -50,7 +76,7 @@ public sealed class ErpDocStore(SailClient sail)
         if (cur != BizDocStatus.Running && status is BizDocStatus.Approved or BizDocStatus.Rejected)
             return;
         var id = AsGuid(header[meta.HeaderOid]) ?? Guid.Empty;
-        kit.clear()
+        BizSql().clear()
             .set("DocStatus", status)
             .set("SYS_LAST_UPD", DateTime.Now)
             .setTable(meta.HeaderTable)
@@ -58,9 +84,9 @@ public sealed class ErpDocStore(SailClient sail)
             .doUpdate();
     }
 
-    public void MarkPosted(ErpDocCatalog.DocMeta meta, Guid id, SQLBuilder kit)
+    public void MarkPosted(ErpDocCatalog.DocMeta meta, Guid id, SQLBuilder? kit = null)
     {
-        kit.clear()
+        BizSql().clear()
             .set("Posted", 1)
             .set("SYS_LAST_UPD", DateTime.Now)
             .setTable(meta.HeaderTable)
@@ -70,8 +96,7 @@ public sealed class ErpDocStore(SailClient sail)
 
     public void SetRunning(ErpDocCatalog.DocMeta meta, Guid id, Guid? procDefId, string? procVer, SQLBuilder? kit = null)
     {
-        var sql = kit ?? sail.UseRunSQL();
-        sql.clear()
+        BizSql().clear()
             .set("DocStatus", BizDocStatus.Running)
             .set("ProcDefId", procDefId)
             .set("ProcVer", string.IsNullOrWhiteSpace(procVer) ? "1" : procVer)
@@ -83,8 +108,7 @@ public sealed class ErpDocStore(SailClient sail)
 
     public void SetProcInst(ErpDocCatalog.DocMeta meta, Guid id, Guid procInstId, SQLBuilder? kit = null)
     {
-        var sql = kit ?? sail.UseRunSQL();
-        sql.clear()
+        BizSql().clear()
             .set("ProcInstId", procInstId)
             .set("SYS_LAST_UPD", DateTime.Now)
             .setTable(meta.HeaderTable)
@@ -93,7 +117,7 @@ public sealed class ErpDocStore(SailClient sail)
     }
 
     public void ApplyFlowFields(ErpDocCatalog.DocMeta meta, Guid id, BizFlowFields.Patch patch, SQLBuilder? kit = null)
-        => BizFlowFields.ApplySaColumns(kit ?? sail.UseRunSQL(), meta.HeaderTable, meta.HeaderOid, id, patch);
+        => BizFlowFields.ApplySaColumns(BizSql(), meta.HeaderTable, meta.HeaderOid, id, patch);
 
     public static Guid? AsGuid(object? v)
     {

@@ -45,10 +45,10 @@ export function canDraftEdit(status?: number) {
   return n === DOC_DRAFT || n === DOC_REJECTED;
 }
 
-/** 请假：审批中或驳回可改单 */
+/** 请假：草稿、审批中或驳回可改单 */
 export function canTimeOffEdit(status?: number) {
   const n = Number(status);
-  return n === DOC_RUNNING || n === DOC_REJECTED;
+  return n === DOC_DRAFT || n === DOC_RUNNING || n === DOC_REJECTED;
 }
 
 export function sailFail(data: any) {

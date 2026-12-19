@@ -411,6 +411,11 @@ public class SailFormBindResolver
         {
             View = "widgets/officeman/views/crm/receipt/Page/Biz_Sa_CrmReceiptHandle.vue",
             BizPkProp = "receiptId"
+        },
+        ["PermRequest"] = new RegEntry
+        {
+            View = "widgets/sysext/views/Access/permRequests/Page/Biz_Sa_PermRequestHandle.vue",
+            BizPkProp = "permRequestId"
         }
     };
 

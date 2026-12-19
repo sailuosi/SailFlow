@@ -31,6 +31,10 @@ const exact: Record<string, BizFormRegistryEntry> = {
   crmreceipt: {
     viewType: 'component',
     view: 'widgets/officeman/views/crm/receipt/Page/Biz_Sa_CrmReceiptHandle.vue'
+  },
+  permrequest: {
+    viewType: 'component',
+    view: 'widgets/sysext/views/Access/permRequests/Page/Biz_Sa_PermRequestHandle.vue'
   }
 };
 

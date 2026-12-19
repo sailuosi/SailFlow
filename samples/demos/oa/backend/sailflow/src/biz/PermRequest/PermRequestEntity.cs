@@ -33,9 +33,9 @@ public class PermRequestEntity
     [SooColumn(Name = "Pr_ExpectedExpireAt", CanBeNull = true, Caption = "期望失效")]
     public DateTime? ExpectedExpireAt { get; set; }
 
-    /// <summary>10 审批中 · 20 通过 · 30 驳回 · 40 撤回</summary>
+    /// <summary>0 草稿 · 10 审批中 · 20 通过 · 30 驳回 · 40 撤回</summary>
     [SooColumn(Name = "Pr_DocStatus", Caption = "单据状态")]
-    public int DocStatus { get; set; } = PermRequestStatus.Running;
+    public int DocStatus { get; set; } = PermRequestStatus.Draft;
 
     [SooColumn(Name = "Pr_ConstraintRuleCode", Length = 64, CanBeNull = true, Caption = "约束规则码")]
     public string? ConstraintRuleCode { get; set; }
@@ -67,6 +67,7 @@ public class PermRequestEntity
 
 public static class PermRequestStatus
 {
+    public const int Draft = 0;
     public const int Running = 10;
     public const int Approved = 20;
     public const int Rejected = 30;

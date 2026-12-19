@@ -34,8 +34,8 @@ public sealed class BizFlowFieldsRouter(SailClient sail)
         var erp = ErpDocCatalog.ByFormCode(ch);
         if (erp != null)
         {
-            var sql = kit ?? sail.UseRunSQL();
-            BizFlowFields.ApplySaColumns(sql, erp.HeaderTable, erp.HeaderOid, oid, patch);
+            // ERP 业务库与引擎库分离：固定主库
+            BizFlowFields.ApplySaColumns(DBCash.useSQL(MooSqlSetup.DefaultPosition), erp.HeaderTable, erp.HeaderOid, oid, patch);
             return;
         }
 

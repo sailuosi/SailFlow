@@ -18,6 +18,16 @@
         <el-descriptions-item label="流程状态">{{ row.FlowBizState ?? '-' }}</el-descriptions-item>
         <el-descriptions-item label="备注" :span="2">{{ row.Remark || '-' }}</el-descriptions-item>
       </el-descriptions>
+      <div v-if="hasBillFlow(row)" class="sf-erp-bill-handle__flow">
+        <div class="sf-erp-bill-handle__flow-title">流程进度</div>
+        <SailProcessProgress
+          :process-instance-id="String(row.ProcInstId || '')"
+          :biz-pk="String(row[oidOf(row)] || bizPk || '')"
+          :biz-channel="bizChannel || ''"
+          :progress-text="String(row.FlowProgress || '')"
+          :flow-no="String(row.FlowNo || '')"
+        />
+      </div>
       <el-table :data="lines" size="small" border empty-text="无明细" class="sf-erp-bill-handle__lines">
         <el-table-column label="物料" min-width="140">
           <template #default="s">{{ s.row.ProductName || s.row.ItemName || s.row.SkuName || '-' }}</template>
@@ -38,6 +48,8 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
 import { docStatusLabel, docStatusType, type BizRow } from '@sail/api/bizDoc';
+import { hasBillFlow } from '@sail/utils/billFlow';
+import SailProcessProgress from '@sail/components/handle/SailProcessProgress.vue';
 import {
   resolveErpDocLoader,
   unwrapBizEntity,
@@ -55,6 +67,11 @@ const err = ref('');
 const row = ref<BizRow | null>(null);
 const lines = ref<BizRow[]>([]);
 const kindTitle = ref('');
+
+function oidOf(entity: BizRow) {
+  const keys = Object.keys(entity || {});
+  return keys.find(k => /^Sa_Erp.+OID$/i.test(k)) || keys.find(k => /OID$/i.test(k)) || '';
+}
 
 async function load() {
   const id = String(props.bizPk || '').trim();
@@ -94,5 +111,7 @@ defineExpose({ reload: load, row });
 
 <style scoped>
 .sf-erp-bill-handle__alert { margin-bottom: 8px; }
+.sf-erp-bill-handle__flow { margin-top: 16px; }
+.sf-erp-bill-handle__flow-title { margin: 0 0 8px; font-weight: 600; }
 .sf-erp-bill-handle__lines { margin-top: 12px; }
 </style>

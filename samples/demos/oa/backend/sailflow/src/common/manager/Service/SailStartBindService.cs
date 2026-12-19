@@ -7,8 +7,13 @@ using sailflow.service;
 using sailflow.utils;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Sailflow.Biz.Crm;
+using SleveenAdmin.Sailflow.Biz.Erp;
+using SleveenAdmin.Sailflow.Biz.Hosting;
+using SleveenAdmin.Sailflow.Biz.PermRequest;
+using SleveenAdmin.Sailflow.Biz.TimeOff;
 using SleveenAdmin.Sailflow.Dto;
 using SleveenAdmin.Sailflow.Entity;
+using SleveenAdmin.Sailflow.Hosting;
 using SleveenAdmin.Sailflow.Utility;
 
 namespace SleveenAdmin.Sailflow.Service;
@@ -21,17 +26,26 @@ public class SailStartBindService
     private readonly IWorkflowService _wf;
     private readonly SailProcessMetaService _meta;
     private readonly CrmSaDocStore _crmDocs;
+    private readonly TimeOffService _timeOff;
+    private readonly PermRequestService _permRequests;
+    private readonly ErpDocStore _erpDocs;
 
     public SailStartBindService(
         SailClient sail,
         IWorkflowService wf,
         SailProcessMetaService meta,
-        CrmSaDocStore crmDocs)
+        CrmSaDocStore crmDocs,
+        TimeOffService timeOff,
+        PermRequestService permRequests,
+        ErpDocStore erpDocs)
     {
         _sail = sail ?? throw new ArgumentNullException(nameof(sail));
         _wf = wf ?? throw new ArgumentNullException(nameof(wf));
         _meta = meta ?? throw new ArgumentNullException(nameof(meta));
         _crmDocs = crmDocs ?? throw new ArgumentNullException(nameof(crmDocs));
+        _timeOff = timeOff ?? throw new ArgumentNullException(nameof(timeOff));
+        _permRequests = permRequests ?? throw new ArgumentNullException(nameof(permRequests));
+        _erpDocs = erpDocs ?? throw new ArgumentNullException(nameof(erpDocs));
     }
 
     #region 配置端 CRUD
@@ -123,6 +137,7 @@ public class SailStartBindService
 
         var bizKey = query.BizKey.Trim();
         var ctx = SailStartBindMatch.NormalizeContext(query.ContextQuery, query.Context);
+        SailProductSeed.EnsureBizStartBinds(_sail.UseRunSQL());
         var enabled = List(bizKey, orgId: null, enabledOnly: true);
         var byOrg = SailStartBindMatch.FilterByOrg(enabled, query.OrgId, e => e.OrgId);
         var matched = byOrg
@@ -182,6 +197,9 @@ public class SailStartBindService
         var bizPk = FirstNonEmpty(query.BizPk, query.AppInstanceCode);
         AssertCrmDealCanStart(query.BizKey, bizPk);
         AssertCrmReceiptCanStart(query.BizKey, bizPk);
+        AssertTimeOffCanStart(query.BizKey, bizPk);
+        AssertPermRequestCanStart(query.BizKey, bizPk);
+        AssertErpCanStart(query.BizKey, bizPk);
         var meta = _meta.GetMeta(edge.ProcessId!, edge.Version!);
         var isCustom = meta != null
                        && (meta.FormType == 20
@@ -349,6 +367,39 @@ public class SailStartBindService
             throw new InvalidOperationException(deny);
         if (HasRunningBizInstance(CrmReceiptCodes.FormCode, bizPk))
             throw new InvalidOperationException("回款审批进行中，不能再次发起");
+    }
+
+    void AssertTimeOffCanStart(string? bizKey, string? bizPk)
+    {
+        if (!string.Equals((bizKey ?? "").Trim(), TimeOffStatus.FormCode, StringComparison.OrdinalIgnoreCase))
+            return;
+        var deny = _timeOff.CheckCanStart(bizPk);
+        if (deny != null)
+            throw new InvalidOperationException(deny);
+        if (HasRunningBizInstance(TimeOffStatus.FormCode, bizPk))
+            throw new InvalidOperationException("请假审批进行中，不能再次发起");
+    }
+
+    void AssertPermRequestCanStart(string? bizKey, string? bizPk)
+    {
+        if (!string.Equals((bizKey ?? "").Trim(), PermRequestStatus.FormCode, StringComparison.OrdinalIgnoreCase))
+            return;
+        var deny = _permRequests.CheckCanStart(bizPk);
+        if (deny != null)
+            throw new InvalidOperationException(deny);
+        if (HasRunningBizInstance(PermRequestStatus.FormCode, bizPk))
+            throw new InvalidOperationException("授权申请审批进行中，不能再次发起");
+    }
+
+    void AssertErpCanStart(string? bizKey, string? bizPk)
+    {
+        var meta = ErpDocCatalog.ByFormCode(bizKey);
+        if (meta == null) return;
+        var deny = _erpDocs.CheckCanStart(meta, bizPk);
+        if (deny != null)
+            throw new InvalidOperationException(deny);
+        if (HasRunningBizInstance(meta.FormCode, bizPk))
+            throw new InvalidOperationException($"{meta.Title}审批进行中，不能再次发起");
     }
 
     bool HasRunningBizInstance(string bizChannel, string? bizPk)

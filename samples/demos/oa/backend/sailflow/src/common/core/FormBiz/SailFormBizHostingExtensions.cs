@@ -20,6 +20,8 @@ public static class SailFormBizHostingExtensions
         services.AddScoped<ErpDocStore>();
         services.AddScoped<ErpStockPosting>();
         services.AddScoped<CrmSaDocStore>();
+        services.AddScoped<TimeOffService>();
+        services.AddScoped<PermRequestService>();
 
         services.AddScoped<ISailFormBizHandler, TimeOffApproval>();
         services.AddScoped<ISailFormBizHandler, PermRequestApproval>();

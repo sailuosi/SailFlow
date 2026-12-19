@@ -47,6 +47,17 @@
   </el-table>
       </div>
     </template>
+    <template #flow>
+      <div class="vcfm sroll">
+        <SailProcessProgress
+          :process-instance-id="focusRow.ProcInstId"
+          :biz-pk="focusRow[oidField]"
+          :biz-channel="formCode"
+          :progress-text="focusRow.FlowProgress"
+          :flow-no="focusRow.FlowNo"
+        />
+      </div>
+    </template>
     <template #footer>
       <slot name="footer" />
       <el-button type="primary" class="toolbar-action-btn toolbar-btn-primary" @click="saveChange"><SvgIcon name="fa fa-save" /> 确认</el-button>
@@ -58,16 +69,22 @@ import menupanel from '@/ui/panels/menupanel.vue'
 import fminput from '@/ui/common/input/fminput.vue'
 import erpput from '@/widgets/officeman/uiext/selector/erp/erpput.vue'
 import { loadErpProductSelector } from '@/widgets/officeman/uiext/selector/erp/api/erpSelectorApi.js'
-import { ref, watch, onMounted } from 'vue'
+import { ref, watch, onMounted, computed } from 'vue'
+import SailProcessProgress from '@sail/components/handle/SailProcessProgress.vue'
+import { hasBillFlow } from '@sail/utils/billFlow'
 const props = defineProps({ page:null, api:null, bus:null, row:null, title:{ type:String, default:'调拨' } })
 const emit = defineEmits(['refresh'])
 const section = ref('basic')
-const navGroups = [
-  { key: 'main', label: '调拨', items: [
+const formCode = 'ErpMove'
+const showFlow = computed(() => hasBillFlow(focusRow.value))
+const navGroups = computed(() => {
+  const items = [
     { key: 'basic', label: '基本信息' },
     { key: 'lines', label: '明细行' },
-  ]},
-]
+  ]
+  if (showFlow.value) items.push({ key: 'flow', label: '流程进度' })
+  return [{ key: 'main', label: '调拨', items }]
+})
 const loading = ref(false); const focusRow = ref({}); const lines = ref([]); const products = ref([])
 const oidField = 'Sa_ErpMoveOID'
 watch(() => props.row, () => load(), { immediate: true })

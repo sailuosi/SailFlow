@@ -48,6 +48,13 @@
           </VC_Edit>
         </template>
       </fmdialog>
+      <BizStartDialog
+        v-model="startVisible"
+        :biz-key="FORM_CODE"
+        :biz-pk="startBillId"
+        :after-start="onAfterStart"
+        @done="onStartDone"
+      />
     </template>
   </flexpan>
 </template>
@@ -58,12 +65,16 @@ import vclist from '@/ui/common/vclist/vclist.vue'
 import vccol from '@/ui/common/vclist/vccol.vue'
 import fmdialog from '@/ui/panels/fmdialog.vue'
 import VC_Edit from '../EditVC/VC_Sa_ErpXoutEdit.vue'
+import BizStartDialog from '@sail/components/start/BizStartDialog.vue'
+import { afterErpStartBind } from '@sail/api/bizStart'
 const props = defineProps({ page:null, api:null, bus:null, height:null, hideToolbar:{type:Boolean,default:false}, position:null, flex:{type:Boolean,default:false}, pageSize:{type:Number,default:30} })
 const loading = ref(false); const mlist = ref([]); const total = ref(0)
 const queryParams = ref({ pageSize: props.pageSize, pageNum: 1 })
 const queryRowCondtions = ref([]); const diaEditOpened = ref(false); const editingRow = ref({}); const editRef = ref(null)
 const docStatus = ref('')
 const focusRow = ref({})
+const startVisible = ref(false)
+const startBillId = ref("")
 function setFocusRow(row) { focusRow.value = row || {} }
 function docLabel(s) { const map = { 0: '草稿', 10: '审批中', 20: '通过', 30: '驳回', 40: '撤销' }; return map[Number(s)] ?? (s ?? '') }
 function onToolbarSave() {
@@ -73,7 +84,15 @@ function onToolbarSave() {
 function onToolbarSubmit() { submitRow(diaEditOpened.value ? editingRow.value : focusRow.value) }
 const oidField = 'Sa_ErpXoutOID'
 const FORM_CODE = 'ErpXout'
-function canSubmit(row) { const s = Number(row?.DocStatus ?? 0); return s === 0 || s === 30 }
+function canSubmit(row) {
+  const s = Number(row?.DocStatus ?? 0)
+  if (s === 30) return true
+  if (s !== 0) return false
+  if (Number(row?.FlowStarted) === 1) return false
+  const pi = String(row?.ProcInstId || '').trim()
+  if (pi && pi !== '00000000-0000-0000-0000-000000000000') return false
+  return true
+}
 const getlist = () => {
   loading.value = true
   const para = { conditions: [].concat(queryRowCondtions.value||[]), pageSize: queryParams.value.pageSize, pageNum: queryParams.value.pageNum, page: queryParams.value.pageNum }
@@ -93,12 +112,12 @@ function removeRow(row) {
 }
 function submitRow(row) {
   if (!row?.[oidField]) { swal({ text:'请先保存草稿', icon:'info', button:'关闭' }); return }
-  alertIsOK('提交审批？', e => {
-    if (e!=='yes') return
-    props.api.submitErpBill(FORM_CODE, row[oidField]).then(() => { swal({ text:'已提交', icon:'success', button:'关闭' }); getlist() })
-      .catch(err => swal({ text: err.message || '提交失败', icon:'error', button:'关闭' }))
-  }, '提交审批')
+  if (!canSubmit(row)) { swal({ text:'单据已发起审批，不能再次发起', icon:'info', button:'关闭' }); return }
+  startBillId.value = String(row[oidField])
+  startVisible.value = true
 }
+function onAfterStart(payload) { return afterErpStartBind(FORM_CODE, payload) }
+function onStartDone() { getlist() }
 onMounted(() => getlist())
 </script>
 

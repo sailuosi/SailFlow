@@ -31,9 +31,9 @@ public class TimeOffEntity
     [SooColumn(Name = "span_days")]
     public decimal SpanDays { get; set; }
 
-    /// <summary>10 审批中 · 20 通过 · 30 驳回 · 40 撤销</summary>
+    /// <summary>0 草稿 · 10 审批中 · 20 通过 · 30 驳回 · 40 撤销</summary>
     [SooColumn(Name = "doc_status")]
-    public int DocStatus { get; set; } = TimeOffStatus.Running;
+    public int DocStatus { get; set; } = TimeOffStatus.Draft;
 
     [SooColumn(Name = "proc_def_id", Tag = "sail.id")]
     public Guid? ProcDefId { get; set; }
@@ -62,6 +62,7 @@ public class TimeOffEntity
 
 public static class TimeOffStatus
 {
+    public const int Draft = 0;
     public const int Running = 10;
     public const int Approved = 20;
     public const int Rejected = 30;

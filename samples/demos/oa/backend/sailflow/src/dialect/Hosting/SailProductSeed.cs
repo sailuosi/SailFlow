@@ -101,7 +101,74 @@ public static class SailProductSeed
         n += EnsureMeta(kit, ComplexRouteMetaId, ComplexRouteProcessId, "1");
         n += EnsureCrmDealStartBind(kit);
         n += EnsureCrmReceiptStartBind(kit);
+        n += EnsureBizStartBind(kit, TimeOffStartBindId, "TimeOff", "TIMEOFF", "请假审批", "请假草稿提交审批");
+        n += EnsureBizStartBind(kit, PermRequestStartBindId, "PermRequest", "PERM_REQUEST", "授权申请审批", "授权申请草稿提交审批");
+        foreach (var erp in ErpStartBinds)
+            n += EnsureBizStartBind(kit, erp.Id, erp.BizKey, "ERP_BILL", erp.Alias, erp.Tip);
         return n;
+    }
+
+    public const string TimeOffStartBindId = "a0e0e001-5eed-4000-8000-0000000000b3";
+    public const string PermRequestStartBindId = "a0e0e001-5eed-4000-8000-0000000000b4";
+
+    static readonly (string Id, string BizKey, string Alias, string Tip)[] ErpStartBinds =
+    [
+        ("a0e0e001-5eed-4000-8000-0000000000c1", "ErpPo", "采购订单审批", "采购订单草稿提交审批"),
+        ("a0e0e001-5eed-4000-8000-0000000000c2", "ErpPin", "采购入库审批", "采购入库草稿提交审批"),
+        ("a0e0e001-5eed-4000-8000-0000000000c3", "ErpPr", "采购退货审批", "采购退货草稿提交审批"),
+        ("a0e0e001-5eed-4000-8000-0000000000c4", "ErpSo", "销售订单审批", "销售订单草稿提交审批"),
+        ("a0e0e001-5eed-4000-8000-0000000000c5", "ErpSout", "销售出库审批", "销售出库草稿提交审批"),
+        ("a0e0e001-5eed-4000-8000-0000000000c6", "ErpSr", "销售退货审批", "销售退货草稿提交审批"),
+        ("a0e0e001-5eed-4000-8000-0000000000c7", "ErpXin", "其它入库审批", "其它入库草稿提交审批"),
+        ("a0e0e001-5eed-4000-8000-0000000000c8", "ErpXout", "其它出库审批", "其它出库草稿提交审批"),
+        ("a0e0e001-5eed-4000-8000-0000000000c9", "ErpMove", "调拨审批", "调拨草稿提交审批"),
+        ("a0e0e001-5eed-4000-8000-0000000000ca", "ErpCheck", "盘点审批", "盘点草稿提交审批"),
+        ("a0e0e001-5eed-4000-8000-0000000000cb", "ErpPay", "付款单审批", "付款单草稿提交审批"),
+        ("a0e0e001-5eed-4000-8000-0000000000cc", "ErpCollect", "收款单审批", "收款单草稿提交审批"),
+    ];
+
+    /// <summary>已有库在 DbInit 关闭时，业务侧拉可发起列表前补齐种子边。</summary>
+    public static int EnsureBizStartBinds(SQLBuilder kit)
+    {
+        var n = 0;
+        n += EnsureCrmDealStartBind(kit);
+        n += EnsureCrmReceiptStartBind(kit);
+        n += EnsureBizStartBind(kit, TimeOffStartBindId, "TimeOff", "TIMEOFF", "请假审批", "请假草稿提交审批");
+        n += EnsureBizStartBind(kit, PermRequestStartBindId, "PermRequest", "PERM_REQUEST", "授权申请审批", "授权申请草稿提交审批");
+        foreach (var erp in ErpStartBinds)
+            n += EnsureBizStartBind(kit, erp.Id, erp.BizKey, "ERP_BILL", erp.Alias, erp.Tip);
+        return n;
+    }
+
+    static int EnsureBizStartBind(SQLBuilder kit, string id, string bizKey, string processKey, string alias, string tip)
+    {
+        var exists = kit.countBy<SailStartBindEntity>((c, t) =>
+        {
+            c.where(() => t.BizKey, bizKey);
+            c.where(() => t.ProcessKey, processKey);
+            c.where(() => t.OrgId, "");
+            c.where(() => t.MatchQuery, "");
+        });
+        if (exists > 0)
+            return 0;
+
+        kit.useRepo<SailStartBindEntity>().Insert(new SailStartBindEntity
+        {
+            Id = SailId.Parse(id),
+            BizKey = bizKey,
+            ProcessKey = processKey,
+            SortNo = 0,
+            OrgId = "",
+            MatchQuery = "",
+            Alias = alias,
+            Enabled = 1,
+            DefaultStartParams = "",
+            Tip = tip,
+            Description = $"种子边：{bizKey} → {processKey}；可在「发起绑定」管理页调整。",
+            Remark = "seed",
+            UpdatedAt = DateTime.UtcNow
+        });
+        return 1;
     }
 
     /// <summary>合同样板发起绑定：CrmDeal → CRM_DEAL（公共边，幂等）。</summary>

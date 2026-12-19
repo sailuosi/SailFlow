@@ -1,6 +1,7 @@
 using mooSQL.data;
 using sailflow.hosting;
 using SleveenAdmin.Foundation.DI;
+using SleveenAdmin.Sailflow.Biz.Hosting;
 
 namespace SleveenAdmin.Sailflow.Biz.PermRequest;
 
@@ -10,7 +11,7 @@ public sealed class PermRequestService(SailClient sail)
     public PermRequestEntity Insert(PermRequestEntity row)
     {
         row.AppliedAt ??= DateTime.Now;
-        if (row.DocStatus <= 0) row.DocStatus = PermRequestStatus.Running;
+        if (row.DocStatus < 0) row.DocStatus = PermRequestStatus.Draft;
         sail.UseRunSQL().useRepo<PermRequestEntity>().Insert(row);
         return row;
     }
@@ -36,12 +37,41 @@ public sealed class PermRequestService(SailClient sail)
     {
         var all = List(500);
         return all.Any(r =>
-            r.DocStatus == PermRequestStatus.Running &&
+            (r.DocStatus == PermRequestStatus.Draft || r.DocStatus == PermRequestStatus.Running) &&
             string.Equals(r.ApplicantId, applicantId, StringComparison.OrdinalIgnoreCase) &&
             string.Equals(r.TargetKind, targetKind, StringComparison.OrdinalIgnoreCase) &&
             ((targetId != null && r.TargetId == targetId) ||
              (!string.IsNullOrWhiteSpace(targetCode) &&
               string.Equals(r.TargetCode, targetCode, StringComparison.OrdinalIgnoreCase))));
+    }
+
+    public string? CheckCanStart(string? bizPk)
+    {
+        if (string.IsNullOrWhiteSpace(bizPk)) return "业务主键 required";
+        var row = Get(bizPk);
+        if (row == null) return "授权申请不存在";
+        return BizStartGate.DenyReason("授权申请", row.DocStatus, row.FlowStarted, row.ProcInstId);
+    }
+
+    public string? CheckCanBindStart(string? bizPk, Guid processInstanceId)
+    {
+        if (string.IsNullOrWhiteSpace(bizPk)) return "业务主键 required";
+        var row = Get(bizPk);
+        if (row == null) return "授权申请不存在";
+        return BizStartGate.DenyBind("授权申请", row.DocStatus, row.ProcInstId, processInstanceId);
+    }
+
+    public void BindStart(PermRequestEntity row, Guid processInstanceId, Guid? procDefId, string? version, string? processCode)
+    {
+        row.DocStatus = PermRequestStatus.Running;
+        row.ProcInstId = processInstanceId;
+        row.ProcDefId = procDefId;
+        row.ProcVer = string.IsNullOrWhiteSpace(version) ? "1" : version;
+        row.FlowStarted = 1;
+        row.FlowNo = string.IsNullOrWhiteSpace(processCode) ? row.FlowNo : processCode.Trim();
+        row.FlowProgress = BizFlowFields.FormatProgress(2, null);
+        row.AppliedAt ??= DateTime.Now;
+        Update(row);
     }
 
     public void ApplyStatusByBizPK(string bizPk, int status, SQLBuilder? kit = null)

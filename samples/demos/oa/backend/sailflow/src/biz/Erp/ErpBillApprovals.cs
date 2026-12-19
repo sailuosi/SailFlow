@@ -4,7 +4,7 @@ namespace SleveenAdmin.Sailflow.Biz.Erp;
 
 static class ErpHandlers
 {
-    static ErpDocStore Store(SailClient c) => new(c);
+    static ErpDocStore Store(SailClient c) => new();
     static ErpStockPosting Posting(SailClient c) => new(Store(c));
 
     public static ErpPoApproval Po(SailClient c) => new(Store(c), Posting(c));

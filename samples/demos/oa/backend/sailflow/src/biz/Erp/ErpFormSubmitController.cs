@@ -16,6 +16,7 @@ namespace SleveenAdmin.Sailflow.Biz.Erp;
 [Route("api/ErpForm")]
 public class ErpFormSubmitController(
     SailFormBizHost bizHost,
+    ErpDocStore docs,
     IOptions<OaBizHostOptions> opts) : ControllerBase
 {
     [HttpPost("kinds")]
@@ -60,5 +61,43 @@ public class ErpFormSubmitController(
             processInstanceId = ctx.ProcessInstanceId,
             item = ctx.Data
         });
+    }
+
+    /// <summary>StartBind Kit 已启流后回写 ERP 单据（不二次 Start）。</summary>
+    [HttpPost("afterStartBind")]
+    public ResponseResult<object> AfterStartBind([FromBody] JsonElement body)
+    {
+        var formCode = body.TryGetProperty("formCode", out var fc) ? fc.GetString() : null;
+        var billId = body.TryGetProperty("billId", out var bi) ? bi.GetString() : null;
+        var processInstanceId = body.TryGetProperty("processInstanceId", out var pi) ? pi.GetString() : null;
+        var processId = body.TryGetProperty("processId", out var pidEl) ? pidEl.GetString() : null;
+        var version = body.TryGetProperty("version", out var verEl) ? verEl.GetString() : "1";
+        var processCode = body.TryGetProperty("processCode", out var pcEl) ? pcEl.GetString()
+            : body.TryGetProperty("processKey", out var pkEl) ? pkEl.GetString()
+            : null;
+
+        if (string.IsNullOrWhiteSpace(formCode) || string.IsNullOrWhiteSpace(billId)
+            || string.IsNullOrWhiteSpace(processInstanceId))
+            return ResponseResult<object>.Error("formCode, billId, processInstanceId required");
+        if (!Guid.TryParse(billId, out var id) || !Guid.TryParse(processInstanceId, out var iid))
+            return ResponseResult<object>.Error("billId / processInstanceId invalid");
+
+        var meta = ErpDocCatalog.ByFormCode(formCode);
+        if (meta == null) return ResponseResult<object>.Error("unknown formCode");
+
+        var deny = docs.CheckCanBindStart(meta, billId, iid);
+        if (deny != null) return ResponseResult<object>.Error(deny);
+
+        Guid? procDef = Guid.TryParse(processId, out var pd) ? pd : null;
+        docs.SetRunning(meta, id, procDef, version);
+        docs.SetProcInst(meta, id, iid);
+        docs.ApplyFlowFields(meta, id, new BizFlowFields.Patch
+        {
+            FlowStarted = 1,
+            ProcInstId = iid,
+            FlowNo = string.IsNullOrWhiteSpace(processCode) ? meta.FormCode : processCode.Trim(),
+            FlowProgress = BizFlowFields.FormatProgress(2, null)
+        });
+        return ResponseResult<object>.Success(docs.GetBundle(meta, billId), "bound");
     }
 }

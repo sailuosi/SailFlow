@@ -43,10 +43,22 @@
           <el-input v-if="canEdit" v-model="edit.Excuse" type="textarea" :rows="2" />
           <span v-else>{{ row.Excuse || '-' }}</span>
         </el-descriptions-item>
+        <el-descriptions-item label="流程进度">{{ row.FlowProgress || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="流程编号">{{ row.FlowNo || '-' }}</el-descriptions-item>
       </el-descriptions>
+      <div v-if="hasBillFlow(row)" class="sf-timeoff-handle__flow">
+        <div class="sf-timeoff-handle__flow-title">流程进度</div>
+        <SailProcessProgress
+          :process-instance-id="row.ProcInstId"
+          :biz-pk="row.ToffId || resolvedId"
+          biz-channel="TimeOff"
+          :progress-text="row.FlowProgress"
+          :flow-no="row.FlowNo"
+        />
+      </div>
       <div v-if="canEdit" class="sf-timeoff-handle__actions">
         <el-button type="primary" :loading="saving" @click="save">保存改单</el-button>
-        <span class="sf-timeoff-handle__hint">改单后请在办理栏继续审批，勿业务侧 Complete</span>
+        <span class="sf-timeoff-handle__hint">草稿提交走发起弹窗；办理栏审批勿业务侧 Complete</span>
       </div>
     </template>
   </div>
@@ -58,12 +70,16 @@ import { ElMessage } from 'element-plus';
 import { asOne, canTimeOffEdit, docStatusLabel, docStatusType, fmtTime, sailFail } from '@sail/api/bizDoc';
 import { getTimeOff, timeOffKindLabel, updateTimeOff, type TimeOffRow } from '@sail/api/timeOff';
 import { unpackSailResult } from '@sail/utils/sailResult';
+import { hasBillFlow } from '@sail/utils/billFlow';
+import SailProcessProgress from '@sail/components/handle/SailProcessProgress.vue';
 
 const props = defineProps<{
   bizPk?: string | null;
+  timeOffId?: string | null;
   editable?: boolean;
   mode?: string;
 }>();
+const resolvedId = computed(() => String(props.bizPk || props.timeOffId || '').trim());
 
 const loading = ref(false);
 const saving = ref(false);
@@ -81,7 +97,7 @@ function applyEdit(r: TimeOffRow) {
 }
 
 async function load() {
-  const id = String(props.bizPk || '').trim();
+  const id = resolvedId.value;
   if (!id) {
     row.value = null;
     return;
@@ -136,7 +152,7 @@ async function save() {
   }
 }
 
-watch(() => props.bizPk, load);
+watch(() => [props.bizPk, props.timeOffId], load);
 onMounted(load);
 
 defineExpose({ reload: load, row });
@@ -144,6 +160,8 @@ defineExpose({ reload: load, row });
 
 <style scoped>
 .sf-timeoff-handle__alert { margin-bottom: 8px; }
+.sf-timeoff-handle__flow { margin-top: 16px; }
+.sf-timeoff-handle__flow-title { margin: 0 0 8px; font-weight: 600; }
 .sf-timeoff-handle__actions { margin-top: 12px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .sf-timeoff-handle__hint { font-size: 12px; color: var(--el-text-color-secondary); }
 </style>

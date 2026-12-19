@@ -141,6 +141,7 @@ export const views: Record<RouteFileKey, RawRouteComponent> = {
   _widgets_sysext_views_Access_fields_AccessFieldsPage: () => import("@/widgets/sysext/views/Access/fields/AccessFieldsPage.vue"),
   _widgets_sysext_views_Access_permissions_AccessPermissionsPage: () => import("@/widgets/sysext/views/Access/permissions/AccessPermissionsPage.vue"),
   _widgets_sysext_views_Access_permRequests_AccessPermRequestsPage: () => import("@/widgets/sysext/views/Access/permRequests/AccessPermRequestsPage.vue"),
+  _widgets_sysext_views_Access_permRequests_Page_Biz_Sa_PermRequestHandle: () => import("@/widgets/sysext/views/Access/permRequests/Page/Biz_Sa_PermRequestHandle.vue"),
   _widgets_sysext_views_Access_policies_AccessPoliciesPage: () => import("@/widgets/sysext/views/Access/policies/AccessPoliciesPage.vue"),
   _widgets_sysext_views_AuthBag_pages_authitemlistPage: () => import("@/widgets/sysext/views/AuthBag/pages/authitemlistPage.vue"),
   _widgets_sysext_views_ccflow_CCFlowBizPage: () => import("@/widgets/sysext/views/ccflow/CCFlowBizPage.vue"),

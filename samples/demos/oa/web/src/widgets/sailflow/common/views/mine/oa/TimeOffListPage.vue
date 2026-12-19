@@ -5,12 +5,12 @@
       <div class="biz-page__actions">
         <el-button :loading="loading" @click="load">刷新</el-button>
         <el-button @click="router.push('/sail/task-todo')">待办</el-button>
-        <el-button type="primary" @click="router.push(TIMEOFF_CREATE_PATH)">新建并启流</el-button>
+        <el-button type="primary" @click="router.push(TIMEOFF_CREATE_PATH)">新建请假</el-button>
       </div>
     </header>
     <main class="biz-page__main">
       <el-alert
-        title="创建即启流：FormCode=TimeOff · doc_status 10/20/30/40。审批中或驳回可在详情改单。禁止业务页 Complete。"
+        title="先保存草稿，再提交审批。草稿或驳回可再发起；审批中不可再次发起。禁止业务页 Complete。"
         type="info"
         show-icon
         :closable="false"
@@ -30,17 +30,29 @@
             <el-tag :type="docStatusType(row.DocStatus)" size="small">{{ docStatusLabel(row.DocStatus) }}</el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="流程进度" min-width="140" show-overflow-tooltip>
+          <template #default="{ row }">{{ row.FlowProgress || '-' }}</template>
+        </el-table-column>
         <el-table-column label="申请时间" width="170">
           <template #default="{ row }">{{ fmtTime(row.AppliedAt) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="160" fixed="right">
+        <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="goDetail(row)">详情</el-button>
+            <el-button v-if="canSubmitBill(row)" link type="success" @click="submitRow(row)">提交</el-button>
             <el-button v-if="row.ProcInstId" link type="primary" @click="goFlow(row)">流程</el-button>
           </template>
         </el-table-column>
       </el-table>
     </main>
+    <BizStartDialog
+      v-model="startVisible"
+      biz-key="TimeOff"
+      :biz-pk="startId"
+      :conditions="startConditions"
+      :after-start="afterTimeOffStartBind"
+      @done="onStartDone"
+    />
   </div>
 </template>
 
@@ -49,7 +61,9 @@ import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { asRows, docStatusLabel, docStatusType, fmtTime, sailFail } from '@sail/api/bizDoc';
 import { listTimeOff, TIMEOFF_CREATE_PATH, TIMEOFF_DETAIL_PATH, timeOffKindLabel, type TimeOffRow } from '@sail/api/timeOff';
+import { afterTimeOffStartBind, canSubmitBill } from '@sail/api/bizStart';
 import { unpackSailResult } from '@sail/utils/sailResult';
+import BizStartDialog from '@sail/components/start/BizStartDialog.vue';
 
 defineOptions({ name: 'TimeOffListPage' });
 
@@ -57,6 +71,9 @@ const router = useRouter();
 const loading = ref(false);
 const err = ref('');
 const rows = ref<TimeOffRow[]>([]);
+const startVisible = ref(false);
+const startId = ref('');
+const startConditions = ref<Record<string, string>>({ span_days: '1' });
 
 async function load() {
   loading.value = true;
@@ -84,6 +101,21 @@ function goDetail(row: TimeOffRow) {
 
 function goFlow(row: TimeOffRow) {
   router.push({ path: '/sail/process-detail', query: { processInstanceId: String(row.ProcInstId) } });
+}
+
+function submitRow(row: TimeOffRow) {
+  if (!row.ToffId) return;
+  if (!canSubmitBill(row)) {
+    err.value = '请假已发起审批，不能再次发起';
+    return;
+  }
+  startId.value = String(row.ToffId);
+  startConditions.value = { span_days: String(row.SpanDays ?? 1) };
+  startVisible.value = true;
+}
+
+function onStartDone() {
+  load();
 }
 
 onMounted(load);

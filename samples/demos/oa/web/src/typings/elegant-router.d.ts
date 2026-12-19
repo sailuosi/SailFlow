@@ -153,6 +153,7 @@ declare module "@elegant-router/types" {
     "_widgets_sysext_views_Access_fields_AccessFieldsPage": "/widgets/sysext/views/Access/fields/AccessFieldsPage";
     "_widgets_sysext_views_Access_permissions_AccessPermissionsPage": "/widgets/sysext/views/Access/permissions/AccessPermissionsPage";
     "_widgets_sysext_views_Access_permRequests_AccessPermRequestsPage": "/widgets/sysext/views/Access/permRequests/AccessPermRequestsPage";
+    "_widgets_sysext_views_Access_permRequests_Page_Biz_Sa_PermRequestHandle": "/widgets/sysext/views/Access/permRequests/Page/Biz_Sa_PermRequestHandle";
     "_widgets_sysext_views_Access_policies_AccessPoliciesPage": "/widgets/sysext/views/Access/policies/AccessPoliciesPage";
     "_widgets_sysext_views_AuthBag_pages_authitemlistPage": "/widgets/sysext/views/AuthBag/pages/authitemlistPage";
     "_widgets_sysext_views_ccflow_CCFlowBizPage": "/widgets/sysext/views/ccflow/CCFlowBizPage";

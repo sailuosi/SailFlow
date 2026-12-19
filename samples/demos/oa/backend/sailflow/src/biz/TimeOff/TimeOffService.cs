@@ -1,6 +1,7 @@
 using mooSQL.data;
 using sailflow.hosting;
 using SleveenAdmin.Foundation.DI;
+using SleveenAdmin.Sailflow.Biz.Hosting;
 
 namespace SleveenAdmin.Sailflow.Biz.TimeOff;
 
@@ -10,7 +11,7 @@ public sealed class TimeOffService(SailClient sail)
     public TimeOffEntity Insert(TimeOffEntity row)
     {
         row.AppliedAt ??= DateTime.Now;
-        if (row.DocStatus <= 0) row.DocStatus = TimeOffStatus.Running;
+        if (row.DocStatus < 0) row.DocStatus = TimeOffStatus.Draft;
         if (row.SpanDays <= 0)
             row.SpanDays = ComputeSpanDays(row.BeginAt, row.FinishAt);
         sail.UseRunSQL().useRepo<TimeOffEntity>().Insert(row);
@@ -34,6 +35,35 @@ public sealed class TimeOffService(SailClient sail)
             clip.where(() => t.ApplicantId, applicantId.Trim());
         clip.orderByDesc(() => t.AppliedAt);
         return clip.select(t).top(limit).queryList()?.ToList() ?? new List<TimeOffEntity>();
+    }
+
+    public string? CheckCanStart(string? bizPk)
+    {
+        if (string.IsNullOrWhiteSpace(bizPk)) return "业务主键 required";
+        var row = Get(bizPk);
+        if (row == null) return "请假单不存在";
+        return BizStartGate.DenyReason("请假单", row.DocStatus, row.FlowStarted, row.ProcInstId);
+    }
+
+    public string? CheckCanBindStart(string? bizPk, Guid processInstanceId)
+    {
+        if (string.IsNullOrWhiteSpace(bizPk)) return "业务主键 required";
+        var row = Get(bizPk);
+        if (row == null) return "请假单不存在";
+        return BizStartGate.DenyBind("请假单", row.DocStatus, row.ProcInstId, processInstanceId);
+    }
+
+    public void BindStart(TimeOffEntity row, Guid processInstanceId, Guid? procDefId, string? version, string? processCode)
+    {
+        row.DocStatus = TimeOffStatus.Running;
+        row.ProcInstId = processInstanceId;
+        row.ProcDefId = procDefId;
+        row.ProcVer = string.IsNullOrWhiteSpace(version) ? "1" : version;
+        row.FlowStarted = 1;
+        row.FlowNo = string.IsNullOrWhiteSpace(processCode) ? row.FlowNo : processCode.Trim();
+        row.FlowProgress = BizFlowFields.FormatProgress(2, null);
+        row.AppliedAt ??= DateTime.Now;
+        Update(row);
     }
 
     public void ApplyStatusByBizPK(string bizPk, int status, SQLBuilder? kit = null)

@@ -2,6 +2,15 @@ import { request } from '../request';
 
 const base = '/api/oa-access';
 
+async function unwrapFlat<T>(pending: Promise<{ data: T; error: unknown }>): Promise<T> {
+  const { data, error } = await pending;
+  if (error) {
+    const err = error as { message?: string; response?: { data?: { Msg?: string; msg?: string } } };
+    throw new Error(err.response?.data?.Msg || err.response?.data?.msg || err.message || '请求失败');
+  }
+  return data;
+}
+
 export interface PermissionCatalogItem {
   Code: string;
   Title: string;
@@ -161,23 +170,37 @@ export interface PermRequestRow {
   DocStatus?: number;
   ConstraintRuleCode?: string | null;
   AppliedAt?: string | null;
+  ProcInstId?: string | null;
+  FlowProgress?: string | null;
+  FlowStarted?: number | null;
+  FlowNo?: string | null;
 }
 
 export function listPermRequests() {
-  return request<PermRequestRow[]>({ url: `${base}/perm-requests`, method: 'get' });
+  return unwrapFlat(request<PermRequestRow[]>({ url: `${base}/perm-requests`, method: 'get' }));
 }
 
 export function getPermRequest(id: string) {
-  return request<PermRequestRow>({ url: `${base}/perm-requests/${id}`, method: 'get' });
+  return unwrapFlat(request<PermRequestRow>({ url: `${base}/perm-requests/${id}`, method: 'get' }));
 }
 
 export function listPermRequestCandidates() {
-  return request<{ duties: { id: string; code: string; name: string }[]; postTypes: { id: string; code: string; name: string }[] }>({
-    url: `${base}/perm-requests/candidates`,
-    method: 'get'
-  });
+  return unwrapFlat(
+    request<{ duties: { id: string; code: string; name: string }[]; postTypes: { id: string; code: string; name: string }[] }>({
+      url: `${base}/perm-requests/candidates`,
+      method: 'get'
+    })
+  );
 }
 
 export function withdrawPermRequest(id: string) {
-  return request({ url: `${base}/perm-requests/${id}/withdraw`, method: 'post' });
+  return unwrapFlat(request({ url: `${base}/perm-requests/${id}/withdraw`, method: 'post' }));
+}
+
+export function savePermRequestDraft(data: {
+  targetKind?: string;
+  targetCode?: string;
+  reason?: string;
+}) {
+  return unwrapFlat(request<PermRequestRow>({ url: `${base}/perm-requests/draft`, method: 'post', data }));
 }

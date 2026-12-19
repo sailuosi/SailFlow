@@ -777,6 +777,12 @@ export const routes: AutoRouterRoute[] = [
     component: '_widgets_sysext_views_Access_permRequests_AccessPermRequestsPage',
   },
   {
+    name: '_widgets_sysext_views_Access_permRequests_Page_Biz_Sa_PermRequestHandle',
+    path: '/widgets/sysext/views/Access/permRequests/Page/Biz_Sa_PermRequestHandle',
+    layout: 'base',
+    component: '_widgets_sysext_views_Access_permRequests_Page_Biz_Sa_PermRequestHandle',
+  },
+  {
     name: '_widgets_sysext_views_Access_policies_AccessPoliciesPage',
     path: '/widgets/sysext/views/Access/policies/AccessPoliciesPage',
     layout: 'base',

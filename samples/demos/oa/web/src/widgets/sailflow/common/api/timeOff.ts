@@ -13,6 +13,9 @@ export type TimeOffRow = {
   ProcDefId?: string;
   ProcVer?: string;
   ProcInstId?: string;
+  FlowNo?: string;
+  FlowProgress?: string;
+  FlowStarted?: number;
   AppliedAt?: string;
 };
 
@@ -32,6 +35,15 @@ export function listTimeOff(data?: { userId?: string }) {
 
 export function getTimeOff(id: string) {
   return request({ url: `/api/TimeOff/Get/${id}`, method: 'get' });
+}
+
+export function saveTimeOffDraft(data: {
+  LeaveKind?: number;
+  Excuse?: string;
+  BeginAt?: string;
+  FinishAt?: string;
+}) {
+  return request({ url: '/api/TimeOff/SaveDraft', method: 'post', data });
 }
 
 export function createTimeOff(data: {
