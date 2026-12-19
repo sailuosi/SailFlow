@@ -6,6 +6,7 @@ using sailflow.result;
 using sailflow.service;
 using sailflow.utils;
 using SleveenAdmin.Foundation.DI;
+using SleveenAdmin.Sailflow.Biz.Crm;
 using SleveenAdmin.Sailflow.Dto;
 using SleveenAdmin.Sailflow.Entity;
 using SleveenAdmin.Sailflow.Utility;
@@ -19,12 +20,18 @@ public class SailStartBindService
     private readonly SailClient _sail;
     private readonly IWorkflowService _wf;
     private readonly SailProcessMetaService _meta;
+    private readonly CrmSaDocStore _crmDocs;
 
-    public SailStartBindService(SailClient sail, IWorkflowService wf, SailProcessMetaService meta)
+    public SailStartBindService(
+        SailClient sail,
+        IWorkflowService wf,
+        SailProcessMetaService meta,
+        CrmSaDocStore crmDocs)
     {
         _sail = sail ?? throw new ArgumentNullException(nameof(sail));
         _wf = wf ?? throw new ArgumentNullException(nameof(wf));
         _meta = meta ?? throw new ArgumentNullException(nameof(meta));
+        _crmDocs = crmDocs ?? throw new ArgumentNullException(nameof(crmDocs));
     }
 
     #region 配置端 CRUD
@@ -173,6 +180,7 @@ public class SailStartBindService
             throw new InvalidOperationException($"流程键「{edge.ProcessKey}」无法解析到启用定义");
 
         var bizPk = FirstNonEmpty(query.BizPk, query.AppInstanceCode);
+        AssertCrmDealCanStart(query.BizKey, bizPk);
         var meta = _meta.GetMeta(edge.ProcessId!, edge.Version!);
         var isCustom = meta != null
                        && (meta.FormType == 20
@@ -316,5 +324,30 @@ public class SailStartBindService
             if (!string.IsNullOrWhiteSpace(v)) return v.Trim();
         }
         return null;
+    }
+
+    /// <summary>合同 StartBind 启流前校验单据态与在途实例，避免同一合同重复发起。</summary>
+    void AssertCrmDealCanStart(string? bizKey, string? bizPk)
+    {
+        if (!string.Equals((bizKey ?? "").Trim(), CrmDealCodes.FormCode, StringComparison.OrdinalIgnoreCase))
+            return;
+        var deny = _crmDocs.CheckDealCanStart(bizPk);
+        if (deny != null)
+            throw new InvalidOperationException(deny);
+        if (HasRunningDealInstance(bizPk))
+            throw new InvalidOperationException("合同审批进行中，不能再次发起");
+    }
+
+    bool HasRunningDealInstance(string? bizPk)
+    {
+        if (!Guid.TryParse(bizPk, out var id) || id == Guid.Empty)
+            return false;
+        using var kit = _sail.UseRunSQL();
+        var clip = kit.useClip();
+        clip.from<ProcessInstanceEntity>(out var pi);
+        clip.where(() => pi.BizChannel, CrmDealCodes.FormCode);
+        clip.where(() => pi.ProcessState, (short)ProcessStateEnum.Running);
+        var rows = clip.select(pi).queryList()?.ToList() ?? new List<ProcessInstanceEntity>();
+        return rows.Any(x => Guid.TryParse(x.BizPK, out var pk) && pk == id);
     }
 }

@@ -36,6 +36,17 @@
         </el-table>
       </div>
     </template>
+    <template #flow>
+      <div class="vcfm sroll">
+        <SailProcessProgress
+          :process-instance-id="focusRow.ProcInstId"
+          :biz-pk="focusRow[oidField]"
+          biz-channel="CrmDeal"
+          :progress-text="focusRow.FlowProgress"
+          :flow-no="focusRow.FlowNo"
+        />
+      </div>
+    </template>
     <template #footer>
       <slot name="footer" />
       <el-button type="primary" class="toolbar-action-btn toolbar-btn-primary" @click="saveChange"><SvgIcon name="fa fa-save" /> 确认</el-button>
@@ -46,18 +57,23 @@
 import menupanel from '@/ui/panels/menupanel.vue'
 import fminput from '@/ui/common/input/fminput.vue'
 import accountput from '@/widgets/officeman/uiext/selector/crm/accountput.vue'
-import { ref, watch } from 'vue'
+import SailProcessProgress from '@sail/components/handle/SailProcessProgress.vue'
+import { hasBillFlow } from '@sail/utils/billFlow'
+import { ref, watch, computed } from 'vue'
 const props = defineProps({ page:null, api:null, bus:null, row:null, title:{ type:String, default:'合同编辑' } })
 const emit = defineEmits(['refresh'])
 const loading=ref(false); const focusRow=ref({}); const lines=ref([])
 const oidField='Sa_CrmDealOID'
 const section = ref('basic')
-const navGroups = [
-  { key: 'main', label: '合同', items: [
+const showFlow = computed(() => hasBillFlow(focusRow.value))
+const navGroups = computed(() => {
+  const items = [
     { key: 'basic', label: '基本信息' },
     { key: 'lines', label: '明细' },
-  ]},
-]
+  ]
+  if (showFlow.value) items.push({ key: 'flow', label: '流程进度' })
+  return [{ key: 'main', label: '合同', items }]
+})
 watch(()=>props.row, ()=>load(), { immediate:true })
 function load(){
   focusRow.value={ ...(props.row||{}) }

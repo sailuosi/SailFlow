@@ -19,6 +19,44 @@ public sealed class CrmSaDocStore
     public Dictionary<string, object?>? GetDeal(string bizPk)
         => GetHeader(DealTable, DealOid, bizPk);
 
+    /// <summary>草稿或已驳回且无启流痕迹才可发起；否则返回原因。</summary>
+    public string? CheckDealCanStart(string? bizPk)
+    {
+        if (string.IsNullOrWhiteSpace(bizPk))
+            return "业务主键 required";
+        var header = GetDeal(bizPk);
+        if (header == null)
+            return "deal not found";
+        return CrmDealStartGate.DenyReason(
+            AsInt(header.GetValueOrDefault("DocStatus")),
+            header.GetValueOrDefault("FlowStarted") is null or DBNull
+                ? null
+                : AsInt(header.GetValueOrDefault("FlowStarted")),
+            AsGuid(header.GetValueOrDefault("ProcInstId")));
+    }
+
+    /// <summary>
+    /// StartBind 启流后的回写闸门：允许草稿/驳回落「审批中」；同一实例幂等；已通过/在途其它实例拒绝。
+    /// </summary>
+    public string? CheckDealCanBindStart(string? bizPk, Guid processInstanceId)
+    {
+        if (string.IsNullOrWhiteSpace(bizPk))
+            return "业务主键 required";
+        var header = GetDeal(bizPk);
+        if (header == null)
+            return "deal not found";
+
+        var status = AsInt(header.GetValueOrDefault("DocStatus"));
+        var currentInst = AsGuid(header.GetValueOrDefault("ProcInstId"));
+        if (currentInst == processInstanceId)
+            return null;
+        if (status == BizDocStatus.Draft || status == BizDocStatus.Rejected)
+            return null;
+        if (status == BizDocStatus.Running && (currentInst == null || currentInst == Guid.Empty))
+            return null;
+        return "合同已进入审批，不能再次发起";
+    }
+
     public Dictionary<string, object?>? GetReceipt(string bizPk)
         => GetHeader(ReceiptTable, ReceiptOid, bizPk);
 
@@ -96,7 +134,9 @@ public sealed class CrmSaDocStore
         var header = GetHeader(table, oidCol, bizPk);
         if (header == null) return;
         var cur = AsInt(header.GetValueOrDefault("DocStatus"));
-        if (cur != BizDocStatus.Running && status is BizDocStatus.Approved or BizDocStatus.Rejected)
+        // StartBind 启流后若回写失败，DocStatus 仍可能停在草稿；终态仍应落通过/驳回。
+        if (cur != BizDocStatus.Running && cur != BizDocStatus.Draft
+            && status is BizDocStatus.Approved or BizDocStatus.Rejected)
             return;
         var id = AsGuid(header[oidCol]) ?? Guid.Empty;
         BizSql().clear().set("DocStatus", status).set("SYS_LAST_UPD", DateTime.Now)

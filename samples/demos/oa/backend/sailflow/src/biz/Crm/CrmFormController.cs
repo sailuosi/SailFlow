@@ -106,6 +106,9 @@ public class CrmFormController(
         };
         if (string.Equals(formCode, CrmDealCodes.FormCode, StringComparison.OrdinalIgnoreCase))
         {
+            var deny = docs.CheckDealCanBindStart(billId, iid);
+            if (deny != null)
+                return ResponseResult<object>.Error(deny);
             docs.SetDealRunning(id, procDef, version);
             docs.SetDealProcInst(id, iid);
             docs.ApplyDealFlowFields(id, flowPatch);

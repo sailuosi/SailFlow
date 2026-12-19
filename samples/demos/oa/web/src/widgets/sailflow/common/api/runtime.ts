@@ -59,6 +59,8 @@ export type ProcessInstanceQueryPayload = {
   CreatedUserId?: string;
   ProcessId?: string;
   AppName?: string;
+  BizPK?: string;
+  BizChannel?: string;
   ProcessState?: number | null;
   PageIndex?: number;
   PageSize?: number;

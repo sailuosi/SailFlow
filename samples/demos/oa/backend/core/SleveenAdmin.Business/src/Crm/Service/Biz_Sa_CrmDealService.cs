@@ -39,6 +39,7 @@ public sealed class BizSaCrmDealService : BizServiceBase<BizSaCrmDealRow>
     public BizAffectedResult SaveFull(BizSaCrmDealRow header, List<BizSaCrmDealLineRow>? lines)
     {
         ArgumentNullException.ThrowIfNull(header);
+        PreserveApprovalFields(header);
         header.DocStatus ??= 0;
         if (string.IsNullOrWhiteSpace(header.DealNo))
             header.DealNo = "D" + DateTime.Now.ToString("yyyyMMddHHmmss");
@@ -66,5 +67,25 @@ public sealed class BizSaCrmDealService : BizServiceBase<BizSaCrmDealRow>
         foreach (var ln in lines) ln.HeaderOID = oid;
         _lines.SaveList(lines);
         return saved;
+    }
+
+    /// <summary>更新时保留审批/流程字段，避免保存把已发起合同打回草稿。</summary>
+    void PreserveApprovalFields(BizSaCrmDealRow header)
+    {
+        var oid = header.Sa_CrmDealOID ?? Guid.Empty;
+        if (oid == Guid.Empty) return;
+        var kit = Db.useSQL();
+        var dt = kit.select("mtb.*").from("Sa_CrmDeal as mtb")
+            .whereGuid("mtb.Sa_CrmDealOID", oid).whereIsOrNull("mtb.SYS_Deleted", 0).query();
+        if (dt.Rows.Count == 0) return;
+        var existing = Db.toEntity<BizSaCrmDealRow>(dt.Rows[0]);
+        header.DocStatus = existing.DocStatus ?? 0;
+        header.ProcDefId = existing.ProcDefId;
+        header.ProcInstId = existing.ProcInstId;
+        header.ProcVer = existing.ProcVer;
+        header.FlowNo = existing.FlowNo;
+        header.FlowProgress = existing.FlowProgress;
+        header.FlowBizState = existing.FlowBizState;
+        header.FlowStarted = existing.FlowStarted;
     }
 }

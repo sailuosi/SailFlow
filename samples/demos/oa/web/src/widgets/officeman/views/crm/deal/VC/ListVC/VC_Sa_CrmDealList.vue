@@ -14,7 +14,7 @@
           <template #default="cellp">
             <el-link @click="openRow(cellp.row)" style="margin-right:10px;color:#338fd1">编辑</el-link>
             <el-link v-if="canSubmit(cellp.row)" @click="submitRow(cellp.row)" style="margin-right:10px;color:#67c23a">提交</el-link>
-            <el-link v-if="Number(cellp.row.DocStatus)===0" type="danger" @click="removeRow(cellp.row)">删除</el-link>
+            <el-link v-if="canDelete(cellp.row)" type="danger" @click="removeRow(cellp.row)">删除</el-link>
           </template>
         </vccol>
         <vccol field="DealNo" caption="编号" width="130px" type="text" align="center" headerAlign="center"></vccol>
@@ -78,7 +78,17 @@ const startDealId=ref('')
 const startOrgId=ref('')
 const startAmount=ref(0)
 
-function canSubmit(row){ const s=Number(row?.DocStatus??0); return s===0||s===30 }
+function canSubmit(row){
+  const s=Number(row?.DocStatus??0)
+  if(s===30) return true
+  if(s!==0) return false
+  if(Number(row?.FlowStarted)===1) return false
+  if(row?.ProcInstId) return false
+  return true
+}
+function canDelete(row){
+  return Number(row?.DocStatus??0)===0 && canSubmit(row)
+}
 const getlist=()=>{
   loading.value=true
   const para={ conditions:[].concat(queryRowCondtions.value||[]), pageSize:queryParams.value.pageSize, pageNum:queryParams.value.pageNum, page:queryParams.value.pageNum }
@@ -92,6 +102,7 @@ function removeRow(row){ alertIsOK('确认删除？', e=>{ if(e==='yes') props.a
 function submitRow(row){
   const id = row?.[oidField]
   if(!id){ swal({text:'请先保存草稿',icon:'info',button:'关闭'}); return }
+  if(!canSubmit(row)){ swal({text:'合同已发起审批，不能再次发起',icon:'info',button:'关闭'}); return }
   startDealId.value = String(id)
   startOrgId.value = String(row.OrgId || row.OrgOID || '')
   startAmount.value = Number(row.Amount ?? row.TotalPrice ?? 0) || 0

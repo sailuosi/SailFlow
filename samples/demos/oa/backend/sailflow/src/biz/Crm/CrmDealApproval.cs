@@ -41,10 +41,10 @@ public sealed class CrmDealApproval(CrmSaDocStore docs) : SailFormBizHandlerBase
             return;
         }
 
-        var status = CrmSaDocStore.AsInt(header.GetValueOrDefault("DocStatus"));
-        if (status != BizDocStatus.Draft && status != BizDocStatus.Rejected)
+        var deny = docs.CheckDealCanStart(dealId);
+        if (deny != null)
         {
-            ctx.Error = "only draft/rejected can submit";
+            ctx.Error = deny;
             return;
         }
 

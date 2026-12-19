@@ -19,6 +19,16 @@
         <el-descriptions-item label="流程状态">{{ row.FlowBizState ?? '-' }}</el-descriptions-item>
         <el-descriptions-item label="备注">{{ row.Remark || '-' }}</el-descriptions-item>
       </el-descriptions>
+      <div v-if="hasBillFlow(row)" class="sf-crm-deal-handle__flow">
+        <div class="sf-crm-deal-handle__flow-title">流程进度</div>
+        <SailProcessProgress
+          :process-instance-id="row.ProcInstId"
+          :biz-pk="row.Sa_CrmDealOID || bizPk"
+          biz-channel="CrmDeal"
+          :progress-text="row.FlowProgress"
+          :flow-no="row.FlowNo"
+        />
+      </div>
       <el-table :data="lines" size="small" border empty-text="无明细" class="sf-crm-deal-handle__lines">
         <el-table-column prop="SkuName" label="产品" min-width="140" />
         <el-table-column label="数量" width="80">
@@ -34,6 +44,8 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
 import { docStatusLabel, docStatusType, type BizRow } from '@sail/api/bizDoc';
+import { hasBillFlow } from '@sail/utils/billFlow';
+import SailProcessProgress from '@sail/components/handle/SailProcessProgress.vue';
 import {
   queryBizSaCrmDealById,
   queryBizSaCrmDealLines
@@ -95,5 +107,7 @@ defineExpose({ reload: load, row });
 
 <style scoped>
 .sf-crm-deal-handle__alert { margin-bottom: 8px; }
+.sf-crm-deal-handle__flow { margin-top: 16px; }
+.sf-crm-deal-handle__flow-title { margin: 0 0 8px; font-weight: 600; }
 .sf-crm-deal-handle__lines { margin-top: 12px; }
 </style>
