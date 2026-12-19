@@ -23,6 +23,7 @@ public partial class MainWindow : Window
     readonly ObservableCollection<ScenarioListItem> _items = [];
     readonly ObservableCollection<StreamEntry> _stream = [];
     readonly Dictionary<string, ScenarioRunResult> _lastById = new(StringComparer.OrdinalIgnoreCase);
+    readonly Dictionary<string, ScenarioRunner> _runners = new(StringComparer.OrdinalIgnoreCase);
     CollectionViewSource? _viewSource;
     int _streamSeq;
     bool _suppressCheckAll;
@@ -626,11 +627,23 @@ public partial class MainWindow : Window
             ShowStreamView();
     }
 
+    ScenarioRunner GetRunner(string suite)
+    {
+        lock (_runners)
+        {
+            if (_runners.TryGetValue(suite, out var existing))
+                return existing;
+            var (host, assertor) = CreateSuite(suite);
+            var runner = new ScenarioRunner(host, assertor);
+            _runners[suite] = runner;
+            return runner;
+        }
+    }
+
     ScenarioRunResult ExecuteScenario(ScenarioListItem item, bool keep)
     {
         var suite = item.Suite;
-        var (host, assertor) = CreateSuite(suite);
-        var runner = new ScenarioRunner(host, assertor);
+        var runner = GetRunner(suite);
         var db = Path.Combine(
             _scenarioRoot,
             ".runs",

@@ -232,6 +232,76 @@
         <Setter Property="MinHeight" Value="32" />
       </Style>
 
+      <Style x:Key="ColSplit" TargetType="GridSplitter">
+        <Setter Property="Width" Value="10" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="ResizeDirection" Value="Columns" />
+        <Setter Property="ResizeBehavior" Value="PreviousAndNext" />
+        <Setter Property="ShowsPreview" Value="False" />
+        <Setter Property="Cursor" Value="SizeWE" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="GridSplitter">
+              <Border Background="Transparent" Cursor="SizeWE">
+                <Border x:Name="grip" Width="2" HorizontalAlignment="Center"
+                        Background="{StaticResource LineStrongBrush}" CornerRadius="1" Margin="0,10"
+                        Opacity="0.85" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="grip" Property="Background" Value="{StaticResource CyanDimBrush}" />
+                  <Setter TargetName="grip" Property="Opacity" Value="1" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <Style x:Key="RowSplit" TargetType="GridSplitter">
+        <Setter Property="Height" Value="10" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="ResizeDirection" Value="Rows" />
+        <Setter Property="ResizeBehavior" Value="PreviousAndNext" />
+        <Setter Property="ShowsPreview" Value="False" />
+        <Setter Property="Cursor" Value="SizeNS" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="GridSplitter">
+              <Border Background="Transparent" Cursor="SizeNS">
+                <Border x:Name="grip" Height="2" VerticalAlignment="Center"
+                        Background="{StaticResource LineStrongBrush}" CornerRadius="1" Margin="10,0"
+                        Opacity="0.85" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="grip" Property="Background" Value="{StaticResource CyanDimBrush}" />
+                  <Setter TargetName="grip" Property="Opacity" Value="1" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <Style x:Key="CopyText" TargetType="TextBox">
+        <Setter Property="IsReadOnly" Value="True" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
+        <Setter Property="CaretBrush" Value="{StaticResource CyanBrush}" />
+        <Setter Property="Cursor" Value="IBeam" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+      </Style>
+
       <Style x:Key="TabPill" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{StaticResource MuteBrush}" />
         <Setter Property="FontWeight" Value="SemiBold" />

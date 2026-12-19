@@ -18,6 +18,7 @@ public partial class App : Application
         if (sender is Window window && ReferenceEquals(e.OriginalSource, window))
         {
             DarkTitleBar.Apply(window);
+            TextCopyAssist.Attach(window);
         }
     }
 }

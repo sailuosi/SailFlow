@@ -23,12 +23,14 @@
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <StackPanel>
-          <TextBlock x:Name="HeadTitle" FontFamily="{StaticResource DisplayFont}"
-                     FontSize="16" FontWeight="Bold" TextWrapping="Wrap" />
-          <TextBlock x:Name="HeadSubtitle" FontSize="12" Foreground="{StaticResource InkSoftBrush}"
-                     TextWrapping="Wrap" Margin="0,4,0,0" />
-          <TextBlock x:Name="HeadMeta" FontSize="11" FontFamily="{StaticResource MonoFont}"
-                     Foreground="{StaticResource MuteBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+          <TextBox x:Name="HeadTitle" Style="{StaticResource CopyText}"
+                   FontFamily="{StaticResource DisplayFont}"
+                   FontSize="16" FontWeight="Bold" />
+          <TextBox x:Name="HeadSubtitle" Style="{StaticResource CopyText}" FontSize="12"
+                   Foreground="{StaticResource InkSoftBrush}" Margin="0,4,0,0" />
+          <TextBox x:Name="HeadMeta" Style="{StaticResource CopyText}" FontSize="11"
+                   FontFamily="{StaticResource MonoFont}"
+                   Foreground="{StaticResource MuteBrush}" Margin="0,4,0,0" />
         </StackPanel>
         <Border Grid.Column="1" Background="{StaticResource AmberSoftBrush}"
                 BorderBrush="#59F0B429" BorderThickness="1" CornerRadius="4"
@@ -55,12 +57,13 @@
                       <ColumnDefinition Width="110" />
                       <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="{Binding Key}" FontWeight="SemiBold" FontSize="12"
-                               Foreground="{StaticResource MuteBrush}" VerticalAlignment="Top" />
-                    <TextBox Grid.Column="1" Text="{Binding Value, Mode=OneWay}" IsReadOnly="True"
-                             TextWrapping="Wrap" BorderThickness="0" Background="Transparent"
+                    <TextBox Style="{StaticResource CopyText}" Text="{Binding Key, Mode=OneWay}"
+                             FontWeight="SemiBold" FontSize="12"
+                             Foreground="{StaticResource MuteBrush}" VerticalAlignment="Top" />
+                    <TextBox Grid.Column="1" Style="{StaticResource CopyText}"
+                             Text="{Binding Value, Mode=OneWay}"
                              Foreground="{StaticResource CyanBrush}" FontFamily="{StaticResource MonoFont}"
-                             FontSize="12" Padding="0" Cursor="IBeam" />
+                             FontSize="12" />
                   </Grid>
                 </Border>
               </DataTemplate>
