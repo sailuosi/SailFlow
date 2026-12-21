@@ -1,6 +1,6 @@
 # sailflow · 场景运转测试（tests/doc）
 
-> 状态：**阶段 0–4 完成**（engine 79 / bizhooks 10 + xUnit 89 + CLI 增强 + WPF 壳；2026-12-19 覆盖 S4/S17、信号·定时·条件捕获、条件/信号开始、startByTimer、Script/Service、XOR 复合表达式、中间·结束信号·消息 throw、MQ ConsumeMessage·ConsumeSignal、Notifier Completed/Cancelled/Entrusted、Consult 钩子、Q01–Q06 查询读模型）  
+> 状态：**阶段 0–4 完成**（engine 81 / bizhooks 10 + xUnit 91 + CLI 增强 + WPF 壳；2026-12-21 覆盖加权票签 S77/S78；此前含 S4/S17、信号·定时·条件捕获、条件/信号开始、startByTimer、Script/Service、XOR 复合表达式、中间·结束信号·消息 throw、MQ ConsumeMessage·ConsumeSignal、Notifier Completed/Cancelled/Entrusted、Consult 钩子、Q01–Q06 查询读模型）  
 > 位置：仓库根 `tests/`（与同树下的 [`sailflow.engine.tests`](../sailflow.engine.tests/) 单元层 **勿混**）  
 > 用途：可重复、可一键、可断言表状态 / 钩子调用的**场景运转层**规范；供人与 Agent 独立开聊时仍能完整接手。
 

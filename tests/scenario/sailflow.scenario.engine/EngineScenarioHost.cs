@@ -1621,6 +1621,8 @@ public sealed partial class EngineScenarioHost : IScenarioHost
             p.GroupId = a.GroupId;
         if (!string.IsNullOrWhiteSpace(a.GroupRole))
             p.GroupRole = a.GroupRole;
+        if (a.Weight is > 0)
+            p.Weight = a.Weight.Value;
         return p;
     }
 

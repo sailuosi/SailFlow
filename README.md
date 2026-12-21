@@ -19,6 +19,8 @@ dotnet add package sailflow.biz --version 1.0.5
 
 仅引擎骨架或可选实现层：`sailflow.pure` / `sailflow.ext`。包说明与打包步骤见 [packfile/readme.md](./packfile/readme.md)；能力基准见 [doc/sail](./doc/sail/README.md)。
 
+更新日志分两份：纳入 NuGet 打包的引擎改动必须记入 [packfile/CHANGELOG.md](./packfile/CHANGELOG.md)；场景、Demo 等其余主要功能点记入 [CHANGELOG.md](./CHANGELOG.md)。
+
 **宿主 Agent 接入**：把 [doc/skills](./doc/skills/README.md) 挂到宿主 `.cursor/skills/`（或 AGENTS 指过去）；总入口 [sailflow-host](./doc/skills/sailflow-host/SKILL.md)。
 
 ---
@@ -220,7 +222,8 @@ Gate（校验拦截）/ Hook（生命周期副作用）/ Task Notifier（待办�
 ├── doc/                 产品与接入文档（sail / helps / skills）
 ├── branding/            Logo 与品牌资源
 ├── samples/             样例（demos 宿主 / hooks 钩子写法 + abouts）
-└── packfile/            NuGet 打包
+├── packfile/            NuGet 打包与引擎更新日志
+└── CHANGELOG.md         场景 / Demo 等未进包的主要功能点
 ```
 
 引擎能力基准（命令、查询、节点、插槽边界）：[特性说明-引擎能力基线.md](./doc/sail/特性说明-引擎能力基线.md)。  

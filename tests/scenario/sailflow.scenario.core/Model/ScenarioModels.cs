@@ -58,6 +58,8 @@ public sealed class ScenarioActor
     public string? GroupId { get; init; }
     /// <summary>写入 Performer.GroupRole（如 Leader）。</summary>
     public string? GroupRole { get; init; }
+    /// <summary>写入 Performer.Weight（票权；缺省由引擎落成 1）。</summary>
+    public decimal? Weight { get; init; }
 }
 
 public sealed class ScenarioStep

@@ -206,6 +206,23 @@ public class CountersignLeaveCloseTests
     }
 
     [Fact]
+    public void Collaborate_Rate06_Weight06_Is_Passed()
+    {
+        var seats = new List<LeaveSeatSnapshot>
+        {
+            new() { SignId = "a", Weight = 0.6m, Agreed = true },
+            new() { SignId = "b", Weight = 0.25m },
+            new() { SignId = "c", Weight = 0.15m }
+        };
+        var result = Collaborate(seats, new Dictionary<string, object?>
+        {
+            ["completeRate"] = 0.6,
+            ["vetoPolicy"] = "Threshold"
+        });
+        Assert.Equal(LeaveDecisions.Passed, result.Decision);
+    }
+
+    [Fact]
     public void Collaborate_Weighted_SameRoot_Agree_Counted_Once()
     {
         // C9: 同根代理同意各记一次根权

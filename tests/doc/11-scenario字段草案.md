@@ -57,6 +57,9 @@
 | `userName` | string | 否 | |
 | `deptId` | string | 否 | |
 | `roles` | string[] | 否 | |
+| `groupId` | string | 否 | 写入 Performer.GroupId（组 Leave） |
+| `groupRole` | string | 否 | 写入 Performer.GroupRole（如 Leader） |
+| `weight` | number | 否 | 写入 Performer.Weight（票权；缺省由引擎落成 1） |
 
 ---
 

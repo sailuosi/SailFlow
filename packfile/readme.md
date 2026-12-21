@@ -6,6 +6,8 @@
 
 > **Current / 当前版本：`1.0.5`**（2026-12-19）。版本号由仓库根 `Directory.Build.props` 的 `VersionPrefix` 统一控制。
 
+> **Changelog：** 凡纳入本三包的修改，必须记入 [CHANGELOG.md](./CHANGELOG.md)。场景、Demo 等未进包改动见仓库根 [CHANGELOG.md](../CHANGELOG.md)。
+
 ## Links / 链接
 
 |                        |                                                          |

@@ -157,16 +157,17 @@ public static class MiPassRateHelper
         bool sequence,
         string policy)
     {
+        var need = ToThresholdDecimal(threshold);
+
         if (compareType == (short)CompareTypeEnum.Count)
         {
-            float allCount = sequence
-                ? (float)Math.Max((double)denominator, seats.Count)
-                : (float)(denominator > 0 ? denominator : seats.Count);
+            decimal allCount = sequence
+                ? Math.Max(denominator, seats.Count)
+                : (denominator > 0 ? denominator : seats.Count);
             if (allCount <= 0)
                 allCount = seats.Count;
-            var negativeCount = allCount - threshold;
 
-            if ((float)agreed >= threshold)
+            if (agreed >= need)
                 return LeaveJudgeResult.Passed("CountReached", "Agreed weight reached threshold.");
 
             // Soft / Threshold / Any（已无拒绝短路）：无打开席且未达阈 → 收口，禁止死等
@@ -178,7 +179,7 @@ public static class MiPassRateHelper
                 return LeaveJudgeResult.Waiting("CountPending", "Need more approvals (soft veto).");
 
             // Threshold（Any 拒绝已在上游短路）
-            if ((float)refused > negativeCount)
+            if (refused > allCount - need)
                 return LeaveJudgeResult.NotPassed("CountRefused", "Refused exceeded allowance.");
             return LeaveJudgeResult.Waiting("CountPending", "Need more approvals.");
         }
@@ -189,7 +190,7 @@ public static class MiPassRateHelper
             if (all <= 0)
                 return LeaveJudgeResult.Waiting("NoChildren", "Empty seats.");
 
-            if ((double)agreed / (double)all >= threshold)
+            if (agreed / all >= need)
                 return LeaveJudgeResult.Passed("RateReached", "Agree rate reached threshold.");
 
             if (!HasOpenSeat(seats))
@@ -199,12 +200,17 @@ public static class MiPassRateHelper
             if (policy == VetoPolicyCodes.Soft)
                 return LeaveJudgeResult.Waiting("RatePending", "Need more approvals (soft veto).");
 
-            var negativePercentage = 1 - threshold;
-            if ((double)refused / (double)all > negativePercentage)
+            if (refused / all > 1m - need)
                 return LeaveJudgeResult.NotPassed("RateRefused", "Refuse rate exceeded.");
             return LeaveJudgeResult.Waiting("RatePending", "Need more approvals.");
         }
 
         return LeaveJudgeResult.Waiting("UnknownCompare", $"Unknown CompareType={compareType}");
     }
+
+    /// <summary>
+    /// float 阈值转 decimal 后按 6 位收敛，避免 0.6m/1m 与 0.6f 二进制误差导致刚好达阈仍 Waiting。
+    /// </summary>
+    static decimal ToThresholdDecimal(float threshold)
+        => Math.Round((decimal)threshold, 6, MidpointRounding.AwayFromZero);
 }

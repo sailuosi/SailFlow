@@ -1,0 +1,95 @@
+{
+  "id": "S77-vote-rate-parallel",
+  "suite": "engine",
+  "title": "并行加权票签：甲 0.6 达阈后自动进入下一岗",
+  "mapsTo": "票签 completeRate 0.6 并行",
+  "tags": ["vote", "weight", "collaborate", "query"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000077",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "发起人" },
+      "memberA": { "userId": "u-a", "userName": "甲", "weight": 0.6 },
+      "memberB": { "userId": "u-b", "userName": "乙", "weight": 0.25 },
+      "memberC": { "userId": "u-c", "userName": "丙", "weight": 0.15 },
+      "nextApprover": { "userId": "u-next", "userName": "下一岗" }
+    },
+    "businessKey": "S77"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": { "toActors": ["memberA", "memberB", "memberC"] }
+    },
+    { "id": "q1", "verb": "queryReady", "actor": "memberA" },
+    { "id": "q2", "verb": "queryReady", "actor": "memberB" },
+    { "id": "q3", "verb": "queryReady", "actor": "memberC" },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "memberA",
+      "args": { "opinionAttitude": "Yes", "nextAssignee": "nextApprover" }
+    },
+    { "id": "q4", "verb": "queryReady", "actor": "memberB" },
+    { "id": "q5", "verb": "queryReady", "actor": "memberC" },
+    { "id": "q6", "verb": "queryReady", "actor": "nextApprover" },
+    { "id": "s3", "verb": "approve", "actor": "nextApprover" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 },
+    "queries": [
+      {
+        "stepId": "q1",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["memberA"],
+        "activityIds": ["UserTask_1"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q2",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["memberB"],
+        "activityIds": ["UserTask_1"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q3",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["memberC"],
+        "activityIds": ["UserTask_1"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q4",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      },
+      {
+        "stepId": "q5",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      },
+      {
+        "stepId": "q6",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["nextApprover"],
+        "excludesActors": ["memberA", "memberB", "memberC"],
+        "activityIds": ["UserTask_2"],
+        "taskState": "waiting"
+      }
+    ]
+  },
+  "options": { "keepOnFailure": true }
+}

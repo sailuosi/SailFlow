@@ -1,0 +1,33 @@
+# sailflow 引擎更新日志
+
+本文件只记录**纳入 NuGet 打包范围**的修改。三聚合包 `sailflow.pure` / `sailflow.ext` / `sailflow.biz` 共用这一份日志。
+
+场景、单测、Demo、文档、打包说明本身等未进包的改动，记入仓库根 [`CHANGELOG.md`](../CHANGELOG.md)。
+
+## 记录规则
+
+- 凡改动会进入上述三包的内容，**必须**在本文件 `[Unreleased]` 下补一条，不得漏记。
+- 打包范围以 `pack/sailflow.pure.Pack.csproj`、`pack/sailflow.ext.Pack.csproj`、`pack/sailflow.biz.Pack.csproj` 的叶子工程为准：
+  - **pure**：`src/core/pure/` 下 basis、baseHub、AI、engine、assignee、join、runtime
+  - **ext**：`src/core/ext/` 下 action、msg、bizRule、form、resource、localize、data
+  - **biz**：`src/biz/` 下 host、AI、docs、query
+- 同时记入：上述工程的公开契约、默认行为、打包依赖（如 `mooSQL.Ext` 版本）、以及 `pack/`、`Directory.Build.props` 中影响发包内容或版本的修改。
+- **不纳入本文件**：`src/core/ext/graph`（`sailflow.graph` 不进正式三包）、`tests/`、`samples/`、`doc/`、`branding/`。
+- 一条对应一次可感知的行为、缺陷、契约或依赖变化；内部重构若改变运行结果也要记。纯注释、无行为的排版可省略。
+- 发版时把 `[Unreleased]` 收成带版本号和日期的一节，并与 `Directory.Build.props` 的 `VersionPrefix` 对齐。
+
+条目写法：`- **包名 / 区域**：做了什么；对宿主或运转结果的影响。`
+
+## [Unreleased]
+
+### 修复
+
+- **sailflow.pure / Leave**：会签、协办按 `completeRate` 判定离开时，同意权与分母已是 `decimal`，阈值仍按 `float` 比较。`0.6` 的二进制误差会让「同意权刚好达到 60%」仍停在 Waiting，节点不能离开。现改为阈值收成 `decimal` 后再比较，刚好达阈即通过。
+
+### 文档
+
+- **packfile/readme**：包说明增加引擎更新日志入口；此后纳入三包的修改以本文件为准。
+
+## [1.0.5] - 2026-12-19
+
+正式 NuGet 版本基线。此后纳入打包范围的修改从本节之上的 `[Unreleased]` 起记。
