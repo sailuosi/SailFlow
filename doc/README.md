@@ -8,6 +8,7 @@
 | [helps/](./helps/) | 接入、日常开发、对外叙事 | 教程 / 指南 / 博文底稿；细节回链 `sail/` |
 | [skills/](./skills/) | 宿主 Agent / 接入执行 | **Cursor Skill 包**：Bootstrap / UseXxx / 命令 / 事件 / 算人 / 业务门面 / 红线 |
 | [audit/](./audit/) | 决策前对照 | **只读**；拍板后再进 `sail` 草案或行动计划 |
+| [CHANGELOG.md](./CHANGELOG.md) | 引擎发包 | 纳入 `sailflow.pure` / `ext` / `biz` 的修改必须记入 |
 
 速览：
 

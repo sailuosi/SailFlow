@@ -7,7 +7,7 @@ alwaysApply: true
 
 改代码或文档后，按影响面写入对应 changelog，缺一条视为未完成。
 
-1. **打包范围** → [`packfile/CHANGELOG.md`](../../packfile/CHANGELOG.md) 的 `[Unreleased]`  
+1. **打包范围** → [`doc/CHANGELOG.md`](../../doc/CHANGELOG.md) 的 `[Unreleased]`  
    凡会进入 `sailflow.pure` / `sailflow.ext` / `sailflow.biz` 的修改都必须记，包括 `src/core/pure` 七件、`src/core/ext` 七件（不含 graph）、`src/biz` 四件，以及影响发包内容或版本的 `pack/`、`Directory.Build.props`。
 2. **其余主要功能点** → 仓库根 [`CHANGELOG.md`](../../CHANGELOG.md) 的 `[Unreleased]`  
    场景、单测、Demo、文档结论、`sailflow.graph` 等。琐碎排版可不记。

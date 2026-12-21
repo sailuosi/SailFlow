@@ -19,7 +19,7 @@ dotnet add package sailflow.biz --version 1.0.5
 
 仅引擎骨架或可选实现层：`sailflow.pure` / `sailflow.ext`。包说明与打包步骤见 [packfile/readme.md](./packfile/readme.md)；能力基准见 [doc/sail](./doc/sail/README.md)。
 
-更新日志分两份：纳入 NuGet 打包的引擎改动必须记入 [packfile/CHANGELOG.md](./packfile/CHANGELOG.md)；场景、Demo 等其余主要功能点记入 [CHANGELOG.md](./CHANGELOG.md)。
+更新日志分两份：纳入 NuGet 打包的引擎改动必须记入 [doc/CHANGELOG.md](./doc/CHANGELOG.md)；场景、Demo 等其余主要功能点记入 [CHANGELOG.md](./CHANGELOG.md)。
 
 **宿主 Agent 接入**：把 [doc/skills](./doc/skills/README.md) 挂到宿主 `.cursor/skills/`（或 AGENTS 指过去）；总入口 [sailflow-host](./doc/skills/sailflow-host/SKILL.md)。
 
@@ -219,10 +219,10 @@ Gate（校验拦截）/ Hook（生命周期副作用）/ Task Notifier（待办�
 ```text
 ├── src/                 引擎源码（pure / ext / biz）
 ├── tests/               全部测试（场景 + 单元 + 样例外挂联调）
-├── doc/                 产品与接入文档（sail / helps / skills）
+├── doc/                 产品与接入文档（sail / helps / skills / 引擎更新日志）
 ├── branding/            Logo 与品牌资源
 ├── samples/             样例（demos 宿主 / hooks 钩子写法 + abouts）
-├── packfile/            NuGet 打包与引擎更新日志
+├── packfile/            NuGet 打包说明
 └── CHANGELOG.md         场景 / Demo 等未进包的主要功能点
 ```
 

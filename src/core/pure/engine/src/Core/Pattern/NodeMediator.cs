@@ -1210,6 +1210,50 @@ namespace sailflow.run{
         }
 
         /// <summary>
+        /// 建待办读目标活动定义。续转创建器常无 ForwardContext；有上下文时 CurrentActivity 仍是来源节点。
+        /// </summary>
+        Activity ResolveTargetActivityDef(
+            ActivityInstanceEntity toActivityInstance,
+            ActivityResource activityResource)
+        {
+            var activityId = toActivityInstance?.ActivityId;
+            if (string.IsNullOrEmpty(activityId))
+                return null;
+
+            var model = ActivityForwardContext?.ProcessModel;
+            if (model == null && Sail != null)
+            {
+                var processId = toActivityInstance.ProcessId
+                    ?? activityResource?.Context?.ProcessId
+                    ?? BackwardContext?.ProcessInstance?.ProcessId;
+                var version = activityResource?.Context?.Version
+                    ?? BackwardContext?.ProcessInstance?.Version;
+                if (!string.IsNullOrWhiteSpace(processId) && !string.IsNullOrWhiteSpace(version))
+                {
+                    model = Kit != null
+                        ? Sail.ProcessModelFactory.CreateByProcess(Kit, processId, version)
+                        : Sail.ProcessModelFactory.CreateByProcess(processId, version);
+                }
+            }
+
+            var activityDef = model?.GetActivity(activityId);
+            if (activityDef != null)
+                return activityDef;
+
+            var current = ActivityForwardContext?.CurrentActivity;
+            if (current != null
+                && string.Equals(current.ActivityId, activityId, StringComparison.OrdinalIgnoreCase))
+                return current;
+
+            var backwardTo = BackwardContext?.BackwardToTaskActivity;
+            if (backwardTo != null
+                && string.Equals(backwardTo.ActivityId, activityId, StringComparison.OrdinalIgnoreCase))
+                return backwardTo;
+
+            return null;
+        }
+
+        /// <summary>
         /// 创建活动实例对象
         /// </summary>
         protected ActivityInstanceEntity CreateActivityInstanceObject(Activity activity,
@@ -1479,7 +1523,7 @@ namespace sailflow.run{
         {
             // R2/R4：已挂管道时只走 Assignee，禁止回落 Definition/Specific/Single
             var pipeline = Sail.AssigneePipeline;
-            var activityDef = ActivityForwardContext?.CurrentActivity;
+            var activityDef = ResolveTargetActivityDef(toActivityInstance, activityResource);
             var hasExplicitResolve = !string.IsNullOrWhiteSpace(activityDef?.AssigneeSelectModel)
                 || !string.IsNullOrWhiteSpace(activityDef?.AssigneeResolveType)
                 || (activityDef?.AssigneeResolveSpecs != null && activityDef.AssigneeResolveSpecs.Count > 0);

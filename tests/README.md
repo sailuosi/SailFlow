@@ -2,7 +2,7 @@
 
 仓库根 `tests/`：全部测试面（单元 / 场景 / 样例外挂控制台），规格文档在 `doc/`。  
 产品与引擎规范在 [`../doc`](../doc/README.md)；关联与门禁见 [doc 场景测试关联](../doc/README.md#场景测试关联)。  
-场景与单测的主要功能点变化记入仓库根 [`CHANGELOG.md`](../CHANGELOG.md)；引擎包改动记入 [`packfile/CHANGELOG.md`](../packfile/CHANGELOG.md)。
+场景与单测的主要功能点变化记入仓库根 [`CHANGELOG.md`](../CHANGELOG.md)；引擎包改动记入 [`doc/CHANGELOG.md`](../doc/CHANGELOG.md)。
 
 | 路径 | 说明 |
 |------|------|

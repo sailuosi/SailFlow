@@ -2,7 +2,7 @@
 
 本文件记录**未纳入引擎 NuGet 打包**的主要功能点变化：场景测试、单元测试、Demo、文档、样例宿主等。
 
-引擎包（`sailflow.pure` / `sailflow.ext` / `sailflow.biz`）的修改一律记入 [`packfile/CHANGELOG.md`](./packfile/CHANGELOG.md)；同一改动若既动引擎又动场景或 Demo，两边各记各的影响面。
+引擎包（`sailflow.pure` / `sailflow.ext` / `sailflow.biz`）的修改一律记入 [`doc/CHANGELOG.md`](./doc/CHANGELOG.md)；同一改动若既动引擎又动场景或 Demo，两边各记各的影响面。
 
 ## 记录规则
 
@@ -15,16 +15,21 @@
 
 ### 场景
 
+- 新增 **S82 并行主办协办**：设计期预配主办与协办后同时出待办；协办不能推进；全部主办办完后协办待办关闭并自动进入下一岗。
 - 新增 **S80 并行抢办**、**S81 串行抢办**：同一节点任意一人直接通过后，旁人或后续办理人待办关闭，流程自动进入下一岗。
 - 新增 **S79 并行办理**：同一扁节点甲乙同时收待办；甲先办完仍等乙；乙办完后自动进入下一岗。
 - 新增 **S77 并行加权票签**、**S78 串行加权票签**：同一节点多人按不同权重投票，同意权达到 60% 后关闭剩余待办并自动进入下一岗。
 - 场景 Host 的 actor 支持可选 `weight`，写入 `Performer.Weight`。
 - **S50** 扩成串行会签全路径：按顺序出待办，全部办完后自动进入下一岗。
-- 场景覆盖计数：engine **84** / bizhooks **10** / xUnit **94**。
+- 场景覆盖计数：engine **85** / bizhooks **10** / xUnit **95**。
 
 ### 测试
 
 - 引擎单测补 `Collaborate_Rate06_Weight06_Is_Passed`，钉住 `completeRate=0.6` 且同意权恰好 `0.6` 时应判定通过。
+
+### 文档
+
+- 引擎更新日志放到 [`doc/CHANGELOG.md`](./doc/CHANGELOG.md)。
 
 ### Demo
 

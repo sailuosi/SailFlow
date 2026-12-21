@@ -1,0 +1,194 @@
+{
+  "id": "S82-host-assist-parallel",
+  "suite": "engine",
+  "title": "并行办理主办与协办：协办不能推进，主办全员办完后自动进入下一岗",
+  "mapsTo": "Collaborate 并行主办协办",
+  "tags": ["collaborate", "parallel", "assist", "query"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000082",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "发起人" },
+      "memberA": { "userId": "u-a", "userName": "甲" },
+      "memberB": { "userId": "u-b", "userName": "乙" },
+      "assist": { "userId": "u-assist", "userName": "协办" },
+      "nextApprover": { "userId": "u-next", "userName": "下一岗" }
+    },
+    "businessKey": "S82"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": { "toActors": ["memberA", "memberB"] }
+    },
+    { "id": "q1", "verb": "queryReady", "actor": "memberA" },
+    { "id": "q2", "verb": "queryReady", "actor": "memberB" },
+    { "id": "q3", "verb": "queryReady", "actor": "assist" },
+    { "id": "q4", "verb": "queryReady", "actor": "nextApprover" },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "assist",
+      "allowFailure": true,
+      "note": "协办无推进权 → RoleCannotAdvance"
+    },
+    { "id": "q5", "verb": "queryReady", "actor": "memberA" },
+    { "id": "q6", "verb": "queryReady", "actor": "memberB" },
+    { "id": "q7", "verb": "queryReady", "actor": "assist" },
+    { "id": "q8", "verb": "queryReady", "actor": "nextApprover" },
+    { "id": "s3", "verb": "approve", "actor": "memberA" },
+    { "id": "q9", "verb": "queryReady", "actor": "memberA" },
+    { "id": "q10", "verb": "queryReady", "actor": "memberB" },
+    { "id": "q11", "verb": "queryReady", "actor": "assist" },
+    { "id": "q12", "verb": "queryReady", "actor": "nextApprover" },
+    {
+      "id": "s4",
+      "verb": "approve",
+      "actor": "memberB",
+      "args": { "nextAssignee": "nextApprover" }
+    },
+    { "id": "q13", "verb": "queryReady", "actor": "nextApprover" },
+    { "id": "q14", "verb": "queryReady", "actor": "memberA" },
+    { "id": "q15", "verb": "queryReady", "actor": "memberB" },
+    { "id": "q16", "verb": "queryReady", "actor": "assist" },
+    { "id": "s5", "verb": "approve", "actor": "nextApprover" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 },
+    "stepOutcomes": [
+      { "stepId": "s2", "success": false, "errorCode": "RoleCannotAdvance" }
+    ],
+    "queries": [
+      {
+        "stepId": "q1",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["memberA"],
+        "excludesActors": ["nextApprover"],
+        "activityIds": ["UserTask_1"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q2",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["memberB"],
+        "excludesActors": ["nextApprover"],
+        "activityIds": ["UserTask_1"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q3",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["assist"],
+        "excludesActors": ["nextApprover"],
+        "activityIds": ["UserTask_1"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q4",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      },
+      {
+        "stepId": "q5",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["memberA"],
+        "excludesActors": ["nextApprover"],
+        "activityIds": ["UserTask_1"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q6",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["memberB"],
+        "excludesActors": ["nextApprover"],
+        "activityIds": ["UserTask_1"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q7",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["assist"],
+        "excludesActors": ["nextApprover"],
+        "activityIds": ["UserTask_1"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q8",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      },
+      {
+        "stepId": "q9",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      },
+      {
+        "stepId": "q10",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["memberB"],
+        "excludesActors": ["memberA", "nextApprover"],
+        "activityIds": ["UserTask_1"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q11",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["assist"],
+        "excludesActors": ["memberA", "nextApprover"],
+        "activityIds": ["UserTask_1"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q12",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      },
+      {
+        "stepId": "q13",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["nextApprover"],
+        "excludesActors": ["memberA", "memberB", "assist"],
+        "activityIds": ["UserTask_2"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q14",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      },
+      {
+        "stepId": "q15",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      },
+      {
+        "stepId": "q16",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      }
+    ]
+  },
+  "options": { "keepOnFailure": true }
+}
