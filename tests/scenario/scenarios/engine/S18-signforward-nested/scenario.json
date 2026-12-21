@@ -1,12 +1,12 @@
 {
   "id": "S18-signforward-nested",
   "suite": "engine",
-  "title": "加签人再加签：两层前加签后折合办结",
+  "title": "再加签全路径：两层加签人依次发送后，原始人办理进入下一岗",
   "mapsTo": "专题测试 S18",
-  "tags": ["signforward", "nested"],
+  "tags": ["signforward", "nested", "query"],
   "process": {
-    "ref": "../S01-linear-approve/process.bpmn.xml",
-    "processId": "b1e0e001-5eed-4000-8000-0000000000d1",
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000018",
     "version": "1"
   },
   "seed": {
@@ -14,31 +14,128 @@
       "applicant": { "userId": "u-app", "userName": "甲" },
       "approver": { "userId": "u-apr", "userName": "乙" },
       "signer1": { "userId": "u-s1", "userName": "加签一" },
-      "signer2": { "userId": "u-s2", "userName": "加签二" }
+      "signer2": { "userId": "u-s2", "userName": "加签二" },
+      "approver2": { "userId": "u-a2", "userName": "丙" }
     },
     "businessKey": "S18"
   },
   "steps": [
     { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver" } },
+    { "id": "q1", "verb": "queryReady", "actor": "approver" },
+    { "id": "q2", "verb": "queryReady", "actor": "signer1" },
+    { "id": "q3", "verb": "queryReady", "actor": "signer2" },
+    { "id": "q4", "verb": "queryReady", "actor": "approver2" },
     {
       "id": "s2",
       "verb": "signForward",
       "actor": "approver",
       "args": { "mode": "SignForwardBefore", "toActor": "signer1" }
     },
+    { "id": "q5", "verb": "queryReady", "actor": "signer1" },
+    { "id": "q6", "verb": "queryReady", "actor": "approver" },
+    { "id": "q7", "verb": "queryReady", "actor": "signer2" },
+    { "id": "q8", "verb": "queryReady", "actor": "approver2" },
     {
       "id": "s3",
       "verb": "signForward",
       "actor": "signer1",
       "args": { "mode": "SignForwardBefore", "toActor": "signer2" }
     },
+    { "id": "q9", "verb": "queryReady", "actor": "signer2" },
+    { "id": "q10", "verb": "queryReady", "actor": "signer1" },
+    { "id": "q11", "verb": "queryReady", "actor": "approver" },
+    { "id": "q12", "verb": "queryReady", "actor": "approver2" },
     { "id": "s4", "verb": "approve", "actor": "signer2" },
+    { "id": "q13", "verb": "queryReady", "actor": "signer1" },
+    { "id": "q14", "verb": "queryReady", "actor": "signer2" },
+    { "id": "q15", "verb": "queryReady", "actor": "approver" },
+    { "id": "q16", "verb": "queryReady", "actor": "approver2" },
     { "id": "s5", "verb": "approve", "actor": "signer1" },
-    { "id": "s6", "verb": "approve", "actor": "approver" }
+    { "id": "q17", "verb": "queryReady", "actor": "approver" },
+    { "id": "q18", "verb": "queryReady", "actor": "signer1" },
+    { "id": "q19", "verb": "queryReady", "actor": "signer2" },
+    { "id": "q20", "verb": "queryReady", "actor": "approver2" },
+    {
+      "id": "s6",
+      "verb": "approve",
+      "actor": "approver",
+      "args": { "nextAssignee": "approver2" }
+    },
+    { "id": "q21", "verb": "queryReady", "actor": "approver2" },
+    { "id": "q22", "verb": "queryReady", "actor": "approver" },
+    { "id": "s7", "verb": "approve", "actor": "approver2" }
   ],
   "expect": {
     "processInstance": { "status": "completed" },
-    "openTasks": { "count": 0 }
+    "openTasks": { "count": 0 },
+    "queries": [
+      {
+        "stepId": "q1",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["approver"],
+        "excludesActors": ["signer1", "signer2", "approver2"],
+        "activityIds": ["UserTask_1"],
+        "taskState": "waiting"
+      },
+      { "stepId": "q2", "verb": "queryReady", "empty": true, "count": 0 },
+      { "stepId": "q3", "verb": "queryReady", "empty": true, "count": 0 },
+      { "stepId": "q4", "verb": "queryReady", "empty": true, "count": 0 },
+      {
+        "stepId": "q5",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["signer1"],
+        "excludesActors": ["approver", "signer2", "approver2"],
+        "taskState": "waiting"
+      },
+      { "stepId": "q6", "verb": "queryReady", "empty": true, "count": 0 },
+      { "stepId": "q7", "verb": "queryReady", "empty": true, "count": 0 },
+      { "stepId": "q8", "verb": "queryReady", "empty": true, "count": 0 },
+      {
+        "stepId": "q9",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["signer2"],
+        "excludesActors": ["approver", "signer1", "approver2"],
+        "taskState": "waiting"
+      },
+      { "stepId": "q10", "verb": "queryReady", "empty": true, "count": 0 },
+      { "stepId": "q11", "verb": "queryReady", "empty": true, "count": 0 },
+      { "stepId": "q12", "verb": "queryReady", "empty": true, "count": 0 },
+      {
+        "stepId": "q13",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["signer1"],
+        "excludesActors": ["approver", "signer2", "approver2"],
+        "taskState": "waiting"
+      },
+      { "stepId": "q14", "verb": "queryReady", "empty": true, "count": 0 },
+      { "stepId": "q15", "verb": "queryReady", "empty": true, "count": 0 },
+      { "stepId": "q16", "verb": "queryReady", "empty": true, "count": 0 },
+      {
+        "stepId": "q17",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["approver"],
+        "excludesActors": ["signer1", "signer2", "approver2"],
+        "taskState": "waiting"
+      },
+      { "stepId": "q18", "verb": "queryReady", "empty": true, "count": 0 },
+      { "stepId": "q19", "verb": "queryReady", "empty": true, "count": 0 },
+      { "stepId": "q20", "verb": "queryReady", "empty": true, "count": 0 },
+      {
+        "stepId": "q21",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["approver2"],
+        "excludesActors": ["approver", "signer1", "signer2"],
+        "activityIds": ["UserTask_2"],
+        "taskState": "waiting"
+      },
+      { "stepId": "q22", "verb": "queryReady", "empty": true, "count": 0 }
+    ]
   },
   "options": { "keepOnFailure": true }
 }
