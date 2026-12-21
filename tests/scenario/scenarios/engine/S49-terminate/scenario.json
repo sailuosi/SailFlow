@@ -1,28 +1,135 @@
 {
   "id": "S49-terminate",
   "suite": "engine",
-  "title": "终止运行中实例",
+  "title": "强制结束全路径：二审办理中终止后可返签，重开最后已办人工岗再办结",
   "mapsTo": "Terminate",
-  "tags": ["terminate", "lifecycle"],
+  "tags": ["terminate", "lifecycle", "query", "reverse"],
   "process": {
-    "ref": "../S01-linear-approve/process.bpmn.xml",
-    "processId": "b1e0e001-5eed-4000-8000-0000000000d1",
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000049",
     "version": "1"
   },
   "seed": {
     "actors": {
       "applicant": { "userId": "u-app", "userName": "甲" },
-      "approver": { "userId": "u-apr", "userName": "乙" }
+      "approver1": { "userId": "u-a1", "userName": "乙" },
+      "approver2": { "userId": "u-a2", "userName": "丙" }
     },
     "businessKey": "S49"
   },
   "steps": [
-    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver" } },
-    { "id": "s2", "verb": "terminate", "actor": "applicant" }
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver1" } },
+    { "id": "q1", "verb": "queryReady", "actor": "approver1" },
+    { "id": "q2", "verb": "queryReady", "actor": "approver2" },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "approver1",
+      "args": { "nextAssignee": "approver2" }
+    },
+    { "id": "q3", "verb": "queryReady", "actor": "approver1" },
+    { "id": "q4", "verb": "queryReady", "actor": "approver2" },
+    { "id": "s3", "verb": "terminate", "actor": "applicant" },
+    { "id": "q5", "verb": "queryReady", "actor": "approver1" },
+    { "id": "q6", "verb": "queryReady", "actor": "approver2" },
+    {
+      "id": "s4",
+      "verb": "approve",
+      "actor": "approver2",
+      "allowFailure": true,
+      "note": "终止后无打开待办，二审不能再办"
+    },
+    {
+      "id": "s5",
+      "verb": "reverse",
+      "actor": "approver1",
+      "note": "Terminated 可返签，重开最后已办人工岗"
+    },
+    { "id": "q7", "verb": "queryReady", "actor": "approver1" },
+    { "id": "q8", "verb": "queryReady", "actor": "approver2" },
+    {
+      "id": "s6",
+      "verb": "approve",
+      "actor": "approver1",
+      "args": { "nextAssignee": "approver2" }
+    },
+    { "id": "q9", "verb": "queryReady", "actor": "approver2" },
+    { "id": "s7", "verb": "approve", "actor": "approver2" }
   ],
   "expect": {
-    "processInstance": { "status": "terminated" },
-    "openTasks": { "count": 0 }
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 },
+    "stepOutcomes": [
+      { "stepId": "s4", "success": false }
+    ],
+    "queries": [
+      {
+        "stepId": "q1",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["approver1"],
+        "excludesActors": ["approver2"],
+        "activityIds": ["UserTask_1"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q2",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      },
+      {
+        "stepId": "q3",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      },
+      {
+        "stepId": "q4",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["approver2"],
+        "excludesActors": ["approver1"],
+        "activityIds": ["UserTask_2"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q5",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      },
+      {
+        "stepId": "q6",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      },
+      {
+        "stepId": "q7",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["approver1"],
+        "excludesActors": ["approver2"],
+        "activityIds": ["UserTask_1"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q8",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      },
+      {
+        "stepId": "q9",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["approver2"],
+        "excludesActors": ["approver1"],
+        "activityIds": ["UserTask_2"],
+        "taskState": "waiting"
+      }
+    ]
   },
   "options": { "keepOnFailure": true }
 }

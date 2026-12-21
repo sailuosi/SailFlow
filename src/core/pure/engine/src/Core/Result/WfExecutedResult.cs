@@ -291,7 +291,7 @@ namespace sailflow.result
         /// </summary>
         public const string Reverse_ErrorArguments = "Reverse_ErrorArguments";
         /// <summary>
-        /// Reverse_NotInCompleted。
+        /// Reverse_NotInCompleted：实例不在可返签终态（Completed/Terminated/Canceled/Discarded）。
         /// </summary>
         public const string Reverse_NotInCompleted = "Reverse_NotInCompleted";
         /// <summary>

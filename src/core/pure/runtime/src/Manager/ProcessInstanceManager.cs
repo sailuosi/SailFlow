@@ -542,7 +542,14 @@ namespace sailflow.data
         public void Reverse(SQLBuilder kit, string processInstanceId, FlowCommandContext currentUser)
         {
             var bEntity = GetById(kit, processInstanceId);
-            if (bEntity.ProcessState == (short)ProcessStateEnum.Completed)
+            var reversible = new short[]
+            {
+                (short)ProcessStateEnum.Completed,
+                (short)ProcessStateEnum.Terminated,
+                (short)ProcessStateEnum.Canceled,
+                (short)ProcessStateEnum.Discarded
+            };
+            if (bEntity.ProcessState != null && Array.IndexOf(reversible, bEntity.ProcessState.Value) >= 0)
             {
                 var n = Storage.UpdateState(
                     kit,
@@ -550,10 +557,12 @@ namespace sailflow.data
                     (short)ProcessStateEnum.Running,
                     currentUser.UserId,
                     currentUser.UserName,
-                    expectedCurrentState: (short)ProcessStateEnum.Completed);
+                    expectedCurrentStates: reversible,
+                    recordStatusInvalid: 0);
                 if (n <= 0)
                     throw FailThrow(new ProcessInstanceException(Sail.Messages.GetEngineMessage("processinstancemanager.reverse.error")), "Reverse");
                 bEntity.ProcessState = (short)ProcessStateEnum.Running;
+                bEntity.RecordStatusInvalid = 0;
                 bEntity.UpdatedUserId = currentUser.UserId;
                 bEntity.UpdatedUserName = currentUser.UserName;
                 bEntity.UpdatedDateTime = DateTime.UtcNow;

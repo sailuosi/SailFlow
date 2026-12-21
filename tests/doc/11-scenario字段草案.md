@@ -106,7 +106,7 @@
 | `discard` | 作废实例 | 按 ProcessInstanceId |
 | `terminate` | 终止实例 | 按 ProcessInstanceId 或 BizPK+ProcessId |
 | `revise` | 修订（退回后重开 MI） | `nextAssignees`；会签目标用数组 |
-| `reverse` | 返签已完成实例 | 最后人工岗办理人 |
+| `reverse` | 返签已结束实例（办结/终止/取消/作废） | 最后已办人工岗办理人 |
 | `runAuto` | 自动推进捕获/服务节点 | `nextAssignee` / `nextAssignees`；定时捕获须 DueAt 已到期；条件捕获须实例变量满足表达式 |
 | `consumeMessage` | MQ 消费推进消息捕获 | `messageTopic`；挂起捕获上组装 `MessageRunnerView` 后 `ConsumeMessage` |
 | `consumeSignal` | MQ 广播消费拉起信号开始 | `signalTopic` + 首岗 `assignee`；Host 可种子 `sf_job_detail` Subscribed |

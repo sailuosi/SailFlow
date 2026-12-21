@@ -216,7 +216,7 @@ public sealed class P1ClearFixesTests
                 "CreateRuntimeInstanceReverse(FlowCommandContext context,\n            SQLBuilder kit",
                 StringComparison.Ordinal);
         Assert.True(reverseIdx > 0, "Reverse kit overload not found");
-        var reverseBody = text.Substring(reverseIdx, Math.Min(9000, text.Length - reverseIdx));
+        var reverseBody = text.Substring(reverseIdx, Math.Min(18000, text.Length - reverseIdx));
 
         Assert.Contains("ResolveLastHumanWorkItemBefore", reverseBody);
         Assert.Contains("TaskOwnershipGuard.TryAllowMineOrAdmin", reverseBody);
