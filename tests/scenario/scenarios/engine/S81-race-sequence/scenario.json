@@ -1,0 +1,91 @@
+{
+  "id": "S81-race-sequence",
+  "suite": "engine",
+  "title": "串行抢办：甲通过后乙不出待办并自动进入下一岗",
+  "mapsTo": "Race 串行抢办",
+  "tags": ["race", "signtogether", "sequence", "query"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000081",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "发起人" },
+      "memberA": { "userId": "u-a", "userName": "甲" },
+      "memberB": { "userId": "u-b", "userName": "乙" },
+      "nextApprover": { "userId": "u-next", "userName": "下一岗" }
+    },
+    "businessKey": "S81"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": { "toActors": ["memberA", "memberB"] }
+    },
+    { "id": "q1", "verb": "queryReady", "actor": "memberA" },
+    { "id": "q2", "verb": "queryReady", "actor": "memberB" },
+    { "id": "q3", "verb": "queryReady", "actor": "nextApprover" },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "memberA",
+      "args": { "nextAssignee": "nextApprover" }
+    },
+    { "id": "q4", "verb": "queryReady", "actor": "memberA" },
+    { "id": "q5", "verb": "queryReady", "actor": "memberB" },
+    { "id": "q6", "verb": "queryReady", "actor": "nextApprover" },
+    { "id": "s3", "verb": "approve", "actor": "nextApprover" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 },
+    "queries": [
+      {
+        "stepId": "q1",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["memberA"],
+        "excludesActors": ["memberB", "nextApprover"],
+        "activityIds": ["UserTask_1"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q2",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      },
+      {
+        "stepId": "q3",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      },
+      {
+        "stepId": "q4",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      },
+      {
+        "stepId": "q5",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      },
+      {
+        "stepId": "q6",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["nextApprover"],
+        "excludesActors": ["memberA", "memberB"],
+        "activityIds": ["UserTask_2"],
+        "taskState": "waiting"
+      }
+    ]
+  },
+  "options": { "keepOnFailure": true }
+}

@@ -23,8 +23,8 @@
 ## 当前进度
 
 - **规格已写**（含主骨架专章）。  
-- **引擎套件可跑**（`--all` 82 场景）：含 S13 Prepare、S19 综合复杂路由、S31–S79 认领/Leave/生命周期/网关/撤回跳转/串行会签/并行办理/加权票签/修订返签/消息·信号·定时·条件捕获/XOR 默认支·复合表达式/定时·条件·信号开始/Script·Service/中间·结束信号·消息 throw/MQ ConsumeMessage·ConsumeSignal、**Q01–Q06 查询读模型** 等（另 S01b experimental）。  
-- **bizhooks**（H01–H10）；**xUnit** 92 条。  
+- **引擎套件可跑**（`--all` 84 场景）：含 S13 Prepare、S19 综合复杂路由、S31–S81 认领/Leave/生命周期/网关/撤回跳转/串行会签/并行办理/抢办/加权票签/修订返签/消息·信号·定时·条件捕获/XOR 默认支·复合表达式/定时·条件·信号开始/Script·Service/中间·结束信号·消息 throw/MQ ConsumeMessage·ConsumeSignal、**Q01–Q06 查询读模型** 等（另 S01b experimental）。  
+- **bizhooks**（H01–H10）；**xUnit** 94 条。  
 - **阶段 4**：`--tag` / `--parallel` / `validate` / 快照 / WPF / `workbenchHint`。  
 - **覆盖面**：[14-场景覆盖面.md](./14-场景覆盖面.md)（下一刀：S14/S26 点验向、边界事件、调度器 cron、S01b 升格；查询第二期见 16）。  
 - **查询读模型**：[16-查询与办理页读模型-实施规划.md](./16-查询与办理页读模型-实施规划.md)（Q01–Q06 已落地）。  
