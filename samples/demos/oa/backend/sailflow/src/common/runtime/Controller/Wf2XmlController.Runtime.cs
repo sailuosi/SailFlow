@@ -881,6 +881,8 @@ public partial class Wf2XmlController
         try
         {
             query ??= new TaskQuery();
+            if (string.IsNullOrWhiteSpace(query.EndedUserId) && string.IsNullOrWhiteSpace(query.UserId))
+                query.EndedUserId = SailAuthIdentity.RequireAccount(User);
             SailAuthIdentity.BindTaskQueryMine(User, query);
             var (items, total) = _queryService.QueryCompletedTasksPaged(query);
             var result = ResponseResult<List<TaskViewEntity>>.Success(items.ToList());
@@ -900,6 +902,8 @@ public partial class Wf2XmlController
         try
         {
             query ??= new TaskQuery();
+            if (string.IsNullOrWhiteSpace(query.UserId))
+                query.UserId = SailAuthIdentity.RequireAccount(User);
             SailAuthIdentity.BindTaskQueryMine(User, query);
             var (items, total) = _queryService.QueryReadyTasksPaged(query);
             var result = ResponseResult<List<TaskViewEntity>>.Success(items.ToList());
@@ -1447,7 +1451,7 @@ public partial class Wf2XmlController
     {
         try
         {
-            var list = _queryService.GetTaskToDoListTop();
+            var list = _queryService.GetTaskToDoListTop(SailAuthIdentity.RequireAccount(User));
             return ResponseResult<List<TaskViewEntity>>.Success(list);
         }
         catch (Exception ex)
@@ -1462,7 +1466,7 @@ public partial class Wf2XmlController
     {
         try
         {
-            var list = _queryService.GetTaskDoneListTop();
+            var list = _queryService.GetTaskDoneListTop(SailAuthIdentity.RequireAccount(User));
             return ResponseResult<List<TaskViewEntity>>.Success(list);
         }
         catch (Exception ex)
