@@ -26,6 +26,7 @@ dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
 | [特性说明-副作用可靠性.md](./特性说明-副作用可靠性.md) | **旁路可靠性**：Outbox / Channel / 对账分档；批量推送削峰；产品细表见 [OA/专题-待办推送.md](./OA/专题-待办推送.md) |
 | [特性说明-中国式OA审批要素.md](./特性说明-中国式OA审批要素.md) | **OA 动词**：场景/名称、Sail 编码、执行含义；含候选未入码表项 |
 | [特性说明-业务接线.md](./特性说明-业务接线.md) | **业务预留字段**：实例 `biz*`、节点 `bizStage`/`bizState`/`bizCode`、任务组别/单位；引擎不解释字典 |
+| [特性说明-生命周期.md](./特性说明-生命周期.md) | **实例 / 节点 / 待办**：状态、流转、对应钩子与枚举 |
 
 ## OA 产品专题 · [OA/](./OA/)
 

@@ -43,6 +43,7 @@
 ### 文档
 
 - 钩子回调审计 §8–§9 已按拍板落地。回写专题、事件教程、回调设计与 Completing 白名单已改到现行口径：Gate Kit、SignId 办理人、任务新事件、kit 重载不发 Tx、空转枚举、Close 到 End 走 Finish。
+- 新增 [`doc/sail/特性说明-生命周期.md`](./doc/sail/特性说明-生命周期.md)：流程实例、节点、待办的状态与流转，以及对应钩子和枚举。
 - 待办推送 / 回调与事件 / 副作用可靠性补动作批 `ITasksNotifier` 与 `ITaskNotifys` 对照。
 - 改签、委托代办改为前加签尽席与委派交回重开原 `TaskId`，并点火 `Reopened` 而非 `Created`。
 - 引擎更新日志放到 [`doc/CHANGELOG.md`](./doc/CHANGELOG.md)。
