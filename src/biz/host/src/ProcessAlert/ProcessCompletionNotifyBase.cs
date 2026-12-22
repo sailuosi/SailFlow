@@ -43,8 +43,7 @@ public abstract class ProcessCompletionNotifyBase : BestEffortFlowHookBase<Proce
         payload = null!;
         if (ctx == null)
             return false;
-        if (ctx.EventType != EventFireTypeEnum.OnProcessCompleted
-            && ctx.EventType != EventFireTypeEnum.OnProcessClosed)
+        if (ctx.EventType != EventFireTypeEnum.OnProcessCompleted)
             return false;
         if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
             return false;

@@ -52,6 +52,8 @@ namespace sailflow.lanes
             var result = WfExecutedResult.Default();
             try
             {
+                if (Context != null)
+                    Context.CommandOperation = Operation;
                 // Factory 内常 result = new WfExecutedResult()，必须 ref 才能带回 Exception/Message
                 if (!TryLoadContext(out var ctx, ref result))
                 {
@@ -75,6 +77,8 @@ namespace sailflow.lanes
             var result = factoryResult ?? WfExecutedResult.Default();
             try
             {
+                if (Context != null)
+                    Context.CommandOperation = Operation;
                 if (result.Status == WfExecutedStatus.Exception || runtime == null)
                 {
                     SailFailLog.ResultNotSuccess(Sail, SailLogCategories.Transition, GetType().Name, result);

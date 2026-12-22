@@ -8,7 +8,7 @@ using sailflow.hooks;
 namespace sailflow.biz.Approval;
 
 /// <summary>
-/// Sync：引擎终态事件 → <see cref="ISailApprovalBusiness.OnFinish"/> / <see cref="ISailApprovalBusiness.OnAborted"/>。
+/// Sync：引擎终态事件 → <see cref="ISailApprovalBusiness.OnFinish"/> / <see cref="ISailApprovalBusiness.OnAborted"/> / <see cref="ISailApprovalBusiness.OnReversed"/>。
 /// 失败即抛（FailFast）；勿另挂第二套终态回写 Hook。
 /// </summary>
 public sealed class SailApprovalBusinessLifecycleHook : FlowHookBase
@@ -62,6 +62,8 @@ public sealed class SailApprovalBusinessLifecycleHook : FlowHookBase
 
         if (decision.Kind == SailApprovalLifecycleKind.Finish)
             handler.OnFinish(bizCtx);
+        else if (decision.Kind == SailApprovalLifecycleKind.Reverse)
+            handler.OnReversed(bizCtx);
         else
             handler.OnAborted(bizCtx);
     }

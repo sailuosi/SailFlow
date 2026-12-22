@@ -43,6 +43,7 @@ public sealed class SailFormBizRegistry
         public void OnCancel(SailApprovalBusinessContext ctx) => inner.OnCancel(ctx);
         public void OnFinish(SailApprovalBusinessContext ctx) => inner.OnFinish(ctx);
         public void OnAborted(SailApprovalBusinessContext ctx) => inner.OnAborted(ctx);
+        public void OnReversed(SailApprovalBusinessContext ctx) => inner.OnReversed(ctx);
         public HookResult? OnCompleting(FlowOperation operation, SailApprovalBusinessContext ctx)
             => inner.OnCompleting(operation, ctx);
     }

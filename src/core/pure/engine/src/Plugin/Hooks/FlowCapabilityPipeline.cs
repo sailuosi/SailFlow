@@ -68,7 +68,37 @@ namespace sailflow.hooks
             if (kit != null && string.IsNullOrEmpty(ctx.ProcessCode) && !string.IsNullOrEmpty(ctx.ProcessId))
                 ctx.ProcessCode = dispatcher.ResolveProcessCode(kit, ctx.ProcessId, ctx.Version);
 
+            FlowHookContextFill.ApplyCommandFields(sail, kit, context, ctx, operation);
             return ctx;
+        }
+
+        /// <summary>实例已 Completed 时发 OnProcessCompleted。</summary>
+        public static void FireProcessCompletedIfNeeded(
+            SailClient sail,
+            SQLBuilder kit,
+            FlowCommandContext context,
+            string processInstanceId,
+            ActivityInstanceEntity activityInstance,
+            string taskId)
+        {
+            if (sail == null || kit == null || string.IsNullOrWhiteSpace(processInstanceId))
+                return;
+
+            var entity = sail.ProcessInstances.GetById(kit, processInstanceId);
+            if (entity == null || entity.ProcessState != (short)ProcessStateEnum.Completed)
+                return;
+
+            var operation = context?.CommandOperation ?? FlowOperation.Run;
+            var hookCtx = BuildHookContext(
+                sail,
+                kit,
+                context,
+                processInstanceId,
+                activityInstance,
+                taskId,
+                EventFireTypeEnum.OnProcessCompleted,
+                operation);
+            AfterSuccess(sail, kit, hookCtx, EventFireTypeEnum.OnProcessCompleted);
         }
 
         /// <summary>RunGates；Reject 时已写入 <paramref name="result"/>。返回 false 表示应中止 Execute。</summary>

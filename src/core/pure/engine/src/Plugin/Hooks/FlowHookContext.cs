@@ -57,13 +57,25 @@ namespace sailflow.hooks
         /// </summary>
         public string TaskId { get; set; }
         /// <summary>
-        /// 获取或设置 SignId。
+        /// 办理人 / 签订人。有当前待办时取该待办 SignId；无单一待办时为空。不是登录操作人。
         /// </summary>
         public string SignId { get; set; }
         /// <summary>
-        /// 获取或设置 SignName。
+        /// 办理人姓名，与 SignId 同口径。
         /// </summary>
         public string SignName { get; set; }
+        /// <summary>目标活动定义 Id，多个以逗号分隔。</summary>
+        public string TargetActivityIds { get; set; }
+        /// <summary>目标办理人 Id，多个以逗号分隔。</summary>
+        public string TargetUserIds { get; set; }
+        /// <summary>目标办理人姓名，多个以逗号分隔。</summary>
+        public string TargetUserNames { get; set; }
+        /// <summary>加签类型（来自命令控制袋）。</summary>
+        public string SignForwardType { get; set; }
+        /// <summary>驳回落点（来自命令控制袋）。</summary>
+        public string RejectMode { get; set; }
+        /// <summary>办理意见。</summary>
+        public string Opinion { get; set; }
         /// <summary>
         /// 获取或设置 Operation。
         /// </summary>
@@ -83,7 +95,8 @@ namespace sailflow.hooks
         /// <strong>禁止</strong>再 <c>Sail.UseRunSQL()</c> 或无 kit 的 <c>WorkflowService</c>/<c>*Manager</c> 访问同一引擎库，
         /// 否则第二连接等待提交、主事务等待钩子 → 自锁闷锅（SQLite Error 5/6、命令超时；调试强制停止后查询全挂）。
         /// 案例与检查单见 theme《专题-Bug治理-Sync钩子同事务自锁》；可观测见《专题-钩子治理与同事务可观测》。</para>
-        /// <para>AsyncOutbox 回放、<see cref="EventFireTypeEnum.OnTransactionCommitted"/> /
+        /// <para>Gate 与 Sync Hook 挂同事务 Kit，Gate 仍只读。
+        /// AsyncOutbox 回放、<see cref="EventFireTypeEnum.OnTransactionCommitted"/> /
         /// <see cref="EventFireTypeEnum.OnTransactionFailed"/> 时为空；禁止序列化进 Outbox（SQLBuilder 自引用环）。
         /// Enqueue 前会临时摘掉；STJ 亦忽略本属性。</para>
         /// </remarks>
@@ -173,7 +186,7 @@ namespace sailflow.hooks
         /// </summary>
         public string TaskId { get; set; }
         /// <summary>
-        /// 获取或设置 SignId。
+        /// 该待办办理人。
         /// </summary>
         public string SignId { get; set; }
         /// <summary>
@@ -184,6 +197,16 @@ namespace sailflow.hooks
         /// 获取或设置 Kind。
         /// </summary>
         public TaskNotifyKind Kind { get; set; }
+        /// <summary>操作人 Id（登录人由宿主体系提供；此处为命令袋 UserId）。</summary>
+        public string OperatorId { get; set; }
+        /// <summary>操作人姓名。</summary>
+        public string OperatorName { get; set; }
+        /// <summary>对方办理人 Id（转办 / 委派 / 沟通 / 改派目标）。</summary>
+        public string CounterpartId { get; set; }
+        /// <summary>对方办理人姓名。</summary>
+        public string CounterpartName { get; set; }
+        /// <summary>来源动词。</summary>
+        public FlowOperation? SourceOperation { get; set; }
 
         /// <summary>复制一份待办通知明细，避免暂存后被调用方改写。</summary>
         public TaskNotifyContext Clone() =>
@@ -205,6 +228,11 @@ namespace sailflow.hooks
                 SignId = SignId,
                 SignName = SignName,
                 Kind = Kind,
+                OperatorId = OperatorId,
+                OperatorName = OperatorName,
+                CounterpartId = CounterpartId,
+                CounterpartName = CounterpartName,
+                SourceOperation = SourceOperation,
             };
     }
 

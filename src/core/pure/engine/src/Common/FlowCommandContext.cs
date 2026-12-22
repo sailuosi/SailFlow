@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Text.Json.Serialization;
+using sailflow.hooks;
 
 namespace sailflow.utils
 {
@@ -210,5 +211,9 @@ namespace sailflow.utils
             AdminOps = false;
             AdminOpsTrusted = false;
         }
+
+        /// <summary>当前办理动词；Lane 入口写入，供任务 Hook / Notifier 使用。</summary>
+        [JsonIgnore]
+        public FlowOperation? CommandOperation { get; set; }
     }
 }

@@ -22,6 +22,8 @@
 
 ### 新增
 
+- **sailflow.pure / 回调契约**：Gate 挂同事务 Kit；命令路径 `SignId` 改为办理人，无单一待办留空。上下文补目标人、`SignForwardType`、`RejectMode`、意见。新增 `OnTaskCancelled` / `OnTaskEntrusted`，任务 Hook 的 Operation 跟真实动词。Notifier 补操作人、对方、来源动词。凡实例 Completed 补发 `OnProcessCompleted`；新建活动发 `OnActivityCreated`，活动办结发 `OnActivityCompleted`。
+- **sailflow.biz / 审批回写**：默认终态订 `OnProcessReversed`，门面新增 `OnReversed`。Completing 默认除 Start、Urge 外全部办理动词。Close 到 End 经 Completed 走 `OnFinish`，同一实例只收口一次。
 - **sailflow.pure / 待办通知**：办理事务内多次 `FireTaskLifecycle` 先暂存，提交前按 `ProcessInstanceId` 收成 `TasksNotifyContext` 写入 Outbox；无 Scope 回落 Count=1。新增 `ITasksNotifier` / `AddTasksNotifier`；旧 `ITaskNotifier` 仍逐条 Drain。`ITaskNotifys` 继续在提交后摊平入池。
 - **sailflow.pure / TaskNotifyKind**：新增 `Reopened`。同一 `TaskId` 从 parked Closed 重开时点火该 Kind，意图 Open；订阅方须把 `Reopened` 写入 `TaskKinds`。默认邮件把重开当再次开待办发信。
 - **sailflow.pure / 前加签与委派**：尽席与委派交回 CAS 重开原 `TaskId`（仅 `Closed`+`SignedForwardOut` / `DelegatedOut`）；前加签关原补 `Cancelled`，重开点火 `Reopened`（Open 意图，通道按更新）。
@@ -29,6 +31,11 @@
 
 ### 修复
 
+- **sailflow.pure / Close 与办结**：Close 关掉当前活动全部打开待办并记 Cancelled；实例 Complete 后级联其余打开工作。Jump 当前待办仍记 Completed。
+- **sailflow.pure / 创建与子流程**：CreateHook 改到 Insert 之后并带 ProcessInstanceId；Whitelist 空名单不命中。子流程启动走 Start Gate 并补子流程 `OnProcessStarted`。
+- **sailflow.pure / Withdraw 与活动码**：Withdraw 的 Gate / Hook 对准被撤回已办。能定位时补 ActivityCode；级联 Cancelled 带活动。
+- **sailflow.pure / Revise 与取人**：去掉 Revise 成功短路。未注册业务取人回调改为抛错。
+- **sailflow.ext / 立刻归档** 与 **sailflow.biz / 办结通知**：只认 `OnProcessCompleted`，避免 Close 到 End 双发。
 - **sailflow.biz / query**：个人待办/已办分页仍强制 `UserId`。管理端全量待办改走 `QueryReadyTasksMonitorPaged`，不再借用空 `UserId` 的个人 Inbox 查询。
 - **sailflow.pure / Leave**：会签、协办按 `completeRate` 判定离开时，同意权与分母已是 `decimal`，阈值仍按 `float` 比较。`0.6` 的二进制误差会让「同意权刚好达到 60%」仍停在 Waiting，节点不能离开。现改为阈值收成 `decimal` 后再比较，刚好达阈即通过。
 - **sailflow.pure / 办理角色**：续转建待办原先读不到目标节点的 `sf:assist` / `sf:inform`，设计期预配的协办、知会不会出待办。现按目标活动解析主办与可选协办/知会，发起或上一岗送出后各角色席一并落下。

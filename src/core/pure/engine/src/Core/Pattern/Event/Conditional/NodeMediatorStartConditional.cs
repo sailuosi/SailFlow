@@ -54,7 +54,8 @@ namespace sailflow.run{
                 {
                     var pim = Sail.ProcessInstances;
                     var kit = Kit;
-                    var newId = pim.Insert(kit, ActivityForwardContext.ProcessInstance);
+                    var newId = pim.Insert(kit, ActivityForwardContext.ProcessInstance,
+                        ActivityForwardContext.ActivityResource?.Context);
                     ActivityForwardContext.ProcessInstance.ProcessInstanceId = newId;
 
                     //工作项执行前

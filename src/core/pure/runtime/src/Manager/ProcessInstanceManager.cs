@@ -186,7 +186,38 @@ namespace sailflow.data
         }
 
         public string Insert(SQLBuilder kit, ProcessInstanceEntity entity)
-            => Storage.Insert(kit, entity);
+            => Insert(kit, entity, context: null);
+
+        public string Insert(SQLBuilder kit, ProcessInstanceEntity entity, FlowCommandContext context)
+        {
+            var id = Storage.Insert(kit, entity);
+            if (!string.IsNullOrWhiteSpace(id))
+                entity.ProcessInstanceId = id;
+            if (context != null && string.IsNullOrWhiteSpace(context.ProcessInstanceId))
+                context.ProcessInstanceId = entity.ProcessInstanceId;
+            var hookCtx = context ?? BuildCreateHookContext(entity);
+            var processEntity = Sail.ManagerFactory.Processes.GetByVersion(
+                kit, entity.ProcessId, entity.Version, throwException: false);
+            RunProcessInstanceCreateHooks(kit, hookCtx, processEntity, entity);
+            Storage.Update(kit, entity);
+            return id;
+        }
+
+        static FlowCommandContext BuildCreateHookContext(ProcessInstanceEntity entity) =>
+            new()
+            {
+                ProcessInstanceId = entity?.ProcessInstanceId,
+                ProcessId = entity?.ProcessId,
+                Version = entity?.Version,
+                BizChannel = entity?.BizChannel,
+                BizPK = entity?.BizPK,
+                BizType = entity?.BizType,
+                BizCode = entity?.BizCode,
+                BizName = entity?.BizName,
+                UserId = entity?.CreatedUserId,
+                UserName = entity?.CreatedUserName,
+                CommandOperation = FlowOperation.Start,
+            };
 
         public void Update(ProcessInstanceEntity entity)
         {
@@ -269,7 +300,6 @@ namespace sailflow.data
             if (processEntity.EndType == (short)ProcessEndTypeEnum.Timer)
                 entity.DueAt = CalculateOverdueDateTime(entity.CreatedDateTime.Value, processEntity.EndExpression);
 
-            RunProcessInstanceCreateHooks(kit, context, processEntity, entity);
             return entity;
         }
 
@@ -375,12 +405,7 @@ namespace sailflow.data
             ProcessEntity processEntity,
             ProcessInstanceEntity entity)
         {
-            // 与 Gate/Hook 差异：创建 Hook 允许「仅 BizChannels/BizTypes」过滤。
-            // ProcessCodes/ProcessIds 皆空 → 流程维不限制（避免默认 Whitelist+空名单永远不触发）。
-            var hasProcessFilter =
-                (reg.ProcessCodes?.Length ?? 0) > 0 || (reg.ProcessIds?.Length ?? 0) > 0;
-            if (hasProcessFilter
-                && !FlowCapabilityMatch.MatchesProcess(
+            if (!FlowCapabilityMatch.MatchesProcess(
                     reg.Match,
                     reg.ProcessCodes,
                     reg.ProcessIds,
@@ -438,6 +463,9 @@ namespace sailflow.data
                 processInstance.UpdatedDateTime = endedAt;
                 processInstance.UpdatedUserId = context.UserId;
                 processInstance.UpdatedUserName = context.UserName;
+                CascadeCloseOpenWork(kit, processInstanceId, context, endedAt);
+                FlowCapabilityPipeline.FireProcessCompletedIfNeeded(
+                    Sail, kit, context, processInstanceId, activityInstance: null, taskId: context?.TaskId);
             }
             else
             {
@@ -770,8 +798,11 @@ namespace sailflow.data
                 task.CompletedAt = DateTime.UtcNow;
                 task.EndedUserId = userId;
                 task.EndedUserName = userName;
+                ActivityInstanceEntity ai = null;
+                if (!string.IsNullOrWhiteSpace(task.ActivityInstanceId))
+                    ai = Sail.ManagerFactory.Activities.GetById(kit, task.ActivityInstanceId);
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
-                    kit, task, activityInstance: null, context, TaskNotifyKind.Cancelled);
+                    kit, task, ai, context, TaskNotifyKind.Cancelled);
             }
         }
 

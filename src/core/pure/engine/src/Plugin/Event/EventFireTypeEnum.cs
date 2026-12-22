@@ -334,6 +334,12 @@ namespace sailflow.events
         /// </summary>
         OnTaskUrged = 62,
 
+        /// <summary>待办被取消 / 旁关 / 级联关闭。</summary>
+        OnTaskCancelled = 63,
+
+        /// <summary>待办转出（转办结束原办理人待办）。</summary>
+        OnTaskEntrusted = 64,
+
         /// <summary>抄送创建（产品通道；与待办 Notifier 分离）。</summary>
         OnCopytoCreated = 70,
 

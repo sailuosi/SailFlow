@@ -132,7 +132,6 @@ public static class ProcessCompletionNotifySailExtensions
             BestEffortHookRegistration.Configure(
                 HookMatch.All,
                 order: 0,
-                EventFireTypeEnum.OnProcessCompleted,
-                EventFireTypeEnum.OnProcessClosed));
+                EventFireTypeEnum.OnProcessCompleted));
     }
 }

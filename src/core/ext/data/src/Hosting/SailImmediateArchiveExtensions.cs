@@ -12,7 +12,7 @@ namespace sailflow.data.Hosting
     public static class SailImmediateArchiveExtensions
     {
         /// <summary>
-        /// 注册立刻归档 Hook。默认 AsyncOutbox + OnProcessCompleted/Closed。
+        /// 注册立刻归档 Hook。默认 AsyncOutbox + OnProcessCompleted（Close 到 End 也会补发 Completed）。
         /// </summary>
         public static SailClientBuilder UseImmediateProcessArchiveHook(
             this SailClientBuilder builder,
@@ -49,8 +49,7 @@ namespace sailflow.data.Hosting
                 o.Mode = HookMode.AsyncOutbox;
                 o.Events =
                 [
-                    EventFireTypeEnum.OnProcessCompleted,
-                    EventFireTypeEnum.OnProcessClosed
+                    EventFireTypeEnum.OnProcessCompleted
                 ];
                 configure?.Invoke(o);
             });

@@ -1,4 +1,5 @@
 using sailflow.utils;
+using sailflow.run;
 
 namespace sailflow.assignee.Builtin;
 
@@ -22,10 +23,20 @@ public class BusinessCallbackAssigneeResolver : IAssigneeResolver, IAssigneeReso
         var name = ConfigPairParams.GetString(ctx.Config, "callback")
                    ?? ConfigPairParams.GetString(ctx.Config, "name");
         if (string.IsNullOrWhiteSpace(name) || Callbacks == null)
-            return new PerformerList();
+        {
+            throw new WfAssigneeException(
+                AssigneeReasonCodes.AssigneeTypeUnregistered,
+                "BusinessCallback name is missing. ReasonCode="
+                + AssigneeReasonCodes.AssigneeTypeUnregistered);
+        }
 
         if (!Callbacks.TryGet(name, out var cb) || cb == null)
-            return new PerformerList();
+        {
+            throw new WfAssigneeException(
+                AssigneeReasonCodes.AssigneeTypeUnregistered,
+                "BusinessCallback '" + name + "' is not registered. ReasonCode="
+                + AssigneeReasonCodes.AssigneeTypeUnregistered);
+        }
 
         return cb.Resolve(ctx) ?? new PerformerList();
     }

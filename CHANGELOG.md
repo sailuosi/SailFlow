@@ -30,23 +30,26 @@
 - **S54** 扩成复活全路径：双岗办结后返签只重开最后人工岗，再办后再次完结；运行中返签与办结后强制结束被拒绝。
 - 办理动词解说：返签前提改为已结束（办结/终止/取消/作废），挂起仍走恢复。
 - **C01**、**S03**、**S10**、**S18** 扩成加签四型全路径：双岗上完成加签开始、被加签发送、原始人办理后进入下一岗再办结。
-- 场景覆盖计数：engine **85** / bizhooks **10** / xUnit **95**。
+- 新增 **H11–H16**：Close / Jump / Resend 终态、Gate Kit 与 SignId 办理人、任务 Cancelled / Entrusted、返签 `OnReversed`。
+- **S47**：打开待办改按实例扫 Waiting/Reading，不再只看 Ready/Running 活动。
+- 场景覆盖计数：engine **85** / bizhooks **16** / xUnit **499**。
 
 ### 测试
 
 - 引擎单测补动作批拆 PI、旧 Outbox 平铺 payload、单条适配器拆包、parked EndType 重开门禁，以及 `CommitOnSuccess` 提交前收批。
 - 引擎单测补 `Collaborate_Rate06_Weight06_Is_Passed`，钉住 `completeRate=0.6` 且同意权恰好 `0.6` 时应判定通过。
+- 回写 Mapper 单测补 Close 到 End 不去重 Finish、返签 Running → Reverse。
 
 ### 文档
 
-- 审计归档：钩子 / 回调在各办理动词上的覆盖、上下文参数与 biz 终态回写缺口，结论见 [`doc/audit/审计-钩子回调覆盖与参数-2026-12-22.md`](./doc/audit/审计-钩子回调覆盖与参数-2026-12-22.md)。开放项已拍板写入该稿 §8–§9，代码与专题正文尚未改。
+- 钩子回调审计 §8–§9 已按拍板落地。回写专题、事件教程、回调设计与 Completing 白名单已改到现行口径：Gate Kit、SignId 办理人、任务新事件、kit 重载不发 Tx、空转枚举、Close 到 End 走 Finish。
 - 待办推送 / 回调与事件 / 副作用可靠性补动作批 `ITasksNotifier` 与 `ITaskNotifys` 对照。
 - 改签、委托代办改为前加签尽席与委派交回重开原 `TaskId`，并点火 `Reopened` 而非 `Created`。
 - 引擎更新日志放到 [`doc/CHANGELOG.md`](./doc/CHANGELOG.md)。
 
 ### Demo
 
-- **OA Demo**：发起页组合（收款等业务发起对话框与开始门闸）、办理页流程进度展示、CRM 产品与分类维护。
+- **OA Demo**：发起页组合（收款等业务发起对话框与开始门闸）、办理页流程进度展示、CRM 产品与分类维护。Host 挂上抄送 Notifier。
 - **ERP Demo**：修正流程启动与业务单据接线，发起、办理与库存过账按单据走通。
 
 ## [1.0.5] - 2026-12-19

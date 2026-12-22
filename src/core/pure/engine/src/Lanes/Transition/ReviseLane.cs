@@ -10,7 +10,7 @@ using sailflow.result;
 namespace sailflow.lanes
 {
     /// <summary>
-    /// 修订：CreateRuntimeInstanceRevise → Execute；工厂已成功则直接返回，否则走族群 Gate 与 Execute。
+    /// 修订：CreateRuntimeInstanceRevise → Gate → Execute → OnProcessRevised。
     /// </summary>
     public sealed class ReviseLane : TransitionLaneBase
     {
@@ -42,9 +42,6 @@ namespace sailflow.lanes
         {
             ctx = null!;
             var runtime = Sail.RuntimeFactory.CreateRuntimeInstanceRevise(Context, Kit, ref result);
-            // 保留原 Service 语义：Factory 已 Success 则直接返回（不跑 Gate/Execute）
-            if (result.Status == WfExecutedStatus.Success)
-                return false;
             if (result.Status == WfExecutedStatus.Exception || runtime == null)
                 return false;
             ctx = ToContext(runtime);

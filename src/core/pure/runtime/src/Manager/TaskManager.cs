@@ -1897,6 +1897,36 @@ namespace sailflow.data
             }
         }
 
+        /// <summary>关闭当前活动上全部打开待办（Waiting/Reading），记 Cancelled。</summary>
+        public void CloseAllOpenTasksOnActivity(
+            SQLBuilder kit,
+            ActivityInstanceEntity activityInstance,
+            FlowCommandContext context)
+        {
+            if (activityInstance == null)
+                return;
+
+            var open = GetTaskListByActivity(
+                kit, activityInstance.ProcessInstanceId, activityInstance.ActivityInstanceId);
+            if (open == null || open.Count == 0)
+                return;
+
+            foreach (var t in open)
+            {
+                if (t == null)
+                    continue;
+                if (t.TaskState != (short)TaskStateEnum.Waiting
+                    && t.TaskState != (short)TaskStateEnum.Reading)
+                    continue;
+
+                ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.RaceTaken);
+                if (!TryCasEndSideClose(kit, t, nameof(CloseAllOpenTasksOnActivity)))
+                    continue;
+                Sail.CapabilityDispatcher.FireTaskLifecycle(
+                    kit, t, activityInstance, context, TaskNotifyKind.Cancelled);
+            }
+        }
+
         /// <summary>
         /// 会签未完成子节点取消时：按子 AI 关掉打开办理人待办（默认 RaceTaken）。
         /// </summary>

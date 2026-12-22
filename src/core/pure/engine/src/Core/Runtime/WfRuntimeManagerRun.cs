@@ -48,8 +48,6 @@ namespace sailflow.run{
                 mediator.LinkContext.FromActivityInstance = RunningActivityInstance;
                 mediator.ExecuteWorkItem(null);
 
-                FireProcessCompletedHooks(kit);
-
                 result.Status = WfExecutedStatus.Success;
                 result.Message = mediator.GetNodeMediatedMessage();
             }
@@ -74,25 +72,5 @@ namespace sailflow.run{
             }
         }
 
-        /// <summary>实例已 Completed 时走 Gate/Hook 三轨的 OnProcessCompleted（不再走 EventSubscriptionList）。</summary>
-        private void FireProcessCompletedHooks(SQLBuilder kit)
-        {
-            var pim = Sail.ProcessInstances;
-            var entity = pim.GetById(kit, RunningActivityInstance.ProcessInstanceId);
-            if (entity == null || entity.ProcessState != (short)ProcessStateEnum.Completed)
-                return;
-
-            var hookCtx = FlowCapabilityPipeline.BuildHookContext(
-                Sail,
-                kit,
-                CmdContext,
-                RunningActivityInstance.ProcessInstanceId,
-                RunningActivityInstance,
-                TaskView?.TaskId,
-                EventFireTypeEnum.OnProcessCompleted,
-                FlowOperation.Run);
-            FlowCapabilityPipeline.AfterSuccess(
-                Sail, kit, hookCtx, EventFireTypeEnum.OnProcessCompleted);
-        }
     }
 }

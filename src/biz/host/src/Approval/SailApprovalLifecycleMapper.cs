@@ -4,8 +4,9 @@ using sailflow.events;
 namespace sailflow.biz.Approval;
 
 /// <summary>
-/// Q8：引擎终态信号 → OnFinish / OnAborted。
+/// Q8：引擎终态信号 → OnFinish / OnAborted / OnReversed。
 /// 有 <see cref="ProcessStateEnum"/> 时以状态为「是否到 End」校正；事件补 Outcome / AbortKind。
+/// 到 End 的办结只认 <see cref="EventFireTypeEnum.OnProcessCompleted"/>（驳回到 End 另认 Rejected），避免 Close / Jump / Resend 成功事件再 Finish 一次。
 /// </summary>
 public static class SailApprovalLifecycleMapper
 {
@@ -21,6 +22,11 @@ public static class SailApprovalLifecycleMapper
             switch (processState.Value)
             {
                 case ProcessStateEnum.Completed:
+                    // Close / Jump / Resend 到 End 会再发 OnProcessCompleted；成功事件本身不再 Finish。
+                    if (eventType is EventFireTypeEnum.OnProcessClosed
+                        or EventFireTypeEnum.OnProcessJumped
+                        or EventFireTypeEnum.OnProcessResent)
+                        return SailApprovalLifecycleDecision.Ignore;
                     return SailApprovalLifecycleDecision.Finish(
                         eventType == EventFireTypeEnum.OnProcessRejected
                             ? ApprovalOutcomeCodes.Rejected
@@ -39,6 +45,8 @@ public static class SailApprovalLifecycleMapper
                 case ProcessStateEnum.Ready:
                 case ProcessStateEnum.Suspended:
                 case ProcessStateEnum.NotStart:
+                    if (eventType is EventFireTypeEnum.OnProcessReversed)
+                        return SailApprovalLifecycleDecision.Reversed;
                     // 非终态：仅当事件本身是明确的「未到 End 终局」且无状态冲突时才 Abort；
                     // OnProcessRejected / OnProcessWithdrawn 在 Running 下不是单据终态。
                     if (eventType is EventFireTypeEnum.OnProcessClosed)

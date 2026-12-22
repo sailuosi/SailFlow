@@ -150,6 +150,15 @@ public static class SailflowHostSetup
                     o.RegisterExecutor = true;
                     o.EnsureTables = false;
                 });
+                s.AddCopytoNotifier(
+                    "sail.oa.copyto",
+                    (ctx, ct) =>
+                    {
+                        _ = ctx;
+                        _ = ct;
+                        return Task.CompletedTask;
+                    },
+                    o => o.Match = HookMatch.All);
             })
             .Build();
 

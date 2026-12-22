@@ -31,8 +31,10 @@ Gate（推进落库前，可 Reject）
 - **核心上下文**：
   - Gate / Hook：`FlowHookContext`（事务生命周期另有 `FailureException` / `ExecutedStatus` / `FailureMessage`）
   - Notifier：`TaskNotifyContext`
-  - 二者均无「万能 FlowEventContext」；业务金额等请自行从业务库按 `AppInstanceId` / 实例 Id 读取。
-- **事务生命周期**：仅挂在 `CommitOnSuccess`；`Xxx(SQLBuilder kit,…)` 自带事务重载不唤起。详见 [专题-事务一致性-引擎篇.md](../sail/theme/专题-事务一致性-引擎篇.md) T9。
+  - 二者均无「万能 FlowEventContext」；业务金额等请自行从业务库按 `BizPK` / 实例 Id 读取。
+- **事务生命周期**：仅挂在 `CommitOnSuccess`；`Xxx(SQLBuilder kit,…)` 自带事务重载不唤起，事务边界由宿主自负。详见 [专题-事务一致性-引擎篇.md](../sail/theme/专题-事务一致性-引擎篇.md) T9。
+- **Gate Kit**：Gate 与 Sync Hook 一样挂同事务 Kit，Gate 仍只读。
+- **SignId**：永远是办理人 / 签订人。无单一待办（Start、Reverse、生命周期族、Jump 无本人待办、Close 关整席）留空。操作人由宿主登录体系提供。
 
 ---
 
@@ -90,7 +92,7 @@ var client = SailClient.CreateBuilder(configuration)
         // 委托形式（无需写 class）
         b.AddHook("biz.writeback", ctx =>
         {
-            // 按 ctx.AppInstanceId / ProcessInstanceId 回写业务表
+            // 按 ctx.BizPK / ProcessInstanceId 回写业务表
         }, o =>
         {
             o.Match = HookMatch.All;
@@ -273,7 +275,7 @@ public sealed class AmountLimitGate : IFlowGate
         if (ctx.Operation is not (FlowOperation.Start or FlowOperation.Run))
             return HookResult.Ok();
 
-        var amount = _bills.GetAmount(ctx.AppInstanceId);
+        var amount = _bills.GetAmount(ctx.BizPK);
         if (amount > 100_000m)
         {
             return HookResult.Reject(
@@ -341,7 +343,7 @@ public sealed class UpdateBillStatusHook : IFlowHook
 
     public void Handle(FlowHookContext ctx)
     {
-        var bizId = ctx.AppInstanceId;
+        var bizId = ctx.BizPK;
         switch (ctx.EventType)
         {
             case EventFireTypeEnum.OnProcessContinued:
@@ -417,7 +419,7 @@ public sealed class DingTalkTaskNotifier : TaskNotifyChannelBase
         {
             ReceiverId = ctx.SignId,
             Title = "待审批",
-            Content = $"单据 {ctx.AppInstanceId} 等待您审批",
+            Content = $"单据 {ctx.BizPK} 等待您审批",
             InstanceId = ctx.ProcessInstanceId,
             TaskId = ctx.TaskId,
         }, ct);
@@ -546,7 +548,9 @@ Gate 构建上下文时 `EventType = OnValidating`。
 | 跳转 | `OnProcessJumped` |
 | 加签 | `OnProcessSignForwarded` |
 | 转办 | `OnProcessTransferred` |
-| 待办生命周期 | `OnTaskCreated` / `OnTaskCompleted`（`FireTaskLifecycle`） |
+| 待办生命周期 | `OnTaskCreated` / `OnTaskCompleted` / `OnTaskCancelled` / `OnTaskEntrusted` / `OnTaskUrged`（`FireTaskLifecycle`） |
+| 活动完成 | `OnActivityCompleted`（凡活动 Complete） |
+| 空转枚举 | `*ing`、`OnProcessRunning`、`OnSuccess` / `OnError` / `OnWarning` 保留，永不点火 |
 
 在 `Handle` 内用 `ctx.EventType` / `ctx.Operation` 做分支过滤。
 
@@ -574,7 +578,9 @@ b.AddHook(new AuditTxFailedHook(), o =>
 
 ### Notifier：`TaskNotifyKind`
 
-`Created` · `Completed` · `Cancelled` · `Entrusted`
+`Created` · `Completed` · `Cancelled` · `Entrusted` · `Urged` · `Reopened`
+
+Notifier 另有 `OperatorId` / `CounterpartId` / `SourceOperation`。
 
 ---
 
@@ -582,7 +588,7 @@ b.AddHook(new AuditTxFailedHook(), o =>
 
 ### `FlowHookContext`
 
-`BizChannel` · `BizPK` · `ProcessId` · `ProcessCode` · `Version` · `ProcessInstanceId` · `ActivityId` · `ActivityCode` · `ActivityInstanceId` · `TaskId` · `SignId` · `SignName` · `Operation` · `EventType` · `Kit`
+`BizChannel` · `BizPK` · `ProcessId` · `ProcessCode` · `Version` · `ProcessInstanceId` · `ActivityId` · `ActivityCode` · `ActivityInstanceId` · `TaskId` · `SignId` · `SignName` · `Operation` · `EventType` · `Kit` · `TargetActivityIds` · `TargetUserIds` · `TargetUserNames` · `SignForwardType` · `RejectMode` · `Opinion`
 
 事务生命周期另有（`JsonIgnore`）：`FailureException` · `ExecutedStatus` · `FailureMessage`（Committed/Failed 时 `Kit` 恒空）。
 

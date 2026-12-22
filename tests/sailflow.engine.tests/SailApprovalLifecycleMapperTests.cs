@@ -31,7 +31,8 @@ public sealed class SailApprovalLifecycleMapperTests
     [Theory]
     [InlineData(EventFireTypeEnum.OnProcessCompleted, ProcessStateEnum.Completed, SailApprovalLifecycleKind.Finish, ApprovalOutcomeCodes.Approved)]
     [InlineData(EventFireTypeEnum.OnProcessRejected, ProcessStateEnum.Completed, SailApprovalLifecycleKind.Finish, ApprovalOutcomeCodes.Rejected)]
-    public void Dual_read_Completed_is_Finish(
+    [InlineData(EventFireTypeEnum.OnProcessClosed, ProcessStateEnum.Completed, SailApprovalLifecycleKind.None, null)]
+    public void Dual_read_Completed_finish_or_dedupe(
         EventFireTypeEnum evt,
         ProcessStateEnum state,
         SailApprovalLifecycleKind kind,
@@ -62,6 +63,13 @@ public sealed class SailApprovalLifecycleMapperTests
     {
         var d = SailApprovalLifecycleMapper.Map(evt, state);
         Assert.Equal(SailApprovalLifecycleKind.None, d.Kind);
+    }
+
+    [Fact]
+    public void Reversed_running_maps_reverse()
+    {
+        var d = SailApprovalLifecycleMapper.Map(EventFireTypeEnum.OnProcessReversed, ProcessStateEnum.Running);
+        Assert.Equal(SailApprovalLifecycleKind.Reverse, d.Kind);
     }
 
     [Fact]

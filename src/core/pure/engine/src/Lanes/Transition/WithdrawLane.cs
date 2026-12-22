@@ -6,6 +6,7 @@ using sailflow.events;
 using sailflow.factory;
 using sailflow.hooks;
 using sailflow.result;
+using sailflow.data;
 
 namespace sailflow.lanes
 {
@@ -47,6 +48,26 @@ namespace sailflow.lanes
                 return false;
 
             ctx = ToContext(runtime);
+            // Gate / 成功 Hook 对准被撤回的已办，而不是下一岗打开待办
+            if (!string.IsNullOrWhiteSpace(Context?.TaskId))
+            {
+                var done = Sail.ManagerFactory.Tasks.GetTaskView(Kit, Context.TaskId);
+                ActivityInstanceEntity withdrawnAi = ctx.RunningActivityInstance;
+                if (done != null && !string.IsNullOrWhiteSpace(done.ActivityInstanceId))
+                {
+                    var ai = Sail.ManagerFactory.Activities.GetById(Kit, done.ActivityInstanceId);
+                    if (ai != null)
+                        withdrawnAi = ai;
+                }
+
+                ctx = new TransitionLaneContext
+                {
+                    ProcessInstanceId = ctx.ProcessInstanceId,
+                    RunningActivityInstance = withdrawnAi,
+                    TaskId = Context.TaskId,
+                    Runtime = runtime
+                };
+            }
             return true;
         }
 

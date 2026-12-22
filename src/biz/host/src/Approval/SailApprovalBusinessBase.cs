@@ -16,6 +16,7 @@ public abstract class SailApprovalBusinessBase : ISailApprovalBusiness
     public virtual void OnCancel(SailApprovalBusinessContext ctx) { }
     public virtual void OnFinish(SailApprovalBusinessContext ctx) { }
     public virtual void OnAborted(SailApprovalBusinessContext ctx) { }
+    public virtual void OnReversed(SailApprovalBusinessContext ctx) { }
 
     public virtual HookResult? OnCompleting(FlowOperation operation, SailApprovalBusinessContext ctx)
         => null;

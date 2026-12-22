@@ -35,6 +35,9 @@ public interface ISailApprovalBusiness
     /// <summary>未到结束节点的终局（关闭/取消/作废/终止/撤回等）。</summary>
     void OnAborted(SailApprovalBusinessContext ctx);
 
+    /// <summary>返签：实例从终态拉回审批中。</summary>
+    void OnReversed(SailApprovalBusinessContext ctx);
+
     /// <summary>
     /// 办理前 Gate（Completing）。返回 null 或 Ok 通过；Reject 拦下；抛错 FailFast。
     /// </summary>

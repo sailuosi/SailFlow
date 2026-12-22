@@ -7,8 +7,8 @@ using sailflow.data;
 namespace sailflow.hooks
 {
     /// <summary>
-    /// 流程实例创建钩子：对象已由引擎拼装，尚未 Insert。
-    /// Sync、同创建事务；异常 → 启动失败回滚。
+    /// 流程实例创建钩子：实例已 Insert，<see cref="ProcessInstanceEntity.ProcessInstanceId"/> 已有值。
+    /// Sync、同创建事务；异常 → 启动失败回滚。Hook 可改 Title / Biz*，引擎随后 Update。
     /// </summary>
     /// <remarks>
     /// <para><b>【严重 · 同事务自锁】</b>本钩子始终在发起事务内同步调用，
@@ -27,7 +27,7 @@ namespace sailflow.hooks
         string Title => null;
 
         /// <summary>
-        /// 实例落库前回调。必须使用 <see cref="ProcessInstanceCreateContext.Kit"/>，禁止另开引擎连接。
+        /// 实例落库后回调。必须使用 <see cref="ProcessInstanceCreateContext.Kit"/>，禁止另开引擎连接。
         /// </summary>
         void OnCreating(ProcessInstanceCreateContext ctx);
     }
@@ -43,7 +43,7 @@ namespace sailflow.hooks
         /// <summary>流程定义实体。</summary>
         public ProcessEntity Process { get; set; }
 
-        /// <summary>待插入的实例；Hook 可就地修改 Title / Biz* 等。</summary>
+        /// <summary>已插入的实例；Hook 可就地修改 Title / Biz* 等，引擎随后 Update。</summary>
         public ProcessInstanceEntity Instance { get; set; }
 
         /// <summary>

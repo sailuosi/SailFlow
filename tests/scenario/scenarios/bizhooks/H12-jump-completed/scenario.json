@@ -1,0 +1,36 @@
+{
+  "id": "H12-jump-completed",
+  "suite": "bizhooks",
+  "title": "Jump 到 End：补发 OnProcessCompleted",
+  "tags": ["hooks", "jump", "finish"],
+  "process": {
+    "ref": "../../engine/S01-linear-approve/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000d1",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver": { "userId": "u-apr", "userName": "乙" }
+    },
+    "businessKey": "H12"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver" } },
+    { "id": "s2", "verb": "jump", "actor": "approver", "args": { "jumpOption": "End" } }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 },
+    "hooks": {
+      "match": "orderedSubtree",
+      "calls": [
+        { "hook": "ProcessStatus", "payload": { "status": "completed" } },
+        { "hook": "OnFinish" },
+        { "hook": "Scene", "payload": { "event": "OnProcessJumped" } }
+      ],
+      "counts": { "OnFinish": 1 }
+    }
+  },
+  "options": { "keepOnFailure": true }
+}

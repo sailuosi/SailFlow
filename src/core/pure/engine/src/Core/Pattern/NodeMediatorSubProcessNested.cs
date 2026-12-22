@@ -286,7 +286,7 @@ namespace sailflow.run{
 
             EnsureSubProcessStartupNotFailed(runtimeInstance, startedResult, "Nested sub-process startup");
             runtimeInstance.OnWfProcessExecuted += runtimeInstance_OnWfProcessStarted;
-            runtimeInstance.Execute(kit);
+            ExecuteSubProcessStartupWithGate(runtimeInstance, subContext, kit);
             EnsureSubProcessStartupSucceeded(runtimeInstance, startedResult, "Nested sub-process startup");
 
             void runtimeInstance_OnWfProcessStarted(object sender, WfEventArgs args)
@@ -429,7 +429,7 @@ namespace sailflow.run{
                             ?? "Nested sub-process SignTogether create failed at seat " + (i + 1));
                     }
 
-                    runtimeInstance.Execute(kit);
+                    ExecuteSubProcessStartupWithGate(runtimeInstance, subContext, kit);
 
                     // Execute 可能吞 WfAssigneeException 只写 Status——任一座非 Success 必须中断，禁止留下已启动席
                     if (runtimeInstance.WfExecutedResult.Status != WfExecutedStatus.Success)

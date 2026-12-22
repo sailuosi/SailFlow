@@ -53,6 +53,13 @@ public static class BizHookProbes
                 o.ProcessIds = [H03ProcessId];
             });
 
+        services.AddGate(
+            new ProbeFlowGate("GateKit", ledger, []),
+            o =>
+            {
+                o.Match = HookMatch.All;
+            });
+
         services.AddHook(
             new ProbeFlowHook("SyncRewrite", ledger, ctx => new Dictionary<string, string>
             {
@@ -64,6 +71,42 @@ public static class BizHookProbes
                 o.ProcessIds = [H05ProcessId];
                 o.Mode = HookMode.Sync;
                 o.Events = [EventFireTypeEnum.OnProcessContinued];
+            });
+
+        services.AddHook(
+            new ProbeFlowHook("Scene", ledger, ctx => new Dictionary<string, string>
+            {
+                ["event"] = ctx.EventType.ToString(),
+                ["signId"] = ctx.SignId ?? "",
+                ["kit"] = ctx.Kit != null ? "1" : "0",
+                ["operation"] = ctx.Operation.ToString()
+            }),
+            o =>
+            {
+                o.Match = HookMatch.All;
+                o.Mode = HookMode.Sync;
+                o.Events =
+                [
+                    EventFireTypeEnum.OnProcessContinued,
+                    EventFireTypeEnum.OnProcessClosed,
+                    EventFireTypeEnum.OnProcessJumped,
+                    EventFireTypeEnum.OnProcessResent,
+                    EventFireTypeEnum.OnProcessReversed,
+                    EventFireTypeEnum.OnTaskCancelled,
+                    EventFireTypeEnum.OnTaskEntrusted
+                ];
+            });
+
+        services.AddHook(
+            new ProbeFlowHook("OnReversed", ledger, ctx => new Dictionary<string, string>
+            {
+                ["event"] = ctx.EventType.ToString()
+            }),
+            o =>
+            {
+                o.Match = HookMatch.All;
+                o.Mode = HookMode.Sync;
+                o.Events = [EventFireTypeEnum.OnProcessReversed];
             });
 
         services.AddHook(

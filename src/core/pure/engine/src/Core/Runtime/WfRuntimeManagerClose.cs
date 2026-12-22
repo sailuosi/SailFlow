@@ -23,6 +23,8 @@ namespace sailflow.run{
             //设置当前活动实例为完成状态
             //Set the current activity instance to completion status
             var aim = Sail.ManagerFactory.Activities;
+            Sail.ManagerFactory.Tasks.CloseAllOpenTasksOnActivity(
+                kit, base.RunningActivityInstance, this.CmdContext);
             aim.Complete(kit, base.RunningActivityInstance.ActivityInstanceId, this.CmdContext);
 
             var jumpActivityId = base.CmdContext.NextActivityPerformers.First().Key;

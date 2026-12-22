@@ -64,6 +64,7 @@ namespace sailflow.hooks
                 return HookResult.Ok();
 
             EnsureProcessCode(kit, ctx);
+            ctx.Kit = kit;
             var log = Sail.Log;
 
             foreach (var gate in Registry.Gates)
@@ -345,9 +346,8 @@ namespace sailflow.hooks
                 ProcessInstanceId = processInstanceId,
                 ActivityInstanceId = context?.ActivityInstanceId,
                 TaskId = context?.TaskId,
-                SignId = context?.UserId,
-                SignName = context?.UserName,
                 EventType = eventType,
+                Operation = context?.CommandOperation ?? FlowOperation.Run,
                 Kit = null,
                 ExecutedStatus = result?.Status,
                 FailureException = failureException,
@@ -595,24 +595,24 @@ namespace sailflow.hooks
             if (task == null)
                 return;
 
-            // context 保留签名兼容调用方；上下文由 task/activityInstance 构造
-            _ = context;
-
-            // Created/Reopened/Urged 有独立事件；其余（Completed/Cancelled/Entrusted）保持历史映射 OnTaskCompleted
             var eventType = kind switch
             {
                 TaskNotifyKind.Created or TaskNotifyKind.Reopened => EventFireTypeEnum.OnTaskCreated,
                 TaskNotifyKind.Urged => EventFireTypeEnum.OnTaskUrged,
+                TaskNotifyKind.Cancelled => EventFireTypeEnum.OnTaskCancelled,
+                TaskNotifyKind.Entrusted => EventFireTypeEnum.OnTaskEntrusted,
                 _ => EventFireTypeEnum.OnTaskCompleted
             };
-            var operation = kind == TaskNotifyKind.Urged ? FlowOperation.Urge : FlowOperation.Run;
+            var operation = ResolveTaskHookOperation(kind, context);
 
             var version = ResolveNotifyVersion(kit, task.ProcessInstanceId);
             var hookCtx = BuildHookContextFromTask(task, activityInstance, eventType, operation, version);
+            FlowHookContextFill.FillVerbScene(context, hookCtx);
+            FlowHookContextFill.FillActivityIfMissing(Sail, kit, hookCtx);
             RunSyncHooks(kit, hookCtx, eventType);
             EnqueueAsyncHooks(kit, hookCtx, eventType);
 
-            var notifyCtx = BuildNotifyContext(task, activityInstance, kind, version);
+            var notifyCtx = BuildNotifyContext(task, activityInstance, kind, version, context);
             EnqueueTaskNotifiers(kit, notifyCtx);
         }
 
@@ -904,11 +904,20 @@ namespace sailflow.hooks
                 ActivityCode = activityInstance?.ActivityCode,
                 ActivityInstanceId = activityInstance?.ActivityInstanceId,
                 TaskId = taskId,
-                SignId = context?.UserId,
-                SignName = context?.UserName,
                 EventType = eventType,
                 Operation = operation,
             };
+        }
+
+        static FlowOperation ResolveTaskHookOperation(TaskNotifyKind kind, FlowCommandContext context)
+        {
+            if (kind == TaskNotifyKind.Urged)
+                return FlowOperation.Urge;
+            if (context?.CommandOperation is FlowOperation op)
+                return op;
+            if (kind == TaskNotifyKind.Entrusted)
+                return FlowOperation.Transfer;
+            return FlowOperation.Run;
         }
 
         private void DispatchHookOutboxRow(HookOutboxEntity row)
@@ -1121,8 +1130,10 @@ namespace sailflow.hooks
             TaskEntity task,
             ActivityInstanceEntity activityInstance,
             TaskNotifyKind kind,
-            string version = null) =>
-            new()
+            string version,
+            FlowCommandContext context)
+        {
+            var ctx = new TaskNotifyContext
             {
                 BizChannel = task.BizChannel,
                 BizPK = task.BizPK,
@@ -1137,6 +1148,64 @@ namespace sailflow.hooks
                 SignName = task.SignName,
                 Kind = kind,
             };
+            FillNotifyParties(ctx, task, context, kind);
+            return ctx;
+        }
+
+        static void FillNotifyParties(
+            TaskNotifyContext ctx,
+            TaskEntity task,
+            FlowCommandContext context,
+            TaskNotifyKind kind)
+        {
+            if (ctx == null)
+                return;
+            ctx.OperatorId = context?.UserId;
+            ctx.OperatorName = context?.UserName;
+            ctx.SourceOperation = context?.CommandOperation
+                ?? (kind == TaskNotifyKind.Urged ? FlowOperation.Urge
+                    : kind == TaskNotifyKind.Entrusted ? FlowOperation.Transfer
+                    : FlowOperation.Run);
+            FillNotifyCounterpart(ctx, task, context, kind);
+        }
+
+        static void FillNotifyCounterpart(
+            TaskNotifyContext ctx,
+            TaskEntity task,
+            FlowCommandContext context,
+            TaskNotifyKind kind)
+        {
+            if (kind is not (TaskNotifyKind.Entrusted or TaskNotifyKind.Created or TaskNotifyKind.Cancelled))
+                return;
+
+            var next = context?.NextActivityPerformers;
+            if (next != null)
+            {
+                foreach (var kv in next)
+                {
+                    if (kv.Value == null)
+                        continue;
+                    foreach (var p in kv.Value)
+                    {
+                        if (p == null || string.IsNullOrWhiteSpace(p.UserId))
+                            continue;
+                        if (string.Equals(p.UserId, task?.SignId, StringComparison.OrdinalIgnoreCase))
+                            continue;
+                        ctx.CounterpartId = p.UserId;
+                        ctx.CounterpartName = p.UserName;
+                        return;
+                    }
+                }
+            }
+
+            if (kind == TaskNotifyKind.Created
+                && !string.IsNullOrWhiteSpace(context?.UserId)
+                && !string.Equals(context.UserId, task?.SignId, StringComparison.OrdinalIgnoreCase))
+            {
+                ctx.CounterpartId = context.UserId;
+                ctx.CounterpartName = context.UserName;
+            }
+        }
 
         private void EnsureProcessCode(SQLBuilder kit, FlowHookContext ctx)
         {

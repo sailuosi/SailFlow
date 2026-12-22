@@ -10,7 +10,7 @@ namespace sailflow.biz.Approval;
 /// </summary>
 public sealed class ApprovalBusinessOptions
 {
-    /// <summary>默认终态事件（Finish / Aborted 映射源）。</summary>
+    /// <summary>默认终态事件（Finish / Aborted / Reversed 映射源）。</summary>
     public static readonly EventFireTypeEnum[] DefaultLifecycleEvents =
     [
         EventFireTypeEnum.OnProcessCompleted,
@@ -19,7 +19,8 @@ public sealed class ApprovalBusinessOptions
         EventFireTypeEnum.OnProcessCanceled,
         EventFireTypeEnum.OnProcessDiscarded,
         EventFireTypeEnum.OnProcessTerminated,
-        EventFireTypeEnum.OnProcessWithdrawn
+        EventFireTypeEnum.OnProcessWithdrawn,
+        EventFireTypeEnum.OnProcessReversed
     ];
 
     /// <summary>流程匹配；默认 <see cref="HookMatch.All"/>。</summary>

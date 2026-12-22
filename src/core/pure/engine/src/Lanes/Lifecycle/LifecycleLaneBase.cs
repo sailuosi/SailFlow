@@ -41,6 +41,8 @@ namespace sailflow.lanes
             var action = GetType().Name;
             try
             {
+                if (Context != null)
+                    Context.CommandOperation = Operation;
                 if (!TryLoadContext(out var ctx, result))
                 {
                     SailFailLog.ResultNotSuccess(Sail, SailLogCategories.Lifecycle, action, result);

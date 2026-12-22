@@ -11,21 +11,35 @@ public sealed class SailApprovalCompletingGate : IFlowGate
 {
     public const string GateName = "sail.approval.completing";
 
-    /// <summary>白名单：同意办理 / 转办 / 加签 / 撤回 / 驳回 / 关闭 / 取消 / 作废 / 终止 / 改派等。</summary>
+    /// <summary>办理动词默认进 Completing；Start、Urge 除外（Start 仍靠 OnSubmit）。</summary>
     public static readonly HashSet<FlowOperation> DefaultOperations = new()
     {
         FlowOperation.Run,
-        FlowOperation.Transfer,
-        FlowOperation.SignForward,
         FlowOperation.Withdraw,
+        FlowOperation.SendBack,
+        FlowOperation.Resend,
+        FlowOperation.Revise,
+        FlowOperation.Reverse,
         FlowOperation.Reject,
         FlowOperation.Close,
+        FlowOperation.Jump,
+        FlowOperation.SignForward,
+        FlowOperation.Transfer,
+        FlowOperation.RemoveAssignee,
+        FlowOperation.TakeOn,
+        FlowOperation.ChangeAssignee,
+        FlowOperation.AddAssignee,
+        FlowOperation.AddAssist,
+        FlowOperation.AddInform,
+        FlowOperation.Delegate,
+        FlowOperation.Consult,
+        FlowOperation.Acknowledge,
+        FlowOperation.RecallConsult,
+        FlowOperation.Suspend,
+        FlowOperation.Resume,
         FlowOperation.Cancel,
         FlowOperation.Discard,
-        FlowOperation.Terminate,
-        FlowOperation.ChangeAssignee,
-        FlowOperation.Delegate,
-        FlowOperation.SendBack
+        FlowOperation.Terminate
     };
 
     readonly SailApprovalBusinessRegistry _registry;

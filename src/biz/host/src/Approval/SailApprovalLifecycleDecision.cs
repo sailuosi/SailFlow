@@ -5,7 +5,8 @@ public enum SailApprovalLifecycleKind
 {
     None = 0,
     Finish = 1,
-    Abort = 2
+    Abort = 2,
+    Reverse = 3
 }
 
 /// <summary>事件 + ProcessState 双读后的门面分发决策。</summary>
@@ -34,5 +35,10 @@ public sealed class SailApprovalLifecycleDecision
     {
         Kind = SailApprovalLifecycleKind.Abort,
         AbortKind = kind
+    };
+
+    public static SailApprovalLifecycleDecision Reversed { get; } = new()
+    {
+        Kind = SailApprovalLifecycleKind.Reverse
     };
 }

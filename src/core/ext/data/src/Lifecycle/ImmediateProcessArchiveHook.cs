@@ -27,8 +27,7 @@ namespace sailflow.data.Lifecycle
         {
             if (ctx == null || string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
                 return;
-            if (ctx.EventType != EventFireTypeEnum.OnProcessCompleted
-                && ctx.EventType != EventFireTypeEnum.OnProcessClosed)
+            if (ctx.EventType != EventFireTypeEnum.OnProcessCompleted)
                 return;
 
             if (ctx.Kit != null)

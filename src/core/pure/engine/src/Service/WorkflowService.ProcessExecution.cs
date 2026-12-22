@@ -286,6 +286,16 @@ namespace sailflow.service
                 return;
 
             var ctx = dispatcher.BuildTxLifecycleContext(context, eventType, result, failureException);
+            try
+            {
+                using var kit = Sail.UseRunSQL();
+                FlowHookContextFill.ApplyCommandFields(Sail, kit, context, ctx, ctx.Operation);
+            }
+            catch
+            {
+                FlowHookContextFill.FillVerbScene(context, ctx);
+            }
+            ctx.Kit = null;
             dispatcher.RunTxLifecycleHooks(ctx, eventType);
         }
 

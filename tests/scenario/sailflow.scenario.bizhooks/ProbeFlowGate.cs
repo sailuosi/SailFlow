@@ -29,7 +29,10 @@ public sealed class ProbeFlowGate : IFlowGate
             new Dictionary<string, string>
             {
                 ["blocked"] = blocked ? "1" : "0",
-                ["processId"] = ctx.ProcessId ?? ""
+                ["processId"] = ctx.ProcessId ?? "",
+                ["kit"] = ctx.Kit != null ? "1" : "0",
+                ["signId"] = ctx.SignId ?? "",
+                ["operation"] = ctx.Operation.ToString()
             });
         return blocked
             ? HookResult.Reject("scenario gate blocked start", "H03_BLOCK")

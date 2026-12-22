@@ -223,6 +223,48 @@ namespace sailflow.run{
             FireActivityHook(EventFireTypeEnum.OnActivityExecuted);
         }
 
+        /// <summary>子流程启动对齐主流程：Start Gate → Execute → OnProcessStarted。</summary>
+        protected void ExecuteSubProcessStartupWithGate(
+            IWfRuntime runtime,
+            FlowCommandContext subContext,
+            SQLBuilder kit)
+        {
+            if (runtime == null)
+                throw new WfRuntimeException("Sub-process startup runtime is null.");
+            if (subContext != null)
+                subContext.CommandOperation = FlowOperation.Start;
+
+            var startActivity = runtime.ProcessModel?.GetStartActivity();
+            var gateCtx = FlowCapabilityPipeline.BuildGateContext(
+                Sail, kit, subContext, runtime.ProcessInstanceId, null, null, FlowOperation.Start);
+            if (startActivity != null)
+            {
+                gateCtx.ActivityId = startActivity.ActivityId;
+                gateCtx.ActivityCode = startActivity.ActivityCode;
+            }
+
+            var gateResult = WfExecutedResult.Default();
+            if (!FlowCapabilityPipeline.TryGate(Sail, kit, gateCtx, gateResult))
+            {
+                throw new WfRuntimeException(
+                    gateResult.Message ?? "Sub-process Start Gate rejected.");
+            }
+
+            runtime.Execute(kit);
+
+            var started = runtime.WfExecutedResult;
+            if (started == null || started.Status != WfExecutedStatus.Success)
+                return;
+
+            var pi = !string.IsNullOrWhiteSpace(started.ProcessInstanceIdStarted)
+                ? started.ProcessInstanceIdStarted
+                : runtime.ProcessInstanceId;
+            var hookCtx = FlowCapabilityPipeline.BuildHookContext(
+                Sail, kit, subContext, pi, runtime.RunningActivityInstance, null,
+                EventFireTypeEnum.OnProcessStarted, FlowOperation.Start);
+            FlowCapabilityPipeline.AfterSuccess(Sail, kit, hookCtx, EventFireTypeEnum.OnProcessStarted);
+        }
+
         /// <summary>活动生命周期走 Gate/Hook 三轨（不再走 EventSubscriptionList）。</summary>
         protected void FireActivityHook(EventFireTypeEnum eventType, ActivityInstanceEntity activityInstance = null)
         {
@@ -1364,9 +1406,6 @@ namespace sailflow.run{
                 flyingType,
                 activityResource.Context,
                 kit);
-            FireActivityLifecycle(kit, processInstance, toActivityInstance, activityResource.Context,
-                EventFireTypeEnum.OnActivityCreated);
-
             // 会签子节点：仅「根席」（无 ProxySignId）建子 AI；
             // 委托代批代理人（有 ProxySignId）只在原人子 AI 上追加 Task（扁平多 Task）。
             var roots = new List<Performer>();
@@ -1414,8 +1453,6 @@ namespace sailflow.run{
 
                 entity.ActivityInstanceId = IActivityInstanceManager.Insert(kit, entity);
                 ITaskManager.Insert(kit, entity, root, activityResource.Context);
-                FireActivityLifecycle(kit, processInstance, entity, activityResource.Context,
-                    EventFireTypeEnum.OnActivityCreated);
 
                 foreach (var proxy in proxies)
                 {

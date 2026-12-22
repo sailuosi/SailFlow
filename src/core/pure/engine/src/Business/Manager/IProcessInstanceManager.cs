@@ -91,6 +91,9 @@ public interface IProcessInstanceManager
     /// <summary>插入流程实例，返回主键（共用事务 kit）。</summary>
     string Insert(SQLBuilder kit, ProcessInstanceEntity entity);
 
+    /// <summary>Insert 后跑创建 Hook；<paramref name="context"/> 为发起命令袋。</summary>
+    string Insert(SQLBuilder kit, ProcessInstanceEntity entity, FlowCommandContext context);
+
     /// <summary>更新流程实例（自开连接）。</summary>
     void Update(ProcessInstanceEntity entity);
 

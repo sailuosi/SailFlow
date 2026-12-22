@@ -186,22 +186,6 @@ namespace sailflow.run{
                     flyingType,
                     activityResource.Context,
                     kit);
-
-                var createdContext = activityResource?.Context;
-                if (createdContext != null && processInstance?.ProcessInstanceId != null)
-                {
-                    var hookCtx = FlowCapabilityPipeline.BuildHookContext(
-                        Sail,
-                        kit,
-                        createdContext,
-                        processInstance.ProcessInstanceId,
-                        toActivityInstance,
-                        null,
-                        EventFireTypeEnum.OnActivityCreated,
-                        FlowOperation.Run);
-                    FlowCapabilityPipeline.AfterSuccess(
-                        Sail, kit, hookCtx, EventFireTypeEnum.OnActivityCreated);
-                }
             }
         }
 

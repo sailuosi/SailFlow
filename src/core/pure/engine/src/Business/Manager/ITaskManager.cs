@@ -242,6 +242,9 @@ public interface ITaskManager
     /// <summary>节点离开或会签已达时，关闭同节点剩余打开办理待办（共用事务 kit）。</summary>
     void CloseOpenApproverTasksOnActivity( SQLBuilder kit, ActivityInstanceEntity activityInstance, FlowCommandContext context, string preferredEndType = null, string completedSignId = null, string completedProxySignId = null);
 
+    /// <summary>关闭当前活动上全部打开待办（Waiting/Reading），记 Cancelled。</summary>
+    void CloseAllOpenTasksOnActivity(SQLBuilder kit, ActivityInstanceEntity activityInstance, FlowCommandContext context);
+
     /// <summary>按多个节点令牌关闭打开的办理待办（共用事务 kit）。</summary>
     void CloseOpenApproverTasksOnActivityIds( SQLBuilder kit, string processInstanceId, IEnumerable<string> activityInstanceIds, FlowCommandContext context, string endType = null);
 

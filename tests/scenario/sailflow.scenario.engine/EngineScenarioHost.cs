@@ -1727,13 +1727,12 @@ public sealed partial class EngineScenarioHost : IScenarioHost
 
     void AppendOpenTasks(List<OpenTaskInfo> result, string processInstanceId)
     {
+        // 按实例扫打开待办：Close 后活动可能已 Complete，Waiting 仍须计入
         var activities = Wf.GetActivityInstanceList(processInstanceId) ?? Array.Empty<ActivityInstanceEntity>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var ai in activities)
         {
             if (ai is null || string.IsNullOrWhiteSpace(ai.ActivityInstanceId))
-                continue;
-            // 含子席 / 加签容器：主会签 AI 常 Suspended，可办的是 Ready 子 AI
-            if (ai.ActivityState is not ((short)ActivityStateEnum.Ready or (short)ActivityStateEnum.Running))
                 continue;
             if (ai.ActivityType is (short)ActivityTypeEnum.GatewayNode
                 or (short)ActivityTypeEnum.StartNode
@@ -1746,6 +1745,8 @@ public sealed partial class EngineScenarioHost : IScenarioHost
             foreach (var t in tasks)
             {
                 if (t.TaskState is not ((short)TaskStateEnum.Waiting or (short)TaskStateEnum.Reading))
+                    continue;
+                if (!string.IsNullOrWhiteSpace(t.TaskId) && !seen.Add(t.TaskId))
                     continue;
                 result.Add(new OpenTaskInfo
                 {
