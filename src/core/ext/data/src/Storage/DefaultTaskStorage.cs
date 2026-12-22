@@ -164,6 +164,45 @@ public class DefaultTaskStorage : ITaskStorage
         return clip.doUpdate();
     }
 
+    /// <inheritdoc cref="ITaskStorage.ReopenParkedState"/>
+    public virtual int ReopenParkedState(
+        SQLBuilder kit,
+        string taskId,
+        string expectedEndType,
+        DateTime sendAt,
+        DateTime activeAt,
+        string updatedUserId = null,
+        string updatedUserName = null)
+    {
+        if (kit == null)
+            throw new ArgumentNullException(nameof(kit));
+        if (string.IsNullOrWhiteSpace(taskId) || string.IsNullOrWhiteSpace(expectedEndType))
+            return 0;
+
+        var clip = kit.useClip();
+        clip.setTable<TaskEntity>(out var t)
+            .set(() => t.TaskState, (short)TaskStateEnum.Waiting)
+            .set(() => t.IsRead, (byte)0)
+            .set(() => t.SendAt, sendAt)
+            .set(() => t.ActiveAt, activeAt)
+            .set(() => t.UpdatedDateTime, DateTime.UtcNow)
+            .setToNull(() => t.CompletedAt)
+            .setToNull(() => t.EndType)
+            .setToNull(() => t.EndedUserId)
+            .setToNull(() => t.EndedUserName)
+            .setToNull(() => t.Msg)
+            .where(() => t.TaskId, taskId.Trim())
+            .where(() => t.TaskState, (short)TaskStateEnum.Closed)
+            .where(() => t.EndType, expectedEndType);
+
+        if (!string.IsNullOrWhiteSpace(updatedUserId))
+            clip.set(() => t.UpdatedUserId, updatedUserId);
+        if (!string.IsNullOrWhiteSpace(updatedUserName))
+            clip.set(() => t.UpdatedUserName, updatedUserName);
+
+        return clip.doUpdate();
+    }
+
     public virtual int EndState(
         SQLBuilder kit,
         string taskId,

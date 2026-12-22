@@ -217,6 +217,16 @@ public static class SailFlowCapabilityExtensions
         return builder;
     }
 
+    /// <summary>Builder 轨：追加无参构造动作批 Notifier。</summary>
+    public static SailClientBuilder AddTasksNotifier<TNotifier>(
+        this SailClientBuilder builder,
+        Action<HookRegistrationOptions> configure = null)
+        where TNotifier : class, ITasksNotifier, new()
+    {
+        builder.Services.AddTasksNotifier<TNotifier>(configure);
+        return builder;
+    }
+
     /// <summary>
     /// 追加流程 Gate（推进落库前同步校验；可多次）。
     /// </summary>
@@ -340,6 +350,43 @@ public static class SailFlowCapabilityExtensions
         GetPending(services).Add(r => r.RegisterNotifier(notifier, options));
         services.ProvideFeature(SailFeatureNames.TaskNotifier, order: 32);
         return services;
+    }
+
+    /// <summary>
+    /// 追加动作批待办 Notifier（一次办理收成 <see cref="TasksNotifyContext"/>；默认入 Outbox）。
+    /// 与 <see cref="AddNotifier(ISailCollection, ITaskNotifier, Action{HookRegistrationOptions})"/>、
+    /// <see cref="AddNotifys(ISailCollection, ITaskNotifys, Action{NotifyBatchOptions})"/> 分档，同一业务勿双挂。
+    /// </summary>
+    public static ISailCollection AddTasksNotifier(
+        this ISailCollection services,
+        ITasksNotifier notifier,
+        Action<HookRegistrationOptions> configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(notifier);
+        var options = new HookRegistrationOptions();
+        configure?.Invoke(options);
+        GetPending(services).Add(r => r.RegisterTasksNotifier(notifier, options));
+        services.ProvideFeature(SailFeatureNames.TasksNotifier, order: 32);
+        return services;
+    }
+
+    /// <summary>追加无参构造动作批 Notifier。</summary>
+    public static ISailCollection AddTasksNotifier<TNotifier>(
+        this ISailCollection services,
+        Action<HookRegistrationOptions> configure = null)
+        where TNotifier : class, ITasksNotifier, new()
+        => services.AddTasksNotifier(new TNotifier(), configure);
+
+    /// <summary>以委托形式追加动作批 Notifier。</summary>
+    public static ISailCollection AddTasksNotifier(
+        this ISailCollection services,
+        string name,
+        Func<TasksNotifyContext, CancellationToken, Task> notify,
+        Action<HookRegistrationOptions> configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(notify);
+        return services.AddTasksNotifier(new DelegateTasksNotifier(name, notify), configure);
     }
 
     /// <summary>
@@ -504,6 +551,27 @@ public static class SailFlowCapabilityExtensions
         return builder;
     }
 
+    /// <summary>Builder 轨：追加动作批 Notifier 实例。</summary>
+    public static SailClientBuilder AddTasksNotifier(
+        this SailClientBuilder builder,
+        ITasksNotifier notifier,
+        Action<HookRegistrationOptions> configure = null)
+    {
+        builder.Services.AddTasksNotifier(notifier, configure);
+        return builder;
+    }
+
+    /// <summary>Builder 轨：委托形式追加动作批 Notifier。</summary>
+    public static SailClientBuilder AddTasksNotifier(
+        this SailClientBuilder builder,
+        string name,
+        Func<TasksNotifyContext, CancellationToken, Task> notify,
+        Action<HookRegistrationOptions> configure = null)
+    {
+        builder.Services.AddTasksNotifier(name, notify, configure);
+        return builder;
+    }
+
     /// <summary>Builder 轨：追加批档 Notifier。</summary>
     public static SailClientBuilder AddNotifys(
         this SailClientBuilder builder,
@@ -566,6 +634,18 @@ public static class SailFlowCapabilityExtensions
     {
         ArgumentNullException.ThrowIfNull(client);
         client.Capabilities.RegisterNotifier(notifier, ApplyOptions(configure));
+        return client;
+    }
+
+    /// <summary>构建后补挂动作批 Notifier（直接注册到 Client）。</summary>
+    public static SailClient addTasksNotifier(
+        this SailClient client,
+        ITasksNotifier notifier,
+        Action<HookRegistrationOptions> configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        ArgumentNullException.ThrowIfNull(notifier);
+        client.Capabilities.RegisterTasksNotifier(notifier, ApplyOptions(configure));
         return client;
     }
 

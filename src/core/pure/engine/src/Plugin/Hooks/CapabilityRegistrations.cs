@@ -133,6 +133,35 @@ namespace sailflow.hooks
         public NotifyThrottleOptions InProcessThrottle { get; init; }
     }
 
+    /// <summary>动作批待办 Notifier 的一条注册（任务种类、模式与处理器）。</summary>
+    public sealed class TasksNotifierRegistration
+    {
+        /// <summary>注册名。</summary>
+        public string Name { get; init; }
+        /// <summary>中文显示名（日志）。</summary>
+        public string Title { get; init; }
+        /// <summary>调度顺序。</summary>
+        public int Order { get; init; }
+        /// <summary>匹配模式。</summary>
+        public HookMatch Match { get; init; }
+        /// <summary>按流程编码过滤。</summary>
+        public string[] ProcessCodes { get; init; }
+        /// <summary>按流程 Id 过滤。</summary>
+        public string[] ProcessIds { get; init; }
+        /// <summary>按活动编码过滤。</summary>
+        public string[] ActivityCodes { get; init; }
+        /// <summary>须声明 TaskKinds；未配则不推送。</summary>
+        public TaskNotifyKind[] TaskKinds { get; init; }
+        /// <summary>执行模式；强制 AsyncOutbox。</summary>
+        public HookMode Mode { get; init; }
+        /// <summary>动作批处理器。</summary>
+        public ITasksNotifier Handler { get; init; }
+        /// <summary>Outbox 消费侧进程内限流；null 则 Drain 直调 Handler。</summary>
+        public NotifyThrottleOptions InProcessThrottle { get; init; }
+        /// <summary>若由单条 <see cref="ITaskNotifier"/> 适配而来，保留原处理器供逐条 Drain。</summary>
+        public ITaskNotifier SingleHandler { get; init; }
+    }
+
     /// <summary>批档待办 Notifier 的一条注册（任务种类、池参数与处理器）。</summary>
     public sealed class BatchNotifierRegistration
     {
@@ -282,6 +311,31 @@ namespace sailflow.hooks
         public override void Handle(FlowHookContext ctx) => _handle(ctx);
     }
 
+    /// <summary>把单条 <see cref="ITaskNotifier"/> 适配成动作批接口；Drain 对旧通道仍逐条回调。</summary>
+    internal sealed class SingleTaskNotifierAdapter : ITasksNotifier
+    {
+        public SingleTaskNotifierAdapter(ITaskNotifier inner)
+        {
+            Inner = inner ?? throw new ArgumentNullException(nameof(inner));
+        }
+
+        public ITaskNotifier Inner { get; }
+        public string Name => Inner.Name;
+        public string Title => Inner.Title;
+
+        public async Task NotifyAsync(TasksNotifyContext ctx, CancellationToken ct)
+        {
+            if (ctx?.Items == null)
+                return;
+            foreach (var item in ctx.Items)
+            {
+                if (item == null)
+                    continue;
+                await Inner.NotifyAsync(item, ct).ConfigureAwait(false);
+            }
+        }
+    }
+
     internal sealed class DelegateTaskNotifier : ITaskNotifier
     {
         private readonly Func<TaskNotifyContext, CancellationToken, Task> _notify;
@@ -299,6 +353,25 @@ namespace sailflow.hooks
         public string Name { get; }
         public string Title { get; }
         public Task NotifyAsync(TaskNotifyContext ctx, CancellationToken ct) => _notify(ctx, ct);
+    }
+
+    internal sealed class DelegateTasksNotifier : ITasksNotifier
+    {
+        private readonly Func<TasksNotifyContext, CancellationToken, Task> _notify;
+
+        public DelegateTasksNotifier(
+            string name,
+            Func<TasksNotifyContext, CancellationToken, Task> notify,
+            string title = null)
+        {
+            Name = name;
+            Title = title;
+            _notify = notify ?? throw new ArgumentNullException(nameof(notify));
+        }
+
+        public string Name { get; }
+        public string Title { get; }
+        public Task NotifyAsync(TasksNotifyContext ctx, CancellationToken ct) => _notify(ctx, ct);
     }
 
     internal sealed class DelegateTaskNotifys : ITaskNotifys

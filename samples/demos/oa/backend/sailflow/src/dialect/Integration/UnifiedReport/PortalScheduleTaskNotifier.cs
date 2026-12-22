@@ -47,7 +47,8 @@ public sealed class PortalScheduleTaskNotifier : ReliableTaskNotifierBase
             return;
 
         if (ctx.Kind is not (TaskNotifyKind.Created or TaskNotifyKind.Completed
-                or TaskNotifyKind.Cancelled or TaskNotifyKind.Urged or TaskNotifyKind.Entrusted))
+                or TaskNotifyKind.Cancelled or TaskNotifyKind.Urged or TaskNotifyKind.Entrusted
+                or TaskNotifyKind.Reopened))
             return;
 
         // 定义调试态：跳过门户推送，不抛异常（避免 Outbox 死信）
@@ -74,7 +75,7 @@ public sealed class PortalScheduleTaskNotifier : ReliableTaskNotifierBase
             else if (ctx.Kind == TaskNotifyKind.Cancelled)
                 await _client.DeleteScheduleAsync(taskInfo, ct).ConfigureAwait(false);
             else
-                // Completed / Urged：更新日程；催办不改待办状态，仅推送提醒痕迹
+                // Completed / Urged / Reopened：更新日程；重开把同一 TaskId 改回待办
                 await _client.UpdateScheduleAsync(taskInfo, ct).ConfigureAwait(false);
 
             TryInsertRecord(taskInfo, opType, success: true, null);
@@ -134,7 +135,8 @@ public sealed class PortalScheduleTaskNotifier : ReliableTaskNotifierBase
             UpdateTime = now,
         };
 
-        if (ctx.Kind is TaskNotifyKind.Created or TaskNotifyKind.Entrusted)
+        if (ctx.Kind is TaskNotifyKind.Created or TaskNotifyKind.Entrusted
+            or TaskNotifyKind.Urged or TaskNotifyKind.Reopened)
         {
             dto.State = "0";
             dto.StartTime = task?.CreatedDateTime?.ToLocalTime().ToString(TimeFormat) ?? now;

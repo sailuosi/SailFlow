@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 
 namespace sailflow.hooks
@@ -12,6 +13,7 @@ namespace sailflow.hooks
         private static readonly AsyncLocal<NotifyBatchStageScope> CurrentLocal = new();
 
         private readonly List<StagedNotifyItem> _items = new();
+        private readonly List<TaskNotifyContext> _actionItems = new();
         private readonly NotifyBatchStageScope _previous;
         private bool _disposed;
 
@@ -44,6 +46,25 @@ namespace sailflow.hooks
             _items.Add(new StagedNotifyItem(notifierName, CloneContext(context)));
         }
 
+        /// <summary>暂存一条动作批明细（尚未按通道过滤）。</summary>
+        public void StageActionItem(TaskNotifyContext context)
+        {
+            if (_disposed)
+                throw new ObjectDisposedException(nameof(NotifyBatchStageScope));
+            if (context == null)
+                throw new ArgumentNullException(nameof(context));
+
+            _actionItems.Add(CloneContext(context));
+        }
+
+        /// <summary>当前层已暂存的动作批明细快照。</summary>
+        public IReadOnlyList<TaskNotifyContext> SnapshotActionItems()
+        {
+            if (_disposed)
+                throw new ObjectDisposedException(nameof(NotifyBatchStageScope));
+            return _actionItems.ToList();
+        }
+
         /// <summary>提交成功后移交 Client 池；清空本层。</summary>
         public void AcceptToPool(NotifyBatchPool pool)
         {
@@ -58,10 +79,17 @@ namespace sailflow.hooks
         }
 
         /// <summary>回滚 / 失败：丢弃暂存，不入池。</summary>
-        public void Discard() => _items.Clear();
+        public void Discard()
+        {
+            _items.Clear();
+            _actionItems.Clear();
+        }
 
         /// <summary>当前层暂存条数（测试/诊断）。</summary>
         public int Count => _items.Count;
+
+        /// <summary>当前层动作批明细条数（测试/诊断）。</summary>
+        public int ActionCount => _actionItems.Count;
 
         /// <inheritdoc />
         public void Dispose()
@@ -73,26 +101,7 @@ namespace sailflow.hooks
                 CurrentLocal.Value = _previous;
         }
 
-        static TaskNotifyContext CloneContext(TaskNotifyContext src) =>
-            new()
-            {
-                BizChannel = src.BizChannel,
-                BizPK = src.BizPK,
-                ProcessId = src.ProcessId,
-                ProcessCode = src.ProcessCode,
-                Version = src.Version,
-                ProcessInstanceId = src.ProcessInstanceId,
-                ActivityId = src.ActivityId,
-                ActivityCode = src.ActivityCode,
-                ActivityInstanceId = src.ActivityInstanceId,
-                ActivityBizStage = src.ActivityBizStage,
-                ActivityBizState = src.ActivityBizState,
-                ActivityBizCode = src.ActivityBizCode,
-                TaskId = src.TaskId,
-                SignId = src.SignId,
-                SignName = src.SignName,
-                Kind = src.Kind,
-            };
+        static TaskNotifyContext CloneContext(TaskNotifyContext src) => src.Clone();
 
         readonly struct StagedNotifyItem
         {

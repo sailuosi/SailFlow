@@ -59,6 +59,7 @@ public sealed class ScenarioDebugCaptureNotifier : TaskNotifyChannelBase
         TaskNotifyKind.Cancelled => "取消",
         TaskNotifyKind.Entrusted => "委托",
         TaskNotifyKind.Urged => "催办",
+        TaskNotifyKind.Reopened => "重开",
         _ => kind.ToString()
     };
 
@@ -108,7 +109,8 @@ public static class ScenarioDebugCaptureExtensions
                 TaskNotifyKind.Completed,
                 TaskNotifyKind.Cancelled,
                 TaskNotifyKind.Entrusted,
-                TaskNotifyKind.Urged
+                TaskNotifyKind.Urged,
+                TaskNotifyKind.Reopened
             ];
         });
         return services;

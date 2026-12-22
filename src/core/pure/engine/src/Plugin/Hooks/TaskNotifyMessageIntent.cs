@@ -22,7 +22,7 @@ namespace sailflow.hooks
         public static TaskNotifyMessageIntent FromKind(TaskNotifyKind kind) =>
             kind switch
             {
-                TaskNotifyKind.Created or TaskNotifyKind.Entrusted => TaskNotifyMessageIntent.Open,
+                TaskNotifyKind.Created or TaskNotifyKind.Entrusted or TaskNotifyKind.Reopened => TaskNotifyMessageIntent.Open,
                 TaskNotifyKind.Completed or TaskNotifyKind.Cancelled => TaskNotifyMessageIntent.Close,
                 _ => TaskNotifyMessageIntent.Open,
             };

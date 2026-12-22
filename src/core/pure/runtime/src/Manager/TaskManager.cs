@@ -595,6 +595,48 @@ namespace sailflow.data
             }
         }
 
+        /// <inheritdoc cref="ITaskManager.ReopenParkedTask"/>
+        public void ReopenParkedTask(SQLBuilder kit, string taskId, FlowCommandContext context)
+        {
+            var task = GetTask(kit, taskId);
+            if (task == null)
+                throw FailThrow(new WorkflowException("Reopen parked task not found."), "ReopenParkedTask");
+
+            if (task.TaskState == (short)TaskStateEnum.Waiting
+                || task.TaskState == (short)TaskStateEnum.Reading)
+                return;
+
+            if (task.TaskState != (short)TaskStateEnum.Closed
+                || !IsParkedReopenEndType(task.EndType))
+            {
+                throw FailThrow(new WorkflowException(
+                    "Task is not a parked Closed row (SignedForwardOut / DelegatedOut)."),
+                    "ReopenParkedTask");
+            }
+
+            var now = DateTime.UtcNow;
+            if (Storage.ReopenParkedState(
+                    kit,
+                    task.TaskId,
+                    task.EndType,
+                    now,
+                    now,
+                    context?.UserId,
+                    context?.UserName) <= 0)
+            {
+                throw FailThrow(new WorkflowException(
+                    "Reopen parked task CAS miss. " + WfExceptionType.RunApp_NotInRunning),
+                    "ReopenParkedTask");
+            }
+
+            FireTaskLifecycle(kit, GetTask(kit, taskId), context, TaskNotifyKind.Reopened);
+        }
+
+        /// <summary>仅前加签/委派关原允许重开。</summary>
+        public static bool IsParkedReopenEndType(string endType) =>
+            string.Equals(endType, TaskEndTypes.SignedForwardOut, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(endType, TaskEndTypes.DelegatedOut, StringComparison.OrdinalIgnoreCase);
+
         /// <summary>条件办结打开待办（Waiting|Reading）；返回影响行数，0 表示 CAS 未命中。</summary>
         int CasEndOpenTask(SQLBuilder kit, TaskEntity task)
         {
@@ -803,36 +845,12 @@ namespace sailflow.data
             var originalTask = GetTask(kit, originalTaskId);
             if (originalTask == null)
                 throw FailThrow(new WorkflowException("Delegate return: original task not found."), "DelegateReturn");
-            var newTask = new TaskEntity
-            {
-                BizPK = originalTask.BizPK,
-                BizChannel = originalTask.BizChannel,
-                ProcessInstanceId = originalTask.ProcessInstanceId,
-                ProcessId = originalTask.ProcessId,
-                ActivityId = originalTask.ActivityId,
-                ActivityName = originalTask.ActivityName,
-                ActivityInstanceId = originalTask.ActivityInstanceId,
-                SignId = originalTask.SignId,
-                SignName = originalTask.SignName,
-                GroupId = originalTask.GroupId,
-                GroupName = originalTask.GroupName,
-                GroupRole = originalTask.GroupRole,
-                UnitId = originalTask.UnitId,
-                UnitCode = originalTask.UnitCode,
-                UnitName = originalTask.UnitName,
-                TaskState = (short)TaskStateEnum.Waiting,
-                TaskType = originalTask.TaskType,
-                SignKind = originalTask.SignKind,
-                Idx = originalTask.Idx ?? 0,
-                IsRead = 0,
-                CreatedDateTime = DateTime.UtcNow,
-                CreatedUserId = context?.UserId ?? originalTask.CreatedUserId,
-                CreatedUserName = context?.UserName ?? originalTask.CreatedUserName
-            };
-            ApplyRunnerTaskMeta(newTask, context, originalTask);
-            StampNewTaskClocks(newTask, activateNow: true);
-            Insert(kit, newTask);
-            FireTaskLifecycle(kit, newTask, context, TaskNotifyKind.Created);
+
+            if (originalTask.TaskState == (short)TaskStateEnum.Waiting
+                || originalTask.TaskState == (short)TaskStateEnum.Reading)
+                return;
+
+            ReopenParkedTask(kit, originalTaskId, context);
         }
 
         public void Withdraw(SQLBuilder kit, string taskId, FlowCommandContext context)

@@ -47,6 +47,8 @@ public static class SailFeatureNames
     /// TaskNotifier。
     /// </summary>
     public const string TaskNotifier = "task-notifier";
+    /// <summary>动作批待办 Notifier（AddTasksNotifier / ITasksNotifier）。</summary>
+    public const string TasksNotifier = "tasks-notifier";
     /// <summary>批档待办 Notifier（Client 池 / AddNotifys）。</summary>
     public const string TaskNotifys = "task-notifys";
     /// <summary>批档通知硬化 Store（UseNotifyBatchStore）。</summary>

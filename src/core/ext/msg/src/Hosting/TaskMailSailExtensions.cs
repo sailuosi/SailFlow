@@ -27,7 +27,7 @@ namespace sailflow.msg.Hosting
                     client.addNotifier(new DefaultMailTaskNotifier(client, options), new HookRegistrationOptions
                     {
                         Match = HookMatch.All,
-                        TaskKinds = new[] { TaskNotifyKind.Created, TaskNotifyKind.Completed },
+                        TaskKinds = new[] { TaskNotifyKind.Created, TaskNotifyKind.Reopened, TaskNotifyKind.Completed },
                         Mode = HookMode.AsyncOutbox,
                     });
                 }
@@ -53,7 +53,7 @@ namespace sailflow.msg.Hosting
             client.addNotifier(new DefaultMailTaskNotifier(client, options), new HookRegistrationOptions
             {
                 Match = HookMatch.All,
-                TaskKinds = new[] { TaskNotifyKind.Created, TaskNotifyKind.Completed },
+                TaskKinds = new[] { TaskNotifyKind.Created, TaskNotifyKind.Reopened, TaskNotifyKind.Completed },
                 Mode = HookMode.AsyncOutbox,
             });
             return client;

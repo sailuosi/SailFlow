@@ -78,7 +78,8 @@
         "count": 1,
         "containsActors": ["approver"],
         "excludesActors": ["signer", "approver2"],
-        "taskState": "waiting"
+        "taskState": "waiting",
+        "sameTaskIdAsStep": "q1"
       },
       { "stepId": "q8", "verb": "queryReady", "empty": true, "count": 0 },
       { "stepId": "q9", "verb": "queryReady", "empty": true, "count": 0 },

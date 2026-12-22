@@ -109,7 +109,8 @@
         "count": 1,
         "containsActors": ["signer1"],
         "excludesActors": ["approver", "signer2", "approver2"],
-        "taskState": "waiting"
+        "taskState": "waiting",
+        "sameTaskIdAsStep": "q5"
       },
       { "stepId": "q14", "verb": "queryReady", "empty": true, "count": 0 },
       { "stepId": "q15", "verb": "queryReady", "empty": true, "count": 0 },
@@ -120,7 +121,8 @@
         "count": 1,
         "containsActors": ["approver"],
         "excludesActors": ["signer1", "signer2", "approver2"],
-        "taskState": "waiting"
+        "taskState": "waiting",
+        "sameTaskIdAsStep": "q1"
       },
       { "stepId": "q18", "verb": "queryReady", "empty": true, "count": 0 },
       { "stepId": "q19", "verb": "queryReady", "empty": true, "count": 0 },

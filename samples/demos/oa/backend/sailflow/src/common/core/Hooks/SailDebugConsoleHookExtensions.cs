@@ -44,7 +44,8 @@ public static class SailDebugConsoleHookExtensions
             TaskNotifyKind.Completed,
             TaskNotifyKind.Cancelled,
             TaskNotifyKind.Entrusted,
-            TaskNotifyKind.Urged
+            TaskNotifyKind.Urged,
+            TaskNotifyKind.Reopened
         ];
     }
 

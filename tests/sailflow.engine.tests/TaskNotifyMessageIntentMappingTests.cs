@@ -7,6 +7,7 @@ public sealed class TaskNotifyMessageIntentMappingTests
 {
     [Theory]
     [InlineData(TaskNotifyKind.Created, TaskNotifyMessageIntent.Open)]
+    [InlineData(TaskNotifyKind.Reopened, TaskNotifyMessageIntent.Open)]
     [InlineData(TaskNotifyKind.Entrusted, TaskNotifyMessageIntent.Open)]
     [InlineData(TaskNotifyKind.Completed, TaskNotifyMessageIntent.Close)]
     [InlineData(TaskNotifyKind.Cancelled, TaskNotifyMessageIntent.Close)]

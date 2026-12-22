@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text.Json.Serialization;
 using mooSQL.data;
 using sailflow.events;
@@ -183,6 +184,119 @@ namespace sailflow.hooks
         /// 获取或设置 Kind。
         /// </summary>
         public TaskNotifyKind Kind { get; set; }
+
+        /// <summary>复制一份待办通知明细，避免暂存后被调用方改写。</summary>
+        public TaskNotifyContext Clone() =>
+            new()
+            {
+                BizChannel = BizChannel,
+                BizPK = BizPK,
+                ProcessId = ProcessId,
+                ProcessCode = ProcessCode,
+                Version = Version,
+                ProcessInstanceId = ProcessInstanceId,
+                ActivityId = ActivityId,
+                ActivityCode = ActivityCode,
+                ActivityInstanceId = ActivityInstanceId,
+                ActivityBizStage = ActivityBizStage,
+                ActivityBizState = ActivityBizState,
+                ActivityBizCode = ActivityBizCode,
+                TaskId = TaskId,
+                SignId = SignId,
+                SignName = SignName,
+                Kind = Kind,
+            };
+    }
+
+    /// <summary>
+    /// 一次办理动作的待办通知批：流程头字段 + 明细列表。
+    /// 单条动作为 <c>Items.Count == 1</c>。与传输窗批档 <c>ITaskNotifys</c> 的 <c>List&lt;TaskNotifyContext&gt;</c> 不是同一契约。
+    /// </summary>
+    public sealed class TasksNotifyContext
+    {
+        /// <summary>获取或设置 BizChannel。</summary>
+        public string BizChannel { get; set; }
+        /// <summary>获取或设置 BizPK。</summary>
+        public string BizPK { get; set; }
+        /// <summary>获取或设置 ProcessId。</summary>
+        public string ProcessId { get; set; }
+        /// <summary>获取或设置 ProcessCode。</summary>
+        public string ProcessCode { get; set; }
+        /// <summary>获取或设置 Version。</summary>
+        public string Version { get; set; }
+        /// <summary>获取或设置 ProcessInstanceId。</summary>
+        public string ProcessInstanceId { get; set; }
+        /// <summary>本动作内的待办变化明细；过滤后可能少于原始点火条数。</summary>
+        public List<TaskNotifyContext> Items { get; set; }
+
+        /// <summary>由同一流程实例的明细组装动作批；头字段取自首条。</summary>
+        public static TasksNotifyContext FromItems(IList<TaskNotifyContext> items)
+        {
+            if (items == null || items.Count == 0)
+                throw new ArgumentException("TasksNotifyContext requires at least one item.", nameof(items));
+
+            var first = items[0] ?? throw new ArgumentException("TasksNotifyContext item is null.", nameof(items));
+            var cloned = new List<TaskNotifyContext>(items.Count);
+            foreach (var item in items)
+            {
+                if (item == null)
+                    continue;
+                cloned.Add(item.Clone());
+            }
+
+            if (cloned.Count == 0)
+                throw new ArgumentException("TasksNotifyContext requires at least one item.", nameof(items));
+
+            return new TasksNotifyContext
+            {
+                BizChannel = first.BizChannel,
+                BizPK = first.BizPK,
+                ProcessId = first.ProcessId,
+                ProcessCode = first.ProcessCode,
+                Version = first.Version,
+                ProcessInstanceId = first.ProcessInstanceId,
+                Items = cloned,
+            };
+        }
+
+        /// <summary>单条明细包成 Count=1 的动作批。</summary>
+        public static TasksNotifyContext FromSingle(TaskNotifyContext ctx)
+        {
+            if (ctx == null)
+                throw new ArgumentNullException(nameof(ctx));
+            return FromItems(new[] { ctx });
+        }
+
+        /// <summary>
+        /// 按 <see cref="TaskNotifyContext.ProcessInstanceId"/> 拆批。
+        /// 子流程进入/回主流程时，同一次办理事务可能跨多个 PI。
+        /// </summary>
+        public static List<TasksNotifyContext> SplitByProcessInstance(IEnumerable<TaskNotifyContext> items)
+        {
+            var result = new List<TasksNotifyContext>();
+            if (items == null)
+                return result;
+
+            var groups = new Dictionary<string, List<TaskNotifyContext>>(StringComparer.OrdinalIgnoreCase);
+            var order = new List<string>();
+            foreach (var item in items)
+            {
+                if (item == null)
+                    continue;
+                var key = item.ProcessInstanceId ?? string.Empty;
+                if (!groups.TryGetValue(key, out var list))
+                {
+                    list = new List<TaskNotifyContext>();
+                    groups[key] = list;
+                    order.Add(key);
+                }
+                list.Add(item);
+            }
+
+            foreach (var key in order)
+                result.Add(FromItems(groups[key]));
+            return result;
+        }
     }
 
     /// <summary>抄送 Notifier 上下文（产品抄送箱；禁止与待办 TaskNotify 混用）。</summary>

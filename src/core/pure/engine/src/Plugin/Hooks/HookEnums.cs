@@ -21,6 +21,10 @@ namespace sailflow.hooks
         Entrusted,
         /// <summary>催办：不改待办状态，仅旁路通知当前办理人。</summary>
         Urged,
+        /// <summary>
+        /// 同一 TaskId 从 parked Closed 重开为 Waiting。意图 Open，通道应按更新把已有待办改回打开。
+        /// </summary>
+        Reopened,
     }
 
     /// <summary>抄送旁路通知种类（独立于 <see cref="TaskNotifyKind"/>）。</summary>

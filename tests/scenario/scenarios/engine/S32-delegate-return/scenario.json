@@ -19,23 +19,57 @@
   },
   "steps": [
     { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver" } },
+    { "id": "q1", "verb": "queryReady", "actor": "approver" },
     {
       "id": "s2",
       "verb": "delegate",
       "actor": "approver",
       "args": { "toActor": "proxy" }
     },
+    { "id": "q2", "verb": "queryReady", "actor": "approver" },
+    { "id": "q3", "verb": "queryReady", "actor": "proxy" },
     {
       "id": "s3",
       "verb": "approve",
       "actor": "proxy",
       "note": "受托办结 → 回转原人，不推进节点"
     },
+    { "id": "q4", "verb": "queryReady", "actor": "approver" },
+    { "id": "q5", "verb": "queryReady", "actor": "proxy" },
     { "id": "s4", "verb": "approve", "actor": "approver" }
   ],
   "expect": {
     "processInstance": { "status": "completed" },
-    "openTasks": { "count": 0 }
+    "openTasks": { "count": 0 },
+    "queries": [
+      {
+        "stepId": "q1",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["approver"],
+        "excludesActors": ["proxy"],
+        "taskState": "waiting"
+      },
+      { "stepId": "q2", "verb": "queryReady", "empty": true, "count": 0 },
+      {
+        "stepId": "q3",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["proxy"],
+        "excludesActors": ["approver"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q4",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["approver"],
+        "excludesActors": ["proxy"],
+        "taskState": "waiting",
+        "sameTaskIdAsStep": "q1"
+      },
+      { "stepId": "q5", "verb": "queryReady", "empty": true, "count": 0 }
+    ]
   },
   "options": { "keepOnFailure": true }
 }

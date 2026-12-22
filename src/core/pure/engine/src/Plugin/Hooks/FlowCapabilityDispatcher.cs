@@ -427,78 +427,131 @@ namespace sailflow.hooks
             }
         }
 
-        /// <summary>待办 Notifier 默认 AsyncOutbox；批档走暂存袋（提交后入池）。</summary>
+        /// <summary>待办 Notifier 默认 AsyncOutbox；有办理 Scope 时先暂存，提交前收成动作批。</summary>
         public void EnqueueTaskNotifiers(SQLBuilder kit, TaskNotifyContext ctx)
         {
             if (ctx == null)
                 return;
 
-            var hasSingle = Registry.Notifiers.Count > 0;
+            var hasAction = Registry.TasksNotifiers.Count > 0;
             var hasBatch = Registry.BatchNotifiers.Count > 0;
-            if (!hasSingle && !hasBatch)
+            if (!hasAction && !hasBatch)
                 return;
 
             EnsureProcessCode(kit, ctx);
 
-            if (hasSingle)
-                EnqueueSingleTaskNotifiers(kit, ctx);
+            var scope = NotifyBatchStageScope.Current;
+            if (scope != null)
+            {
+                if (hasAction)
+                    scope.StageActionItem(ctx);
+            }
+            else if (hasAction)
+            {
+                FlushTasksNotifyBatches(kit, new[] { ctx });
+            }
 
             if (hasBatch)
                 StageBatchTaskNotifiers(ctx);
         }
 
-        void EnqueueSingleTaskNotifiers(SQLBuilder kit, TaskNotifyContext ctx)
+        /// <summary>办理事务提交前：把 Scope 内明细按 PI 收成动作批并写入 Outbox。</summary>
+        public void FlushStagedTaskNotifiers(SQLBuilder kit, NotifyBatchStageScope scope)
+        {
+            if (scope == null || Registry.TasksNotifiers.Count == 0)
+                return;
+
+            var items = scope.SnapshotActionItems();
+            if (items == null || items.Count == 0)
+                return;
+
+            FlushTasksNotifyBatches(kit, items);
+        }
+
+        void FlushTasksNotifyBatches(SQLBuilder kit, IEnumerable<TaskNotifyContext> items)
+        {
+            foreach (var batch in TasksNotifyContext.SplitByProcessInstance(items))
+            {
+                foreach (var notifier in Registry.TasksNotifiers)
+                {
+                    var filtered = FilterTasksNotifyItems(notifier, batch.Items);
+                    if (filtered.Count == 0)
+                        continue;
+                    EnqueueTasksNotifyOutbox(kit, notifier, TasksNotifyContext.FromItems(filtered));
+                }
+            }
+        }
+
+        static List<TaskNotifyContext> FilterTasksNotifyItems(
+            TasksNotifierRegistration notifier,
+            IList<TaskNotifyContext> items)
+        {
+            var filtered = new List<TaskNotifyContext>();
+            if (items == null)
+                return filtered;
+            foreach (var item in items)
+            {
+                if (item != null && MatchesTasksNotifier(notifier, item))
+                    filtered.Add(item);
+            }
+            return filtered;
+        }
+
+        void EnqueueTasksNotifyOutbox(SQLBuilder kit, TasksNotifierRegistration notifier, TasksNotifyContext batch)
         {
             var om = Sail.ManagerFactory.HookOutbox;
             var log = Sail.Log;
-            foreach (var notifier in Registry.Notifiers)
+            var first = batch.Items[0];
+            var taskId = batch.Items.Count == 1 ? first.TaskId : null;
+            var activityInstanceId = batch.Items.All(i =>
+                string.Equals(i.ActivityInstanceId, first.ActivityInstanceId, StringComparison.OrdinalIgnoreCase))
+                ? first.ActivityInstanceId
+                : null;
+            var eventType = batch.Items.Count == 1 ? first.Kind.ToString() : "Batch";
+
+            try
             {
-                if (!MatchesNotifier(notifier, ctx))
-                    continue;
-
-                try
+                var payload = Sail.JsonSerializer.Serialize(batch);
+                var row = new HookOutboxEntity
                 {
-                    var payload = Sail.JsonSerializer.Serialize(ctx);
-                    var row = new HookOutboxEntity
-                    {
-                        Kind = HookOutboxKinds.Notify,
-                        HandlerName = notifier.Name,
-                        EventType = ctx.Kind.ToString(),
-                        ProcessId = ctx.ProcessId,
-                        ProcessCode = ctx.ProcessCode,
-                        ProcessInstanceId = ctx.ProcessInstanceId,
-                        ActivityInstanceId = ctx.ActivityInstanceId,
-                        TaskId = ctx.TaskId,
-                        PayloadJson = payload,
-                    };
+                    Kind = HookOutboxKinds.Notify,
+                    HandlerName = notifier.Name,
+                    EventType = eventType,
+                    ProcessId = batch.ProcessId,
+                    ProcessCode = batch.ProcessCode,
+                    ProcessInstanceId = batch.ProcessInstanceId,
+                    ActivityInstanceId = activityInstanceId,
+                    TaskId = taskId,
+                    PayloadJson = payload,
+                };
 
-                    if (kit != null)
-                        om.InsertPending(kit, row);
-                    else
-                    {
-                        using var own = Sail.UseRunSQL();
-                        om.InsertPending(own, row);
-                    }
-
-                    Sail.CapabilityMetrics?.IncrementOutboxEnqueue();
-                    log?.Message(
-                        SailLogCategories.Notifier,
-                        "入队 名称={0} 种类={1} 待办={2}",
-                        CapabilityPluginNames.Display(notifier.Name, notifier.Title),
-                        ctx.Kind,
-                        ctx.TaskId ?? "-");
-                }
-                catch (Exception ex)
+                if (kit != null)
+                    om.InsertPending(kit, row);
+                else
                 {
-                    log?.Error(
-                        SailLogCategories.Notifier,
-                        ex,
-                        "入队失败 名称={0} 种类={1} 待办={2}",
-                        CapabilityPluginNames.Display(notifier.Name, notifier.Title),
-                        ctx.Kind,
-                        ctx.TaskId ?? "-");
-                    throw;
+                    using var own = Sail.UseRunSQL();
+                    om.InsertPending(own, row);
                 }
+
+                Sail.CapabilityMetrics?.IncrementOutboxEnqueue();
+                log?.Message(
+                    SailLogCategories.Notifier,
+                    "入队 名称={0} 种类={1} 条数={2} 待办={3}",
+                    CapabilityPluginNames.Display(notifier.Name, notifier.Title),
+                    eventType,
+                    batch.Items.Count,
+                    taskId ?? "-");
+            }
+            catch (Exception ex)
+            {
+                log?.Error(
+                    SailLogCategories.Notifier,
+                    ex,
+                    "入队失败 名称={0} 种类={1} 条数={2}",
+                    CapabilityPluginNames.Display(notifier.Name, notifier.Title),
+                    eventType,
+                    batch.Items.Count);
+                throw;
             }
         }
 
@@ -545,10 +598,10 @@ namespace sailflow.hooks
             // context 保留签名兼容调用方；上下文由 task/activityInstance 构造
             _ = context;
 
-            // Created/Urged 有独立事件；其余（Completed/Cancelled/Entrusted）保持历史映射 OnTaskCompleted
+            // Created/Reopened/Urged 有独立事件；其余（Completed/Cancelled/Entrusted）保持历史映射 OnTaskCompleted
             var eventType = kind switch
             {
-                TaskNotifyKind.Created => EventFireTypeEnum.OnTaskCreated,
+                TaskNotifyKind.Created or TaskNotifyKind.Reopened => EventFireTypeEnum.OnTaskCreated,
                 TaskNotifyKind.Urged => EventFireTypeEnum.OnTaskUrged,
                 _ => EventFireTypeEnum.OnTaskCompleted
             };
@@ -771,6 +824,11 @@ namespace sailflow.hooks
             if (string.IsNullOrEmpty(handlerName))
                 return false;
 
+            var tasks = Registry.TasksNotifiers.FirstOrDefault(n =>
+                string.Equals(n.Name, handlerName, StringComparison.OrdinalIgnoreCase));
+            if (tasks?.InProcessThrottle != null)
+                return true;
+
             var notifier = Registry.Notifiers.FirstOrDefault(n =>
                 string.Equals(n.Name, handlerName, StringComparison.OrdinalIgnoreCase));
             return notifier?.InProcessThrottle != null;
@@ -918,9 +976,9 @@ namespace sailflow.hooks
 
         private async Task DispatchNotifyOutboxRow(HookOutboxEntity row, CancellationToken cancellationToken)
         {
-            var notifier = Registry.Notifiers.FirstOrDefault(n =>
+            var tasksNotifier = Registry.TasksNotifiers.FirstOrDefault(n =>
                 string.Equals(n.Name, row.HandlerName, StringComparison.OrdinalIgnoreCase));
-            if (notifier?.Handler == null)
+            if (tasksNotifier?.Handler == null)
                 throw SailFailLog.Throw(
                     Sail,
                     SailLogCategories.Outbox,
@@ -929,8 +987,8 @@ namespace sailflow.hooks
                     row.HandlerName,
                     row.HookOutboxId);
 
-            var ctx = Sail.JsonSerializer.Deserialize<TaskNotifyContext>(row.PayloadJson);
-            if (ctx == null)
+            var batch = ReadNotifyPayload(row);
+            if (batch?.Items == null || batch.Items.Count == 0)
                 throw SailFailLog.Throw(
                     Sail,
                     SailLogCategories.Outbox,
@@ -941,28 +999,82 @@ namespace sailflow.hooks
 
             Sail.Log?.Debug(
                 SailLogCategories.Notifier,
-                "分发 名称={0} 种类={1} 待办={2}",
-                CapabilityPluginNames.Display(notifier.Name, notifier.Title),
-                ctx.Kind,
-                ctx.TaskId ?? "-");
+                "分发 名称={0} 种类={1} 条数={2} 待办={3}",
+                CapabilityPluginNames.Display(tasksNotifier.Name, tasksNotifier.Title),
+                row.EventType ?? "-",
+                batch.Items.Count,
+                row.TaskId ?? "-");
 
-            // InProcessThrottle：认领后入有界 Channel，等真实 NotifyAsync 完成再返回 → 外层才 MarkSucceeded
-            if (notifier.InProcessThrottle != null)
+            if (tasksNotifier.SingleHandler != null)
+            {
+                foreach (var item in batch.Items)
+                {
+                    if (item == null)
+                        continue;
+                    await DispatchSingleNotifierAsync(
+                            tasksNotifier.Name,
+                            tasksNotifier.SingleHandler,
+                            tasksNotifier.InProcessThrottle,
+                            item,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                }
+            }
+            else if (tasksNotifier.InProcessThrottle != null)
             {
                 await Sail.NotifierThrottleHub
                     .RunAsync(
-                        notifier.Name,
-                        notifier.InProcessThrottle,
-                        ct => notifier.Handler.NotifyAsync(ctx, ct),
+                        tasksNotifier.Name,
+                        tasksNotifier.InProcessThrottle,
+                        ct => tasksNotifier.Handler.NotifyAsync(batch, ct),
                         cancellationToken)
                     .ConfigureAwait(false);
             }
             else
             {
-                await notifier.Handler.NotifyAsync(ctx, cancellationToken).ConfigureAwait(false);
+                await tasksNotifier.Handler.NotifyAsync(batch, cancellationToken).ConfigureAwait(false);
             }
 
             Sail.CapabilityMetrics?.IncrementNotifierDispatch();
+        }
+
+        async Task DispatchSingleNotifierAsync(
+            string name,
+            ITaskNotifier handler,
+            NotifyThrottleOptions throttle,
+            TaskNotifyContext ctx,
+            CancellationToken cancellationToken)
+        {
+            if (throttle != null)
+            {
+                await Sail.NotifierThrottleHub
+                    .RunAsync(
+                        name,
+                        throttle,
+                        ct => handler.NotifyAsync(ctx, ct),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                await handler.NotifyAsync(ctx, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        TasksNotifyContext ReadNotifyPayload(HookOutboxEntity row)
+        {
+            var json = row?.PayloadJson;
+            if (string.IsNullOrWhiteSpace(json))
+                return null;
+
+            var batch = Sail.JsonSerializer.Deserialize<TasksNotifyContext>(json);
+            if (batch?.Items != null && batch.Items.Count > 0)
+                return batch;
+
+            var single = Sail.JsonSerializer.Deserialize<TaskNotifyContext>(json);
+            if (single == null)
+                return null;
+            return TasksNotifyContext.FromSingle(single);
         }
 
         private string ResolveNotifyVersion(SQLBuilder kit, string processInstanceId)
@@ -1081,6 +1193,14 @@ namespace sailflow.hooks
         }
 
         private static bool MatchesNotifier(NotifierRegistration notifier, TaskNotifyContext ctx)
+        {
+            if (notifier.TaskKinds == null || notifier.TaskKinds.Length == 0 || !notifier.TaskKinds.Contains(ctx.Kind))
+                return false;
+            return FlowCapabilityMatch.MatchesProcess(notifier.Match, notifier.ProcessCodes, notifier.ProcessIds, ctx.ProcessCode, ctx.ProcessId)
+                   && FlowCapabilityMatch.MatchesActivity(notifier.ActivityCodes, ctx.ActivityCode);
+        }
+
+        private static bool MatchesTasksNotifier(TasksNotifierRegistration notifier, TaskNotifyContext ctx)
         {
             if (notifier.TaskKinds == null || notifier.TaskKinds.Length == 0 || !notifier.TaskKinds.Contains(ctx.Kind))
                 return false;

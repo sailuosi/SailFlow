@@ -117,6 +117,12 @@ public interface ITaskManager
     /// <summary>按指定结束态结束办理待办并落库（共用事务 kit）。</summary>
     void EndTaskState(SQLBuilder kit, string taskId, TaskStateEnum taskState, FlowCommandContext context, string endType = null);
 
+    /// <summary>
+    /// 将 parked 关闭的原任务重开为 Waiting，并点火 <c>Reopened</c>。
+    /// 仅允许 <c>Closed</c> + <c>SignedForwardOut</c> 或 <c>DelegatedOut</c>。
+    /// </summary>
+    void ReopenParkedTask(SQLBuilder kit, string taskId, FlowCommandContext context);
+
     /// <summary>静态：写入任务结束态字段（不落库）。</summary>
     /// <param name="task">待写入结束态的办理待办。</param>
     /// <param name="taskState">结束状态。</param>

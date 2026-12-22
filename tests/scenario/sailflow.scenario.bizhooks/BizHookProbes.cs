@@ -89,7 +89,8 @@ public static class BizHookProbes
                     TaskNotifyKind.Completed,
                     TaskNotifyKind.Cancelled,
                     TaskNotifyKind.Urged,
-                    TaskNotifyKind.Entrusted
+                    TaskNotifyKind.Entrusted,
+                    TaskNotifyKind.Reopened
                 ];
             });
     }

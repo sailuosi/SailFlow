@@ -76,6 +76,7 @@ namespace sailflow.service
                     result = action(kit);
                     if (result.Status == WfExecutedStatus.Success)
                     {
+                        Sail.CapabilityDispatcher.FlushStagedTaskNotifiers(kit, batchStage);
                         EnsureLiveTransactionBeforeCommit(kit, context);
                         kit.commit();
                         committed = true;
@@ -170,6 +171,7 @@ namespace sailflow.service
                     result = await action(kit).ConfigureAwait(false);
                     if (result.Status == WfExecutedStatus.Success)
                     {
+                        Sail.CapabilityDispatcher.FlushStagedTaskNotifiers(kit, batchStage);
                         EnsureLiveTransactionBeforeCommit(kit, context);
                         kit.commit();
                         committed = true;

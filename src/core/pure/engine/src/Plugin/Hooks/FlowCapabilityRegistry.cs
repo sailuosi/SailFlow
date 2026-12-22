@@ -13,6 +13,8 @@ namespace sailflow.hooks
         private readonly Dictionary<string, GateRegistration> _gates = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, HookRegistration> _hooks = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, NotifierRegistration> _notifiers = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, TasksNotifierRegistration> _tasksNotifiers =
+            new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, BatchNotifierRegistration> _batchNotifiers =
             new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, CopytoNotifierRegistration> _copytoNotifiers =
@@ -45,6 +47,10 @@ namespace sailflow.hooks
         /// Notifiers。
         /// </summary>
         public IReadOnlyCollection<NotifierRegistration> Notifiers => _notifiers.Values.OrderBy(n => n.Order).ToList();
+
+        /// <summary>动作批 Notifiers（含由单条 <see cref="ITaskNotifier"/> 适配的注册）。</summary>
+        public IReadOnlyCollection<TasksNotifierRegistration> TasksNotifiers =>
+            _tasksNotifiers.Values.OrderBy(n => n.Order).ToList();
 
         /// <summary>批档 Notifiers（Client 池；与 <see cref="Notifiers"/> 分簿）。</summary>
         public IReadOnlyCollection<BatchNotifierRegistration> BatchNotifiers =>
@@ -134,7 +140,41 @@ namespace sailflow.hooks
                 TraceWarning(
                     $"Notifier '{registration.Name}' also registered as batch (AddNotifys); prefer one track (C4).");
 
+            if (_tasksNotifiers.TryGetValue(registration.Name, out var existingTasks)
+                && existingTasks.SingleHandler == null)
+                TraceWarning(
+                    $"Notifier '{registration.Name}' also registered as ITasksNotifier; prefer one track.");
+
             _notifiers[registration.Name] = registration;
+            RegisterTasksNotifier(BuildAdaptedTasksNotifierRegistration(registration));
+        }
+
+        /// <summary>注册动作批 Notifier（同事务收集，提交前写 Outbox）。</summary>
+        public void RegisterTasksNotifier(ITasksNotifier notifier, HookRegistrationOptions options = null)
+        {
+            ArgumentNullException.ThrowIfNull(notifier);
+            RegisterTasksNotifier(BuildTasksNotifierRegistration(notifier, options ?? new HookRegistrationOptions()));
+        }
+
+        /// <summary>注册动作批 Notifier。</summary>
+        public void RegisterTasksNotifier(TasksNotifierRegistration registration)
+        {
+            ArgumentNullException.ThrowIfNull(registration);
+            if (string.IsNullOrWhiteSpace(registration.Name))
+                throw new ArgumentException("TasksNotifier Name is required.", nameof(registration));
+
+            if (_tasksNotifiers.ContainsKey(registration.Name))
+                TraceWarning($"TasksNotifier '{registration.Name}' overwritten by a later registration.");
+
+            if (registration.SingleHandler == null && _notifiers.ContainsKey(registration.Name))
+                TraceWarning(
+                    $"TasksNotifier '{registration.Name}' also registered as single Notifier; prefer one track.");
+
+            if (_batchNotifiers.ContainsKey(registration.Name))
+                TraceWarning(
+                    $"TasksNotifier '{registration.Name}' also registered as batch (AddNotifys); prefer one track (C4).");
+
+            _tasksNotifiers[registration.Name] = registration;
         }
 
         /// <summary>注册批档 Notifier（提交后入 Client 池）。</summary>
@@ -256,6 +296,41 @@ namespace sailflow.hooks
                 Mode = o.Mode == HookMode.Sync ? HookMode.AsyncOutbox : o.Mode,
                 Handler = notifier,
                 InProcessThrottle = o.InProcessThrottle,
+            };
+
+        internal static TasksNotifierRegistration BuildTasksNotifierRegistration(
+            ITasksNotifier notifier,
+            HookRegistrationOptions o) =>
+            new()
+            {
+                Name = notifier.Name,
+                Title = CapabilityPluginNames.ResolveTitle(o.Title, notifier.Title),
+                Order = o.Order,
+                Match = o.Match,
+                ProcessCodes = o.ProcessCodes,
+                ProcessIds = o.ProcessIds,
+                ActivityCodes = o.ActivityCodes,
+                TaskKinds = o.TaskKinds,
+                Mode = o.Mode == HookMode.Sync ? HookMode.AsyncOutbox : o.Mode,
+                Handler = notifier,
+                InProcessThrottle = o.InProcessThrottle,
+            };
+
+        internal static TasksNotifierRegistration BuildAdaptedTasksNotifierRegistration(NotifierRegistration single) =>
+            new()
+            {
+                Name = single.Name,
+                Title = single.Title,
+                Order = single.Order,
+                Match = single.Match,
+                ProcessCodes = single.ProcessCodes,
+                ProcessIds = single.ProcessIds,
+                ActivityCodes = single.ActivityCodes,
+                TaskKinds = single.TaskKinds,
+                Mode = single.Mode,
+                Handler = new SingleTaskNotifierAdapter(single.Handler),
+                InProcessThrottle = single.InProcessThrottle,
+                SingleHandler = single.Handler,
             };
 
         internal static BatchNotifierRegistration BuildBatchNotifierRegistration(

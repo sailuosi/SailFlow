@@ -20,8 +20,16 @@
 
 ## [Unreleased]
 
+### 新增
+
+- **sailflow.pure / 待办通知**：办理事务内多次 `FireTaskLifecycle` 先暂存，提交前按 `ProcessInstanceId` 收成 `TasksNotifyContext` 写入 Outbox；无 Scope 回落 Count=1。新增 `ITasksNotifier` / `AddTasksNotifier`；旧 `ITaskNotifier` 仍逐条 Drain。`ITaskNotifys` 继续在提交后摊平入池。
+- **sailflow.pure / TaskNotifyKind**：新增 `Reopened`。同一 `TaskId` 从 parked Closed 重开时点火该 Kind，意图 Open；订阅方须把 `Reopened` 写入 `TaskKinds`。默认邮件把重开当再次开待办发信。
+- **sailflow.pure / 前加签与委派**：尽席与委派交回 CAS 重开原 `TaskId`（仅 `Closed`+`SignedForwardOut` / `DelegatedOut`）；前加签关原补 `Cancelled`，重开点火 `Reopened`（Open 意图，通道按更新）。
+- **sailflow.ext / data**：`ITaskStorage.ReopenParkedState` 专用 CAS，清空办结字段并刷新 `SendAt`/`ActiveAt`；其它 Closed 不可复活。
+
 ### 修复
 
+- **sailflow.biz / query**：个人待办/已办分页仍强制 `UserId`。管理端全量待办改走 `QueryReadyTasksMonitorPaged`，不再借用空 `UserId` 的个人 Inbox 查询。
 - **sailflow.pure / Leave**：会签、协办按 `completeRate` 判定离开时，同意权与分母已是 `decimal`，阈值仍按 `float` 比较。`0.6` 的二进制误差会让「同意权刚好达到 60%」仍停在 Waiting，节点不能离开。现改为阈值收成 `decimal` 后再比较，刚好达阈即通过。
 - **sailflow.pure / 办理角色**：续转建待办原先读不到目标节点的 `sf:assist` / `sf:inform`，设计期预配的协办、知会不会出待办。现按目标活动解析主办与可选协办/知会，发起或上一岗送出后各角色席一并落下。
 - **sailflow.pure / Reverse**：返签原先只接受 Completed。强制结束、取消、作废后的实例现也可返签，重开最后一个已办完的人工岗并回到 Running；取消/作废时清掉的无效标记一并恢复。运行中实例仍拒绝。

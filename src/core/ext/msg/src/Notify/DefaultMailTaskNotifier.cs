@@ -24,7 +24,9 @@ namespace sailflow.msg.Notify
 
         protected override async Task SendCoreAsync(TaskNotifyContext ctx, CancellationToken ct)
         {
-            if (ctx.Kind != TaskNotifyKind.Created && ctx.Kind != TaskNotifyKind.Completed)
+            if (ctx.Kind != TaskNotifyKind.Created
+                && ctx.Kind != TaskNotifyKind.Reopened
+                && ctx.Kind != TaskNotifyKind.Completed)
                 return;
 
             var rm = ResourceServiceLocator.Resolve();

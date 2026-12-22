@@ -70,6 +70,19 @@ namespace sailflow.storage
             string updatedUserId = null,
             string updatedUserName = null);
 
+        /// <summary>
+        /// 仅将 <c>Closed</c> 且 EndType 为指定 parked 类型的任务重开为 Waiting。
+        /// 清空办结字段并刷新 SendAt/ActiveAt；影响行数 0 表示 CAS 未命中。
+        /// </summary>
+        int ReopenParkedState(
+            SQLBuilder kit,
+            string taskId,
+            string expectedEndType,
+            DateTime sendAt,
+            DateTime activeAt,
+            string updatedUserId = null,
+            string updatedUserName = null);
+
         /// <summary>办结：TaskState + CompletedAt + Ended* + 可选 EndType/Msg。</summary>
         int EndState(
             SQLBuilder kit,

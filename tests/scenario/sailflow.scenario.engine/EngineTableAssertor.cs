@@ -262,6 +262,36 @@ public sealed class EngineTableAssertor : IScenarioAssertor
                 }
             }
 
+            if (!string.IsNullOrWhiteSpace(want.SameTaskIdAsStep))
+            {
+                if (!snapshot.Queries.TryGetValue(want.SameTaskIdAsStep, out var prior))
+                {
+                    failures.Add(new AssertFailure
+                    {
+                        Path = path + ".sameTaskIdAsStep",
+                        Expected = $"stepId={want.SameTaskIdAsStep}",
+                        Actual = "<missing capture>"
+                    });
+                }
+                else
+                {
+                    var priorItems = InboxOrViewItems(prior);
+                    var currentId = items.Count == 1 ? items[0].TaskId : null;
+                    var priorId = priorItems.Count == 1 ? priorItems[0].TaskId : null;
+                    if (string.IsNullOrWhiteSpace(currentId)
+                        || string.IsNullOrWhiteSpace(priorId)
+                        || !string.Equals(currentId, priorId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        failures.Add(new AssertFailure
+                        {
+                            Path = path + ".sameTaskIdAsStep",
+                            Expected = $"{want.SameTaskIdAsStep}:{priorId ?? "<none>"}",
+                            Actual = currentId ?? $"count={items.Count}"
+                        });
+                    }
+                }
+            }
+
             if (want.IsLastTask is bool last && actual.IsLastTask != last)
             {
                 failures.Add(new AssertFailure

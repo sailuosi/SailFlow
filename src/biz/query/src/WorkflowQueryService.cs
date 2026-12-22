@@ -94,6 +94,12 @@ namespace sailflow.biz.query
         public (IList<TaskViewEntity> Items, int Total) QueryRunningTasksPaged(TaskQuery query)
             => QueryTasksPaged(query, 2);
 
+        /// <summary>
+        /// 管理端全量待办分页。不强制 UserId；调用方须自行校验管理员权限。
+        /// </summary>
+        public (IList<TaskViewEntity> Items, int Total) QueryReadyTasksMonitorPaged(TaskQuery query)
+            => QueryTasksPagedCore(query, 1, requireInboxUserId: false);
+
         public TaskViewEntity? GetFirstRunningTask(string activityInstanceId)
         {
             var clip = Sail.UseRunSQL().useClip();
@@ -368,9 +374,16 @@ namespace sailflow.biz.query
         /// 按活动/任务状态分页查询任务视图。activityState: 1 Ready / 2 Running / 4 Completed(task)。
         /// </summary>
         public (IList<TaskViewEntity> Items, int Total) QueryTasksPaged(TaskQuery query, int activityState)
+            => QueryTasksPagedCore(query, activityState, requireInboxUserId: true);
+
+        (IList<TaskViewEntity> Items, int Total) QueryTasksPagedCore(
+            TaskQuery query,
+            int activityState,
+            bool requireInboxUserId)
         {
             query ??= new TaskQuery();
-            RequireInboxUserId(query.UserId);
+            if (requireInboxUserId)
+                RequireInboxUserId(query.UserId);
             var pageSize = query.PageSize > 0 ? query.PageSize : 20;
             var pageIndex = query.PageIndex > 0 ? query.PageIndex : 1;
 

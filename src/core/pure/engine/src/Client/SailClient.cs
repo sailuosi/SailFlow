@@ -451,6 +451,13 @@ public partial class SailClient
         return this;
     }
 
+    /// <summary>追加动作批待办 Notifier（同名后注册覆盖；提交前写 Outbox）。</summary>
+    public SailClient addTasksNotifier(ITasksNotifier notifier, HookRegistrationOptions options = null)
+    {
+        Capabilities.RegisterTasksNotifier(notifier, options ?? new HookRegistrationOptions());
+        return this;
+    }
+
     /// <summary>追加批档待办 Notifier（同名后注册覆盖；提交后入池）。</summary>
     public SailClient addNotifys(ITaskNotifys notifier, NotifyBatchOptions options = null)
     {

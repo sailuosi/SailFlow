@@ -7,6 +7,7 @@ using mooSQL.data;
 using sailflow.xml;
 using sailflow.hosting;
 using sailflow.run;
+using sailflow.hooks;
 
 namespace sailflow.run{
     /// <summary>
@@ -134,13 +135,13 @@ namespace sailflow.run{
 
             RelocateInitiatorTaskToContainer(node, container, context);
             EnsureInitiatorDirectTask(container, resource, signForwardType, context);
-            // 前加签：迁过来的待办须关闭，等 Sequence 唤醒再建（EnsureDeferredInitiatorTask）
+            // 前加签：迁过来的待办须关闭，等 Sequence 唤醒后重开原 TaskId（EnsureDeferredInitiatorTask）
             CloseInitiatorOpenTasksIfBefore(container, signForwardType, context);
             return container;
         }
 
         /// <summary>
-        /// 前加签期间发起人不应有打开待办；Closed + SignedForwardOut，唤醒时再建。
+        /// 前加签期间发起人不应有打开待办；Closed + SignedForwardOut，唤醒时重开原 TaskId。
         /// </summary>
         private void CloseInitiatorOpenTasksIfBefore(
             ActivityInstanceEntity container,
@@ -162,6 +163,12 @@ namespace sailflow.run{
                 // 复合 where：办结打开待办 CAS（EndState Waiting|Reading）
                 base.ITaskManager.EndTaskState(
                     Kit, t.TaskId, TaskStateEnum.Closed, context, TaskEndTypes.SignedForwardOut);
+                var closed = base.ITaskManager.GetTask(Kit, t.TaskId);
+                var activityInstance = closed?.ActivityInstanceId == null
+                    ? container
+                    : Sail.ManagerFactory.Activities.GetById(Kit, closed.ActivityInstanceId);
+                Sail.CapabilityDispatcher.FireTaskLifecycle(
+                    Kit, closed ?? t, activityInstance ?? container, context, TaskNotifyKind.Cancelled);
             }
         }
 

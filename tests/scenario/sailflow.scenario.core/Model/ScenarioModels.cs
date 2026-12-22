@@ -97,6 +97,8 @@ public sealed class QueryExpect
     public List<string>? ActivityIds { get; init; }
     public List<string>? ActivityNames { get; init; }
     public string? TaskState { get; init; }
+    /// <summary>本步唯一待办的 TaskId 须等于指定 query 步捕获值（前加签/委派重开原号）。</summary>
+    public string? SameTaskIdAsStep { get; init; }
     public bool? IsLastTask { get; init; }
     public List<string>? NextActivityIds { get; init; }
     public List<string>? NextActivityNames { get; init; }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using sailflow.events;
@@ -60,6 +61,23 @@ namespace sailflow.hooks
 
         /// <summary>发送待办通知。</summary>
         Task NotifyAsync(TaskNotifyContext ctx, CancellationToken ct);
+    }
+
+    /// <summary>
+    /// 动作批待办旁路：一次办理事务提交前收成的 <see cref="TasksNotifyContext"/>。
+    /// 与单条 <see cref="ITaskNotifier"/> 兼容并存；与传输窗批档 <see cref="ITaskNotifys"/> 不是同一接口。
+    /// 同一业务 <c>Name</c> 禁止同时挂本接口与 <see cref="ITaskNotifier"/>。
+    /// </summary>
+    public interface ITasksNotifier
+    {
+        /// <summary>注册名，调度与日志用。</summary>
+        string Name { get; }
+
+        /// <summary>中文显示名（日志用）；默认可空。</summary>
+        string Title => null;
+
+        /// <summary>发送一次办理动作内的待办通知批。</summary>
+        Task NotifyAsync(TasksNotifyContext ctx, CancellationToken ct);
     }
 
     /// <summary>抄送旁路：独立于待办 Notifier；默认异步 Outbox。</summary>

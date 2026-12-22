@@ -340,8 +340,22 @@ namespace sailflow.run{
             if (existing)
                 return;
 
-            var performer = new Performer(signId, container.SignNames);
-            base.ITaskManager.Insert(kit, container, performer, activityResource.Context);
+            var parked = base.ITaskManager.GetTaskListByActivity(
+                    kit, container.ProcessInstanceId, container.ActivityInstanceId)
+                .Where(t => string.Equals(t.SignId, signId, StringComparison.OrdinalIgnoreCase)
+                    && t.TaskState == (short)TaskStateEnum.Closed
+                    && string.Equals(t.EndType, TaskEndTypes.SignedForwardOut, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(t => t.UpdatedDateTime ?? t.CreatedDateTime ?? DateTime.MinValue)
+                .FirstOrDefault();
+
+            if (parked != null)
+                base.ITaskManager.ReopenParkedTask(kit, parked.TaskId, activityResource.Context);
+            else
+            {
+                var performer = new Performer(signId, container.SignNames);
+                base.ITaskManager.Insert(kit, container, performer, activityResource.Context);
+            }
+
             base.FireActivityReady(kit, container, context);
         }
     }
