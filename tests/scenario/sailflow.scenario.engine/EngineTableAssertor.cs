@@ -103,6 +103,31 @@ public sealed class EngineTableAssertor : IScenarioAssertor
             }
         }
 
+        if (expect.LeftSeats is { Count: > 0 })
+        {
+            foreach (var seat in expect.LeftSeats)
+            {
+                var userId = string.IsNullOrWhiteSpace(seat.Actor)
+                    ? null
+                    : ResolveActorOrUser(seat.Actor!, snapshot);
+                var hit = snapshot.LeftSeats.Any(s =>
+                    (userId is null || string.Equals(s.UserId, userId, StringComparison.OrdinalIgnoreCase))
+                    && StateEquals(seat.TaskState, s.TaskState)
+                    && StateEquals(seat.ActivityState, s.ActivityState));
+                if (!hit)
+                {
+                    var actual = string.Join("; ", snapshot.LeftSeats.Select(s =>
+                        $"{s.UserId}:{s.TaskState}/{s.ActivityState}"));
+                    failures.Add(new AssertFailure
+                    {
+                        Path = "expect.leftSeats",
+                        Expected = $"{seat.Actor ?? "*"} {seat.TaskState}/{seat.ActivityState} → {userId}",
+                        Actual = actual
+                    });
+                }
+            }
+        }
+
         if (expect.Tracks is { Verbs.Count: > 0 } tracks)
         {
             var actual = snapshot.TrackVerbs.Select(NormalizeVerb).ToList();
@@ -441,6 +466,15 @@ public sealed class EngineTableAssertor : IScenarioAssertor
             }
         }
         return false;
+    }
+
+    static bool StateEquals(string? expected, string? actual)
+    {
+        if (string.IsNullOrWhiteSpace(expected))
+            return true;
+        if (string.IsNullOrWhiteSpace(actual))
+            return false;
+        return string.Equals(expected.Trim(), actual.Trim(), StringComparison.OrdinalIgnoreCase);
     }
 
     static bool StatusEquals(string expected, string? actual)

@@ -15,6 +15,7 @@
 
 ### 场景
 
+- **S45**：撤回后断言离开待办与活动为 `Withdrawed`。**S08**：退回离开席仍为 `SendBacked` / `Sendbacked`。场景 Host 增加 `leftSeats` 终态核对。
 - **C01**、**S18**：加签人办完后原人待办 `TaskId` 与加签前相同（嵌套层内层发起人同样重开原号）。
 - **S32**：委派交回后原人待办 `TaskId` 与委派前相同。
 
@@ -45,12 +46,14 @@
 - 钩子回调审计 §8–§9 已按拍板落地。回写专题、事件教程、回调设计与 Completing 白名单已改到现行口径：Gate Kit、SignId 办理人、任务新事件、kit 重载不发 Tx、空转枚举、Close 到 End 走 Finish。
 - 新增 [`doc/sail/特性说明-生命周期.md`](./doc/sail/特性说明-生命周期.md)：流程实例、节点、待办的状态与流转，以及对应钩子和枚举。
 - 生命周期说明按现行运行路径校正：撤回与退回离开席写 `SendBacked`/`Sendbacked`；到 End 时 `OnProcessCompleted` 先于动词成功 Hook；Cancel 不写结束时间；级联范围、串行子流程挂起、活动 Hook 的 `Operation` 与注册空名单口径一并写清。[专题-节点实例与任务](./doc/sail/theme/专题-节点实例与任务.md) 同步标明 Withdrawed 为枚举保留。
+- 撤回与退回执行层落态已分开：生命周期说明、节点专题与 OA 命令链路按 Withdraw 写 `Withdrawed`、SendBack 写 `SendBacked`/`Sendbacked`。
 - 待办推送 / 回调与事件 / 副作用可靠性补动作批 `ITasksNotifier` 与 `ITaskNotifys` 对照。
 - 改签、委托代办改为前加签尽席与委派交回重开原 `TaskId`，并点火 `Reopened` 而非 `Created`。
 - 引擎更新日志放到 [`doc/CHANGELOG.md`](./doc/CHANGELOG.md)。
 
 ### Demo
 
+- **OA Demo**：运维弹窗任务态补 `8` 已撤销、`9` 已退回、`32` 已关闭、`48` 已取消。
 - **OA Demo**：发起页组合（收款等业务发起对话框与开始门闸）、办理页流程进度展示、CRM 产品与分类维护。Host 挂上抄送 Notifier。
 - **ERP Demo**：修正流程启动与业务单据接线，发起、办理与库存过账按单据走通。
 

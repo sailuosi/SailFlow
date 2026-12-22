@@ -212,6 +212,8 @@ public sealed partial class EngineScenarioHost
         (short)TaskStateEnum.Waiting => "waiting",
         (short)TaskStateEnum.Reading => "reading",
         (short)TaskStateEnum.Completed => "completed",
+        (short)TaskStateEnum.Withdrawed => "withdrawed",
+        (short)TaskStateEnum.SendBacked => "sendBacked",
         null => null,
         _ => state.Value.ToString()
     };

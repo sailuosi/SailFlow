@@ -322,6 +322,7 @@ public sealed partial class EngineScenarioHost : IScenarioHost
                 ProcessInstanceId = null,
                 ProcessStatus = null,
                 OpenTasks = [],
+                LeftSeats = [],
                 TrackVerbs = [],
                 LogLines = emptyLogs,
                 Traces = Log.SnapshotTraces(),
@@ -363,6 +364,7 @@ public sealed partial class EngineScenarioHost : IScenarioHost
             ProcessStatus = statusName,
             ProcessStateCode = pi?.ProcessState,
             OpenTasks = open,
+            LeftSeats = ListLeftSeats(ctx.ProcessInstanceId!, ctx.BizPK),
             TrackVerbs = ListTrackVerbs(ctx),
             LogLines = logs,
             Traces = Log.SnapshotTraces(),
@@ -1691,6 +1693,37 @@ public sealed partial class EngineScenarioHost : IScenarioHost
             System.Text.Json.JsonValueKind.Null => "",
             _ => el.ToString()
         };
+
+    List<LeftSeatInfo> ListLeftSeats(string processInstanceId, string? bizPk = null)
+    {
+        var result = new List<LeftSeatInfo>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var piId in ResolveRelatedProcessInstanceIds(processInstanceId, bizPk))
+        {
+            var activities = Wf.GetActivityInstanceList(piId) ?? Array.Empty<ActivityInstanceEntity>();
+            foreach (var ai in activities)
+            {
+                if (ai is null || string.IsNullOrWhiteSpace(ai.ActivityInstanceId))
+                    continue;
+                var tasks = Client.ManagerFactory.Tasks.GetTaskListByActivity(piId, ai.ActivityInstanceId) ?? [];
+                foreach (var t in tasks)
+                {
+                    if (t is null || string.IsNullOrWhiteSpace(t.TaskId) || !seen.Add(t.TaskId))
+                        continue;
+                    result.Add(new LeftSeatInfo
+                    {
+                        TaskId = t.TaskId,
+                        UserId = t.SignId,
+                        ActivityId = ai.ActivityId,
+                        TaskState = t.TaskState is short ts ? ((TaskStateEnum)ts).ToString() : null,
+                        ActivityState = ai.ActivityState is short ast ? ((ActivityStateEnum)ast).ToString() : null
+                    });
+                }
+            }
+        }
+
+        return result;
+    }
 
     List<OpenTaskInfo> ListOpenTasks(string processInstanceId, string? bizPk = null)
     {

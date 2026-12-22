@@ -24,7 +24,10 @@
   ],
   "expect": {
     "processInstance": { "status": "running" },
-    "openTasks": { "count": 1, "containsActors": ["approver1"] }
+    "openTasks": { "count": 1, "containsActors": ["approver1"] },
+    "leftSeats": [
+      { "actor": "approver2", "taskState": "withdrawed", "activityState": "withdrawed" }
+    ]
   },
   "options": { "keepOnFailure": true }
 }

@@ -76,6 +76,8 @@ public sealed class ScenarioExpect
 {
     public ProcessInstanceExpect? ProcessInstance { get; init; }
     public OpenTasksExpect? OpenTasks { get; init; }
+    /// <summary>离开席：须存在指定 actor 的待办/活动落在给定终态。</summary>
+    public List<LeftSeatExpect> LeftSeats { get; init; } = [];
     public TracksExpect? Tracks { get; init; }
     public HooksExpect? Hooks { get; init; }
     /// <summary>运行期日志须包含的子串（有序子序列，大小写不敏感）。</summary>
@@ -153,6 +155,16 @@ public sealed class OpenTasksExpect
     public List<string>? ContainsActors { get; init; }
     /// <summary>打开任务须覆盖的活动定义 Id（如 UserTask_Dept）。</summary>
     public List<string>? ContainsActivityIds { get; init; }
+}
+
+public sealed class LeftSeatExpect
+{
+    /// <summary>actor 键或 userId。</summary>
+    public string? Actor { get; init; }
+    /// <summary>待办终态，如 withdrawed / sendBacked。</summary>
+    public string? TaskState { get; init; }
+    /// <summary>活动终态，如 withdrawed / sendbacked。</summary>
+    public string? ActivityState { get; init; }
 }
 
 public sealed class TracksExpect

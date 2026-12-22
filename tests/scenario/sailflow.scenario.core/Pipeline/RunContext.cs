@@ -35,6 +35,8 @@ public sealed class ScenarioSnapshot
     public string? ProcessStatus { get; init; }
     public int? ProcessStateCode { get; init; }
     public IReadOnlyList<OpenTaskInfo> OpenTasks { get; init; } = [];
+    /// <summary>本实例全部待办席（含已离开），供 leftSeats 断言。</summary>
+    public IReadOnlyList<LeftSeatInfo> LeftSeats { get; init; } = [];
     public IReadOnlyList<string> TrackVerbs { get; init; } = [];
     public IReadOnlyList<string> LogLines { get; init; } = [];
     /// <summary>调试钩子 / 通知 / 日志的结构化轨迹。</summary>
@@ -90,6 +92,15 @@ public sealed class OpenTaskInfo
     public short TaskState { get; init; }
     /// <summary>ActivityTypeEnum 短整型；用于优先办理 Task/MultiSign 而非 SubProcess 壳。</summary>
     public short ActivityType { get; init; }
+}
+
+public sealed class LeftSeatInfo
+{
+    public required string TaskId { get; init; }
+    public string? UserId { get; init; }
+    public string? ActivityId { get; init; }
+    public string? TaskState { get; init; }
+    public string? ActivityState { get; init; }
 }
 
 public sealed class RunOptions

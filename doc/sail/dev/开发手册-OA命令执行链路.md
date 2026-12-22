@@ -185,7 +185,7 @@ A3 起走 Transition 动作骨架（`SendBackLane`）。
 | Gate | `FlowOperation.SendBack` |
 | Runtime | `WfRuntimeManagerSendBack.ExecuteInstanceImp` |
 | 退回执行 | `DistributeEachPerformerTask` → `CreateNodeSendBack` → `NodeSendBack*.Execute` |
-| 收尾写库 | `SetRunningNodeSendBack` → `TaskManager.SendBack` · `ActivityInstanceManager.SendBack` |
+| 收尾写库 | `CloseLeavingWork`：SendBack → `TaskManager.SendBack` · `ActivityInstanceManager.SendBack`；Withdraw → `Withdraw` |
 | Hook | `OnProcessSendBacked`（族群 `OnFireFlowHook`；路径内 TaskNotifier 不在此重复） |
 | 设计 | [专题-流转动作骨架.md](../theme/专题-流转动作骨架.md) · [progress/2026-11-15-动作骨架-A3-SendBack.md](../progress/2026-11-15-动作骨架-A3-SendBack.md) · [OA/专题-退回.md](../OA/专题-退回.md) |
 
@@ -201,7 +201,7 @@ A3 起走 Transition 动作骨架（`SendBackLane`）。
 | Factory 读库 | `TaskManager.GetTaskView`（已办）· `IsMine` · `TransitionInstanceManager.GetTargetActivityInstanceList` · 会签批次 · `PreviousStepChecker.GetPreviousActivityList` |
 | 语义 | `SendBackOperation.BackwardType = Withdrawed`，`IsCancellingBrothersNode = true` |
 | Gate | `FlowOperation.Withdraw` |
-| Runtime / 写库 | 同 SendBack：`WfRuntimeManagerSendBack.ExecuteInstanceImp` |
+| Runtime / 写库 | 同壳 `WfRuntimeManagerSendBack.ExecuteInstanceImp`；离开席按 `BackwardType=Withdrawed` 写 `Withdrawed` / `Withdrawn` |
 | Hook | `OnProcessWithdrawn`（族群 `OnFireFlowHook`） |
 
 ### 5.5 RejectProcess（驳回）

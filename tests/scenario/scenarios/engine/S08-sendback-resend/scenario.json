@@ -27,6 +27,9 @@
   "expect": {
     "processInstance": { "status": "completed" },
     "openTasks": { "count": 0 },
+    "leftSeats": [
+      { "actor": "approver2", "taskState": "sendBacked", "activityState": "sendbacked" }
+    ],
     "tracks": {
       "match": "orderedSubtree",
       "verbs": ["forward", "sendback", "forward"]

@@ -136,7 +136,7 @@ namespace sailflow.run{
 
             //更新运行节点状态
             //Update the status of running nodes
-            SetRunningNodeSendBack(kit);
+            CloseLeavingWork(kit);
             result.Status = WfExecutedStatus.Success;
         }
 
@@ -159,20 +159,36 @@ namespace sailflow.run{
         }
 
         /// <summary>
-        /// 更新当前运行节点状态为退回状态
+        /// 按命令把离开席写成撤回或退回。会签子席若已在 NodeSendBackMIS 收口，这里跳过已落目标态的行。
         /// </summary>
-        /// <param name="kit"></param>
-        private void SetRunningNodeSendBack(SQLBuilder kit)
+        private void CloseLeavingWork(SQLBuilder kit)
         {
-            //更新当前任务记录为退回状态
-            //Update the current task record to sendback status
+            var withdraw = base.SendBackOperation.BackwardType == BackwardTypeEnum.Withdrawed;
+            var context = base.SendBackOperation.ActivityResource.Context;
             var tm = Sail.ManagerFactory.Tasks;
-            tm.SendBack(kit, base.TaskView.TaskId, base.SendBackOperation.ActivityResource.Context);
-
-            //更新当前办理节点的状态（从准备或运行状态更新为退回状态）
-            //Update the status of the current processing node (from ready or running status to sendback status)
             var aim = Sail.ManagerFactory.Activities;
-            aim.SendBack(kit, base.SendBackOperation.BackwardFromActivityInstance.ActivityInstanceId, base.SendBackOperation.ActivityResource.Context);
+
+            var taskId = base.TaskView.TaskId;
+            var task = tm.GetTask(kit, taskId);
+            var taskEnd = withdraw ? (short)TaskStateEnum.Withdrawed : (short)TaskStateEnum.SendBacked;
+            if (task == null || task.TaskState != taskEnd)
+            {
+                if (withdraw)
+                    tm.Withdraw(kit, taskId, context);
+                else
+                    tm.SendBack(kit, taskId, context);
+            }
+
+            var activityInstanceId = base.SendBackOperation.BackwardFromActivityInstance.ActivityInstanceId;
+            var activity = aim.GetById(kit, activityInstanceId);
+            var activityEnd = withdraw ? (short)ActivityStateEnum.Withdrawed : (short)ActivityStateEnum.Sendbacked;
+            if (activity == null || activity.ActivityState != activityEnd)
+            {
+                if (withdraw)
+                    aim.Withdraw(kit, activityInstanceId, context);
+                else
+                    aim.SendBack(kit, activityInstanceId, context);
+            }
         }
     }
 }

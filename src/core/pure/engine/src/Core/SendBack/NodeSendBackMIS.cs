@@ -40,10 +40,9 @@ namespace sailflow.run{
                 base.SendBackOperation.ActivityResource,
                 base.Kit);
 
-            // P2-N10：克隆 Suspended 前取消当前 Running 子及打开待办，避免双待办
+            // 克隆 Suspended 前按命令收口当前席，避免双待办；离开态与共享尾步一致
             var ctx = base.SendBackOperation.ActivityResource.Context;
-            base.ITaskManager.CloseOpenApproverTasksOnActivity(Kit, runningNode, ctx);
-            base.IActivityInstanceManager.Cancel(Kit, runningNode.ActivityInstanceId, ctx);
+            CloseLeavingSeatByBackwardType(runningNode, ctx);
 
             //创建新的一条待办状态的记录，用于下次执行
             //Create a new record of pending status for the next execution
@@ -61,6 +60,32 @@ namespace sailflow.run{
             //同时为此活动实例，创建新的任务
             //At the same time, create a new task for this activity instance
             base.ITaskManager.Renew(Kit, runningNode, newSuspendNode, base.SendBackOperation.ActivityResource.Context);
+        }
+
+        /// <summary>
+        /// 撤回写 Withdrawed / Withdrawn；退回写 Sendbacked / SendBacked。
+        /// </summary>
+        private void CloseLeavingSeatByBackwardType(ActivityInstanceEntity runningNode, FlowCommandContext ctx)
+        {
+            var withdraw = base.SendBackOperation.BackwardType == BackwardTypeEnum.Withdrawed;
+            var tasks = base.ITaskManager.GetTaskListByActivity(
+                Kit, runningNode.ProcessInstanceId, runningNode.ActivityInstanceId) ?? [];
+            foreach (var task in tasks)
+            {
+                if (task == null || string.IsNullOrWhiteSpace(task.TaskId))
+                    continue;
+                if (task.TaskState is not ((short)TaskStateEnum.Waiting or (short)TaskStateEnum.Reading))
+                    continue;
+                if (withdraw)
+                    base.ITaskManager.Withdraw(Kit, task.TaskId, ctx);
+                else
+                    base.ITaskManager.SendBack(Kit, task.TaskId, ctx);
+            }
+
+            if (withdraw)
+                base.IActivityInstanceManager.Withdraw(Kit, runningNode.ActivityInstanceId, ctx);
+            else
+                base.IActivityInstanceManager.SendBack(Kit, runningNode.ActivityInstanceId, ctx);
         }
 
         /// <summary>

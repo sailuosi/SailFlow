@@ -31,6 +31,7 @@
 
 ### 修复
 
+- **sailflow.pure / 撤回与退回**：Withdraw 离开席待办写 `Withdrawed`、活动写 `Withdrawed`、`EndType=Withdrawn`；SendBack 仍写 `SendBacked` / `Sendbacked`。串行会签子席回滚同样按命令落对应态，不再停在 Closed / Cancelled。撤回人自己已办待办保持 Completed。
 - **sailflow.pure / Close 与办结**：Close 关掉当前活动全部打开待办并记 Cancelled；实例 Complete 后级联其余打开工作。Jump 当前待办仍记 Completed。
 - **sailflow.pure / 创建与子流程**：CreateHook 改到 Insert 之后并带 ProcessInstanceId；Whitelist 空名单不命中。子流程启动走 Start Gate 并补子流程 `OnProcessStarted`。
 - **sailflow.pure / Withdraw 与活动码**：Withdraw 的 Gate / Hook 对准被撤回已办。能定位时补 ActivityCode；级联 Cancelled 带活动。
