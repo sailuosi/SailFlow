@@ -236,3 +236,9 @@ Gate（校验拦截）/ Hook（生命周期副作用）/ Task Notifier（待办�
 本仓库采用 [MIT License](./LICENSE) 开源。`LICENSE` 同时保留上游（Hangzhou Ligong Technology Co., Ltd.）与本仓库（sleveen / sailflow contributors）版权声明。溯源与改造说明见 [NOTICE](./NOTICE)。
 
 **分支版本锁定（上游溯源）：** `Slickflow.Engine` **3.5.0** · **MIT**
+
+---
+
+## 交流
+
+使用、接入与问题讨论欢迎加入 QQ 群：**1136827617**。
