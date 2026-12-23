@@ -1,7 +1,7 @@
 {
   "id": "H26-ref-subprocess-activity-created",
   "suite": "bizhooks",
-  "title": "引用子流程活动 Created：processId 取子件自己的流程键",
+  "title": "引用子流程：Start Gate / Started / Created 的 processId 取子件键",
   "tags": ["hooks", "activity", "subprocess", "referenced"],
   "process": {
     "file": "process.bpmn.xml",
@@ -39,10 +39,24 @@
       "match": "orderedSubtree",
       "calls": [
         {
+          "hook": "GateKit",
+          "payload": {
+            "operation": "Start",
+            "processId": "b1e0e001-5eed-4000-8000-0000000000e7"
+          }
+        },
+        {
           "hook": "Scene",
           "payload": {
             "event": "OnActivityCreated",
             "activityId": "Task_ChildReview",
+            "processId": "b1e0e001-5eed-4000-8000-0000000000e7"
+          }
+        },
+        {
+          "hook": "ProcessStatus",
+          "payload": {
+            "status": "started",
             "processId": "b1e0e001-5eed-4000-8000-0000000000e7"
           }
         }

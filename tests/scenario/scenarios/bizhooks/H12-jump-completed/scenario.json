@@ -25,6 +25,7 @@
     "hooks": {
       "match": "orderedSubtree",
       "calls": [
+        { "hook": "Scene", "payload": { "event": "OnActivityCompleted", "operation": "Jump" } },
         { "hook": "ProcessStatus", "payload": { "status": "completed" } },
         { "hook": "OnFinish" },
         { "hook": "Scene", "payload": { "event": "OnProcessJumped" } }

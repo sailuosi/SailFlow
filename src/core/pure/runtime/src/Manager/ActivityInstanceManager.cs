@@ -1295,6 +1295,7 @@ namespace sailflow.data
                 NextActivityPerformers = command?.NextActivityPerformers,
                 ControlParameterSheet = command?.ControlParameterSheet,
                 DynamicVariables = command?.DynamicVariables,
+                Tips = command?.Tips,
             };
             var hookCtx = FlowCapabilityPipeline.BuildHookContext(
                 Sail, kit, context, entity.ProcessInstanceId, entity, null,

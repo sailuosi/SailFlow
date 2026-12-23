@@ -195,7 +195,8 @@ public static class BizHookProbes
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["status"] = status,
-            ["event"] = ctx.EventType.ToString()
+            ["event"] = ctx.EventType.ToString(),
+            ["processId"] = ctx.ProcessId ?? ""
         };
     }
 }

@@ -104,6 +104,7 @@ namespace sailflow.hooks
                 NextActivityPerformers = command?.NextActivityPerformers,
                 ControlParameterSheet = command?.ControlParameterSheet,
                 DynamicVariables = command?.DynamicVariables,
+                Tips = command?.Tips,
             };
         }
 
