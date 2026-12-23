@@ -121,7 +121,8 @@ onUnmounted(stopResize);
     <div
       v-if="showLogo"
       class="sider-logo-row"
-      :style="{ height: themeStore.header.height + 'px' }"
+      :class="{ 'is-card': useCardShell }"
+      :style="useCardShell ? undefined : { height: themeStore.header.height + 'px' }"
     >
       <GlobalLogo class="sider-logo min-w-0 flex-1" :show-title="!appStore.siderCollapse" />
       <SiderSettingsPopover v-if="useCardShell" />
@@ -143,16 +144,21 @@ onUnmounted(stopResize);
   --uno: w-full flex-y-center gap-4px px-8px shrink-0;
 }
 
+.sider-logo-row.is-card {
+  height: auto;
+  padding: 4px 8px 16px;
+}
+
 .sider-logo :deep(a) {
   --uno: w-auto justify-start;
 }
 
 .sider-card-shell {
-  background: rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(20px) saturate(1.4);
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  box-shadow: 0 8px 32px rgba(31, 38, 135, 0.08);
+  background: #f7f9fd;
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  border-radius: 20px;
+  box-shadow: 0 10px 28px rgba(18, 32, 58, 0.08);
+  padding: 16px 12px 12px;
 }
 
 html.dark .sider-card-shell {

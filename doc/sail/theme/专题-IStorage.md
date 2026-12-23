@@ -58,8 +58,12 @@ public interface IStorage<TEntity>
 // 热点专属：勿只靠通用 Update(entity)
 public interface IProcessInstanceStorage // 可继承或独立于 IStorage<>
 {
-    int UpdateState(SQLBuilder kit, string processInstanceId, int newState /*, 乐观版本? */);
+    int UpdateState(SQLBuilder kit, string processInstanceId, short newState,
+        /* ended*、expectedCurrentState(s)、recordStatusInvalid、 */ bool clearEnded = false);
 }
+
+// 任务重开 CAS（1.0.6）：仅 Closed + 指定 parked EndType → Waiting
+// int ReopenParkedState(kit, taskId, expectedEndType, sendAt, activeAt, ...);
 ```
 
 ```text
@@ -249,3 +253,4 @@ S5  ✅ Definition/XPDL 评估：维持 `IXPDLStorage` 独立（文件/XML，非
 | 2026-11-27 | **P0 Picked**：`sf_picked_assignee` + Storage/Store/`UseSleveenPickedAssignees` |
 | 2026-11-27 | **pure 旁路净**：PreviousStepChecker / AutoApproveAnchorWorker → Storage |
 | 2026-11-27 | **口径定稿**：状态改为已完工；§8.2 改「宿主边界 / 可自定义」；去掉「宿主欠债 / C 档不做」表述 |
+| 2026-12-23 | `UpdateState` 增可选 `clearEnded`（Reverse 清空结束三列）；`ITaskStorage.ReopenParkedState` 为加签尽席 / 委派交回 CAS 重开。自定义存储须跟上 |

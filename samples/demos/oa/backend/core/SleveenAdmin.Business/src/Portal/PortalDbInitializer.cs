@@ -234,11 +234,11 @@ public sealed class PortalDbInitializer : IDbDomainInitializer
 
         var cells = new (Guid id, string name, string key, string x, string y, string w, string h, int idx)[]
         {
-            (Guid.Parse("00000000-0000-0000-0000-0000000000C1"), "欢迎栏", "eb-welcome", "0", "0", "12", "8", 1),
-            (Guid.Parse("00000000-0000-0000-0000-0000000000C2"), "统计栏", "eb-stat", "0", "8", "12", "3", 2),
-            (Guid.Parse("00000000-0000-0000-0000-0000000000C3"), "产出趋势", "eb-trend", "0", "11", "4", "8", 3),
-            (Guid.Parse("00000000-0000-0000-0000-0000000000C4"), "互动影响", "eb-engage", "4", "11", "4", "8", 4),
-            (Guid.Parse("00000000-0000-0000-0000-0000000000C5"), "创作健康", "eb-health", "8", "11", "4", "8", 5),
+            (Guid.Parse("00000000-0000-0000-0000-0000000000C1"), "欢迎栏", "eb-welcome", "0", "0", "12", "6", 1),
+            (Guid.Parse("00000000-0000-0000-0000-0000000000C2"), "统计栏", "eb-stat", "0", "6", "12", "3", 2),
+            (Guid.Parse("00000000-0000-0000-0000-0000000000C3"), "产出趋势", "eb-trend", "0", "9", "4", "8", 3),
+            (Guid.Parse("00000000-0000-0000-0000-0000000000C4"), "互动影响", "eb-engage", "4", "9", "4", "8", 4),
+            (Guid.Parse("00000000-0000-0000-0000-0000000000C5"), "创作健康", "eb-health", "8", "9", "4", "8", 5),
         };
 
         var appletKeys = new Dictionary<string, (Guid appletId, string path, string title)>

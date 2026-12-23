@@ -16,9 +16,9 @@ import { computed } from 'vue';
 
 const props = defineProps({
   values: { type: Array, default: () => [] },
-  color: { type: String, default: '#4A90E2' },
-  w: { type: Number, default: 80 },
-  h: { type: Number, default: 28 }
+  color: { type: String, default: '#2b63d6' },
+  w: { type: Number, default: 78 },
+  h: { type: Number, default: 32 }
 });
 
 const points = computed(() => {
@@ -40,8 +40,8 @@ const points = computed(() => {
 
 <style scoped>
 .eb-spark {
-  width: 80px;
-  height: 28px;
+  width: 78px;
+  height: 32px;
   display: block;
 }
 </style>

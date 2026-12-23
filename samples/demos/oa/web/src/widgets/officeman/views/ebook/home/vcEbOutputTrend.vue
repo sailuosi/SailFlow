@@ -2,14 +2,14 @@
   <div class="eb-card" :style="{ minHeight: height ? height + 'px' : undefined }">
     <div class="eb-card__head">
       <div class="eb-card__title">创作产出</div>
-      <el-select v-model="range" size="small" style="width: 88px" @change="onRangeChange">
-        <el-option label="近7日" :value="7" />
-        <el-option label="近14日" :value="14" />
-      </el-select>
+      <div class="eb-card__seg" role="tablist" aria-label="产出区间">
+        <button type="button" :class="{ 'is-on': range === 7 }" @click="onRangeChange(7)">近7日</button>
+        <button type="button" :class="{ 'is-on': range === 14 }" @click="onRangeChange(14)">近14日</button>
+      </div>
     </div>
     <div class="eb-card__hero">
       <div class="eb-card__value">{{ totalSum }}</div>
-      <div class="eb-card__sub">近{{ range }}日新增合计 · 比上周 {{ weekCompareText }}</div>
+      <div class="eb-card__sub">近{{ range }}日新增合计 · {{ range === 7 ? '比上周' : '比上期' }} {{ weekCompareText }}</div>
     </div>
     <div class="eb-card__chart" ref="chartRef"></div>
   </div>
@@ -50,17 +50,30 @@ const weekCompareText = computed(() => {
 
 const { domRef: chartRef, updateOptions } = useEcharts(() => ({
   tooltip: { trigger: 'axis' },
-  grid: { left: 28, right: 12, top: 20, bottom: 28 },
-  xAxis: { type: 'category', boundaryGap: false, data: [], axisLine: { show: false }, axisTick: { show: false } },
-  yAxis: { type: 'value', splitLine: { lineStyle: { color: 'rgba(74,144,226,0.12)' } }, axisLabel: { color: '#8a97ad' } },
+  grid: { left: 32, right: 12, top: 18, bottom: 28 },
+  xAxis: {
+    type: 'category',
+    boundaryGap: false,
+    data: [],
+    axisLine: { show: false },
+    axisTick: { show: false },
+    axisLabel: { color: '#5d6d86' }
+  },
+  yAxis: {
+    type: 'value',
+    minInterval: 1,
+    splitLine: { lineStyle: { color: '#e4ebf4' } },
+    axisLabel: { color: '#5d6d86' }
+  },
   series: [
     {
       name: '产出',
       type: 'line',
       smooth: true,
       symbol: 'circle',
-      symbolSize: 6,
-      color: '#4A90E2',
+      symbolSize: 7,
+      color: '#2b63d6',
+      itemStyle: { color: '#fff', borderColor: '#2b63d6', borderWidth: 2 },
       areaStyle: {
         color: {
           type: 'linear',
@@ -69,8 +82,8 @@ const { domRef: chartRef, updateOptions } = useEcharts(() => ({
           x2: 0,
           y2: 1,
           colorStops: [
-            { offset: 0, color: 'rgba(74,144,226,0.35)' },
-            { offset: 1, color: 'rgba(74,144,226,0.02)' }
+            { offset: 0, color: 'rgba(43,99,214,0.28)' },
+            { offset: 1, color: 'rgba(43,99,214,0.02)' }
           ]
         }
       },
@@ -92,6 +105,8 @@ watch(
 );
 
 function onRangeChange(days) {
+  if (range.value === days) return;
+  range.value = days;
   refresh(days);
 }
 
@@ -102,12 +117,12 @@ defineExpose({ refresh });
 .eb-card {
   height: 100%;
   box-sizing: border-box;
-  margin: 4px;
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(230, 238, 248, 0.95);
-  box-shadow: 0 6px 18px rgba(74, 144, 226, 0.08);
+  margin: 0;
+  padding: 16px 16px 14px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid #d5deeb;
+  box-shadow: 0 10px 28px rgba(18, 32, 58, 0.08);
   display: flex;
   flex-direction: column;
 }
@@ -116,29 +131,56 @@ defineExpose({ refresh });
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
 }
 
 .eb-card__title {
-  font-size: 15px;
-  font-weight: 700;
-  color: #1f2a44;
+  font-size: 16px;
+  font-weight: 720;
+  color: #12203a;
+}
+
+.eb-card__seg {
+  display: inline-flex;
+  background: #eef3fb;
+  border-radius: 999px;
+  padding: 3px;
+}
+
+.eb-card__seg button {
+  border: 0;
+  background: transparent;
+  color: #5d6d86;
+  font: inherit;
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.eb-card__seg button.is-on {
+  background: #fff;
+  color: #12203a;
+  font-weight: 650;
+  box-shadow: 0 1px 3px rgba(18, 32, 58, 0.08);
 }
 
 .eb-card__hero {
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
 .eb-card__value {
-  font-size: 28px;
+  font-size: 32px;
   font-weight: 750;
-  color: #1f2a44;
+  letter-spacing: -0.04em;
+  color: #12203a;
 }
 
 .eb-card__sub {
-  margin-top: 2px;
+  margin-top: 4px;
   font-size: 12px;
-  color: #3ecf8e;
-  font-weight: 600;
+  color: #1a8f62;
+  font-weight: 650;
 }
 
 .eb-card__chart {

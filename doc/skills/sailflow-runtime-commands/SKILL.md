@@ -63,16 +63,25 @@ client.CreateRunBuilder(userId, userName)
 | 口语 | ButtonId | 引擎 |
 |------|----------|------|
 | 通过 | `Approve` | `RunProcess` |
+| 票签 | `VoteSubmit` | `RunProcess`（Collaborate + Vote；态度 Yes/No/None；码表默认关） |
 | 驳回 | `Reject` | `RejectProcess` |
 | 退回 | `SendBack` | `SendBackProcess` |
 | 转办 | `Transfer` | `TransferProcess`（本节点交人，不推进） |
-| 委派 | `Delegate` | `DelegateProcess`（办结回转；码表常默认关） |
-| 加签 | `SignForward` | `SignForwardProcess`（前/后/并） |
-| 减签 | `RemoveAssignee` | `RemoveAssigneeProcess` |
+| 委派 | `Delegate` | `DelegateProcess`（办结 CAS 重开原 `TaskId` 回转；码表默认关） |
+| 加签 | `SignForward` | `SignForwardProcess`（前/后/并）。前加签尽席重开原 `TaskId`，点火 `Reopened` |
+| 减签 | `RemoveAssignee` | `RemoveAssigneeProcess`（禁减至 0；码表默认开） |
+| 改派 | `ChangeAssignee` | `ChangeAssigneeProcess`（差量改当前节点全集；码表默认关） |
+| 加人 | `AddAssignee` | `AddAssigneeProcess`（扁节点增量加人；不压加签栈；码表默认关） |
+| 协办 / 知会 | `AddAssist` / `AddInform` | 对应 `*Process`（role=1 / 2；码表默认关） |
+| 认领 | `TakeOn` | `TakeOnProcess`（仅 Race / GroupRace；独占、不推进） |
+| 催办 | `Urge` | `UrgeProcess`（发 `Urged`，不改状态；码表默认关） |
 | 沟通 / 阅办 / 收回 | `Consult` / `Acknowledge` / `RecallConsult` | 对应 `*Process` |
 | 抄送 | `Copyto` | Host 通道（≠ Notifier）。拍板：`FlowOperation.Copyto`，仍不进办理条 Gate |
 | 撤回 / 重发 | `Withdraw` / `Resend` | 对应命令 |
 | 跳转 / 关闭 | `Jump` / `Close` | 管理向 |
+| 终止 / 作废 | `Terminate` / `Discard` | 对应 `*Process`（码表默认关） |
+| 修订 / 反转 | `Revise` / `Reverse` | 对应 `*Process`（码表默认关）。反转 ≠ 退回；办结 / 终止 / 取消 / 作废后可返签，运行中拒绝 |
+| 取消 / 挂起 / 恢复 | （码表未进） | `CancelProcess` / `SuspendProcess` / `ResumeProcess`（引擎有；产品暂缓） |
 
 会签 / 或签 / 抢办是 **Leave 办理模式**，不是按钮。
 

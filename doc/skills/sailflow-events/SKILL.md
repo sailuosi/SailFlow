@@ -19,10 +19,11 @@ description: >-
 | **Hook AsyncOutbox** | 入队同事务，消费后台 | ❌ | 可重试旁路 |
 | **Tx 生命周期** | commit 后 / 失败 | ❌ BestEffort | 观测、审计旁路 |
 | **Notifier** | 待办生命周期 | ❌ | 邮件 / IM / 门户；默认 Outbox |
+| **Tasks Notifier** | 一次办理 Scope 收成批 | ❌ | `AddTasksNotifier` / `ITasksNotifier`；按 PI 拆批。旧 `ITaskNotifier` 仍逐条 Drain |
 
 - Gate ≠ Assignee 算人
 - Notifier ≠ 抄送（抄送独立通道；Hook `Operation` 为 `Copyto`）
-- 重开待办订 `OnTaskReopened`；只订 `OnTaskCreated` 收不到重开
+- 重开待办订 `OnTaskReopened`；只订 `OnTaskCreated` 收不到重开。订阅 `TaskKinds` 须含 `Reopened`
 - 活动 Hook 的 `Operation` 是真实办理动词
 - `ActivityCodes` 名单非空且 `ActivityCode` 为空则不命中
 - 强一致回写**不要**只靠 Notifier / Channel
@@ -65,6 +66,9 @@ builder
                 TaskNotifyKind.Cancelled
             };
         });
+
+        // 动作批：一次办理按 PI 收成 TasksNotifyContext
+        // b.AddTasksNotifier<MyTasksNotifier>();
     })
     .UseHookOutboxDrain(autoStart: true);
 ```

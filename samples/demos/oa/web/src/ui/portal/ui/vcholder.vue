@@ -1,7 +1,7 @@
 <template>
     <pan :theme="thee"
         :label="rendLabel ? (vc?.title || '') : ''" class="vc-holder" flex 
-        :style="{height:height+'px'}" 
+        :style="{height: height > 0 ? height + 'px' : 'auto'}" 
         :position="panPositionProp"  
         labelClass="portal-bar"
         :bodyStyle="vc.style" :labelStyle="vc.titleStyle"

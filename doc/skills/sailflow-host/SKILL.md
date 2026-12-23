@@ -22,7 +22,7 @@ Host（HTTP / 产品表 / 鉴权 / 办理条）
         → mooSQL
 ```
 
-- 宿主引用推荐入口包：`sailflow.biz`（1.0.0+）
+- 宿主引用推荐入口包：`sailflow.biz`（1.0.6；至少 1.0.0+）
 - 业务实体 / 组织主数据**下沉宿主**；流程侧只留契约 + `UseXxx` 插槽
 - 办理走 `WorkflowService` / `CreateRunBuilder`；**禁止**业务代码直接改引擎调度内核
 

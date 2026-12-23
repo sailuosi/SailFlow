@@ -20,7 +20,7 @@ description: >-
 | sailflow.pure | 只要骨架、无重依赖时 |
 
 ```bash
-dotnet add package sailflow.biz --version 1.0.0
+dotnet add package sailflow.biz --version 1.0.6
 ```
 
 叶子工程（`sailflow.engine` 等）**不单独发包**。说明见 `packfile/readme.md`。

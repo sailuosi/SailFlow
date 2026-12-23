@@ -135,7 +135,7 @@ const siderWidth = computed(() => getSiderAndCollapsedWidth(false));
 
 const siderCollapsedWidth = computed(() => getSiderAndCollapsedWidth(true));
 
-const siderInset = computed(() => (isVerticalCard.value || isBorderlessPage.value ? 16 : 0));
+const siderInset = computed(() => (isVerticalCard.value || isBorderlessPage.value ? 14 : 0));
 const siderRadius = computed(() => (isVerticalCard.value || isBorderlessPage.value ? 16 : 0));
 
 const headerInset = computed(() => (isHorizontalCard.value ? 16 : 0));

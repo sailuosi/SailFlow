@@ -170,6 +170,8 @@ export function useMenu() {
     const name = route.name as string;
 
     const routeName = (hideInMenu ? activeMenu : name) || name;
+    // 首页路由名是 minehome，侧栏目录键是 baisse，对不上时首页不会进入选中态
+    if (routeName === 'minehome' || route.path === '/home') return 'baisse';
 
     return routeName;
   });

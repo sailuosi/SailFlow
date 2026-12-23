@@ -84,7 +84,7 @@
 
 1. **发起**：你的待办关闭并走 `Entrusted` 生命周期；对方拿到新待办，`EntrustedTaskId` 指向你的原 TaskId。
 2. **不刷新**活动 `SignIds`/`SignNames`（原人仍是责任锚点）。
-3. **对方办结**（`Approve`/`Run`）：走 `TryCompleteAsDelegationReturn`——受托待办 Completed，原人待办重建为 Waiting；**不**完结活动实例、**不** `ContinueForward`（节点不往下走）。
+3. **对方办结**（`Approve`/`Run`）：走 `TryCompleteAsDelegationReturn`——受托待办 Completed，**CAS 重开原 `TaskId`** 为 Waiting，点火 `Reopened` / `OnTaskReopened`；**不**完结活动实例、**不** `ContinueForward`（节点不往下走）。
 4. **禁止套娃**：已是委派出来的待办（`EntrustedTaskId` 非空）不能再委派。
 5. **禁止自委派**；目标若已有同活动打开待办则拒绝。
 6. 有未完成沟通参与者时，与 Transfer 一样被 `ConsultPendingGuard` 拦截。

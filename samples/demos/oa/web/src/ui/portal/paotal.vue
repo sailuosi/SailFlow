@@ -1,5 +1,5 @@
 <template>
-    <div :style="mstyle" class="paotal-top">
+    <div :style="mstyle" class="paotal-top" :class="{ 'is-home': isHomePortal }">
         <div v-if="!mydisable" class="paotal-tool">
             <el-button class="pt-save"  @click="save" round>保存</el-button>
 
@@ -8,6 +8,7 @@
             <div :style="gridpanStyle" class="grid-pan"
             >
                 <div v-for="(applet,a) in applets" class="grid-applet"
+                        :class="{ 'is-home-board': isHomePortal && applet.y >= 2 }"
                         :style="getApplestyle(applet)"
                 >
                     <portlet :applet="applet" :index="a" :para="rendPara" :shareState="shareState" :root="me"
@@ -141,7 +142,6 @@ export default {
             return res;
         },
         mydisable(){
-            return false;
             if(this.disabled){
                 return true;
             }
@@ -150,7 +150,22 @@ export default {
             }
             return false;
         },
+        isHomePortal(){
+            var portalKey = this.portal?.P_Key || this.name;
+            return portalKey === 'home';
+        },
         gridpanStyle(){
+            if (this.isHomePortal) {
+                return {
+                    display: "grid",
+                    "grid-template-columns": "repeat(" + this.portal.colnum + ", 1fr)",
+                    "grid-template-rows": "auto auto minmax(320px, auto)",
+                    "grid-auto-rows": "auto",
+                    "align-content": "start",
+                    gap: "14px",
+                    "min-height": "100%"
+                };
+            }
             var rowHeight=(this.portal.rowheight*1) + this.gmagin[1];
             var obj={
                 display:"grid",
@@ -191,6 +206,18 @@ export default {
                 //10 * 24 + Math.max(0, 24 - 1) * 10
             )
             //obj["height"]=height+'px';
+            if (this.isHomePortal) {
+                if (p.y <= 0) {
+                    obj.height = "auto";
+                    obj["min-height"] = "283px";
+                } else if (p.y === 1) {
+                    obj.height = "auto";
+                    obj["min-height"] = "102px";
+                } else {
+                    obj.height = "100%";
+                    obj["min-height"] = "320px";
+                }
+            }
             return obj;
         },
         appendStyle(){
@@ -267,9 +294,19 @@ export default {
                     })
                     return cell;
                 })
-                return res;
+                return this.mydisable ? this.compactHomeWelcome(res) : res;
             }
             return this.appletsDemo;
+        },
+        compactHomeWelcome(cells){
+            var portalKey = this.portal?.P_Key || this.name;
+            if (portalKey !== 'home' || !Array.isArray(cells) || !cells.length) return cells;
+            var rows = [...new Set(cells.map((cell) => cell.y * 1))].sort((a, b) => a - b);
+            cells.forEach((cell) => {
+                cell.y = rows.indexOf(cell.y * 1);
+                cell.h = 1;
+            });
+            return cells;
         },
         save(){
             var portalId = this.portal?.oid || this.oid;
@@ -415,6 +452,23 @@ export default {
     box-sizing: border-box;
     padding: var(--portal-gap);
     color: var(--portal-title-color);
+}
+.paotal-top.is-home{
+    padding: 0;
+    height: 100%;
+}
+.paotal-top.is-home .grid-pan{
+    margin: 0;
+    height: 100%;
+}
+.paotal-top.is-home .grid-applet{
+    margin: 0;
+    min-width: 0;
+}
+.paotal-top.is-home .grid-applet:not(.is-home-board) :deep(.port-applet),
+.paotal-top.is-home .grid-applet:not(.is-home-board) :deep(.portlet-content){
+    height: auto;
+    overflow: visible;
 }
 .grid-pan{
 	margin: calc(var(--portal-gap) / -2);

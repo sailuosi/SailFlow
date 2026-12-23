@@ -54,7 +54,7 @@ function toggleTabs() {
 
 <style scoped>
 .sider-dock {
-  --uno: shrink-0 flex-y-center justify-around gap-4px px-10px py-10px border-t border-solid border-#000/6;
+  --uno: shrink-0 flex-y-center justify-start gap-8px px-6px pt-10px pb-4px border-t border-solid border-#d5deeb mt-12px;
 }
 
 .sider-dock.is-collapsed {
@@ -62,11 +62,11 @@ function toggleTabs() {
 }
 
 .dock-btn {
-  --uno: relative size-36px flex-center rd-10px border-none bg-transparent text-base-text cursor-pointer hover:bg-primary/10 transition-colors;
+  --uno: relative size-34px flex-center rd-10px border-none bg-#eef3fb text-#3d4d68 cursor-pointer hover:bg-#e3ebf8 transition-colors;
 }
 
 .dock-btn.is-active {
-  --uno: text-primary bg-primary/12;
+  --uno: text-white bg-#1b3f78;
 }
 
 .dock-btn.is-placeholder {

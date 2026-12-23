@@ -2,9 +2,7 @@
   <div class="eb-card" :style="{ minHeight: height ? height + 'px' : undefined }">
     <div class="eb-card__head">
       <div class="eb-card__title">互动影响</div>
-      <el-select v-model="scope" size="small" style="width: 88px" disabled>
-        <el-option label="累计" value="all" />
-      </el-select>
+      <span class="eb-card__scope">累计</span>
     </div>
     <div class="eb-engage__list">
       <div v-for="item in items" :key="item.key" class="eb-engage__item" @click="goNote">
@@ -14,6 +12,9 @@
         <div class="eb-engage__meta">
           <div class="eb-engage__label">{{ item.label }}</div>
           <div class="eb-engage__hint">来自笔记互动字段汇总</div>
+          <div class="eb-engage__bar">
+            <i :style="{ width: item.bar + '%', background: item.color }"></i>
+          </div>
         </div>
         <div class="eb-engage__value">{{ formatNum(item.value) }}</div>
       </div>
@@ -22,7 +23,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useEbHomeDashboard } from './useEbHomeDashboard.js';
 
@@ -37,35 +38,41 @@ defineProps({
 });
 
 const router = useRouter();
-const scope = ref('all');
 const { data, refresh } = useEbHomeDashboard();
 
 const items = computed(() => {
   const e = data.value?.engage || {};
+  const likes = Number(e.likes) || 0;
+  const bookmarks = Number(e.bookmarks) || 0;
+  const views = Number(e.views) || 0;
+  const max = Math.max(likes, bookmarks, views, 1);
   return [
     {
       key: 'likes',
       label: '总点赞',
-      value: e.likes ?? 0,
+      value: likes,
+      bar: Math.round((likes * 100) / max),
       icon: 'fa fa-thumbs-o-up',
-      color: '#3ecf8e',
-      bg: 'rgba(62,207,142,0.14)'
+      color: '#1a8f62',
+      bg: '#e3f5ec'
     },
     {
       key: 'bookmarks',
       label: '总收藏',
-      value: e.bookmarks ?? 0,
+      value: bookmarks,
+      bar: Math.round((bookmarks * 100) / max),
       icon: 'fa fa-bookmark-o',
-      color: '#4A90E2',
-      bg: 'rgba(74,144,226,0.12)'
+      color: '#2b63d6',
+      bg: '#e7eefc'
     },
     {
       key: 'views',
       label: '总浏览',
-      value: e.views ?? 0,
+      value: views,
+      bar: Math.round((views * 100) / max),
       icon: 'fa fa-eye',
-      color: '#f5a623',
-      bg: 'rgba(245,166,35,0.14)'
+      color: '#c47a12',
+      bg: '#f8eedc'
     }
   ];
 });
@@ -86,12 +93,12 @@ defineExpose({ refresh });
 .eb-card {
   height: 100%;
   box-sizing: border-box;
-  margin: 4px;
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(230, 238, 248, 0.95);
-  box-shadow: 0 6px 18px rgba(74, 144, 226, 0.08);
+  margin: 0;
+  padding: 16px 16px 14px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid #d5deeb;
+  box-shadow: 0 10px 28px rgba(18, 32, 58, 0.08);
   display: flex;
   flex-direction: column;
 }
@@ -103,16 +110,21 @@ defineExpose({ refresh });
 }
 
 .eb-card__title {
-  font-size: 15px;
-  font-weight: 700;
-  color: #1f2a44;
+  font-size: 16px;
+  font-weight: 720;
+  color: #12203a;
+}
+
+.eb-card__scope {
+  font-size: 12px;
+  color: #5d6d86;
 }
 
 .eb-engage__list {
-  margin-top: 18px;
+  margin-top: 14px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   flex: 1;
 }
 
@@ -128,13 +140,13 @@ defineExpose({ refresh });
 }
 
 .eb-engage__item:hover {
-  background: rgba(74, 144, 226, 0.06);
+  background: #f3f6fb;
 }
 
 .eb-engage__icon {
   width: 42px;
   height: 42px;
-  border-radius: 14px;
+  border-radius: 13px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -143,19 +155,33 @@ defineExpose({ refresh });
 
 .eb-engage__label {
   font-size: 14px;
-  font-weight: 600;
-  color: #1f2a44;
+  font-weight: 650;
+  color: #12203a;
 }
 
 .eb-engage__hint {
   margin-top: 2px;
   font-size: 12px;
-  color: #8a97ad;
+  color: #5d6d86;
+}
+
+.eb-engage__bar {
+  margin-top: 6px;
+  height: 5px;
+  background: #e8eef6;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.eb-engage__bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
 }
 
 .eb-engage__value {
   font-size: 20px;
-  font-weight: 700;
-  color: #1f2a44;
+  font-weight: 750;
+  color: #12203a;
 }
 </style>

@@ -1,6 +1,6 @@
 ﻿# sailflow · doc/sail
 
-引擎侧设计与能力说明索引。**版本口径：1.0.0**（2026-12-06 文档收口；NuGet `sailflow.pure` / `ext` / `biz` 已打）。
+引擎侧设计与能力说明索引。**版本口径：1.0.6**（2026-12-23；NuGet `sailflow.pure` / `ext` / `biz`。办理动词面按稳定契约；本版钩子契约有改，加签尽席重开原号）。
 
 入口：[特性说明-引擎能力基线.md](./特性说明-引擎能力基线.md) · [目录-全功能地图.md](./目录-全功能地图.md) · [目录-能力成熟度.md](./目录-能力成熟度.md)。安装与打包见 [../../packfile/readme.md](../../packfile/readme.md)。
 
@@ -42,7 +42,7 @@ dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
 | [专题-待办推送.md](./OA/专题-待办推送.md) | TaskNotifier · Outbox/Reliable · 门户日程/邮件 · ≠ 抄送 |
 | [专题-抄送.md](./OA/专题-抄送.md) | 产品抄送箱 · 已阅 · WfCopyto · ≠ 知会席/沟通。拍板：`FlowOperation.Copyto`，仍不进办理条 Gate |
 | [专题-多人办理模式.md](./OA/专题-多人办理模式.md) | Leave：会签/或签/抢办/组/队长 · 时刻 B · ≠ 按钮 |
-| [专题-认领.md](./OA/专题-认领.md) | 或签可选独占 TakeOn · 仅 Race/GroupRace · **1.0.0** 引擎齐、宿主码表/办理条已回挂 |
+| [专题-认领.md](./OA/专题-认领.md) | 或签可选独占 TakeOn · 仅 Race/GroupRace · 引擎齐、宿主码表默认开、办理条已回挂 |
 | [专题-会签.md](./OA/专题-会签.md) | 比例会签 · vetoPolicy · 票签 Yes/No/None · 反对席 ≠ 硬驳回 |
 | [专题-流转分支条件.md](./OA/专题-流转分支条件.md) | 连线条件 · 网关 · 条件袋 · UseNextStepRoute |
 | [专题-超前选人.md](./OA/专题-超前选人.md) | 发起预选后续人 · Preselect · ≠ FutureAssignee 动词 |
@@ -78,14 +78,18 @@ dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
 | [专题-办理人权重与委托体系.md](./theme/专题-办理人权重与委托体系.md) | Weight / EffectiveWeight / 委托代批；与转办·委派划界 |
 | [专题-节点实例与任务.md](./theme/专题-节点实例与任务.md) | ActInstance ↔ Task 职责、基数、主/子与 OA 原语落库 |
 | [专题-并行汇聚.md](./theme/专题-并行汇聚.md) | **P2 已接线**：指定支 branches；设计器双相位 UI；JoinPolicy / cancelRemaining / EOr |
+| [专题-汇聚离开后迟到令牌.md](./theme/专题-汇聚离开后迟到令牌.md) | **已落地**：三策略 + ContinueForward 静默；DB/真人 E2E 属测试 backlog |
 | [专题-Task办理主体.md](./theme/专题-Task办理主体.md) | Task 多维办理主体：SignKind+SignId；精确人 vs 模糊部门/角色/池 |
 | [专题-办理任务对象属性含义界定.md](./theme/专题-办理任务对象属性含义界定.md) | **全局认定**：Task 分袋；SignKind 表关联/Fake；TaskType=预期执行者（⊥ SignKind） |
+| [专题-办理角色.md](./theme/专题-办理角色.md) | **设计契约**：主办/协办/知会三角色；平行解析；与沟通/抄送划界 |
 | [专题-节点实例临时子规则.md](./theme/专题-节点实例临时子规则.md) | **已落地**：AI Leave 快照；加签改写子 Leave；TryCanLeave 统一判定 |
 | [专题测试.md](./theme/专题测试.md) | OA 办理真人点验（一文档）：通过/加签/沟通/驳回/退回/返送已过 |
 | [专题-流程实例标题与业务字段.md](./theme/专题-流程实例标题与业务字段.md) | 流程实例标题与业务字段契约 |
 | [专题-钩子治理与同事务可观测.md](./theme/专题-钩子治理与同事务可观测.md) | **P0+P1 已落地**：Log 契约、Sync/CreateHook 软超时、Notifier/Outbox 日志；P2 可选 |
 | [专题-Bug治理-Sync钩子同事务自锁.md](./theme/专题-Bug治理-Sync钩子同事务自锁.md) | **案例库**：第二连接自锁指纹 / 评审检查单 |
 | [专题-对象解析器.md](./theme/专题-对象解析器.md) | **本切片已完成**（A0–A6 / B0–B3）；附录[范围注册清单](./theme/专题-对象解析器-范围注册清单.md) |
+| [专题-办理工具栏与按钮呈现.md](./theme/专题-办理工具栏与按钮呈现.md) | **已接线**：页头工具栏分层；Custom；Scope→选人；`TryLoadScopeCandidates` |
+| [专题-办理缓急与提醒HurryTips.md](./theme/专题-办理缓急与提醒HurryTips.md) | **已接线**：`Hurry`/`Tips`/`RowPara.remindWay`；与 `Idx` 队列序号划界 |
 | [专题-IStorage.md](./theme/专题-IStorage.md) | **已完工**：十二件套 + pure 净；宿主经槽位自定义（非欠债） |
 
 ## 目录

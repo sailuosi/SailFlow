@@ -67,7 +67,32 @@ function updateExpandedKeys() {
     expandedKeys.value = [];
     return;
   }
+  // 首页目录只做选中高亮，不自动展开子项
+  if (selectedKey.value === 'baisse') {
+    expandedKeys.value = [];
+    return;
+  }
   expandedKeys.value = routeStore.getSelectedMenuKeyPath(selectedKey.value);
+}
+
+function findSelectedEl(root: HTMLElement): HTMLElement | null {
+  const activeItem = root.querySelector('.el-menu-item.is-active') as HTMLElement | null;
+  if (activeItem) return activeItem;
+  const activeSub = root.querySelector('.el-sub-menu.is-active > .el-sub-menu__title') as HTMLElement | null;
+  if (activeSub) return activeSub;
+  const key = String(selectedKey.value || '');
+  if (!key) return null;
+  const nodes = root.querySelectorAll('.el-menu-item, .el-sub-menu');
+  for (const node of nodes) {
+    const index = (node as HTMLElement & { __vueParentComponent?: { props?: { index?: string } } }).__vueParentComponent
+      ?.props?.index;
+    if (String(index || '') !== key) continue;
+    if (node.classList.contains('el-sub-menu')) {
+      return node.querySelector(':scope > .el-sub-menu__title') as HTMLElement | null;
+    }
+    return node as HTMLElement;
+  }
+  return null;
 }
 
 function findMenu(menus: App.Global.Menu[], key: string): App.Global.Menu | undefined {
@@ -102,17 +127,21 @@ function measureActiveItem(): CapsuleGeom | null {
   const root = menuRootRef.value;
   if (!root) return null;
 
-  const active = root.querySelector('.el-menu-item.is-active') as HTMLElement | null;
+  const active = findSelectedEl(root);
   if (!active) return null;
+  root.querySelectorAll('.vc-selected').forEach(el => el.classList.remove('vc-selected'));
+  active.classList.add('vc-selected');
 
   const rootRect = root.getBoundingClientRect();
   const itemRect = active.getBoundingClientRect();
+  const insetX = isVerticalCard.value ? 0 : HORIZONTAL_INSET;
+  const insetY = isVerticalCard.value ? 0 : VERTICAL_INSET;
 
   return {
-    top: itemRect.top - rootRect.top + root.scrollTop + VERTICAL_INSET,
-    left: itemRect.left - rootRect.left + root.scrollLeft + HORIZONTAL_INSET,
-    width: Math.max(0, itemRect.width - HORIZONTAL_INSET * 2),
-    height: Math.max(0, itemRect.height - VERTICAL_INSET * 2)
+    top: itemRect.top - rootRect.top + root.scrollTop + insetY,
+    left: itemRect.left - rootRect.left + root.scrollLeft + insetX,
+    width: Math.max(0, itemRect.width - insetX * 2),
+    height: Math.max(0, itemRect.height - insetY * 2)
   };
 }
 
@@ -284,42 +313,67 @@ onUnmounted(() => {
 
 .vc-menu-root.is-card :deep(.vc-el-menu) {
   --el-menu-bg-color: transparent;
-  /* 叶子项默认 hover；父级 title 再用更高不透明度覆盖 */
-  --el-menu-hover-bg-color: rgb(255 255 255 / 0.4);
+  --el-menu-text-color: #3d4d68;
+  --el-menu-hover-text-color: #12203a;
+  --el-menu-active-color: #3d4d68;
+  --el-menu-hover-bg-color: #eef3fb;
   position: relative;
   z-index: 1;
+  padding: 0;
 }
 
 .vc-menu-root.is-card :deep(.el-menu-item),
 .vc-menu-root.is-card :deep(.el-sub-menu__title) {
   position: relative;
   z-index: 1;
-  border-radius: 999px;
+  height: 40px;
+  line-height: 40px;
+  border-radius: 12px;
   margin: 2px 0;
+  padding: 0 12px !important;
+  color: #3d4d68;
+}
+
+.vc-menu-root.is-card :deep(.el-sub-menu.is-active > .el-sub-menu__title),
+.vc-menu-root.is-card :deep(.el-sub-menu.is-active > .el-sub-menu__title:hover) {
+  background-color: transparent !important;
+  color: #3d4d68 !important;
+}
+
+.vc-menu-root.is-card :deep(.el-sub-menu.is-active > .el-sub-menu__title .el-icon),
+.vc-menu-root.is-card :deep(.el-sub-menu.is-active > .el-sub-menu__title svg),
+.vc-menu-root.is-card :deep(.el-sub-menu.is-active > .el-sub-menu__title .el-sub-menu__icon-arrow) {
+  color: #3d4d68;
 }
 
 .vc-menu-root.is-card :deep(.el-menu-item.is-active),
-.vc-menu-root.is-card :deep(.el-menu-item.is-active:hover) {
+.vc-menu-root.is-card :deep(.el-menu-item.is-active:hover),
+.vc-menu-root.is-card :deep(.vc-selected),
+.vc-menu-root.is-card :deep(.vc-selected:hover) {
   background-color: transparent !important;
+  color: #fff !important;
+}
+
+.vc-menu-root.is-card :deep(.el-menu-item.is-active .el-icon),
+.vc-menu-root.is-card :deep(.el-menu-item.is-active svg),
+.vc-menu-root.is-card :deep(.vc-selected .el-icon),
+.vc-menu-root.is-card :deep(.vc-selected svg),
+.vc-menu-root.is-card :deep(.vc-selected .el-sub-menu__icon-arrow) {
+  color: #fff;
 }
 
 /* 仅 hover 加深；不要绑 is-opened，否则父级展开会像「激活变深」 */
 .vc-menu-root.is-card :deep(.el-sub-menu__title:hover) {
-  background-color: rgb(255 255 255 / 0.72) !important;
+  background-color: #eef3fb !important;
 }
 
 .vc-active-capsule {
   position: absolute;
   z-index: 0;
   pointer-events: none;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.42);
-  backdrop-filter: blur(12px) saturate(1.35);
-  -webkit-backdrop-filter: blur(12px) saturate(1.35);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.65),
-    0 0 0 0.5px rgb(255 255 255 / 0.35),
-    0 4px 14px rgb(31 38 135 / 0.08);
+  border-radius: 12px;
+  background: #1b3f78;
+  box-shadow: 0 8px 18px rgba(27, 63, 120, 0.22);
   transition: opacity 0.18s ease;
   will-change: top, left, width, height;
 }

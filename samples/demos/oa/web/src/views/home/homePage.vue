@@ -1,22 +1,36 @@
 ﻿<template>
   <div class="home-page">
-    <BorderlessDiv>
+    <BorderlessDiv
+      :margin-top="14"
+      :margin-right="14"
+      :margin-bottom="14"
+      :margin-left="homeLeft"
+    >
       <paotal v-if="portalKey || portalOid" :name="portalKey" :oid="portalOid" :disabled="true" />
     </BorderlessDiv>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onActivated, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onActivated, onMounted, onUnmounted, ref } from 'vue';
 import paotal from '@/ui/portal/paotal.vue';
 import { getHomePortal } from '@/api/system/portalCommon.js';
 import mittBus from '@/utils/mitt';
+import { useAppStore } from '@/store/modules/app';
+import { useThemeStore } from '@/store/modules/theme';
 
 defineOptions({ name: 'HomePage' });
 
 const portalKey = ref('');
 const portalOid = ref('');
 const currentPageCode = ref('home');
+const appStore = useAppStore();
+const themeStore = useThemeStore();
+const homeLeft = computed(() => {
+  if (appStore.isMobile) return 14;
+  const sider = appStore.siderCollapse ? themeStore.sider.collapsedWidth : themeStore.sider.width;
+  return 14 + sider + 14;
+});
 
 /** 从 getHomePortal 响应中解析门户行 */
 function parseHomePortalRow(res: any) {
@@ -82,8 +96,7 @@ onActivated(() => {
   height: 100%;
   min-height: 0;
   background:
-    linear-gradient(135deg, rgba(74, 144, 226, 0.22), rgba(255, 255, 255, 0.35)),
-    radial-gradient(circle at 80% 20%, rgba(126, 200, 255, 0.45), transparent 45%),
-    linear-gradient(160deg, #d7e9fb 0%, #eef5fc 45%, #f7fbff 100%);
+    radial-gradient(900px 420px at 78% -8%, rgba(74, 122, 196, 0.38), transparent 58%),
+    linear-gradient(165deg, #b7cbe6 0%, #d5e1f1 46%, #e7eef6 100%);
 }
 </style>

@@ -52,8 +52,8 @@ const cards = computed(() => {
       spark: sparks.topic || [],
       path: '/officeman/topic',
       icon: 'fa fa-lightbulb-o',
-      color: '#4A90E2',
-      iconBg: 'rgba(74,144,226,0.12)'
+      color: '#2b63d6',
+      iconBg: '#e7eefc'
     },
     {
       key: 'mat',
@@ -63,8 +63,8 @@ const cards = computed(() => {
       spark: sparks.mat || [],
       path: '/officeman/material',
       icon: 'fa fa-folder-o',
-      color: '#f5a623',
-      iconBg: 'rgba(245,166,35,0.14)'
+      color: '#c47a12',
+      iconBg: '#f8eedc'
     },
     {
       key: 'note',
@@ -74,8 +74,8 @@ const cards = computed(() => {
       spark: sparks.note || [],
       path: '/officeman/note',
       icon: 'fa fa-file-text-o',
-      color: '#4A90E2',
-      iconBg: 'rgba(74,144,226,0.12)'
+      color: '#2b63d6',
+      iconBg: '#e7eefc'
     },
     {
       key: 'published',
@@ -85,8 +85,8 @@ const cards = computed(() => {
       spark: sparks.published || [],
       path: '/officeman/topic',
       icon: 'fa fa-check-circle',
-      color: '#3ecf8e',
-      iconBg: 'rgba(62,207,142,0.14)'
+      color: '#1a8f62',
+      iconBg: '#e3f5ec'
     }
   ];
 });
@@ -102,58 +102,76 @@ defineExpose({ refresh });
 .eb-statbar {
   height: 100%;
   box-sizing: border-box;
-  padding: 4px;
+  padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
+  container-type: inline-size;
 }
 
 .eb-statbar__card {
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(230, 238, 248, 0.95);
-  box-shadow: 0 6px 18px rgba(74, 144, 226, 0.08);
-  padding: 14px 14px 12px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid #d5deeb;
+  box-shadow: 0 10px 28px rgba(18, 32, 58, 0.08);
+  padding: 16px;
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 10px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
   align-items: center;
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  min-width: 0;
+  transition: border-color 0.15s ease;
 }
 
 .eb-statbar__card:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 10px 22px rgba(74, 144, 226, 0.14);
+  border-color: #b7c8e2;
 }
 
 .eb-statbar__icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
+  font-size: 18px;
+}
+
+.eb-statbar__main {
+  min-width: 0;
 }
 
 .eb-statbar__label {
   font-size: 12px;
-  color: #7a889f;
+  color: #5d6d86;
+  white-space: nowrap;
 }
 
 .eb-statbar__value {
   margin-top: 2px;
-  font-size: 22px;
-  font-weight: 700;
-  color: #1f2a44;
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  color: #12203a;
   line-height: 1.1;
 }
 
 .eb-statbar__sub {
-  margin-top: 4px;
+  margin-top: 5px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+@container (max-width: 860px) {
+  .eb-statbar__card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .eb-statbar :deep(.eb-spark) {
+    display: none;
+  }
 }
 
 @media (max-width: 1100px) {

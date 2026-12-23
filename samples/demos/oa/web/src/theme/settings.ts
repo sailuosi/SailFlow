@@ -52,7 +52,7 @@ export const themeSettings: App.Theme.ThemeSetting = {
   fixedHeaderAndTab: true,
   sider: {
     inverted: false,
-    width: 320,
+    width: 228,
     collapsedWidth: 64,
     mixWidth: 90,
     mixCollapsedWidth: 64,

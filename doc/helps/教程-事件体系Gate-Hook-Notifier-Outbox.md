@@ -46,12 +46,15 @@ Gate（推进落库前，可 Reject）
 | **Hook**（`IFlowHook`） | 成功后（同事务） | ❌（Async）/ ⚠️ Sync 可回滚 | 回写业务表、汇总、结束出单 | **Sync**：异常或超时 → FailFast 回滚主事务；**AsyncOutbox**：失败进 Outbox 重试，不拖垮已提交流程 |
 | **Tx 生命周期 Hook** | commit 后 / 未提交失败 | ❌ | 观测、审计旁路、提交后通知 | **仅 Sync BestEffort**；不改 Success/原异常；`Kit=null`；禁 AsyncOutbox |
 | **Notifier**（`ITaskNotifier`） | 待办生命周期旁路 | ❌ | 邮件 / IM / HTTP 推送 | 默认走 Outbox；通道失败可隔离（见 `TaskNotifyChannelBase`） |
+| **Tasks Notifier**（`ITasksNotifier`） | 一次办理 Scope 收成批 | ❌ | 门户 / IM 批推 | `AddTasksNotifier`；提交前按 `ProcessInstanceId` 收成 `TasksNotifyContext`。旧 `ITaskNotifier` 仍逐条 Drain |
 | **Outbox**（`sf_hook_outbox`） | Async Hook / Notifier 入队 | ❌ | 可靠补调、重试、死信复活 | 写入与流转同库事务；消费由 Drain 独立执行 |
 
 **重要区分**
 
 - Gate = **流转前业务校验**；待办人解析是 **Assignee / Selector 管道**，二者不是一回事（见 [特性说明-待办人管道.md](../sail/特性说明-待办人管道.md)）。
 - Notifier ≠ 抄送；抄送应独立通道，不要塞进待办推送。
+- 重开待办订 `OnTaskReopened`；只订 `OnTaskCreated` 收不到重开。订阅 `TaskKinds` 须含 `Reopened`。
+- 动作批走 `ITasksNotifier` / `AddTasksNotifier`，与逐条 `ITaskNotifier`、高负荷 `ITaskNotifys` 分档。
 
 ---
 

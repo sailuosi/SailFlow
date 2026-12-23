@@ -1,6 +1,6 @@
 ﻿# 中国式 OA 审批要素（办理动词）
 
-> 状态：**现行对照说明**（2026-11-01；**2026-11-27** 码表分层回写）  
+> 状态：**现行对照说明**（2026-11-01；**2026-11-27** 码表分层回写；**2026-12-23** 按 1.0.6 码表与反转口径回写）  
 > 用途：用「场景 → Sail 编码 → 执行含义」固化中国式办公审批里常见办理动词；指导按钮码表、引擎命令与产品文案，避免和 AntFlow/其它 BPM 产品名词一一硬套。  
 > 权威码表（已入办理条）：宿主 `SailButtonsCatalog` / `buttonsCatalog.ts` · [宿主 sailflow-buttons-capability.md](../../../sleveen-admin/doc/sailflow-buttons-capability.md)  
 > 关联：[特性说明-引擎能力基线.md](./特性说明-引擎能力基线.md) · [特性说明-待办人管道.md](./特性说明-待办人管道.md) · [存疑参考功能点.md](./talk/存疑参考功能点.md) · [todo-产品缺口.md](./dev/todo-产品缺口.md) · [专题-流转动作骨架.md](./theme/专题-流转动作骨架.md)（动词扩展配方，已落地） · [OA/专题-批示意见区.md](./OA/专题-批示意见区.md)（分组批示墙，≠ 办理动词）
@@ -28,9 +28,10 @@
 | 场景 / 常用名 | Sail 编码 | 引擎 / Host | 执行含义（产品语义） |
 |---------------|-----------|-------------|----------------------|
 | 通过 / 同意 / 审批通过 | `Approve` | `RunProcess` | 当前待办人办结本任务并按图推进；受 Leave（抢办/会签等）约束 |
+| 票签 | `VoteSubmit` | `RunProcess` | 会签 Collaborate + Vote 节点办理条入口，与通过同命令；态度 Yes/No/None；码表默认关。细表 [OA/专题-会签.md](./OA/专题-会签.md) |
 | 驳回 / 拒绝 | `Reject` | `RejectProcess` | **极简**：办理人不选目标/不选人；设计期 `RejectMode`=Terminate\|Previous（默认）\|Starter\|Specified；人取历史办结人。**≠** 作废（`Discard`）；**≠** 退回两维；ApprovalOrSplit 拒绝边仍是网关分流 |
 | 退回 / 回退 / 打回 | `SendBack` | `SendBackProcess` | 运行时可选目标（Prev/Starter/History）× 再发送（`sendBackTarget` × `resubmitMode`）；流程多继续可再提交 |
-| 加签 | `SignForward` | `SignForwardProcess` | 在会签/加签语义下增加审批人（与 AntFlow「加批生新节点」需区分，见 §4）；细表见 [OA/专题-改签.md](./OA/专题-改签.md) |
+| 加签 | `SignForward` | `SignForwardProcess` | 在会签/加签语义下增加审批人（与 AntFlow「加批生新节点」需区分，见 §4）。1.0.6：前加签尽席 CAS 重开原 `TaskId`，点火 `Reopened` / `OnTaskReopened`；细表见 [OA/专题-改签.md](./OA/专题-改签.md) |
 | 沟通 | `Consult` | `ConsultProcess` | 建参与者待办（`AssigneeRole=1`）；锁定发起人审批至全员阅办或收回；阅办=`Acknowledge`，收回=`RecallConsult`；细表见 [OA/专题-沟通.md](./OA/专题-沟通.md) |
 | 阅办 | `Acknowledge` | `AcknowledgeProcess` | 参与者关闭自己的沟通待办（无审批推进权） |
 | 收回沟通 | `RecallConsult` | `RecallConsultProcess` | 发起人取消未反馈的参与者待办并解锁 |
@@ -40,9 +41,9 @@
 | 跳转 | `Jump` | `JumpProcess` | 管理态跳到指定活动并指定办理人；强管控，慎对终端用户默认开 |
 | 关闭 | `Close` | `CloseProcess` | 结束/关闭实例（管理向）；与终止/作废文案需产品区分 |
 | 修订 | `Revise` | `ReviseProcess` | 修订类路径；码表默认 **enable=false** |
-| 反转 | `Reverse` | `ReverseProcess` | 反转/回转类路径，**≠** `SendBack`；默认关，接入前核对场景 |
+| 反转 | `Reverse` | `ReverseProcess` | 反转/回转类路径，**≠** `SendBack`。办结 / 终止 / 取消 / 作废后可返签，重开最后已办人工岗；运行中拒绝。码表默认关 |
 | 转办 | `Transfer` | `TransferProcess` | **个人办结 + 本节点交人，不发生节点流转**（≠ 委派回转）；细表 [OA/专题-转办.md](./OA/专题-转办.md) |
-| 委派 | `Delegate` | `DelegateProcess` | 请人代办；**办结自动回转**原责任人；码表默认关；≠ Surrogate 出差代批 |
+| 委派 | `Delegate` | `DelegateProcess` | 请人代办；办结 **CAS 重开原 `TaskId`** 回转原责任人，不推进；码表默认关；≠ Surrogate 出差代批 |
 | 减签 | `RemoveAssignee` | `RemoveAssigneeProcess` | 移除当前节点未办办理人；禁减至 0；细表 [OA/专题-改签.md](./OA/专题-改签.md) |
 | 改派 | `ChangeAssignee` | `ChangeAssigneeProcess` | 差量改当前节点办理人全集；码表默认关 |
 | 加人 | `AddAssignee` | `AddAssigneeProcess` | 扁节点增量加人（主办）；不改 Leave、不压加签栈；码表默认关 |
@@ -180,3 +181,4 @@ AntFlow 五型 = 上表笛卡尔积中的常见组合，**仅对照别名**（`B
 | 2026-11-16 | 委托一族专项解说：[解说-OA委托动词.md](../helps/解说-OA委托动词.md)（转办/委派现行 + 委托代批候选） |
 | 2026-11-27 | §2 收入已接线动词（转办/委派/减签/改派/加人/认领/催办/终止作废）；§4 收窄为仍候选；场景速查同步 |
 | 2026-12-01 | 关联批示意见区专题（分组墙/态度/Track，非办理动词码表） |
+| 2026-12-23 | §2 补 `VoteSubmit`；加签 / 委派写 1.0.6 重开原号；反转按办结族可返签、运行中拒绝 |
