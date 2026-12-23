@@ -881,8 +881,12 @@ public partial class Wf2XmlController
         try
         {
             query ??= new TaskQuery();
-            if (string.IsNullOrWhiteSpace(query.EndedUserId) && string.IsNullOrWhiteSpace(query.UserId))
-                query.EndedUserId = SailAuthIdentity.RequireAccount(User);
+            var missingUserId = string.IsNullOrWhiteSpace(query.UserId);
+            var missingEndedUserId = string.IsNullOrWhiteSpace(query.EndedUserId);
+            if (missingUserId)
+                query.UserId = SailAuthIdentity.RequireAccount(User);
+            if (missingUserId && missingEndedUserId)
+                query.EndedUserId = query.UserId;
             SailAuthIdentity.BindTaskQueryMine(User, query);
             var (items, total) = _queryService.QueryCompletedTasksPaged(query);
             var result = ResponseResult<List<TaskViewEntity>>.Success(items.ToList());

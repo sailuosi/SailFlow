@@ -58,7 +58,9 @@ public class BizSailWorkbenchListController : ControllerBase
             query.UserId = SailAuthIdentity.RequireAccount(User);
         SailAuthIdentity.BindTaskQueryMine(User, query);
 
-        var (items, total) = _query.QueryReadyTasksPaged(query);
+        var (items, total) = input.Mine
+            ? _query.QueryReadyTasksPaged(query)
+            : _query.QueryReadyTasksMonitorPaged(query);
         var rows = SailWorkbenchListEnricher.EnrichEntities(items, _sail);
         return Ok(PagedResult<Dictionary<string, object?>>.Create(rows, page, size, total));
     }
@@ -70,10 +72,12 @@ public class BizSailWorkbenchListController : ControllerBase
         input ??= new SailWorkbenchQueryInput();
         var page = input.ResolvePage();
         var size = input.ResolvePageSize();
+        var account = SailAuthIdentity.RequireAccount(User);
         var query = new TaskQuery
         {
             BizChannel = string.IsNullOrWhiteSpace(input.Keyword) ? null : input.Keyword.Trim(),
-            EndedUserId = SailAuthIdentity.RequireAccount(User),
+            UserId = account,
+            EndedUserId = account,
             PageIndex = page,
             PageSize = size
         };

@@ -38,8 +38,8 @@ public static class SailAuthIdentity
     }
 
     /// <summary>
-    /// 「我的」待办/已办：仅当客户端传了过滤键时强制为当前 Account；
-    /// 空 UserId 留给管理端全量查询。
+    /// 「我的」待办/已办：仅当客户端传了过滤键时强制为当前 Account。
+    /// 个人分页须带 UserId；管理端全量待办走 QueryReadyTasksMonitorPaged。
     /// </summary>
     public static void BindTaskQueryMine(ClaimsPrincipal? user, TaskQuery? query)
     {

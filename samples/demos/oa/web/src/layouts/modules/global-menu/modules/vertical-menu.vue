@@ -338,6 +338,7 @@ onUnmounted(() => {
 .vc-menu-root.is-card :deep(.el-sub-menu.is-active > .el-sub-menu__title:hover) {
   background-color: transparent !important;
   color: #3d4d68 !important;
+  font-weight: 700;
 }
 
 .vc-menu-root.is-card :deep(.el-sub-menu.is-active > .el-sub-menu__title .el-icon),
@@ -362,9 +363,13 @@ onUnmounted(() => {
   color: #fff;
 }
 
-/* 仅 hover 加深；不要绑 is-opened，否则父级展开会像「激活变深」 */
 .vc-menu-root.is-card :deep(.el-sub-menu__title:hover) {
   background-color: #eef3fb !important;
+}
+
+.vc-menu-root.is-card :deep(.vc-el-menu > .el-sub-menu.is-opened > .el-sub-menu__title:not(.vc-selected)),
+.vc-menu-root.is-card :deep(.vc-el-menu > .el-sub-menu.is-opened > .el-sub-menu__title:not(.vc-selected):hover) {
+  background-color: #d5e2f3 !important;
 }
 
 .vc-active-capsule {
@@ -395,6 +400,11 @@ onUnmounted(() => {
 }
 
 :global(html.dark) .vc-menu-root.is-card :deep(.el-sub-menu__title:hover) {
-  background-color: rgb(255 255 255 / 0.28) !important;
+  background-color: rgb(255 255 255 / 0.14) !important;
+}
+
+:global(html.dark) .vc-menu-root.is-card :deep(.vc-el-menu > .el-sub-menu.is-opened > .el-sub-menu__title:not(.vc-selected)),
+:global(html.dark) .vc-menu-root.is-card :deep(.vc-el-menu > .el-sub-menu.is-opened > .el-sub-menu__title:not(.vc-selected):hover) {
+  background-color: rgb(255 255 255 / 0.22) !important;
 }
 </style>
