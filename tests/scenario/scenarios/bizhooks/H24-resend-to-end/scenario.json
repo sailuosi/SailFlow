@@ -1,0 +1,41 @@
+{
+  "id": "H24-resend-to-end",
+  "suite": "bizhooks",
+  "title": "Resend 后再办到 End：OnProcessResent 且实例 Completed",
+  "tags": ["hooks", "resend", "finish"],
+  "process": {
+    "ref": "../../engine/S08-sendback-resend/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000e8",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver1": { "userId": "u-a1", "userName": "乙" },
+      "approver2": { "userId": "u-a2", "userName": "丙" }
+    },
+    "businessKey": "H24"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver1" } },
+    { "id": "s2", "verb": "approve", "actor": "approver1", "args": { "nextAssignee": "approver2" } },
+    { "id": "s3", "verb": "sendBack", "actor": "approver2" },
+    { "id": "s4", "verb": "resend", "actor": "approver1" },
+    { "id": "s5", "verb": "approve", "actor": "approver2" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 },
+    "hooks": {
+      "match": "orderedSubtree",
+      "calls": [
+        { "hook": "Scene", "payload": { "event": "OnProcessResent" } },
+        { "hook": "Scene", "payload": { "event": "OnActivityCompleted", "operation": "Run" } },
+        { "hook": "ProcessStatus", "payload": { "status": "completed" } },
+        { "hook": "OnFinish" }
+      ],
+      "counts": { "OnFinish": 1 }
+    }
+  },
+  "options": { "keepOnFailure": true }
+}

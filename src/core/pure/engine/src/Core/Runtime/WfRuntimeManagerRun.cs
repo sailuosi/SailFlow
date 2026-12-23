@@ -55,12 +55,18 @@ namespace sailflow.run{
             {
                 if (rx is WfAssigneeException ax)
                     result.ApplyAssigneeException(ax);
+                else if (rx.InnerException is WfGateRejectException)
+                    throw rx.InnerException;
                 else
                 {
                     result.Status = WfExecutedStatus.Failed;
                     result.ExceptionType = WfExceptionType.RunApp_RuntimeError;
                     result.Message = rx.Message;
                 }
+                throw;
+            }
+            catch (WfGateRejectException)
+            {
                 throw;
             }
             catch (System.Exception ex)

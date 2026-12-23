@@ -1,0 +1,34 @@
+{
+  "id": "H19-copyto-created",
+  "suite": "bizhooks",
+  "title": "抄送：OnCopytoCreated 且 Operation=Copyto",
+  "tags": ["hooks", "copyto"],
+  "process": {
+    "ref": "../../engine/S01-linear-approve/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000d1",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver": { "userId": "u-apr", "userName": "乙" },
+      "copy": { "userId": "u-copy", "userName": "抄送人" }
+    },
+    "businessKey": "H19"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver" } },
+    { "id": "s2", "verb": "copyto", "actor": "approver", "args": { "toActor": "copy" } }
+  ],
+  "expect": {
+    "processInstance": { "status": "running" },
+    "openTasks": { "count": 1, "containsActors": ["approver"] },
+    "hooks": {
+      "match": "orderedSubtree",
+      "calls": [
+        { "hook": "Scene", "payload": { "event": "OnCopytoCreated", "operation": "Copyto" } }
+      ]
+    }
+  },
+  "options": { "keepOnFailure": true }
+}

@@ -30,6 +30,9 @@ public static class BizFlowFieldsHookExtensions
             o.Events =
             [
                 EventFireTypeEnum.OnTaskCreated,
+                EventFireTypeEnum.OnTaskReopened,
+                EventFireTypeEnum.OnTaskCancelled,
+                EventFireTypeEnum.OnTaskEntrusted,
                 EventFireTypeEnum.OnActivityReady,
                 EventFireTypeEnum.OnProcessContinued,
                 EventFireTypeEnum.OnProcessCompleted,
@@ -37,7 +40,10 @@ public static class BizFlowFieldsHookExtensions
                 EventFireTypeEnum.OnProcessClosed,
                 EventFireTypeEnum.OnProcessCanceled,
                 EventFireTypeEnum.OnProcessDiscarded,
-                EventFireTypeEnum.OnProcessTerminated
+                EventFireTypeEnum.OnProcessTerminated,
+                EventFireTypeEnum.OnProcessReversed,
+                EventFireTypeEnum.OnProcessJumped,
+                EventFireTypeEnum.OnProcessResent
             ];
         });
     }

@@ -47,6 +47,8 @@ namespace sailflow.lanes
             {
                 if (Context != null)
                     Context.CommandOperation = Operation;
+                using (FlowCommandAmbient.Push(Context))
+                {
                 if (!TryLoadContext(out var ctx, result))
                 {
                     SailFailLog.ResultNotSuccess(Sail, SailLogCategories.AssigneeAction, action, result);
@@ -107,6 +109,7 @@ namespace sailflow.lanes
 
                 if (FireTaskLifecycleAfterCore)
                     OnFireTaskLifecycleAfterCore(ctx);
+                }
             }
             catch (Exception e)
             {

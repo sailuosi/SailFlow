@@ -54,14 +54,17 @@ namespace sailflow.lanes
             {
                 if (Context != null)
                     Context.CommandOperation = Operation;
-                // Factory 内常 result = new WfExecutedResult()，必须 ref 才能带回 Exception/Message
-                if (!TryLoadContext(out var ctx, ref result))
+                using (FlowCommandAmbient.Push(Context))
                 {
-                    SailFailLog.ResultNotSuccess(Sail, SailLogCategories.Transition, GetType().Name, result);
-                    return result;
-                }
+                    // Factory 内常 result = new WfExecutedResult()，必须 ref 才能带回 Exception/Message
+                    if (!TryLoadContext(out var ctx, ref result))
+                    {
+                        SailFailLog.ResultNotSuccess(Sail, SailLogCategories.Transition, GetType().Name, result);
+                        return result;
+                    }
 
-                return RunGateCoreHook(ctx, result);
+                    return RunGateCoreHook(ctx, result);
+                }
             }
             catch (Exception e)
             {
@@ -79,14 +82,17 @@ namespace sailflow.lanes
             {
                 if (Context != null)
                     Context.CommandOperation = Operation;
-                if (result.Status == WfExecutedStatus.Exception || runtime == null)
+                using (FlowCommandAmbient.Push(Context))
                 {
-                    SailFailLog.ResultNotSuccess(Sail, SailLogCategories.Transition, GetType().Name, result);
-                    return result;
-                }
+                    if (result.Status == WfExecutedStatus.Exception || runtime == null)
+                    {
+                        SailFailLog.ResultNotSuccess(Sail, SailLogCategories.Transition, GetType().Name, result);
+                        return result;
+                    }
 
-                var ctx = ToContext(runtime);
-                return RunGateCoreHook(ctx, result);
+                    var ctx = ToContext(runtime);
+                    return RunGateCoreHook(ctx, result);
+                }
             }
             catch (Exception e)
             {
@@ -174,6 +180,13 @@ namespace sailflow.lanes
 
         WfExecutedResult Fail(WfExecutedResult result, Exception e)
         {
+            if (e is WfGateRejectException gate)
+            {
+                gate.ApplyTo(result);
+                SailFailLog.ResultNotSuccess(Sail, SailLogCategories.Transition, GetType().Name, result);
+                return result;
+            }
+
             result.Status = WfExecutedStatus.Failed;
             result.Message = FormatFailedMessage(e);
             ApplyFailedExceptionType(result, e);

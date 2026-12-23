@@ -62,6 +62,11 @@ namespace sailflow.run{
                 WfExecutedResult.ApplyAssigneeException(ax);
                 ILogManager.RecordLog(Sail, WfDefine.WF_PROCESS_RUN_ERROR, LogEventType.Error, LogPriority.High, CmdContext, ax);
             }
+            catch (WfGateRejectException gx)
+            {
+                gx.ApplyTo(WfExecutedResult);
+                ILogManager.RecordLog(Sail, WfDefine.WF_PROCESS_RUN_ERROR, LogEventType.Error, LogPriority.High, CmdContext, gx);
+            }
             catch (WfRuntimeException rx)
             {
                 WfExecutedResult.Status = WfExecutedStatus.Exception;

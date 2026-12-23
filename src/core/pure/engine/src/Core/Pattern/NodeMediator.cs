@@ -234,6 +234,8 @@ namespace sailflow.run{
             if (subContext != null)
                 subContext.CommandOperation = FlowOperation.Start;
 
+            using (FlowCommandAmbient.Push(subContext ?? FlowCommandAmbient.Current))
+            {
             var startActivity = runtime.ProcessModel?.GetStartActivity();
             var gateCtx = FlowCapabilityPipeline.BuildGateContext(
                 Sail, kit, subContext, runtime.ProcessInstanceId, null, null, FlowOperation.Start);
@@ -246,8 +248,9 @@ namespace sailflow.run{
             var gateResult = WfExecutedResult.Default();
             if (!FlowCapabilityPipeline.TryGate(Sail, kit, gateCtx, gateResult))
             {
-                throw new WfRuntimeException(
-                    gateResult.Message ?? "Sub-process Start Gate rejected.");
+                runtime.WfExecutedResult?.ApplyGateReject(
+                    HookResult.Reject(gateResult.Message, gateResult.ValidationCode, gateResult.ValidationDetails));
+                throw new WfGateRejectException(gateResult);
             }
 
             runtime.Execute(kit);
@@ -263,6 +266,7 @@ namespace sailflow.run{
                 Sail, kit, subContext, pi, runtime.RunningActivityInstance, null,
                 EventFireTypeEnum.OnProcessStarted, FlowOperation.Start);
             FlowCapabilityPipeline.AfterSuccess(Sail, kit, hookCtx, EventFireTypeEnum.OnProcessStarted);
+            }
         }
 
         /// <summary>活动生命周期走 Gate/Hook 三轨（不再走 EventSubscriptionList）。</summary>
@@ -285,7 +289,7 @@ namespace sailflow.run{
                 ai,
                 ActivityForwardContext.TaskId,
                 eventType,
-                FlowOperation.Run);
+                context.CommandOperation ?? FlowOperation.Run);
             var def = ActivityForwardContext.CurrentActivity
                 ?? LinkContext?.CurrentActivity
                 ?? LinkContext?.FromActivity;
@@ -395,6 +399,10 @@ namespace sailflow.run{
                 {
                     this.WfNodeMediatedResult = mediatorResult[0];
                 }
+            }
+            catch (WfGateRejectException)
+            {
+                throw;
             }
             catch (System.Exception ex)
             {
@@ -1319,7 +1327,9 @@ namespace sailflow.run{
         protected virtual string InsertActivityInstance(ActivityInstanceEntity activityInstance,
             SQLBuilder kit)
         {
-            return IActivityInstanceManager.Insert(kit, activityInstance);
+            var context = ActivityForwardContext?.ActivityResource?.Context
+                ?? FlowCommandAmbient.Current;
+            return IActivityInstanceManager.Insert(kit, activityInstance, context);
         }
 
         /// <summary>
@@ -1484,7 +1494,7 @@ namespace sailflow.run{
                 activityInstance,
                 null,
                 eventType,
-                FlowOperation.Run);
+                context.CommandOperation ?? FlowOperation.Run);
             FlowCapabilityPipeline.AfterSuccess(Sail, kit, hookCtx, eventType);
         }
 

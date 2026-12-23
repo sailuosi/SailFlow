@@ -60,6 +60,13 @@ public static class BizHookProbes
                 o.Match = HookMatch.All;
             });
 
+        services.AddGate(
+            new ProbeActivityGate("SubStartGate", ledger, "SubStart_1", "H18_BLOCK"),
+            o =>
+            {
+                o.Match = HookMatch.All;
+            });
+
         services.AddHook(
             new ProbeFlowHook("SyncRewrite", ledger, ctx => new Dictionary<string, string>
             {
@@ -92,8 +99,14 @@ public static class BizHookProbes
                     EventFireTypeEnum.OnProcessJumped,
                     EventFireTypeEnum.OnProcessResent,
                     EventFireTypeEnum.OnProcessReversed,
+                    EventFireTypeEnum.OnProcessSendBacked,
+                    EventFireTypeEnum.OnProcessWithdrawn,
                     EventFireTypeEnum.OnTaskCancelled,
-                    EventFireTypeEnum.OnTaskEntrusted
+                    EventFireTypeEnum.OnTaskEntrusted,
+                    EventFireTypeEnum.OnTaskCreated,
+                    EventFireTypeEnum.OnTaskReopened,
+                    EventFireTypeEnum.OnActivityCompleted,
+                    EventFireTypeEnum.OnCopytoCreated
                 ];
             });
 
@@ -107,6 +120,30 @@ public static class BizHookProbes
                 o.Match = HookMatch.All;
                 o.Mode = HookMode.Sync;
                 o.Events = [EventFireTypeEnum.OnProcessReversed];
+            });
+
+        services.AddHook(
+            new ProbeFlowHook("TaskCreated", ledger, ctx => new Dictionary<string, string>
+            {
+                ["event"] = ctx.EventType.ToString()
+            }),
+            o =>
+            {
+                o.Match = HookMatch.All;
+                o.Mode = HookMode.Sync;
+                o.Events = [EventFireTypeEnum.OnTaskCreated];
+            });
+
+        services.AddHook(
+            new ProbeFlowHook("TaskReopened", ledger, ctx => new Dictionary<string, string>
+            {
+                ["event"] = ctx.EventType.ToString()
+            }),
+            o =>
+            {
+                o.Match = HookMatch.All;
+                o.Mode = HookMode.Sync;
+                o.Events = [EventFireTypeEnum.OnTaskReopened];
             });
 
         services.AddHook(

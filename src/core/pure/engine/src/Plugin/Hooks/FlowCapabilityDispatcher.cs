@@ -597,7 +597,8 @@ namespace sailflow.hooks
 
             var eventType = kind switch
             {
-                TaskNotifyKind.Created or TaskNotifyKind.Reopened => EventFireTypeEnum.OnTaskCreated,
+                TaskNotifyKind.Created => EventFireTypeEnum.OnTaskCreated,
+                TaskNotifyKind.Reopened => EventFireTypeEnum.OnTaskReopened,
                 TaskNotifyKind.Urged => EventFireTypeEnum.OnTaskUrged,
                 TaskNotifyKind.Cancelled => EventFireTypeEnum.OnTaskCancelled,
                 TaskNotifyKind.Entrusted => EventFireTypeEnum.OnTaskEntrusted,
@@ -640,7 +641,7 @@ namespace sailflow.hooks
                 SignId = ctx.UserId,
                 SignName = ctx.UserName,
                 EventType = eventType,
-                Operation = FlowOperation.Run,
+                Operation = FlowOperation.Copyto,
                 Kit = kit
             };
             RunSyncHooks(kit, hookCtx, eventType);
@@ -1175,36 +1176,69 @@ namespace sailflow.hooks
             FlowCommandContext context,
             TaskNotifyKind kind)
         {
-            if (kind is not (TaskNotifyKind.Entrusted or TaskNotifyKind.Created or TaskNotifyKind.Cancelled))
+            if (ctx == null)
                 return;
 
-            var next = context?.NextActivityPerformers;
-            if (next != null)
+            var op = ctx.SourceOperation;
+            if (kind == TaskNotifyKind.Entrusted
+                && op is FlowOperation.Transfer or FlowOperation.Delegate)
             {
-                foreach (var kv in next)
-                {
-                    if (kv.Value == null)
-                        continue;
-                    foreach (var p in kv.Value)
-                    {
-                        if (p == null || string.IsNullOrWhiteSpace(p.UserId))
-                            continue;
-                        if (string.Equals(p.UserId, task?.SignId, StringComparison.OrdinalIgnoreCase))
-                            continue;
-                        ctx.CounterpartId = p.UserId;
-                        ctx.CounterpartName = p.UserName;
-                        return;
-                    }
-                }
+                SetCounterpartFromTarget(ctx, context, task?.SignId);
+                return;
             }
 
             if (kind == TaskNotifyKind.Created
-                && !string.IsNullOrWhiteSpace(context?.UserId)
-                && !string.Equals(context.UserId, task?.SignId, StringComparison.OrdinalIgnoreCase))
+                && op is FlowOperation.Transfer or FlowOperation.Delegate)
             {
-                ctx.CounterpartId = context.UserId;
-                ctx.CounterpartName = context.UserName;
+                SetCounterpart(ctx, context?.UserId, context?.UserName);
+                return;
             }
+
+            if (kind == TaskNotifyKind.Created && op == FlowOperation.Consult)
+            {
+                SetCounterpart(ctx, context?.UserId, context?.UserName);
+                return;
+            }
+
+            if (op == FlowOperation.ChangeAssignee
+                && kind is TaskNotifyKind.Created or TaskNotifyKind.Cancelled)
+            {
+                SetCounterpart(ctx, context?.UserId, context?.UserName);
+                return;
+            }
+
+            if (kind == TaskNotifyKind.Reopened)
+                SetCounterpart(ctx, context?.UserId, context?.UserName);
+        }
+
+        static void SetCounterpartFromTarget(TaskNotifyContext ctx, FlowCommandContext context, string notUserId)
+        {
+            var next = context?.NextActivityPerformers;
+            if (next == null)
+                return;
+            foreach (var kv in next)
+            {
+                if (kv.Value == null)
+                    continue;
+                foreach (var p in kv.Value)
+                {
+                    if (p == null || string.IsNullOrWhiteSpace(p.UserId))
+                        continue;
+                    if (!string.IsNullOrWhiteSpace(notUserId)
+                        && string.Equals(p.UserId, notUserId, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    SetCounterpart(ctx, p.UserId, p.UserName);
+                    return;
+                }
+            }
+        }
+
+        static void SetCounterpart(TaskNotifyContext ctx, string userId, string userName)
+        {
+            if (ctx == null || string.IsNullOrWhiteSpace(userId))
+                return;
+            ctx.CounterpartId = userId;
+            ctx.CounterpartName = userName;
         }
 
         private void EnsureProcessCode(SQLBuilder kit, FlowHookContext ctx)

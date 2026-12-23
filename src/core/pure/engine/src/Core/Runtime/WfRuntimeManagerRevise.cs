@@ -38,6 +38,10 @@ namespace sailflow.run{
                 result.Message = rx.Message;
                 throw;
             }
+            catch (WfGateRejectException)
+            {
+                throw;
+            }
             catch (System.Exception ex)
             {
                 var result = base.WfExecutedResult;

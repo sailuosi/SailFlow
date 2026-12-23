@@ -110,6 +110,7 @@
 | `runAuto` | 自动推进捕获/服务节点 | `nextAssignee` / `nextAssignees`；定时捕获须 DueAt 已到期；条件捕获须实例变量满足表达式 |
 | `consumeMessage` | MQ 消费推进消息捕获 | `messageTopic`；挂起捕获上组装 `MessageRunnerView` 后 `ConsumeMessage` |
 | `consumeSignal` | MQ 广播消费拉起信号开始 | `signalTopic` + 首岗 `assignee`；Host 可种子 `sf_job_detail` Subscribed |
+| `copyto` | 抄送产品通道 | `toActor` / `toActors`；写入 `sf_proc_copyto` 并点火 `OnCopytoCreated` |
 | `queryReady` | 只读：个人待办分页 | `pageSize` / `pageIndex`；强制 actor→UserId + 本运转 BizPK |
 | `queryCompleted` | 只读：个人已办分页 | 同 `queryReady` |
 | `queryTaskView` | 只读：办理页 TaskView + `IsLastTask` | 按 BizPK+ProcessId+UserId 取我的待办，再按 TaskId 取视图 |

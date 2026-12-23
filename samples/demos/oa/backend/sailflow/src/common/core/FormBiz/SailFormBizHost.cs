@@ -112,6 +112,7 @@ public sealed class SailFormBizHost(
         switch (buttonId)
         {
             case "Approve":
+            case "VoteSubmit":
                 handler.OnConsent(ctx);
                 break;
             case "SendBack":

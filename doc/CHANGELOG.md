@@ -22,6 +22,11 @@
 
 ### 新增
 
+- **sailflow.pure / 任务重开**：新增 `OnTaskReopened`。`Reopened` 不再映射 `OnTaskCreated`；只订创建事件的宿主不再收到重开。Notifier 仍用 `TaskNotifyKind.Reopened`。
+- **sailflow.pure / 活动 Hook**：活动 Created / Ready / Executing / Executed / Completed 的 `Operation` 填真实办理动词。能定位刚办结待办时，Completed 补 `TaskId` / `SignId`。
+- **sailflow.pure / 活动码**：`ActivityCode` 只从已知 `ActivityInstanceId` 或 `TaskId` 定位；定位不到留空，不再猜 Ready 岗或最近结束岗。配了 `ActivityCodes` 且码为空则不命中。
+- **sailflow.pure / 抄送动词**：新增 `FlowOperation.Copyto`。抄送 Hook 按该动词填写。仍不进办理条 Gate，Completing 白名单不含抄送。
+- **sailflow.biz / 抄送写入**：`SailCopytoService.CreateMany` 可走办理 kit；无 kit 时自开连接，Insert 与点火同一事务。点火前按实例补 `BizChannel` / `Version` / `ProcessCode`。
 - **sailflow.pure / 回调契约**：Gate 挂同事务 Kit；命令路径 `SignId` 改为办理人，无单一待办留空。上下文补目标人、`SignForwardType`、`RejectMode`、意见。新增 `OnTaskCancelled` / `OnTaskEntrusted`，任务 Hook 的 Operation 跟真实动词。Notifier 补操作人、对方、来源动词。凡实例 Completed 补发 `OnProcessCompleted`；新建活动发 `OnActivityCreated`，活动办结发 `OnActivityCompleted`。
 - **sailflow.biz / 审批回写**：默认终态订 `OnProcessReversed`，门面新增 `OnReversed`。Completing 默认除 Start、Urge 外全部办理动词。Close 到 End 经 Completed 走 `OnFinish`，同一实例只收口一次。
 - **sailflow.pure / 待办通知**：办理事务内多次 `FireTaskLifecycle` 先暂存，提交前按 `ProcessInstanceId` 收成 `TasksNotifyContext` 写入 Outbox；无 Scope 回落 Count=1。新增 `ITasksNotifier` / `AddTasksNotifier`；旧 `ITaskNotifier` 仍逐条 Drain。`ITaskNotifys` 继续在提交后摊平入池。
@@ -31,6 +36,8 @@
 
 ### 修复
 
+- **sailflow.pure / 子流程 Start Gate**：Gate Reject 回到父命令校验拒绝通道，带 `ValidationCode`，不再抛引擎运行时异常。
+- **sailflow.pure / Notifier 对方**：`CounterpartId` 按动词显式填写；填不上留空，不再扫下一岗里第一个别人。
 - **sailflow.pure / 撤回与退回**：Withdraw 离开席待办写 `Withdrawed`、活动写 `Withdrawed`、`EndType=Withdrawn`；SendBack 仍写 `SendBacked` / `Sendbacked`。串行会签子席回滚同样按命令落对应态，不再停在 Closed / Cancelled。撤回人自己已办待办保持 Completed。
 - **sailflow.pure / Close 与办结**：Close 关掉当前活动全部打开待办并记 Cancelled；实例 Complete 后级联其余打开工作。Jump 当前待办仍记 Completed。
 - **sailflow.pure / 创建与子流程**：CreateHook 改到 Insert 之后并带 ProcessInstanceId；Whitelist 空名单不命中。子流程启动走 Start Gate 并补子流程 `OnProcessStarted`。

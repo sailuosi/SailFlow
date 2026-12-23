@@ -13,7 +13,7 @@
 | [专题-改签.md](./专题-改签.md) | 加签三子型 · 减签 · 改派；加签子堆栈见 [theme/临时子规则](../theme/专题-节点实例临时子规则.md)（已落地） |
 | [专题-转办.md](./专题-转办.md) | 本节点交人、不还回 · Transfer · 与委派/改派划界 |
 | [专题-待办推送.md](./专题-待办推送.md) | TaskNotifier · Kind · Outbox/Reliable · 门户日程/邮件 · ≠ 抄送 |
-| [专题-抄送.md](./专题-抄送.md) | 产品抄送箱 `sf_proc_copyto` · 已阅 · `WfCopyto` · ≠ 知会席/沟通；拍板目标 `FlowOperation.Copyto`，仍不进办理条 Gate |
+| [专题-抄送.md](./专题-抄送.md) | 产品抄送箱 `sf_proc_copyto` · 已阅 · `WfCopyto` · ≠ 知会席/沟通；`FlowOperation.Copyto`，仍不进办理条 Gate |
 | [专题-多人办理模式.md](./专题-多人办理模式.md) | Leave：会签/或签/抢办/组/队长 · 时刻 B · ≠ 按钮 |
 | [专题-认领.md](./专题-认领.md) | 或签可选独占 `TakeOn` · 仅 Race/GroupRace · ≠ 两段式藏通过；**1.0.0** 引擎齐、宿主码表/办理条已回挂 |
 | [专题-会签.md](./专题-会签.md) | 比例会签 · vetoPolicy · **票签 Yes/No/None** · 反对席 ≠ 硬驳回 |

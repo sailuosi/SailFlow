@@ -1082,13 +1082,7 @@ namespace sailflow.data
             activityInstance.EndedDateTime = endedAt;
 
             if (activityState == ActivityStateEnum.Completed)
-            {
-                var hookCtx = FlowCapabilityPipeline.BuildHookContext(
-                    Sail, kit, context, activityInstance.ProcessInstanceId, activityInstance, null,
-                    EventFireTypeEnum.OnActivityCompleted,
-                    context?.CommandOperation ?? FlowOperation.Run);
-                FlowCapabilityPipeline.AfterSuccess(Sail, kit, hookCtx, EventFireTypeEnum.OnActivityCompleted);
-            }
+                FireActivityCompleted(kit, activityInstance, context);
         }
 
         /// <summary>
@@ -1127,11 +1121,50 @@ namespace sailflow.data
             activityInstance.EndedUserName = context?.UserName;
             activityInstance.EndedDateTime = endedAt;
 
+            FireActivityCompleted(kit, activityInstance, context);
+        }
+
+        void FireActivityCompleted(SQLBuilder kit, ActivityInstanceEntity activityInstance, FlowCommandContext context)
+        {
+            var operation = context?.CommandOperation ?? FlowCommandAmbient.Current?.CommandOperation ?? FlowOperation.Run;
+            var taskId = ResolveCompletedTaskId(kit, activityInstance, context, operation);
             var hookCtx = FlowCapabilityPipeline.BuildHookContext(
-                Sail, kit, context, activityInstance.ProcessInstanceId, activityInstance, null,
+                Sail, kit, context, activityInstance.ProcessInstanceId, activityInstance, taskId,
                 EventFireTypeEnum.OnActivityCompleted,
-                context?.CommandOperation ?? FlowOperation.Run);
+                operation);
             FlowCapabilityPipeline.AfterSuccess(Sail, kit, hookCtx, EventFireTypeEnum.OnActivityCompleted);
+        }
+
+        string ResolveCompletedTaskId(
+            SQLBuilder kit,
+            ActivityInstanceEntity activityInstance,
+            FlowCommandContext context,
+            FlowOperation operation)
+        {
+            if (operation == FlowOperation.Close
+                || activityInstance == null
+                || string.IsNullOrWhiteSpace(activityInstance.ActivityInstanceId)
+                || string.IsNullOrWhiteSpace(activityInstance.ProcessInstanceId))
+                return null;
+
+            if (!string.IsNullOrWhiteSpace(context?.TaskId))
+                return context.TaskId.Trim();
+
+            try
+            {
+                var tasks = Sail.ManagerFactory.Tasks.GetTaskListByActivity(
+                    kit, activityInstance.ProcessInstanceId, activityInstance.ActivityInstanceId);
+                if (tasks == null)
+                    return null;
+                var completed = tasks
+                    .Where(t => t != null && t.TaskState == (short)TaskStateEnum.Completed)
+                    .ToList();
+                return completed.Count == 1 ? completed[0].TaskId : null;
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         /// <summary>
@@ -1192,6 +1225,9 @@ namespace sailflow.data
         }
 
         public string Insert(SQLBuilder kit, ActivityInstanceEntity entity)
+            => Insert(kit, entity, FlowCommandAmbient.Current);
+
+        public string Insert(SQLBuilder kit, ActivityInstanceEntity entity, FlowCommandContext context)
         {
             if (entity.ActivityType == (short)ActivityTypeEnum.GatewayNode
                 && string.IsNullOrEmpty(entity.ActivityName))
@@ -1202,11 +1238,11 @@ namespace sailflow.data
             var id = Storage.Insert(kit, entity);
             if (!string.IsNullOrWhiteSpace(id))
                 entity.ActivityInstanceId = id;
-            FireActivityCreated(kit, entity);
+            FireActivityCreated(kit, entity, context ?? FlowCommandAmbient.Current);
             return id;
         }
 
-        void FireActivityCreated(SQLBuilder kit, ActivityInstanceEntity entity)
+        void FireActivityCreated(SQLBuilder kit, ActivityInstanceEntity entity, FlowCommandContext command)
         {
             if (entity == null || string.IsNullOrWhiteSpace(entity.ProcessInstanceId))
                 return;
@@ -1220,7 +1256,8 @@ namespace sailflow.data
                 // 补业务键失败不阻断活动创建
             }
 
-            var context = new FlowCommandContext
+            var operation = command?.CommandOperation ?? FlowOperation.Run;
+            var context = command ?? new FlowCommandContext
             {
                 ProcessInstanceId = entity.ProcessInstanceId,
                 ProcessId = entity.ProcessId ?? pi?.ProcessId,
@@ -1230,11 +1267,20 @@ namespace sailflow.data
                 BizType = pi?.BizType,
                 UserId = entity.CreatedUserId,
                 UserName = entity.CreatedUserName,
-                CommandOperation = FlowOperation.Run,
+                CommandOperation = operation,
             };
+            if (command != null)
+            {
+                context.ProcessInstanceId ??= entity.ProcessInstanceId;
+                context.ProcessId ??= entity.ProcessId ?? pi?.ProcessId;
+                context.Version ??= pi?.Version;
+                context.BizChannel ??= pi?.BizChannel;
+                context.BizPK ??= pi?.BizPK;
+                context.BizType ??= pi?.BizType;
+            }
             var hookCtx = FlowCapabilityPipeline.BuildHookContext(
                 Sail, kit, context, entity.ProcessInstanceId, entity, null,
-                EventFireTypeEnum.OnActivityCreated, FlowOperation.Run);
+                EventFireTypeEnum.OnActivityCreated, operation);
             FlowCapabilityPipeline.AfterSuccess(Sail, kit, hookCtx, EventFireTypeEnum.OnActivityCreated);
         }
 

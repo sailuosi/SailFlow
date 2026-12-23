@@ -212,6 +212,9 @@ public interface IActivityInstanceManager
     /// <summary>插入节点令牌，返回主键（共用事务 kit）。</summary>
     string Insert(SQLBuilder kit, ActivityInstanceEntity entity);
 
+    /// <summary>插入节点令牌，返回主键（共用事务 kit）；Created Hook 使用办理上下文的真实动词。</summary>
+    string Insert(SQLBuilder kit, ActivityInstanceEntity entity, FlowCommandContext context);
+
     /// <summary>更新节点令牌（自开连接）。</summary>
     void Update(ActivityInstanceEntity entity);
 

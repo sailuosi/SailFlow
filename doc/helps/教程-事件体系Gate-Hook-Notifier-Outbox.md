@@ -1,6 +1,6 @@
 ﻿# SailFlow 事件体系完整使用教程（Gate / Hook / Notifier / Outbox）
 
-> 状态：使用教程。钩子口径按 **2026-12-23 拍板目标** 书写；**代码尚未落地**，落地前源码仍按 [二次扫描](../audit/审计-钩子事件体系二次扫描-2026-12-23.md) §1–§7 运转。  
+> 状态：使用教程。钩子口径按 **2026-12-23 拍板** 已落地：`OnTaskReopened`、活动 Hook 真实动词、`ActivityCode` 定位不到留空、`FlowOperation.Copyto`。二次扫描 §1–§7 仍是扫描当时的源码事实。  
 > 设计全文：[特性设计-回调与事件.md](../sail/特性设计-回调与事件.md) · 能力基线：[特性说明-引擎能力基线.md](../sail/特性说明-引擎能力基线.md) · 生命周期：[特性说明-生命周期.md](../sail/特性说明-生命周期.md)  
 > 产品专题（待办推送）：[OA/专题-待办推送.md](../sail/OA/专题-待办推送.md)  
 > 批档通知 / 办理壳（高负荷）：[特性设计-回调与事件.md §9.1b](../sail/特性设计-回调与事件.md) · [特性说明-副作用可靠性.md §6.3](../sail/特性说明-副作用可靠性.md)（`AddNotifys` / `ExecuteAsync`；与本教程低延迟 `AddNotifier`+Outbox **分档**）  
@@ -696,4 +696,4 @@ o.Mode = HookMode.Sync;                  // 仅 Hook 有意义
 
 ---
 
-*代码落地前，与源码不一致处以二次扫描 §1–§7 的现行源码为准。落地后以 `src/core/pure/engine/src/Plugin/Hooks` 与 `WorkflowService.ProcessExecution` 为准。*
+*钩子契约以本文与 `src/core/pure/engine/src/Plugin/Hooks`、`WorkflowService.ProcessExecution` 为准。二次扫描 §1–§7 保留扫描当时的源码事实。*

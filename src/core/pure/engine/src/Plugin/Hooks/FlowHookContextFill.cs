@@ -83,27 +83,20 @@ namespace sailflow.hooks
 
             try
             {
-                var list = sail.ManagerFactory.Activities.GetActivityInstanceList(kit, ctx.ProcessInstanceId);
-                if (list == null || list.Count == 0)
-                    return;
-
                 ActivityInstanceEntity pick = null;
                 if (!string.IsNullOrWhiteSpace(ctx.ActivityInstanceId))
                 {
-                    pick = list.FirstOrDefault(a =>
-                        string.Equals(a?.ActivityInstanceId, ctx.ActivityInstanceId, StringComparison.OrdinalIgnoreCase));
+                    pick = sail.ManagerFactory.Activities.GetById(kit, ctx.ActivityInstanceId.Trim());
                 }
-
-                pick ??= list
-                    .Where(a => a != null)
-                    .OrderByDescending(a => a.CreatedDateTime ?? DateTime.MinValue)
-                    .FirstOrDefault(a =>
-                        a.ActivityState == (short)ActivityStateEnum.Ready
-                        || a.ActivityState == (short)ActivityStateEnum.Running)
-                    ?? list
-                        .Where(a => a != null)
-                        .OrderByDescending(a => a.EndedDateTime ?? a.CreatedDateTime ?? DateTime.MinValue)
-                        .FirstOrDefault();
+                else if (!string.IsNullOrWhiteSpace(ctx.TaskId))
+                {
+                    var task = sail.ManagerFactory.Tasks.GetTask(kit, ctx.TaskId.Trim());
+                    if (task != null && !string.IsNullOrWhiteSpace(task.ActivityInstanceId))
+                    {
+                        ctx.ActivityInstanceId ??= task.ActivityInstanceId;
+                        pick = sail.ManagerFactory.Activities.GetById(kit, task.ActivityInstanceId);
+                    }
+                }
 
                 if (pick == null)
                     return;

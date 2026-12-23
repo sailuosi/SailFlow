@@ -251,6 +251,9 @@ public sealed partial class EngineScenarioHost : IScenarioHost
             case "urge":
                 ExecuteTaskVerb(step, actor, ctx, b => b.Urge(), "urge");
                 break;
+            case "copyto":
+                ExecuteCopyto(step, actor, ctx);
+                break;
             case "suspend":
                 ExecuteTaskVerb(step, actor, ctx, b => b.Suspend(), "suspend");
                 break;
@@ -755,6 +758,51 @@ public sealed partial class EngineScenarioHost : IScenarioHost
                 $"startByTimer requires StartType=Timer after SetProcessTimerType; actual={def?.StartType}.");
 
         ExecuteStart(step, actor, ctx);
+    }
+
+    void ExecuteCopyto(ScenarioStep step, ScenarioActor actor, RunContext ctx)
+    {
+        if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
+            throw new InvalidOperationException("copyto requires processInstanceId from start.");
+
+        var targets = ResolveToActors(step, ctx);
+        if (targets.Count == 0)
+            throw new InvalidOperationException("copyto requires args.toActor or args.toActors.");
+
+        string? taskId = null;
+        string? taskName = null;
+        try
+        {
+            var command = BuildTaskCommand(actor, ctx, allowPickAnyOpenTask: true);
+            taskId = command.TaskId;
+            var view = string.IsNullOrWhiteSpace(taskId) ? null : Wf.GetTaskView(taskId!);
+            taskName = view?.ActivityName;
+        }
+        catch (InvalidOperationException)
+        {
+        }
+
+        var now = DateTime.Now;
+        var rows = targets.Select(t => new SailProcessCopytoEntity
+        {
+            UserId = t.UserId,
+            UserName = t.UserName ?? t.UserId,
+            StartUserId = actor.UserId,
+            ProcessInstanceId = ctx.ProcessInstanceId!,
+            ProcessId = ctx.ProcessId ?? "",
+            ProcessName = "",
+            BizPK = ctx.BizPK ?? "",
+            TaskId = taskId ?? "",
+            TaskName = taskName ?? "",
+            CreatorId = actor.UserId,
+            CreatorName = actor.UserName ?? actor.UserId,
+            Reason = TryGetArg(step, "reason") ?? "",
+            CreateTime = now
+        });
+        var n = new SailCopytoService(Client).CreateMany(rows);
+        if (n <= 0)
+            throw new InvalidOperationException("copyto wrote 0 rows.");
+        ctx.LogLines.Add($"copyto rows={n}");
     }
 
     void ExecuteSaveVariable(ScenarioStep step, ScenarioActor actor, RunContext ctx)

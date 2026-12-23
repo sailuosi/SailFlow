@@ -20,13 +20,23 @@ namespace sailflow.biz.query
 
         public int CreateMany(IEnumerable<SailProcessCopytoEntity> rows)
         {
+            using var kit = Sail.UseRunSQL();
+            return CreateMany(kit, rows);
+        }
+
+        /// <summary>在办理 kit 上写入抄送并点火；Insert 与 Hook 同一事务。</summary>
+        public int CreateMany(SQLBuilder kit, IEnumerable<SailProcessCopytoEntity> rows)
+        {
+            if (kit == null)
+                throw new ArgumentNullException(nameof(kit));
+            if (rows == null)
+                return 0;
+
             var n = 0;
-            var kit = Sail.UseRunSQL();
             var repo = kit.useRepo<SailProcessCopytoEntity>();
             foreach (var row in rows)
             {
-                if (string.IsNullOrWhiteSpace(row.UserId)) continue;
-                // Id 留 null，由 AutoKey=SailId 在 Insert 时发号写回
+                if (row == null || string.IsNullOrWhiteSpace(row.UserId)) continue;
                 if (string.IsNullOrWhiteSpace(row.ProcessCopytoId))
                     row.ProcessCopytoId = null;
                 row.CreateTime ??= DateTime.Now;
@@ -60,7 +70,28 @@ namespace sailflow.biz.query
                 Reason = row.Reason,
                 Kind = CopytoNotifyKind.Created
             };
+            FillBizKeysFromInstance(kit, ctx);
             Sail.CapabilityDispatcher.FireCopytoLifecycle(kit, ctx);
+        }
+
+        void FillBizKeysFromInstance(SQLBuilder kit, CopytoNotifyContext ctx)
+        {
+            if (kit == null || ctx == null || string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
+                return;
+            try
+            {
+                var pi = Sail.ManagerFactory.ProcessInstances.GetById(kit, ctx.ProcessInstanceId.Trim());
+                if (pi == null)
+                    return;
+                ctx.BizChannel ??= pi.BizChannel;
+                ctx.Version ??= pi.Version;
+                ctx.ProcessId ??= pi.ProcessId;
+                ctx.BizPK ??= pi.BizPK;
+            }
+            catch
+            {
+                // 补业务键失败不阻断抄送写入
+            }
         }
 
         public (IList<SailProcessCopytoEntity> Items, int Total) QueryMyPage(string userId, int pageIndex, int pageSize)

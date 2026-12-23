@@ -311,13 +311,14 @@ namespace sailflow.run{
             WfExecutedResult startedResult,
             string prefix)
         {
-            var status = runtimeInstance?.WfExecutedResult?.Status ?? startedResult?.Status;
-            if (status == WfExecutedStatus.Success)
+            var executed = runtimeInstance?.WfExecutedResult ?? startedResult;
+            if (executed?.Status == WfExecutedStatus.Success)
                 return;
+            if (executed != null && executed.IsValidationReject())
+                throw new WfGateRejectException(executed);
             throw new WfRuntimeException(
-                runtimeInstance?.WfExecutedResult?.Message
-                ?? startedResult?.Message
-                ?? prefix + " failed. Status=" + status);
+                executed?.Message
+                ?? prefix + " failed. Status=" + executed?.Status);
         }
 
         /// <summary>
@@ -430,6 +431,8 @@ namespace sailflow.run{
                     // Execute 可能吞 WfAssigneeException 只写 Status——任一座非 Success 必须中断，禁止留下已启动席
                     if (runtimeInstance.WfExecutedResult.Status != WfExecutedStatus.Success)
                     {
+                        if (runtimeInstance.WfExecutedResult.IsValidationReject())
+                            throw new WfGateRejectException(runtimeInstance.WfExecutedResult);
                         throw new WfRuntimeException(
                             runtimeInstance.WfExecutedResult.Message
                             ?? "Sub-process SignTogether startup failed at seat " + (i + 1)

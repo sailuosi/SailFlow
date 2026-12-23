@@ -340,6 +340,9 @@ namespace sailflow.events
         /// <summary>待办转出（转办结束原办理人待办）。</summary>
         OnTaskEntrusted = 64,
 
+        /// <summary>同一 TaskId 从 parked Closed 重开。不再映射 <see cref="OnTaskCreated"/>。</summary>
+        OnTaskReopened = 65,
+
         /// <summary>抄送创建（产品通道；与待办 Notifier 分离）。</summary>
         OnCopytoCreated = 70,
 

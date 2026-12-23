@@ -148,5 +148,7 @@ namespace sailflow.hooks
         Discard,
         /// <summary>终止流程实例（管理向终态）。</summary>
         Terminate,
+        /// <summary>抄送：写入抄送记录并点火 OnCopytoCreated。不进办理条 Gate。</summary>
+        Copyto,
     }
 }

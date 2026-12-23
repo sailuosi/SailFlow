@@ -3,6 +3,7 @@ using mooSQL.data;
 using sailflow.hosting;
 using sailflow.utils;
 using sailflow.events;
+using sailflow.hooks;
 using sailflow.log;
 using sailflow.data;
 using sailflow.result;
@@ -43,6 +44,8 @@ namespace sailflow.lanes
             {
                 if (Context != null)
                     Context.CommandOperation = Operation;
+                using (FlowCommandAmbient.Push(Context))
+                {
                 if (!TryLoadContext(out var ctx, result))
                 {
                     SailFailLog.ResultNotSuccess(Sail, SailLogCategories.Lifecycle, action, result);
@@ -92,6 +95,7 @@ namespace sailflow.lanes
                     ctx.TaskId,
                     SuccessEvent);
                 OnFireFlowHook(hookCtx, SuccessEvent);
+                }
             }
             catch (Exception e)
             {

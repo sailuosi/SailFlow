@@ -1,0 +1,43 @@
+{
+  "id": "H17-task-reopened",
+  "suite": "bizhooks",
+  "title": "前加签尽席：OnTaskReopened，重开不记 OnTaskCreated",
+  "tags": ["hooks", "reopened", "signforward"],
+  "process": {
+    "ref": "../../engine/C01-signforward-before/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000c1",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver": { "userId": "u-apr", "userName": "乙" },
+      "signer": { "userId": "u-sign", "userName": "加签人" },
+      "approver2": { "userId": "u-a2", "userName": "丙" }
+    },
+    "businessKey": "H17"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver" } },
+    {
+      "id": "s2",
+      "verb": "signForward",
+      "actor": "approver",
+      "args": { "mode": "SignForwardBefore", "toActor": "signer" }
+    },
+    { "id": "s3", "verb": "approve", "actor": "signer" }
+  ],
+  "expect": {
+    "processInstance": { "status": "running" },
+    "openTasks": { "count": 1, "containsActors": ["approver"] },
+    "hooks": {
+      "match": "orderedSubtree",
+      "calls": [
+        { "hook": "TaskCreated" },
+        { "hook": "TaskReopened", "payload": { "event": "OnTaskReopened" } }
+      ],
+      "counts": { "TaskReopened": 1 }
+    }
+  },
+  "options": { "keepOnFailure": true }
+}

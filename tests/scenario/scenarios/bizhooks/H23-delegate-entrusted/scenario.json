@@ -1,0 +1,34 @@
+{
+  "id": "H23-delegate-entrusted",
+  "suite": "bizhooks",
+  "title": "委派发起：OnTaskEntrusted 的 Operation=Delegate",
+  "tags": ["hooks", "delegate", "entrusted"],
+  "process": {
+    "ref": "../../engine/S01-linear-approve/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000d1",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver": { "userId": "u-apr", "userName": "乙" },
+      "proxy": { "userId": "u-proxy", "userName": "受托人" }
+    },
+    "businessKey": "H23"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver" } },
+    { "id": "s2", "verb": "delegate", "actor": "approver", "args": { "toActor": "proxy" } }
+  ],
+  "expect": {
+    "processInstance": { "status": "running" },
+    "openTasks": { "count": 1, "containsActors": ["proxy"] },
+    "hooks": {
+      "match": "orderedSubtree",
+      "calls": [
+        { "hook": "Scene", "payload": { "event": "OnTaskEntrusted", "operation": "Delegate" } }
+      ]
+    }
+  },
+  "options": { "keepOnFailure": true }
+}

@@ -25,7 +25,8 @@ public sealed class SailNodePolicyTimeoutStampHook(SailClient sail) : FlowHookBa
         if (ctx.EventType is not (
             EventFireTypeEnum.OnActivityCreated
             or EventFireTypeEnum.OnActivityReady
-            or EventFireTypeEnum.OnTaskCreated))
+            or EventFireTypeEnum.OnTaskCreated
+            or EventFireTypeEnum.OnTaskReopened))
             return;
         if (string.IsNullOrWhiteSpace(ctx.ProcessId))
             return;
@@ -34,7 +35,7 @@ public sealed class SailNodePolicyTimeoutStampHook(SailClient sail) : FlowHookBa
         _ = ctx.RequireKit(Name);
         try
         {
-            if (ctx.EventType == EventFireTypeEnum.OnTaskCreated)
+            if (ctx.EventType is EventFireTypeEnum.OnTaskCreated or EventFireTypeEnum.OnTaskReopened)
                 StampOnTaskCreated(ctx);
             else
                 StampOnActivity(ctx);

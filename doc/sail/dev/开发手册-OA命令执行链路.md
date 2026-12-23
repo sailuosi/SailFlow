@@ -1,6 +1,6 @@
 # 开发手册 · OA 命令执行链路（类 / 方法级）
 
-> 状态：**现行实现对齐说明**（2026-11-06；**D3 + D4-a/b**）。Host 路径与办理条 Handler 表已按本仓 `samples/demos/oa` 订正。抄送 `FlowOperation.Copyto` 为 2026-12-23 拍板目标，代码尚未落地。  
+> 状态：**现行实现对齐说明**（2026-11-06；**D3 + D4-a/b**）。Host 路径与办理条 Handler 表已按本仓 `samples/demos/oa` 订正。抄送 `FlowOperation.Copyto` 已落地。  
 > 用途：从宿主调度入口追到 DB 读写，固化主要办理动词的**类·方法**链路，方便排障与改命令。  
 > **读法**：装配经 `SailClient` 四槽（`RuntimeFactory` / `MediatorFactory` / `ProcessModelFactory` / `ManagerFactory`）；Runtime/Mediator 内部为 `RuntimeInstanceCreator` / `MediatorInstanceCreator`；Manager 经 `ManagerFactory`；Service **无状态**（不扣 Runner）。寿命立法见 [专题-对象生命周期与复用边界.md](../theme/专题-对象生命周期与复用边界.md)。  
 > 关联：[特性说明-中国式OA审批要素.md](../特性说明-中国式OA审批要素.md) · [特性说明-引擎能力基线.md](../特性说明-引擎能力基线.md) · [特性设计-回调与事件.md](../特性设计-回调与事件.md) · [专题-流转动作骨架.md](../theme/专题-流转动作骨架.md)（已落地） · [草案-命令执行管道.md](../done/草案-命令执行管道.md)（已归档吸收） · [专题-对象生命周期与复用边界.md](../theme/专题-对象生命周期与复用边界.md) · [架构设计-项目依赖与分层.md](../架构设计-项目依赖与分层.md)  
@@ -442,7 +442,7 @@ Assignee 族三动词。字段：`tk_assignee_role`（0/null 常规，1 参与�
 
 | 项 | 说明 |
 |----|------|
-| 写入 | `SailCopytoService.CreateMany` → 每行后 `FireCopytoLifecycle`。拍板：写入走办理 kit；代码待落地 |
+| 写入 | `SailCopytoService.CreateMany` → 每行后 `FireCopytoLifecycle`。写入走办理 kit |
 | FlowHook | `EventFireType.OnCopytoCreated`（可 `AddHook` + Events）。`Operation` 填 `Copyto`；上下文补 `BizChannel` |
 | 旁路 | `AddCopytoNotifier`；须配 `CopytoKinds`（如 `Created`）；Outbox Kind=`CopytoNotify` |
 | 禁忌 | 禁止用 `AddNotifier` / `TaskNotifyKind` 冒充抄送。仍无 `CopytoProcess` / 办理条 Gate |
@@ -707,4 +707,4 @@ FlowCapabilityPipeline.AfterSuccess(/* OnActivityCreated */);
 | 2026-11-06 | 增 §6：Approve→RunProcess 典型链（Host→Gate→Mediator→DB 关键代码） |
 | 2026-11-06 | **D3+D4 对齐**：去 `_wfAppRunner` / `new *Manager` / `NodeSendBackFactory` 样例；残旧迁 done |
 | 2026-11-06 | §5.1 / §6.5 Mediator 调用改 `SailFactoryAccess.Mediator`；模型入口改为 `Sail.ProcessModelFactory` |
-| 2026-12-23 | Host 改本仓 OA 样例路径；Handler 表补 VoteSubmit 与办理人族。`OnProcessCompleted` 改由 `ProcessInstanceManager.Complete` 发出。抄送 `Copyto` 拍板，代码待落地 |
+| 2026-12-23 | Host 改本仓 OA 样例路径；Handler 表补 VoteSubmit 与办理人族。`OnProcessCompleted` 改由 `ProcessInstanceManager.Complete` 发出。抄送 `Copyto` 已落地 |
