@@ -84,7 +84,10 @@ public static class ScenarioDebugCaptureExtensions
         EventFireTypeEnum.OnProcessJumped,
         EventFireTypeEnum.OnProcessSignForwarded,
         EventFireTypeEnum.OnTaskCreated,
-        EventFireTypeEnum.OnTaskCompleted
+        EventFireTypeEnum.OnTaskCompleted,
+        EventFireTypeEnum.OnTaskReopened,
+        EventFireTypeEnum.OnTaskCancelled,
+        EventFireTypeEnum.OnTaskEntrusted
     ];
 
     public static ISailCollection UseScenarioDebugCapture(this ISailCollection services, ScenarioLogCapture log)

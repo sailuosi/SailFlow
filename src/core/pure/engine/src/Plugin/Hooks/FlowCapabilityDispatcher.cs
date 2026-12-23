@@ -613,7 +613,7 @@ namespace sailflow.hooks
             RunSyncHooks(kit, hookCtx, eventType);
             EnqueueAsyncHooks(kit, hookCtx, eventType);
 
-            var notifyCtx = BuildNotifyContext(task, activityInstance, kind, version, context);
+            var notifyCtx = BuildNotifyContext(kit, task, activityInstance, kind, version, context);
             EnqueueTaskNotifiers(kit, notifyCtx);
         }
 
@@ -1127,7 +1127,8 @@ namespace sailflow.hooks
                 Operation = operation,
             };
 
-        private static TaskNotifyContext BuildNotifyContext(
+        TaskNotifyContext BuildNotifyContext(
+            SQLBuilder kit,
             TaskEntity task,
             ActivityInstanceEntity activityInstance,
             TaskNotifyKind kind,
@@ -1149,11 +1150,12 @@ namespace sailflow.hooks
                 SignName = task.SignName,
                 Kind = kind,
             };
-            FillNotifyParties(ctx, task, context, kind);
+            FillNotifyParties(kit, ctx, task, context, kind);
             return ctx;
         }
 
-        static void FillNotifyParties(
+        void FillNotifyParties(
+            SQLBuilder kit,
             TaskNotifyContext ctx,
             TaskEntity task,
             FlowCommandContext context,
@@ -1167,10 +1169,11 @@ namespace sailflow.hooks
                 ?? (kind == TaskNotifyKind.Urged ? FlowOperation.Urge
                     : kind == TaskNotifyKind.Entrusted ? FlowOperation.Transfer
                     : FlowOperation.Run);
-            FillNotifyCounterpart(ctx, task, context, kind);
+            FillNotifyCounterpart(kit, ctx, task, context, kind);
         }
 
-        static void FillNotifyCounterpart(
+        void FillNotifyCounterpart(
+            SQLBuilder kit,
             TaskNotifyContext ctx,
             TaskEntity task,
             FlowCommandContext context,
@@ -1183,7 +1186,8 @@ namespace sailflow.hooks
             if (kind == TaskNotifyKind.Entrusted
                 && op is FlowOperation.Transfer or FlowOperation.Delegate)
             {
-                SetCounterpartFromTarget(ctx, context, task?.SignId);
+                if (TryUniqueTarget(context, out var targetId, out var targetName))
+                    SetCounterpart(ctx, targetId, targetName);
                 return;
             }
 
@@ -1203,7 +1207,7 @@ namespace sailflow.hooks
             if (op == FlowOperation.ChangeAssignee
                 && kind is TaskNotifyKind.Created or TaskNotifyKind.Cancelled)
             {
-                SetCounterpart(ctx, context?.UserId, context?.UserName);
+                FillChangeAssigneeCounterpart(kit, ctx, task, context, kind);
                 return;
             }
 
@@ -1211,26 +1215,88 @@ namespace sailflow.hooks
                 SetCounterpart(ctx, context?.UserId, context?.UserName);
         }
 
-        static void SetCounterpartFromTarget(TaskNotifyContext ctx, FlowCommandContext context, string notUserId)
+        void FillChangeAssigneeCounterpart(
+            SQLBuilder kit,
+            TaskNotifyContext ctx,
+            TaskEntity task,
+            FlowCommandContext context,
+            TaskNotifyKind kind)
         {
+            if (kit == null || task == null || string.IsNullOrWhiteSpace(task.ActivityInstanceId)
+                || string.IsNullOrWhiteSpace(task.ProcessInstanceId))
+                return;
+
+            var desired = DistinctTargets(context);
+            if (desired.Count == 0)
+                return;
+
+            try
+            {
+                var tasks = Sail.ManagerFactory.Tasks;
+                if (kind == TaskNotifyKind.Cancelled)
+                {
+                    var open = tasks.GetOpenApproverTasks(kit, task.ProcessInstanceId, task.ActivityInstanceId)
+                        ?? new List<TaskEntity>();
+                    var openIds = new HashSet<string>(
+                        open.Where(t => t != null && !string.IsNullOrWhiteSpace(t.SignId)).Select(t => t.SignId),
+                        StringComparer.OrdinalIgnoreCase);
+                    var newcomers = desired.Where(kv => !openIds.Contains(kv.Key)).ToList();
+                    if (newcomers.Count == 1)
+                        SetCounterpart(ctx, newcomers[0].Key, newcomers[0].Value);
+                    return;
+                }
+
+                var all = tasks.GetTaskListByActivity(kit, task.ProcessInstanceId, task.ActivityInstanceId)
+                    ?? new List<TaskEntity>();
+                var removed = all
+                    .Where(t => t != null
+                        && t.TaskState == (short)TaskStateEnum.Closed
+                        && string.Equals(t.EndType, TaskEndTypes.Removed, StringComparison.OrdinalIgnoreCase)
+                        && !string.IsNullOrWhiteSpace(t.SignId)
+                        && !desired.ContainsKey(t.SignId))
+                    .GroupBy(t => t.SignId, StringComparer.OrdinalIgnoreCase)
+                    .Select(g => g.First())
+                    .ToList();
+                if (removed.Count == 1)
+                    SetCounterpart(ctx, removed[0].SignId, removed[0].SignName);
+            }
+            catch
+            {
+                // 对方填不上留空
+            }
+        }
+
+        static bool TryUniqueTarget(FlowCommandContext context, out string userId, out string userName)
+        {
+            userId = null;
+            userName = null;
+            var desired = DistinctTargets(context);
+            if (desired.Count != 1)
+                return false;
+            var only = desired.First();
+            userId = only.Key;
+            userName = only.Value;
+            return true;
+        }
+
+        static Dictionary<string, string> DistinctTargets(FlowCommandContext context)
+        {
+            var desired = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             var next = context?.NextActivityPerformers;
             if (next == null)
-                return;
+                return desired;
             foreach (var kv in next)
             {
                 if (kv.Value == null)
                     continue;
                 foreach (var p in kv.Value)
                 {
-                    if (p == null || string.IsNullOrWhiteSpace(p.UserId))
+                    if (p == null || string.IsNullOrWhiteSpace(p.UserId) || desired.ContainsKey(p.UserId))
                         continue;
-                    if (!string.IsNullOrWhiteSpace(notUserId)
-                        && string.Equals(p.UserId, notUserId, StringComparison.OrdinalIgnoreCase))
-                        continue;
-                    SetCounterpart(ctx, p.UserId, p.UserName);
-                    return;
+                    desired[p.UserId] = p.UserName;
                 }
             }
+            return desired;
         }
 
         static void SetCounterpart(TaskNotifyContext ctx, string userId, string userName)

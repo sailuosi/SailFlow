@@ -9,20 +9,25 @@ public sealed class ProbeActivityGate : IFlowGate
     readonly HookLedger _ledger;
     readonly string _activityCode;
     readonly string _code;
+    readonly string? _processId;
 
-    public ProbeActivityGate(string name, HookLedger ledger, string activityCode, string rejectCode)
+    public ProbeActivityGate(string name, HookLedger ledger, string activityCode, string rejectCode, string? processId = null)
     {
         Name = name;
         _ledger = ledger;
         _activityCode = activityCode;
         _code = rejectCode;
+        _processId = processId;
     }
 
     public string Name { get; }
 
     public HookResult Validate(FlowHookContext ctx)
     {
-        var blocked = ctx.Operation == FlowOperation.Start
+        var processOk = string.IsNullOrWhiteSpace(_processId)
+                        || string.Equals(ctx.ProcessId, _processId, StringComparison.OrdinalIgnoreCase);
+        var blocked = processOk
+                      && ctx.Operation == FlowOperation.Start
                       && (string.Equals(ctx.ActivityCode, _activityCode, StringComparison.OrdinalIgnoreCase)
                           || string.Equals(ctx.ActivityId, _activityCode, StringComparison.OrdinalIgnoreCase));
         _ledger.Append(

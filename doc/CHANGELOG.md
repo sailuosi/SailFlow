@@ -26,7 +26,7 @@
 - **sailflow.pure / 活动 Hook**：活动 Created / Ready / Executing / Executed / Completed 的 `Operation` 填真实办理动词。能定位刚办结待办时，Completed 补 `TaskId` / `SignId`。
 - **sailflow.pure / 活动码**：`ActivityCode` 只从已知 `ActivityInstanceId` 或 `TaskId` 定位；定位不到留空，不再猜 Ready 岗或最近结束岗。配了 `ActivityCodes` 且码为空则不命中。
 - **sailflow.pure / 抄送动词**：新增 `FlowOperation.Copyto`。抄送 Hook 按该动词填写。仍不进办理条 Gate，Completing 白名单不含抄送。
-- **sailflow.biz / 抄送写入**：`SailCopytoService.CreateMany` 可走办理 kit；无 kit 时自开连接，Insert 与点火同一事务。点火前按实例补 `BizChannel` / `Version` / `ProcessCode`。
+- **sailflow.biz / 抄送写入**：`SailCopytoService.CreateMany` 可走办理 kit；无 kit 时自开连接并自管事务，Insert 与点火同提交或同回滚。点火前按实例补 `BizChannel` / `Version` / `ProcessCode`。
 - **sailflow.pure / 回调契约**：Gate 挂同事务 Kit；命令路径 `SignId` 改为办理人，无单一待办留空。上下文补目标人、`SignForwardType`、`RejectMode`、意见。新增 `OnTaskCancelled` / `OnTaskEntrusted`，任务 Hook 的 Operation 跟真实动词。Notifier 补操作人、对方、来源动词。凡实例 Completed 补发 `OnProcessCompleted`；新建活动发 `OnActivityCreated`，活动办结发 `OnActivityCompleted`。
 - **sailflow.biz / 审批回写**：默认终态订 `OnProcessReversed`，门面新增 `OnReversed`。Completing 默认除 Start、Urge 外全部办理动词。Close 到 End 经 Completed 走 `OnFinish`，同一实例只收口一次。
 - **sailflow.pure / 待办通知**：办理事务内多次 `FireTaskLifecycle` 先暂存，提交前按 `ProcessInstanceId` 收成 `TasksNotifyContext` 写入 Outbox；无 Scope 回落 Count=1。新增 `ITasksNotifier` / `AddTasksNotifier`；旧 `ITaskNotifier` 仍逐条 Drain。`ITaskNotifys` 继续在提交后摊平入池。
@@ -36,6 +36,11 @@
 
 ### 修复
 
+- **sailflow.pure / 活动 Created**：Created Hook 按当前活动实例及其 PI 填写 `ProcessId` / `Version` / 业务键，覆盖子流程命令袋里的父流程键；不改写办理中的 live context。
+- **sailflow.pure / 活动 Completed**：只在待办属于本活动时补 `TaskId` / `SignId`。End、网关、会签容器不再带上上一岗待办。
+- **sailflow.ext / data**：`ReopenParkedState` 重开 CAS 同时清空 `DueAt`，超时从再次可办时刻重算。
+- **sailflow.pure / Notifier 对方**：Transfer / Delegate 的 Entrusted 取命令袋唯一目标人；ChangeAssignee 的 Cancelled 取本次唯一新进人、Created 取本次唯一被换下的人。目标不唯一则留空。操作人仍写在 `OperatorId`。
+- **sailflow.pure / 办理人与生命周期族**：Assignee / Lifecycle Lane 接住子流程 `WfGateRejectException`，回到校验拒绝通道并保留 `ValidationCode`。
 - **sailflow.pure / 子流程 Start Gate**：Gate Reject 回到父命令校验拒绝通道，带 `ValidationCode`，不再抛引擎运行时异常。
 - **sailflow.pure / Notifier 对方**：`CounterpartId` 按动词显式填写；填不上留空，不再扫下一岗里第一个别人。
 - **sailflow.pure / 撤回与退回**：Withdraw 离开席待办写 `Withdrawed`、活动写 `Withdrawed`、`EndType=Withdrawn`；SendBack 仍写 `SendBacked` / `Sendbacked`。串行会签子席回滚同样按命令落对应态，不再停在 Closed / Cancelled。撤回人自己已办待办保持 Completed。

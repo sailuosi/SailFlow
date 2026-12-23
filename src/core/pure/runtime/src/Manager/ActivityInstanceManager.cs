@@ -1147,11 +1147,20 @@ namespace sailflow.data
                 || string.IsNullOrWhiteSpace(activityInstance.ProcessInstanceId))
                 return null;
 
-            if (!string.IsNullOrWhiteSpace(context?.TaskId))
-                return context.TaskId.Trim();
-
             try
             {
+                if (!string.IsNullOrWhiteSpace(context?.TaskId))
+                {
+                    var hinted = Sail.ManagerFactory.Tasks.GetTask(kit, context.TaskId.Trim());
+                    if (hinted != null
+                        && string.Equals(
+                            hinted.ActivityInstanceId,
+                            activityInstance.ActivityInstanceId,
+                            StringComparison.OrdinalIgnoreCase)
+                        && !string.IsNullOrWhiteSpace(hinted.TaskId))
+                        return hinted.TaskId;
+                }
+
                 var tasks = Sail.ManagerFactory.Tasks.GetTaskListByActivity(
                     kit, activityInstance.ProcessInstanceId, activityInstance.ActivityInstanceId);
                 if (tasks == null)
@@ -1257,31 +1266,40 @@ namespace sailflow.data
             }
 
             var operation = command?.CommandOperation ?? FlowOperation.Run;
-            var context = command ?? new FlowCommandContext
+            // 单独组袋：子流程命令会带父流程 ProcessId/Version，Created 必须以本活动及其 PI 为准，且不改写办理中的 live context。
+            var context = new FlowCommandContext
             {
                 ProcessInstanceId = entity.ProcessInstanceId,
-                ProcessId = entity.ProcessId ?? pi?.ProcessId,
-                Version = pi?.Version,
-                BizChannel = pi?.BizChannel,
-                BizPK = pi?.BizPK,
-                BizType = pi?.BizType,
-                UserId = entity.CreatedUserId,
-                UserName = entity.CreatedUserName,
+                ProcessId = FirstNonEmpty(entity.ProcessId, pi?.ProcessId, command?.ProcessId),
+                Version = FirstNonEmpty(pi?.Version, command?.Version),
+                BizChannel = FirstNonEmpty(pi?.BizChannel, entity.BizChannel, command?.BizChannel),
+                BizPK = FirstNonEmpty(pi?.BizPK, entity.BizPK, command?.BizPK),
+                BizType = FirstNonEmpty(pi?.BizType, command?.BizType),
+                BizCode = FirstNonEmpty(pi?.BizCode, entity.BizCode, command?.BizCode),
+                UserId = command?.UserId ?? entity.CreatedUserId,
+                UserName = command?.UserName ?? entity.CreatedUserName,
                 CommandOperation = operation,
+                Conditions = command?.Conditions,
+                NextActivityPerformers = command?.NextActivityPerformers,
+                ControlParameterSheet = command?.ControlParameterSheet,
+                DynamicVariables = command?.DynamicVariables,
             };
-            if (command != null)
-            {
-                context.ProcessInstanceId ??= entity.ProcessInstanceId;
-                context.ProcessId ??= entity.ProcessId ?? pi?.ProcessId;
-                context.Version ??= pi?.Version;
-                context.BizChannel ??= pi?.BizChannel;
-                context.BizPK ??= pi?.BizPK;
-                context.BizType ??= pi?.BizType;
-            }
             var hookCtx = FlowCapabilityPipeline.BuildHookContext(
                 Sail, kit, context, entity.ProcessInstanceId, entity, null,
                 EventFireTypeEnum.OnActivityCreated, operation);
             FlowCapabilityPipeline.AfterSuccess(Sail, kit, hookCtx, EventFireTypeEnum.OnActivityCreated);
+        }
+
+        static string FirstNonEmpty(params string[] values)
+        {
+            if (values == null)
+                return null;
+            foreach (var value in values)
+            {
+                if (!string.IsNullOrWhiteSpace(value))
+                    return value;
+            }
+            return null;
         }
 
         /// <summary>

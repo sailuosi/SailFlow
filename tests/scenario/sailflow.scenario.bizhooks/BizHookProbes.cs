@@ -9,6 +9,8 @@ public static class BizHookProbes
 {
     public const string H03ProcessId = "b1e0e001-5eed-4000-8000-0000000000a3";
     public const string H05ProcessId = "b1e0e001-5eed-4000-8000-0000000000a5";
+    public const string H18ProcessId = "b1e0e001-5eed-4000-8000-000000000020";
+    public const string H25ProcessId = "b1e0e001-5eed-4000-8000-0000000000e5";
 
     /// <summary>
     /// 注册 Sync 探针：Started / Completed(OnFinish) / Rejected；
@@ -61,7 +63,7 @@ public static class BizHookProbes
             });
 
         services.AddGate(
-            new ProbeActivityGate("SubStartGate", ledger, "SubStart_1", "H18_BLOCK"),
+            new ProbeActivityGate("SubStartGate", ledger, "SubStart_1", "H18_BLOCK", H18ProcessId),
             o =>
             {
                 o.Match = HookMatch.All;
@@ -86,7 +88,12 @@ public static class BizHookProbes
                 ["event"] = ctx.EventType.ToString(),
                 ["signId"] = ctx.SignId ?? "",
                 ["kit"] = ctx.Kit != null ? "1" : "0",
-                ["operation"] = ctx.Operation.ToString()
+                ["operation"] = ctx.Operation.ToString(),
+                ["taskId"] = ctx.TaskId ?? "",
+                ["hasTaskId"] = string.IsNullOrWhiteSpace(ctx.TaskId) ? "0" : "1",
+                ["activityCode"] = ctx.ActivityCode ?? "",
+                ["activityId"] = ctx.ActivityId ?? "",
+                ["processId"] = ctx.ProcessId ?? ""
             }),
             o =>
             {
@@ -105,6 +112,7 @@ public static class BizHookProbes
                     EventFireTypeEnum.OnTaskEntrusted,
                     EventFireTypeEnum.OnTaskCreated,
                     EventFireTypeEnum.OnTaskReopened,
+                    EventFireTypeEnum.OnActivityCreated,
                     EventFireTypeEnum.OnActivityCompleted,
                     EventFireTypeEnum.OnCopytoCreated
                 ];

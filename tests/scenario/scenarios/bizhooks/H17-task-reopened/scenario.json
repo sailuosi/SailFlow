@@ -36,7 +36,7 @@
         { "hook": "TaskCreated" },
         { "hook": "TaskReopened", "payload": { "event": "OnTaskReopened" } }
       ],
-      "counts": { "TaskReopened": 1 }
+      "counts": { "TaskReopened": 1, "TaskCreated": 2 }
     }
   },
   "options": { "keepOnFailure": true }

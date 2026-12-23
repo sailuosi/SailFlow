@@ -113,6 +113,13 @@ namespace sailflow.lanes
             }
             catch (Exception e)
             {
+                if (e is WfGateRejectException gate)
+                {
+                    gate.ApplyTo(result);
+                    SailFailLog.ResultNotSuccess(Sail, SailLogCategories.AssigneeAction, action, result);
+                    return result;
+                }
+
                 result.Status = WfExecutedStatus.Failed;
                 result.Message = FormatFailedMessage(e);
                 ApplyFailedExceptionType(result, e);

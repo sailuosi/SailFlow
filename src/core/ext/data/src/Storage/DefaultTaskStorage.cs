@@ -191,6 +191,7 @@ public class DefaultTaskStorage : ITaskStorage
             .setToNull(() => t.EndedUserId)
             .setToNull(() => t.EndedUserName)
             .setToNull(() => t.Msg)
+            .setToNull(() => t.DueAt)
             .where(() => t.TaskId, taskId.Trim())
             .where(() => t.TaskState, (short)TaskStateEnum.Closed)
             .where(() => t.EndType, expectedEndType);

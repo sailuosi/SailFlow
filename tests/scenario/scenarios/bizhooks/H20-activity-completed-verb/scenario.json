@@ -1,7 +1,7 @@
 {
   "id": "H20-activity-completed-verb",
   "suite": "bizhooks",
-  "title": "活动办结 Hook：Operation 为真实办理动词",
+    "title": "活动办结 Hook：Operation 为真实办理动词，人工岗带本岗 TaskId",
   "tags": ["hooks", "activity"],
   "process": {
     "ref": "../../engine/S01-linear-approve/process.bpmn.xml",
@@ -25,7 +25,8 @@
     "hooks": {
       "match": "orderedSubtree",
       "calls": [
-        { "hook": "Scene", "payload": { "event": "OnActivityCompleted", "operation": "Run" } }
+        { "hook": "Scene", "payload": { "event": "OnActivityCompleted", "operation": "Run", "activityId": "UserTask_1", "hasTaskId": "1" } },
+        { "hook": "Scene", "payload": { "event": "OnActivityCompleted", "operation": "Run", "activityId": "EndEvent_1", "hasTaskId": "0" } }
       ]
     }
   },

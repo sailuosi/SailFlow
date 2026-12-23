@@ -21,10 +21,29 @@ namespace sailflow.biz.query
         public int CreateMany(IEnumerable<SailProcessCopytoEntity> rows)
         {
             using var kit = Sail.UseRunSQL();
-            return CreateMany(kit, rows);
+            kit.beginTransaction();
+            try
+            {
+                var n = CreateMany(kit, rows);
+                kit.commit();
+                return n;
+            }
+            catch
+            {
+                try
+                {
+                    if (kit.InTransaction)
+                        kit.rollback();
+                }
+                catch
+                {
+                    // dispose 仍会尽力收尾
+                }
+                throw;
+            }
         }
 
-        /// <summary>在办理 kit 上写入抄送并点火；Insert 与 Hook 同一事务。</summary>
+        /// <summary>在办理 kit 上写入抄送并点火；跟调用方事务。</summary>
         public int CreateMany(SQLBuilder kit, IEnumerable<SailProcessCopytoEntity> rows)
         {
             if (kit == null)

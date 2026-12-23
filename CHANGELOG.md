@@ -34,31 +34,33 @@
 - 新增 **H11–H16**：Close / Jump / Resend 终态、Gate Kit 与 SignId 办理人、任务 Cancelled / Entrusted、返签 `OnReversed`。
 - **S47**：打开待办改按实例扫 Waiting/Reading，不再只看 Ready/Running 活动。
 - 新增 **H17–H24**：`OnTaskReopened`、子流程 Start Gate 校验拒绝、抄送 `Copyto`、活动办结真实动词、Withdraw / SendBack 成功 Hook、Delegate Entrusted 的 Operation、Resend 到 End。
+- **H17**：`TaskCreated` 计数钉住重开不再记 Created。**H20**：人工岗 Completed 带本岗 `TaskId`，End 的 Completed 不带上一岗 `TaskId`。新增 **H25**：走进嵌套子流程后，子岗 Created 的 `processId` 取该实例自己的流程键。
 - 场景 Host 增加 `copyto` 动词，走 `SailCopytoService.CreateMany`。
-- 场景覆盖计数：engine **85** / bizhooks **24** / xUnit **499**。
+- 场景覆盖计数：engine **85** / bizhooks **25** / xUnit **499**。
 
 ### 测试
 
-- 引擎单测补动作批拆 PI、旧 Outbox 平铺 payload、单条适配器拆包、parked EndType 重开门禁，以及 `CommitOnSuccess` 提交前收批。
+- 引擎单测补动作批拆 PI、旧 Outbox 平铺 payload、单条适配器拆包、parked EndType 重开门禁，以及 `CommitOnSuccess` 提交前收批。parked 重开 CAS 现同时断言清空 `DueAt`。
 - 引擎单测补 `Collaborate_Rate06_Weight06_Is_Passed`，钉住 `completeRate=0.6` 且同意权恰好 `0.6` 时应判定通过。
 - 回写 Mapper 单测补 Close 到 End 不去重 Finish、返签 Running → Reverse。
 
 ### 文档
 
-- 新增 [`doc/audit/审计-钩子事件体系二次扫描-2026-12-23.md`](./doc/audit/审计-钩子事件体系二次扫描-2026-12-23.md)：核对上次钩子拍板落地，bizhooks H01–H16 通过。§9 已拍板：拆 `OnTaskReopened`、活动 Hook 填真实动词、活动码定位不到留空、新增 `FlowOperation.Copyto`。代码未改。
-- 钩子 / 事件产品文档按 2026-12-23 拍板改写：生命周期、事件教程、回调设计、待办推送、抄送、办理动词解说、OA 命令手册、审批门面与回写、会签 VoteSubmit、限时盖章、技能包与能力包样例。口径写明代码待落地：重开走 `OnTaskReopened`；活动 Hook 填真实动词；`ActivityCode` 定位不到留空；抄送 `Operation` 为 `Copyto`。扫描审计 §1–§8 仍保留当时源码事实。
-- 钩子拍板已落到代码与探针。产品专题、教程、技能包与 OA 样例说明去掉「代码待落地」，状态改回已落地。二次扫描文首改为代码已按 §9 落地，§1–§8 仍保留扫描当时的源码事实。场景覆盖面计入 H17–H24。
+- 新增 [`doc/audit/审计-钩子事件体系二次扫描-2026-12-23.md`](./doc/audit/审计-钩子事件体系二次扫描-2026-12-23.md)：核对上次钩子拍板落地，bizhooks H01–H16 通过。§9 已拍板：拆 `OnTaskReopened`、活动 Hook 填真实动词、活动码定位不到留空、新增 `FlowOperation.Copyto`。
+- 钩子 / 事件产品文档按 2026-12-23 拍板改写：生命周期、事件教程、回调设计、待办推送、抄送、办理动词解说、OA 命令手册、审批门面与回写、会签 VoteSubmit、限时盖章、技能包与能力包样例。扫描审计 §1–§8 仍保留当时源码事实。
+- 钩子拍板已落到代码与探针。产品专题、教程、技能包与 OA 样例说明状态改回已落地。二次扫描文首改为代码已按 §9 落地，§1–§8 仍保留扫描当时的源码事实。场景覆盖面计入 H17–H25。
 - 钩子回调审计 §8–§9 已按拍板落地。回写专题、事件教程、回调设计与 Completing 白名单已改到现行口径：Gate Kit、SignId 办理人、任务新事件、kit 重载不发 Tx、空转枚举、Close 到 End 走 Finish。
 - 新增 [`doc/sail/特性说明-生命周期.md`](./doc/sail/特性说明-生命周期.md)：流程实例、节点、待办的状态与流转，以及对应钩子和枚举。
-- 生命周期说明按现行运行路径校正：撤回与退回离开席写 `SendBacked`/`Sendbacked`；到 End 时 `OnProcessCompleted` 先于动词成功 Hook；Cancel 不写结束时间；级联范围、串行子流程挂起一并写清。钩子口径随后按 2026-12-23 拍板改到目标契约（代码待落地）。[专题-节点实例与任务](./doc/sail/theme/专题-节点实例与任务.md) 同步标明 Withdrawed 为枚举保留。
+- 生命周期说明按现行运行路径校正：撤回与退回离开席写 `SendBacked`/`Sendbacked`；到 End 时 `OnProcessCompleted` 先于动词成功 Hook；Cancel 不写结束时间；级联范围、串行子流程挂起一并写清。钩子口径随后按 2026-12-23 拍板改到目标契约并已落地。[专题-节点实例与任务](./doc/sail/theme/专题-节点实例与任务.md) 同步标明 Withdrawed 为枚举保留。
 - 撤回与退回执行层落态已分开：生命周期说明、节点专题与 OA 命令链路按 Withdraw 写 `Withdrawed`、SendBack 写 `SendBacked`/`Sendbacked`。
 - 待办推送 / 回调与事件 / 副作用可靠性补动作批 `ITasksNotifier` 与 `ITaskNotifys` 对照。
-- 改签、委托代办改为前加签尽席与委派交回重开原 `TaskId`，并点火 `Reopened` 而非 `Created`。拍板后 Hook 目标为 `OnTaskReopened`（代码待落地）。
+- 改签、委托代办改为前加签尽席与委派交回重开原 `TaskId`，并点火 `Reopened` 而非 `Created`。拍板后 Hook 为 `OnTaskReopened`。
 - 引擎更新日志放到 [`doc/CHANGELOG.md`](./doc/CHANGELOG.md)。
 
 ### Demo
 
-- **OA Demo**：进度回写订 `OnTaskReopened` / 取消 / 转出 / 返签 / Jump / Resend；`VoteSubmit` 旁路与 Approve 同等进 `OnConsent`；超时盖章与调试/文件日志/Extra HTTP 订重开事件。
+- **OA Demo**：进度回写订 `OnTaskReopened` / 取消 / 转出 / 返签 / Jump / Resend；`VoteSubmit` 旁路与 Approve 同等进 `OnConsent`；超时盖章与调试/文件日志/Extra HTTP 订重开事件。重开盖章从当前可办时刻重算并覆盖 `DueAt`。
+- 场景调试 Hook 增订 `OnTaskReopened` / `OnTaskCancelled` / `OnTaskEntrusted`。
 - **OA Demo**：运维弹窗任务态补 `8` 已撤销、`9` 已退回、`32` 已关闭、`48` 已取消。
 - **OA Demo**：发起页组合（收款等业务发起对话框与开始门闸）、办理页流程进度展示、CRM 产品与分类维护。Host 挂上抄送 Notifier。
 - **ERP Demo**：修正流程启动与业务单据接线，发起、办理与库存过账按单据走通。
