@@ -32,6 +32,7 @@
 
 ### samples/demos/oa
 
+- 我的待办改为方案 A：顶部统计全部/即将超时/已超时/今日已办，卡片流展示优先级、节点和时限；卡片走 `vclist` 卡片模式，翻页栏可切回原表格。办理仍进入现有办理页。
 - 清空 oa-demo 设计稿里的重复流程定义与运行实例，按当前模板 XML 重新种子化；种子按 ProcessId 与 ProcessCode 幂等，避免再插入克隆。逻辑模板 ProcessId 对齐种子 GUID，引用子流程绑定改为子件 ProcessId。
 - 发起页改为左栏选流程/填表、右栏发起设置；后继选人改用已选办理人面板（分组/单位/权重按人编辑），无预选节点时不再占一块空卡片。
 - 选人预览把旧 Mode 名 `ApproverPick` / `StarterPick` 当作空 Scope，已发布图仍写这些 type 时选人器不再报 `AssigneeTypeUnregistered`。

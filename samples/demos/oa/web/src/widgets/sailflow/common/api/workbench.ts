@@ -11,6 +11,17 @@ export type SailWorkbenchQuery = {
   /** true=当前用户；false=管理端全量 */
   mine?: boolean;
   processState?: number | null;
+  /** 待办时限：all / soon / overdue */
+  dueFilter?: 'all' | 'soon' | 'overdue' | string | null;
+};
+
+export type SailTodoSummary = {
+  total?: number;
+  soon?: number;
+  overdue?: number;
+  doneToday?: number;
+  processKinds?: number;
+  avgDoneHours?: number | null;
 };
 
 function qlist(path: string, para?: SailWorkbenchQuery) {
@@ -20,6 +31,11 @@ function qlist(path: string, para?: SailWorkbenchQuery) {
 /** 待办 Ready */
 export function querySailTodoList(para?: SailWorkbenchQuery) {
   return qlist('todo', para);
+}
+
+/** 我的待办汇总 */
+export function querySailTodoSummary(para?: SailWorkbenchQuery) {
+  return request({ url: `${base}/todo/summary`, method: 'post', data: para || { mine: true } });
 }
 
 /** 我的已办 */
