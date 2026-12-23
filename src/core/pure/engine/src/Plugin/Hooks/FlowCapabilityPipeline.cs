@@ -72,6 +72,53 @@ namespace sailflow.hooks
             return ctx;
         }
 
+        /// <summary>
+        /// 活动 Hook 组袋：ProcessId / Version / 业务键以当前 PI 和活动实例为准，不改写办理中的 live context。
+        /// </summary>
+        public static FlowCommandContext WithActivityInstanceKeys(
+            FlowCommandContext command,
+            ProcessInstanceEntity processInstance,
+            ActivityInstanceEntity activityInstance)
+        {
+            var operation = command?.CommandOperation
+                ?? FlowCommandAmbient.Current?.CommandOperation
+                ?? FlowOperation.Run;
+            return new FlowCommandContext
+            {
+                ProcessInstanceId = activityInstance?.ProcessInstanceId
+                    ?? processInstance?.ProcessInstanceId
+                    ?? command?.ProcessInstanceId,
+                ProcessId = FirstNonEmpty(activityInstance?.ProcessId, processInstance?.ProcessId, command?.ProcessId),
+                Version = FirstNonEmpty(processInstance?.Version, command?.Version),
+                ProcessCode = command?.ProcessCode,
+                BizChannel = FirstNonEmpty(processInstance?.BizChannel, activityInstance?.BizChannel, command?.BizChannel),
+                BizPK = FirstNonEmpty(processInstance?.BizPK, activityInstance?.BizPK, command?.BizPK),
+                BizType = FirstNonEmpty(processInstance?.BizType, command?.BizType),
+                BizCode = FirstNonEmpty(processInstance?.BizCode, activityInstance?.BizCode, command?.BizCode),
+                UserId = command?.UserId,
+                UserName = command?.UserName,
+                TaskId = command?.TaskId,
+                ActivityInstanceId = activityInstance?.ActivityInstanceId ?? command?.ActivityInstanceId,
+                CommandOperation = operation,
+                Conditions = command?.Conditions,
+                NextActivityPerformers = command?.NextActivityPerformers,
+                ControlParameterSheet = command?.ControlParameterSheet,
+                DynamicVariables = command?.DynamicVariables,
+            };
+        }
+
+        static string FirstNonEmpty(params string[] values)
+        {
+            if (values == null)
+                return null;
+            foreach (var value in values)
+            {
+                if (!string.IsNullOrWhiteSpace(value))
+                    return value;
+            }
+            return null;
+        }
+
         /// <summary>实例已 Completed 时发 OnProcessCompleted。</summary>
         public static void FireProcessCompletedIfNeeded(
             SailClient sail,

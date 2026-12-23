@@ -141,7 +141,11 @@ public sealed partial class EngineScenarioHost : IScenarioHost
 
     public void EnsureProcess(ScenarioPackage package)
     {
+        var companions = DeployCompanions(package);
         var xml = File.ReadAllText(package.ResolvedProcessFile);
+        if (companions.Count > 0)
+            xml = BindReferencedSubProcessDefIds(xml, companions);
+
         var meta = ReadProcessMeta(xml);
         var processId = string.IsNullOrWhiteSpace(package.Process.ProcessId)
             ? meta.ProcessId
@@ -150,11 +154,46 @@ public sealed partial class EngineScenarioHost : IScenarioHost
             ? meta.Version
             : package.Process.Version!.Trim();
 
+        SaveAndEnableProcess(processId, meta.ProcessName, meta.ProcessCode, version, xml);
+        OnPackageReady?.Invoke(package);
+    }
+
+    List<DeployedCompanion> DeployCompanions(ScenarioPackage package)
+    {
+        var deployed = new List<DeployedCompanion>();
+        if (package.Companions is null || package.Companions.Count == 0)
+            return deployed;
+
+        for (var i = 0; i < package.Companions.Count; i++)
+        {
+            var spec = package.Companions[i];
+            var file = i < package.ResolvedCompanionFiles.Count
+                ? package.ResolvedCompanionFiles[i]
+                : throw new InvalidOperationException($"companion[{i}] file not resolved");
+            var xml = File.ReadAllText(file);
+            var meta = ReadProcessMeta(xml);
+            var processId = string.IsNullOrWhiteSpace(spec.ProcessId)
+                ? meta.ProcessId
+                : spec.ProcessId!.Trim();
+            var version = string.IsNullOrWhiteSpace(spec.Version)
+                ? meta.Version
+                : spec.Version!.Trim();
+            SaveAndEnableProcess(processId, meta.ProcessName, meta.ProcessCode, version, xml);
+            var saved = Client.ManagerFactory.Processes.GetByVersion(processId, version)
+                ?? throw new InvalidOperationException($"companion process not found after save: {processId}/{version}");
+            deployed.Add(new DeployedCompanion(processId, meta.BpmnProcessId, saved.ProcessDefId ?? ""));
+        }
+
+        return deployed;
+    }
+
+    void SaveAndEnableProcess(string processId, string processName, string processCode, string version, string xml)
+    {
         var entity = new ProcessFileEntity
         {
             ProcessId = processId,
-            ProcessName = meta.ProcessName,
-            ProcessCode = meta.ProcessCode,
+            ProcessName = processName,
+            ProcessCode = processCode,
             Version = version,
             Status = 1,
             XmlContent = xml
@@ -163,8 +202,39 @@ public sealed partial class EngineScenarioHost : IScenarioHost
         Wf.UpdateProcessUsingState(processId, version, 1);
         // 消息/定时启动依赖 p_start_type + p_start_expression；Save 本身不回写
         Client.ManagerFactory.Processes.SetProcessTimerType(processId, version);
-        OnPackageReady?.Invoke(package);
     }
+
+    static string BindReferencedSubProcessDefIds(string parentXml, IReadOnlyList<DeployedCompanion> companions)
+    {
+        var doc = new XmlDocument();
+        doc.LoadXml(parentXml);
+        var nsmgr = new XmlNamespaceManager(doc.NameTable);
+        nsmgr.AddNamespace("bpmn", "http://www.omg.org/spec/BPMN/20100524/MODEL");
+        nsmgr.AddNamespace("sf", "http://www.sailflow.com/schema/sf");
+        var nodes = doc.SelectNodes("//sf:subInfo", nsmgr);
+        if (nodes == null || nodes.Count == 0)
+            return parentXml;
+
+        var changed = false;
+        foreach (XmlElement info in nodes)
+        {
+            var subProcessId = info.GetAttribute("subProcessId");
+            if (string.IsNullOrWhiteSpace(subProcessId))
+                continue;
+            var match = companions.FirstOrDefault(c =>
+                string.Equals(c.ProcessId, subProcessId, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(c.BpmnProcessId, subProcessId, StringComparison.OrdinalIgnoreCase));
+            if (match is null || string.IsNullOrWhiteSpace(match.ProcessDefId))
+                continue;
+            info.SetAttribute("subId", match.ProcessDefId);
+            info.SetAttribute("subProcessId", match.ProcessId);
+            changed = true;
+        }
+
+        return changed ? doc.OuterXml : parentXml;
+    }
+
+    sealed record DeployedCompanion(string ProcessId, string BpmnProcessId, string ProcessDefId);
 
     public void EnsureSeed(ScenarioPackage package)
     {
@@ -1930,7 +2000,7 @@ public sealed partial class EngineScenarioHost : IScenarioHost
         return el.ValueKind == System.Text.Json.JsonValueKind.String ? el.GetString() : el.ToString();
     }
 
-    static (string ProcessId, string ProcessName, string ProcessCode, string Version) ReadProcessMeta(string xml)
+    static (string ProcessId, string ProcessName, string ProcessCode, string Version, string BpmnProcessId) ReadProcessMeta(string xml)
     {
         var doc = new XmlDocument();
         doc.LoadXml(xml);
@@ -1953,7 +2023,7 @@ public sealed partial class EngineScenarioHost : IScenarioHost
 
         // 逻辑 ProcessId：优先从 bpmn id 中嵌的 Guid；否则稳定派生（场景 JSON 的 process.processId 可覆盖）
         var processId = DeriveProcessId(bpmnId);
-        return (processId, name, code, version);
+        return (processId, name, code, version, bpmnId);
     }
 
     static string DeriveProcessId(string bpmnProcessId)

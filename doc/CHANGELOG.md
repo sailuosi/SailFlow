@@ -36,6 +36,9 @@
 
 ### 修复
 
+- **sailflow.pure / 引用子流程键**：引用子流程启动前把子袋 `ProcessId` / `Version` / `ProcessCode` 改成子定义自己的键；嵌套子流程不改写。Start Gate、Ready / Executing 与子流程 `OnProcessStarted` 带上子件键。
+- **sailflow.pure / 活动生命周期键**：Ready / Executing / Executed / Completed Hook 按当前 PI 和活动实例填写 `ProcessId` / `Version` / 业务键，不再吃办理命令袋里的父流程键；不改写办理中的 live context。
+- **sailflow.pure / 改派对方**：ChangeAssignee 的 Created 对方只取本次换下且不在新全集里的人；同一岗历史上改派过也不再因人数不唯一留空。不唯一仍留空。
 - **sailflow.pure / 活动 Created**：Created Hook 按当前活动实例及其 PI 填写 `ProcessId` / `Version` / 业务键，覆盖子流程命令袋里的父流程键；不改写办理中的 live context。
 - **sailflow.pure / 活动 Completed**：只在待办属于本活动时补 `TaskId` / `SignId`。End、网关、会签容器不再带上上一岗待办。
 - **sailflow.ext / data**：`ReopenParkedState` 重开 CAS 同时清空 `DueAt`，超时从再次可办时刻重算。

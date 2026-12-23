@@ -1128,8 +1128,20 @@ namespace sailflow.data
         {
             var operation = context?.CommandOperation ?? FlowCommandAmbient.Current?.CommandOperation ?? FlowOperation.Run;
             var taskId = ResolveCompletedTaskId(kit, activityInstance, context, operation);
+            ProcessInstanceEntity pi = null;
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(activityInstance?.ProcessInstanceId))
+                    pi = Sail.ProcessInstances.GetById(kit, activityInstance.ProcessInstanceId);
+            }
+            catch
+            {
+                // 补流程键失败不阻断活动办结
+            }
+            var keyed = FlowCapabilityPipeline.WithActivityInstanceKeys(context, pi, activityInstance);
+            keyed.CommandOperation = operation;
             var hookCtx = FlowCapabilityPipeline.BuildHookContext(
-                Sail, kit, context, activityInstance.ProcessInstanceId, activityInstance, taskId,
+                Sail, kit, keyed, activityInstance.ProcessInstanceId, activityInstance, taskId,
                 EventFireTypeEnum.OnActivityCompleted,
                 operation);
             FlowCapabilityPipeline.AfterSuccess(Sail, kit, hookCtx, EventFireTypeEnum.OnActivityCompleted);

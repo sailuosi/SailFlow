@@ -1053,6 +1053,10 @@ namespace sailflow.data
                 activityInstance.ProcessInstanceId,
                 activityInstance.ActivityInstanceId);
 
+            var removedThisRound = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (context != null)
+                context.ChangeAssigneeRemovedThisRound = removedThisRound;
+
             foreach (var t in open)
             {
                 if (desired.ContainsKey(t.SignId))
@@ -1060,6 +1064,8 @@ namespace sailflow.data
                 ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.Removed);
                 if (!TryCasEndSideClose(kit, t, "ChangeAssignees"))
                     continue;
+                if (!string.IsNullOrWhiteSpace(t.SignId))
+                    removedThisRound[t.SignId] = t.SignName;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
                     kit, t, activityInstance, context, TaskNotifyKind.Cancelled);
             }

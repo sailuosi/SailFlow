@@ -1246,19 +1246,14 @@ namespace sailflow.hooks
                     return;
                 }
 
-                var all = tasks.GetTaskListByActivity(kit, task.ProcessInstanceId, task.ActivityInstanceId)
-                    ?? new List<TaskEntity>();
-                var removed = all
-                    .Where(t => t != null
-                        && t.TaskState == (short)TaskStateEnum.Closed
-                        && string.Equals(t.EndType, TaskEndTypes.Removed, StringComparison.OrdinalIgnoreCase)
-                        && !string.IsNullOrWhiteSpace(t.SignId)
-                        && !desired.ContainsKey(t.SignId))
-                    .GroupBy(t => t.SignId, StringComparer.OrdinalIgnoreCase)
-                    .Select(g => g.First())
+                var batch = context?.ChangeAssigneeRemovedThisRound;
+                if (batch == null || batch.Count == 0)
+                    return;
+                var removed = batch
+                    .Where(kv => !string.IsNullOrWhiteSpace(kv.Key) && !desired.ContainsKey(kv.Key))
                     .ToList();
                 if (removed.Count == 1)
-                    SetCounterpart(ctx, removed[0].SignId, removed[0].SignName);
+                    SetCounterpart(ctx, removed[0].Key, removed[0].Value);
             }
             catch
             {

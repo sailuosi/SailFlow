@@ -28,6 +28,23 @@ public static class ScenarioSchemaValidator
                 errors.Add("process.file and process.ref: exactly one required");
         }
 
+        if (package.Companions is { Count: > 0 })
+        {
+            for (var i = 0; i < package.Companions.Count; i++)
+            {
+                var companion = package.Companions[i];
+                if (companion is null)
+                {
+                    errors.Add($"companions[{i}] required");
+                    continue;
+                }
+                var hasFile = !string.IsNullOrWhiteSpace(companion.File);
+                var hasRef = !string.IsNullOrWhiteSpace(companion.Ref);
+                if (hasFile == hasRef)
+                    errors.Add($"companions[{i}].file and companions[{i}].ref: exactly one required");
+            }
+        }
+
         if (package.Steps is null)
             errors.Add("steps required");
         else if (package.Steps.Count == 0 && package.Snapshot is null)

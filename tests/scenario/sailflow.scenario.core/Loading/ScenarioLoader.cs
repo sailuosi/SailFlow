@@ -33,6 +33,7 @@ public static class ScenarioLoader
         Validate(package, dir);
         package.PackageDirectory = dir;
         package.ResolvedProcessFile = ResolveProcessFile(package, dir);
+        package.ResolvedCompanionFiles = ResolveCompanionFiles(package, dir);
         package.ResolvedSnapshotFile = ResolveSnapshotFile(package, dir);
         return package;
     }
@@ -101,18 +102,33 @@ public static class ScenarioLoader
     }
 
     static string ResolveProcessFile(ScenarioPackage package, string dir)
+        => ResolveDefinitionFile(package.Process, dir, "process");
+
+    static List<string> ResolveCompanionFiles(ScenarioPackage package, string dir)
     {
-        var file = package.Process.File;
-        var rel = package.Process.Ref;
+        var files = new List<string>();
+        if (package.Companions is null || package.Companions.Count == 0)
+            return files;
+        for (var i = 0; i < package.Companions.Count; i++)
+            files.Add(ResolveDefinitionFile(package.Companions[i], dir, $"companions[{i}]"));
+        return files;
+    }
+
+    static string ResolveDefinitionFile(ProcessRef spec, string dir, string label)
+    {
+        if (spec is null)
+            throw new InvalidOperationException($"{label} required");
+        var file = spec.File;
+        var rel = spec.Ref;
         if (!string.IsNullOrWhiteSpace(file) && !string.IsNullOrWhiteSpace(rel))
-            throw new InvalidOperationException("process.file and process.ref are mutually exclusive");
+            throw new InvalidOperationException($"{label}.file and {label}.ref are mutually exclusive");
         if (string.IsNullOrWhiteSpace(file) && string.IsNullOrWhiteSpace(rel))
-            throw new InvalidOperationException("process.file or process.ref required");
+            throw new InvalidOperationException($"{label}.file or {label}.ref required");
 
         var relative = !string.IsNullOrWhiteSpace(file) ? file! : rel!;
         var full = Path.GetFullPath(Path.Combine(dir, relative));
         if (!File.Exists(full))
-            throw new FileNotFoundException("process definition file not found", full);
+            throw new FileNotFoundException($"{label} definition file not found", full);
         return full;
     }
 

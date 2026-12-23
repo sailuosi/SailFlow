@@ -13,6 +13,8 @@ public sealed class ScenarioPackage
     public List<string> Tags { get; init; } = [];
     public bool Experimental { get; init; }
     public required ProcessRef Process { get; init; }
+    /// <summary>可选伴随流程定义。引用子流程场景须先落下被调子件。</summary>
+    public List<ProcessRef> Companions { get; init; } = [];
     public ScenarioSeed Seed { get; init; } = new();
     public List<ScenarioStep> Steps { get; init; } = [];
     public required ScenarioExpect Expect { get; init; }
@@ -27,6 +29,10 @@ public sealed class ScenarioPackage
     /// <summary>解析后的流程定义文件绝对路径。</summary>
     [JsonIgnore]
     public string ResolvedProcessFile { get; set; } = "";
+
+    /// <summary>解析后的伴随流程定义绝对路径，与 <see cref="Companions"/> 同序。</summary>
+    [JsonIgnore]
+    public List<string> ResolvedCompanionFiles { get; set; } = [];
 
     /// <summary>解析后的快照文件绝对路径（若有）。</summary>
     [JsonIgnore]

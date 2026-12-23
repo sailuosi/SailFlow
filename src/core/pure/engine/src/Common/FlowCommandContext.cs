@@ -215,5 +215,11 @@ namespace sailflow.utils
         /// <summary>当前办理动词；Lane 入口写入，供任务 Hook / Notifier 使用。</summary>
         [JsonIgnore]
         public FlowOperation? CommandOperation { get; set; }
+
+        /// <summary>
+        /// 本次改派关掉的办理人（SignId → SignName）。引擎内 Notifier 填对方用，不进 HTTP 入参。
+        /// </summary>
+        [JsonIgnore]
+        public IDictionary<string, string> ChangeAssigneeRemovedThisRound { get; set; }
     }
 }

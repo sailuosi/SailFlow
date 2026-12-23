@@ -35,8 +35,9 @@
 - **S47**：打开待办改按实例扫 Waiting/Reading，不再只看 Ready/Running 活动。
 - 新增 **H17–H24**：`OnTaskReopened`、子流程 Start Gate 校验拒绝、抄送 `Copyto`、活动办结真实动词、Withdraw / SendBack 成功 Hook、Delegate Entrusted 的 Operation、Resend 到 End。
 - **H17**：`TaskCreated` 计数钉住重开不再记 Created。**H20**：人工岗 Completed 带本岗 `TaskId`，End 的 Completed 不带上一岗 `TaskId`。新增 **H25**：走进嵌套子流程后，子岗 Created 的 `processId` 取该实例自己的流程键。
+- 场景 Host 支持可选伴随流程定义；引用子流程场景先落子件再绑父件 `subId`。新增 **H26**：走进引用子流程后，子岗 Created 的 `processId` 等于场景覆写后的子件流程键，且不等于父流程键。
 - 场景 Host 增加 `copyto` 动词，走 `SailCopytoService.CreateMany`。
-- 场景覆盖计数：engine **85** / bizhooks **25** / xUnit **499**。
+- 场景覆盖计数：engine **85** / bizhooks **26** / xUnit **499**。
 
 ### 测试
 

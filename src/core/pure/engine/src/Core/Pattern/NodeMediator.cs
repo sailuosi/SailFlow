@@ -233,6 +233,7 @@ namespace sailflow.run{
                 throw new WfRuntimeException("Sub-process startup runtime is null.");
             if (subContext != null)
                 subContext.CommandOperation = FlowOperation.Start;
+            BindReferencedSubProcessCommandKeys(runtime, subContext);
 
             using (FlowCommandAmbient.Push(subContext ?? FlowCommandAmbient.Current))
             {
@@ -269,6 +270,28 @@ namespace sailflow.run{
             }
         }
 
+        /// <summary>
+        /// 引用子流程定义来自库表（有 ProcessDefId），启动袋改成子件自己的 ProcessId / Version / ProcessCode。
+        /// 嵌套子图没有 ProcessDefId，实例键仍是父流程，不改写。
+        /// </summary>
+        static void BindReferencedSubProcessCommandKeys(IWfRuntime runtime, FlowCommandContext subContext)
+        {
+            var def = runtime?.ProcessModel?.ProcessEntity;
+            if (subContext == null || def == null)
+                return;
+            if (string.IsNullOrWhiteSpace(def.ProcessDefId) || string.IsNullOrWhiteSpace(def.ProcessId))
+                return;
+            if (string.Equals(def.ProcessId, subContext.ProcessId, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(def.Version ?? "", subContext.Version ?? "", StringComparison.OrdinalIgnoreCase))
+                return;
+
+            subContext.ProcessId = def.ProcessId;
+            if (!string.IsNullOrWhiteSpace(def.Version))
+                subContext.Version = def.Version;
+            if (!string.IsNullOrWhiteSpace(def.ProcessCode))
+                subContext.ProcessCode = def.ProcessCode;
+        }
+
         /// <summary>活动生命周期走 Gate/Hook 三轨（不再走 EventSubscriptionList）。</summary>
         protected void FireActivityHook(EventFireTypeEnum eventType, ActivityInstanceEntity activityInstance = null)
         {
@@ -280,16 +303,17 @@ namespace sailflow.run{
             var ai = activityInstance
                 ?? ActivityForwardContext.FromActivityInstance
                 ?? LinkContext?.FromActivityInstance;
+            var keyed = FlowCapabilityPipeline.WithActivityInstanceKeys(context, processInstance, ai);
 
             var hookCtx = FlowCapabilityPipeline.BuildHookContext(
                 Sail,
                 Kit,
-                context,
+                keyed,
                 processInstance.ProcessInstanceId,
                 ai,
                 ActivityForwardContext.TaskId,
                 eventType,
-                context.CommandOperation ?? FlowOperation.Run);
+                keyed.CommandOperation ?? FlowOperation.Run);
             var def = ActivityForwardContext.CurrentActivity
                 ?? LinkContext?.CurrentActivity
                 ?? LinkContext?.FromActivity;
@@ -1486,15 +1510,16 @@ namespace sailflow.run{
             if (context == null || processInstance?.ProcessInstanceId == null || activityInstance == null)
                 return;
 
+            var keyed = FlowCapabilityPipeline.WithActivityInstanceKeys(context, processInstance, activityInstance);
             var hookCtx = FlowCapabilityPipeline.BuildHookContext(
                 Sail,
                 kit,
-                context,
+                keyed,
                 processInstance.ProcessInstanceId,
                 activityInstance,
                 null,
                 eventType,
-                context.CommandOperation ?? FlowOperation.Run);
+                keyed.CommandOperation ?? FlowOperation.Run);
             FlowCapabilityPipeline.AfterSuccess(Sail, kit, hookCtx, eventType);
         }
 

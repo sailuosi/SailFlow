@@ -1,0 +1,53 @@
+{
+  "id": "H26-ref-subprocess-activity-created",
+  "suite": "bizhooks",
+  "title": "引用子流程活动 Created：processId 取子件自己的流程键",
+  "tags": ["hooks", "activity", "subprocess", "referenced"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000e6",
+    "version": "1"
+  },
+  "companions": [
+    {
+      "file": "companion-child.bpmn",
+      "processId": "b1e0e001-5eed-4000-8000-0000000000e7",
+      "version": "1"
+    }
+  ],
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "prepare": { "userId": "u-prep", "userName": "父准备" },
+      "childReview": { "userId": "u-child", "userName": "子件审核" }
+    },
+    "businessKey": "H26"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "prepare" } },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "prepare",
+      "args": { "nextAssignee": "childReview" }
+    }
+  ],
+  "expect": {
+    "processInstance": { "status": "running" },
+    "openTasks": { "count": 1, "containsActors": ["childReview"] },
+    "hooks": {
+      "match": "orderedSubtree",
+      "calls": [
+        {
+          "hook": "Scene",
+          "payload": {
+            "event": "OnActivityCreated",
+            "activityId": "Task_ChildReview",
+            "processId": "b1e0e001-5eed-4000-8000-0000000000e7"
+          }
+        }
+      ]
+    }
+  },
+  "options": { "keepOnFailure": true }
+}
