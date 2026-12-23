@@ -1400,6 +1400,7 @@ import {
   resolveSlotScope,
   validateRolePickBag
 } from '@sail/utils/rolePickSlots';
+import { normalizePickerScopeType } from '@sail/utils/nextNodeScope';
 import SailPhrasePicker from '@sail/components/handle/SailPhrasePicker.vue';
 import SailMentionAtPicker from '@sail/components/handle/SailMentionAtPicker.vue';
 import SailMentionTextarea from '@sail/components/handle/SailMentionTextarea.vue';
@@ -1952,7 +1953,7 @@ const verbScopeContext = computed(() => ({
 }));
 
 function verbScopeType(id: string) {
-  return String(buttonSettingOf(buttons.value, id)?.scopeType || '').trim();
+  return normalizePickerScopeType(buttonSettingOf(buttons.value, id)?.scopeType);
 }
 function verbScopeParams(id: string) {
   return String(buttonSettingOf(buttons.value, id)?.params || '').trim();

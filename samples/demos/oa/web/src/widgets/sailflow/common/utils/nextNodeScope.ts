@@ -7,6 +7,14 @@ export type NextNodeScopeResolved = {
   seedUsers: SailPerformer[];
 };
 
+/** 旧 Mode 名不是 Scope Type；选人预览按空范围（任意人）。 */
+export function normalizePickerScopeType(raw: unknown): string {
+  const t = String(raw ?? '').trim();
+  if (!t) return '';
+  if (/^approverpick$/i.test(t) || /^starterpick$/i.test(t)) return '';
+  return t;
+}
+
 /**
  * 目标节点 → ScopePicker 入参。
  * 优先节点 ScopeType；否则按 CandidateSelectorType 过渡映射。
@@ -24,9 +32,9 @@ export function resolveNextNodeScope(
     .map(u => toSailPerformer(u))
     .filter((p): p is SailPerformer => !!p);
 
-  const explicit = String(
-    pickField(node, 'ScopeType', 'scopeType', 'AssigneeScopeType', 'assigneeScopeType') || ''
-  ).trim();
+  const explicit = normalizePickerScopeType(
+    pickField(node, 'ScopeType', 'scopeType', 'AssigneeScopeType', 'assigneeScopeType')
+  );
   const explicitParams = String(
     pickField(
       node,

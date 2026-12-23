@@ -39,6 +39,23 @@ public static class FixtureBootstrap
             needSave = true;
         }
 
+        if (needSave)
+        {
+            try
+            {
+                var sameCode = wf.GetProcessList()
+                    .FirstOrDefault(p =>
+                        string.Equals(p.ProcessCode, processCode, StringComparison.OrdinalIgnoreCase)
+                        && p.Deleted == 0);
+                if (sameCode != null && !string.IsNullOrWhiteSpace(sameCode.XmlContent))
+                    needSave = false;
+            }
+            catch
+            {
+                // 列表失败时仍按 ProcessId 判定
+            }
+        }
+
         if (!needSave) return true;
 
         wf.SaveProcessFile(new ProcessFileEntity

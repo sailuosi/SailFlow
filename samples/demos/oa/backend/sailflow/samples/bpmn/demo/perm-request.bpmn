@@ -7,7 +7,7 @@
   xmlns:sf="http://www.sailflow.com/schema/sf"
   id="Definitions_PermRequest"
   targetNamespace="http://bpmn.io/schema/bpmn">
-  <bpmn:process id="Process_perm_request_001" name="授权申请审批" isExecutable="true" sf:code="perm-request" sf:version="1">
+  <bpmn:process id="perm-request" name="授权申请审批" isExecutable="true" sf:code="PERM_REQUEST" sf:version="1">
     <bpmn:startEvent id="StartEvent_1" name="开始">
       <bpmn:outgoing>Flow_start_task</bpmn:outgoing>
     </bpmn:startEvent>
@@ -26,7 +26,7 @@
     <bpmn:sequenceFlow id="Flow_task_end" sourceRef="UserTask_1" targetRef="EndEvent_1" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
-    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_perm_request_001">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="perm-request">
       <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1">
         <dc:Bounds x="180" y="160" width="36" height="36" />
       </bpmndi:BPMNShape>

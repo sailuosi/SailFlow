@@ -33,6 +33,7 @@ import { computed, ref, watch } from 'vue';
 import SailUserSelectDialog from '@sail/components/handle/SailUserSelectDialog.vue';
 import { loadScopeCandidates } from '@sail/api/runtime';
 import { unpackSailResult, pickField } from '@sail/utils/sailResult';
+import { normalizePickerScopeType } from '@sail/utils/nextNodeScope';
 import type { HostCandidateUser } from '@sail-dialect/adapters/hostUsers';
 import {
   mergeSailPerformers,
@@ -97,7 +98,7 @@ const errorTitle = ref('');
 const listUsers = ref<HostCandidateUser[]>([]);
 const lastUsers = ref<HostCandidateUser[]>([]);
 
-const scopeTypeNorm = computed(() => String(props.scopeType || '').trim());
+const scopeTypeNorm = computed(() => normalizePickerScopeType(props.scopeType));
 
 const seedAsHost = computed((): HostCandidateUser[] =>
   (props.seedUsers || [])

@@ -7,7 +7,7 @@
   xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
   id="Definitions_refsubchild" targetNamespace="http://bpmn.io/schema/bpmn">
   <!-- 被引用的外部子流程定义（供 refsubparent 通过 sf:subInfoes 绑定） -->
-  <bpmn:process id="sail-seed-ref-child" name="引用子流程-子件" isExecutable="true"
+  <bpmn:process id="Process_a0e0e0015eed40008000000000000023" name="引用子流程-子件" isExecutable="true"
     sf:code="SEED_REF_CHILD" sf:version="1">
     <bpmn:startEvent id="Start_1" sf:code="Start" name="开始">
       <bpmn:outgoing>f1</bpmn:outgoing>
@@ -36,7 +36,7 @@
     <bpmn:sequenceFlow id="f3" sourceRef="Task_ChildConfirm" targetRef="End_1" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
-    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="sail-seed-ref-child">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_a0e0e0015eed40008000000000000023">
       <bpmndi:BPMNShape id="Start_1_di" bpmnElement="Start_1">
         <dc:Bounds x="180" y="160" width="36" height="36" />
       </bpmndi:BPMNShape>

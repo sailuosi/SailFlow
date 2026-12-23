@@ -12,7 +12,7 @@ namespace SleveenAdmin.Sailflow.Hosting;
 /// <summary>
 /// 产品侧种子：分类 / 表单 / 流程定义 / meta。
 /// 数据来源：sleveen-admin App_Data/sailflow.sqlite 快照（samples/seed）。
-/// 按业务键幂等；已有行不覆盖（UAT 图 DI 空/零尺寸除外，会回写可渲染 XmlContent）。
+    /// 按 ProcessId / ProcessCode 幂等；已有行不覆盖（UAT 图 DI 空/零尺寸除外，会回写可渲染 XmlContent）。
 /// </summary>
 public static class SailProductSeed
 {
@@ -105,6 +105,7 @@ public static class SailProductSeed
         n += EnsureBizStartBind(kit, PermRequestStartBindId, "PermRequest", "PERM_REQUEST", "授权申请审批", "授权申请草稿提交审批");
         foreach (var erp in ErpStartBinds)
             n += EnsureBizStartBind(kit, erp.Id, erp.BizKey, "ERP_BILL", erp.Alias, erp.Tip);
+        n += SailLegacyAssigneeXmlRepair.RepairStoredProcesses(kit);
         return n;
     }
 
@@ -245,7 +246,7 @@ public static class SailProductSeed
 
     /// <summary>
     /// 复杂流程联调种子：条件网关 / 嵌套子流程 / 引用子流程 / 综合路由。
-    /// BPMN 来自 samples/bpmn/logic；按 ProcessId 幂等，已有行不覆盖。
+    /// BPMN 来自 samples/bpmn/logic；按 ProcessId / ProcessCode 幂等，已有行不覆盖。
     /// </summary>
     static int EnsureComplexTestProcesses(SQLBuilder kit)
     {
@@ -272,10 +273,10 @@ public static class SailProductSeed
         string? processDefId = null)
     {
         var repo = kit.useRepo<ProcessEntity>();
-        var existing = repo.GetList(t => t.ProcessId == processId).FirstOrDefault();
+        var existing = FindExistingProcess(kit, processId, code);
         if (existing != null)
         {
-            if (NeedsDiagramRepair(existing.XmlContent))
+            if (NeedsDiagramRepair(existing.XmlContent) || NeedsSeedXmlRefresh(existing.XmlContent, relativeUnderSamples))
             {
                 var repaired = ReadSampleText(relativeUnderSamples);
                 if (!string.IsNullOrWhiteSpace(repaired))
@@ -318,7 +319,7 @@ public static class SailProductSeed
     static int EnsureUatProcess(SQLBuilder kit, string processId, string code, string name, string xml)
     {
         var repo = kit.useRepo<ProcessEntity>();
-        var existing = repo.GetList(t => t.ProcessId == processId).FirstOrDefault();
+        var existing = FindExistingProcess(kit, processId, code);
 
         if (existing != null)
         {
@@ -351,6 +352,30 @@ public static class SailProductSeed
                 CreatedDateTime = DateTime.UtcNow
             }
         });
+    }
+
+    static ProcessEntity? FindExistingProcess(SQLBuilder kit, string processId, string? code)
+    {
+        var repo = kit.useRepo<ProcessEntity>();
+        var byId = repo.GetList(t => t.ProcessId == processId).FirstOrDefault();
+        if (byId != null)
+            return byId;
+        if (string.IsNullOrWhiteSpace(code))
+            return null;
+        return repo.GetList(t => t.ProcessCode == code).FirstOrDefault();
+    }
+
+    /// <summary>种子图仍引用旧 sail-seed-* ProcessId 时，用当前模板覆盖。</summary>
+    static bool NeedsSeedXmlRefresh(string? xml, string relativeUnderSamples)
+    {
+        if (string.IsNullOrWhiteSpace(xml))
+            return true;
+        if (xml.Contains("sail-seed-", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (relativeUnderSamples.Contains("refsubparent", StringComparison.OrdinalIgnoreCase)
+            && xml.Contains("subProcessId=\"sail-seed-ref-child\"", StringComparison.OrdinalIgnoreCase))
+            return true;
+        return false;
     }
 
     /// <summary>无 Shape、或 Bounds 宽高为 0 → 设计器画布空白。</summary>
@@ -413,11 +438,7 @@ public static class SailProductSeed
 
     static int EnsureHelloProcess(SQLBuilder kit)
     {
-        var exists = kit.countBy<ProcessEntity>((c, t) =>
-        {
-            c.where(() => t.ProcessId, HelloProcessId);
-        });
-        if (exists > 0)
+        if (FindExistingProcess(kit, HelloProcessId, HelloProcessCode) != null)
             return 0;
 
         return InsertProcesses(kit, new List<ProcessEntity>
@@ -442,18 +463,7 @@ public static class SailProductSeed
 
     static int EnsureDemoProcess(SQLBuilder kit)
     {
-        var exists = kit.countBy<ProcessEntity>((c, t) =>
-        {
-            c.where(() => t.ProcessId, DemoProcessId);
-        });
-        if (exists > 0)
-            return 0;
-
-        exists = kit.countBy<ProcessEntity>((c, t) =>
-        {
-            c.where(() => t.ProcessCode, DemoProcessCode);
-        });
-        if (exists > 0)
+        if (FindExistingProcess(kit, DemoProcessId, DemoProcessCode) != null)
             return 0;
 
         var xml = ReadSeedText("demoflow.bpmn");

@@ -390,23 +390,26 @@ function removeUser(userId: string) {
   flex-shrink: 0;
 }
 .sf-sel-perf__main {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 120px;
+  min-width: 96px;
 }
 .sf-sel-perf__line1 {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   line-height: 1.3;
 }
 .sf-sel-perf__name {
   font-size: 14px;
   font-weight: 500;
   color: #282828;
+  white-space: nowrap;
 }
 .sf-sel-perf__code {
   font-size: 12px;
   color: var(--el-text-color-secondary);
+  white-space: nowrap;
 }
 .sf-sel-perf__line2 {
   display: flex;

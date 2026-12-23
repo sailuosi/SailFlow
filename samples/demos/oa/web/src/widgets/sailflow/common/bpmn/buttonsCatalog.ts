@@ -2,6 +2,8 @@
  * Sail 办理按钮码表（与引擎命令 / Host API 对齐）。
  * 设计器 sf:ButtonsSetting.json 与办理条共用。
  */
+import { normalizePickerScopeType } from '@sail/utils/nextNodeScope';
+
 
 export type SailButtonContext = 'handle' | 'done' | 'admin';
 
@@ -547,7 +549,7 @@ function normalizeButtonRow(raw: Record<string, unknown> | SailButtonSetting | n
     displayName: String(r.displayName ?? r.DisplayName ?? '').trim() || undefined,
     type: (r.type ?? r.Type) as string | undefined,
     selectModel: (r.selectModel ?? r.SelectModel) as string | undefined,
-    scopeType: (r.scopeType ?? r.ScopeType) as string | undefined,
+    scopeType: normalizePickerScopeType(r.scopeType ?? r.ScopeType) || undefined,
     params: (r.params ?? r.Params) as string | undefined,
     minSelect: r.minSelect != null ? Number(r.minSelect) : r.MinSelect != null ? Number(r.MinSelect) : undefined,
     maxSelect: r.maxSelect != null ? Number(r.maxSelect) : r.MaxSelect != null ? Number(r.MaxSelect) : undefined,

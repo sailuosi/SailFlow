@@ -9,89 +9,131 @@
     </template>
     <div class="sf-create-body">
       <el-alert v-if="err" :title="err" type="error" show-icon :closable="false" class="sf-create-alert" />
-      <div class="sf-create-form">
-        <!-- 元数据表单：与 SailFormRender 拆开，禁止套进 form-create 的 ElForm -->
-        <el-form label-width="100px" @submit.prevent>
-          <el-form-item label="业务标识">
-            <el-input v-model="businessType" clearable placeholder="如 leave；填写后按单位解析生效定义" />
-          </el-form-item>
-          <el-form-item label="办理单位">
-            <el-input v-model="startUnitId" clearable placeholder="单位 Id（Resolve 用）" />
-            <el-button
-              style="margin-left: 8px"
-              :disabled="!businessType"
-              :loading="resolving"
-              @click="resolveByBusiness"
-            >
-              解析生效流程
-            </el-button>
-            <span v-if="resolveHint" class="sf-resolve-hint">{{ resolveHint }}</span>
-          </el-form-item>
-          <el-form-item label="流程定义" required>
-            <el-select
-              v-model="selectedKey"
-              filterable
-              placeholder="选择流程"
-              style="width: 100%"
-              @change="onSelectProcess"
-            >
-              <el-option
-                v-for="p in processes"
-                :key="procKey(p)"
-                :label="procLabel(p)"
-                :value="procKey(p)"
-              />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="应用名称">
-            <el-input v-model="appName" placeholder="默认用流程名称" />
-          </el-form-item>
-          <el-form-item label="业务单号">
-            <el-input v-model="appInstanceId" placeholder="留空则自动生成" />
-          </el-form-item>
-          <el-form-item label="动态表单">
-            <el-select
-              v-model="selectedFormId"
-              clearable
-              filterable
-              placeholder="可选：绑定 form-create 表单"
-              style="width: 100%"
-              @change="onSelectForm"
-            >
-              <el-option
-                v-for="f in forms"
-                :key="String(field(f, 'FormId', 'formId'))"
-                :label="String(field(f, 'FormName', 'formName'))"
-                :value="String(field(f, 'FormId', 'formId'))"
-              />
-            </el-select>
-          </el-form-item>
-        </el-form>
+      <div class="sf-create-layout">
+        <div class="sf-create-main">
+          <!-- 元数据表单：与 SailFormRender 拆开，禁止套进 form-create 的 ElForm -->
+          <section class="sf-create-sec">
+            <header class="sf-create-sec__head">
+              <em>1</em>
+              <span>选择流程</span>
+            </header>
+            <div class="sf-create-sec__body">
+              <el-form label-position="top" @submit.prevent>
+                <el-form-item label="流程定义" required>
+                  <el-select
+                    v-model="selectedKey"
+                    filterable
+                    placeholder="选择流程"
+                    style="width: 100%"
+                    @change="onSelectProcess"
+                  >
+                    <el-option
+                      v-for="p in processes"
+                      :key="procKey(p)"
+                      :label="procLabel(p)"
+                      :value="procKey(p)"
+                    />
+                  </el-select>
+                </el-form-item>
+                <div class="sf-create-meta-row">
+                  <el-form-item label="应用名称">
+                    <el-input v-model="appName" placeholder="默认用流程名称" />
+                  </el-form-item>
+                  <el-form-item label="业务单号">
+                    <el-input v-model="appInstanceId" placeholder="留空则自动生成" />
+                  </el-form-item>
+                </div>
+                <el-form-item label="动态表单">
+                  <el-select
+                    v-model="selectedFormId"
+                    clearable
+                    filterable
+                    placeholder="可选：绑定 form-create 表单"
+                    style="width: 100%"
+                    @change="onSelectForm"
+                  >
+                    <el-option
+                      v-for="f in forms"
+                      :key="String(field(f, 'FormId', 'formId'))"
+                      :label="String(field(f, 'FormName', 'formName'))"
+                      :value="String(field(f, 'FormId', 'formId'))"
+                    />
+                  </el-select>
+                </el-form-item>
+              </el-form>
+              <p v-if="selectedFormId && formTitle" class="sf-create-bind-hint">
+                已自动绑定表单：{{ formTitle }}
+              </p>
+              <el-collapse class="sf-create-resolve">
+                <el-collapse-item title="按业务标识 / 单位解析流程" name="resolve">
+                  <el-form label-position="top" @submit.prevent>
+                    <el-form-item label="业务标识">
+                      <el-input
+                        v-model="businessType"
+                        clearable
+                        placeholder="如 leave；填写后按单位解析生效定义"
+                      />
+                    </el-form-item>
+                    <el-form-item label="办理单位">
+                      <div class="sf-create-resolve-row">
+                        <el-input v-model="startUnitId" clearable placeholder="单位 Id（Resolve 用）" />
+                        <el-button
+                          :disabled="!businessType"
+                          :loading="resolving"
+                          @click="resolveByBusiness"
+                        >
+                          解析生效流程
+                        </el-button>
+                      </div>
+                      <span v-if="resolveHint" class="sf-resolve-hint">{{ resolveHint }}</span>
+                    </el-form-item>
+                  </el-form>
+                </el-collapse-item>
+              </el-collapse>
+            </div>
+          </section>
 
-        <div v-if="selectedFormId" class="sf-create-form-slot">
-          <div class="sf-create-form-slot__label">填写</div>
-          <SailFormRender
-            ref="formRef"
-            v-model="formValues"
-            :conf="formConf"
-            :fields-json="formFieldsJson"
-            :title="formTitle"
-          />
+          <section v-if="selectedFormId" class="sf-create-sec">
+            <header class="sf-create-sec__head">
+              <em>2</em>
+              <span>填写表单{{ formTitle ? ` · ${formTitle}` : '' }}</span>
+            </header>
+            <div class="sf-create-sec__body">
+              <SailFormRender
+                ref="formRef"
+                v-model="formValues"
+                :conf="formConf"
+                :fields-json="formFieldsJson"
+              />
+            </div>
+          </section>
         </div>
 
-        <SailStartLaunchPanel
-          v-if="selected"
-          ref="launchRef"
-          :process-id="String(pickField(selected, 'ProcessId', 'processId') || '')"
-          :version="String(pickField(selected, 'Version', 'version') || '1')"
-          :conditions="launchConditions"
-          v-model:start-unit-id="startUnitId"
-          v-model:start-unit-code="startUnitCode"
-          v-model:start-unit-name="startUnitName"
-          :hide-submit="false"
-          submit-label="提交发起"
-          @submit="onLaunchSubmit"
-        />
+        <aside class="sf-create-side">
+          <section class="sf-create-sec">
+            <header class="sf-create-sec__head">
+              <em>3</em>
+              <span>发起设置</span>
+            </header>
+            <div class="sf-create-sec__body">
+              <p v-if="!selected" class="sf-create-side-hint">请先选择流程</p>
+              <SailStartLaunchPanel
+                v-else
+                ref="launchRef"
+                :process-id="String(pickField(selected, 'ProcessId', 'processId') || '')"
+                :version="String(pickField(selected, 'Version', 'version') || '1')"
+                :conditions="launchConditions"
+                v-model:start-unit-id="startUnitId"
+                v-model:start-unit-code="startUnitCode"
+                v-model:start-unit-name="startUnitName"
+                :hide-submit="false"
+                submit-label="提交发起"
+                label-position="top"
+                @submit="onLaunchSubmit"
+              />
+            </div>
+          </section>
+        </aside>
       </div>
     </div>
   </formcard>
@@ -122,7 +164,6 @@ const loadingList = ref(false);
 const businessType = ref('');
 const resolving = ref(false);
 const resolveHint = ref('');
-const submitting = ref(false);
 const err = ref('');
 const processes = ref<Record<string, unknown>[]>([]);
 const forms = ref<Record<string, unknown>[]>([]);
@@ -191,7 +232,7 @@ async function onSelectProcess() {
       });
       return;
     }
-    if (formId) {
+    if (formId && formId !== '00000000-0000-0000-0000-000000000000') {
       selectedFormId.value = formId;
       await onSelectForm();
     }
@@ -295,7 +336,6 @@ async function refreshAll() {
 
 async function onLaunchSubmit(launch: Record<string, unknown>) {
   if (!selected.value) return;
-  submitting.value = true;
   err.value = '';
   try {
     if (selectedFormId.value && formRef.value) {
@@ -352,8 +392,6 @@ async function onLaunchSubmit(launch: Record<string, unknown>) {
   } catch (e: unknown) {
     err.value = e instanceof Error ? e.message : String(e);
     ElMessage.error(err.value);
-  } finally {
-    submitting.value = false;
   }
 }
 
@@ -377,34 +415,103 @@ onMounted(refreshAll);
   margin-bottom: 12px;
 }
 .sf-resolve-hint {
-  display: inline-block;
-  margin-left: 8px;
+  display: block;
+  margin-top: 6px;
   font-size: 12px;
   color: var(--el-text-color-secondary);
 }
-.sf-create-form {
-  max-width: 760px;
-  padding: 20px;
-  background: var(--el-bg-color);
-  border-radius: 8px;
-}
-.sf-create-form-slot {
+.sf-create-layout {
   display: flex;
-  gap: 12px;
-  margin-bottom: 18px;
+  align-items: flex-start;
+  gap: 16px;
 }
-.sf-create-form-slot__label {
-  width: 100px;
-  flex-shrink: 0;
-  text-align: right;
-  line-height: 32px;
-  color: var(--el-text-color-regular);
-}
-.sf-create-form-slot__label::after {
-  content: '';
-}
-.sf-create-form-slot :deep(.sf-form-render) {
-  flex: 1;
+.sf-create-main {
+  flex: 1 1 auto;
   min-width: 0;
+}
+.sf-create-side {
+  flex: 0 0 400px;
+  width: 400px;
+  position: sticky;
+  top: 0;
+  max-height: calc(100vh - 168px);
+  overflow: auto;
+}
+.sf-create-sec {
+  margin-bottom: 12px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 10px;
+  background: var(--el-bg-color);
+  overflow: hidden;
+}
+.sf-create-sec__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--el-fill-color-light);
+  border-bottom: 1px solid var(--el-border-color-lighter);
+  font-weight: 600;
+}
+.sf-create-sec__head em {
+  font-style: normal;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--el-color-primary);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+.sf-create-sec__body {
+  padding: 14px;
+}
+.sf-create-meta-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.sf-create-bind-hint,
+.sf-create-side-hint {
+  margin: -4px 0 10px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.sf-create-side-hint {
+  margin: 0;
+}
+.sf-create-resolve {
+  border: 1px dashed var(--el-border-color);
+  border-radius: 8px;
+  padding: 0 10px;
+}
+.sf-create-resolve :deep(.el-collapse-item__header),
+.sf-create-resolve :deep(.el-collapse-item__wrap) {
+  border-bottom: 0;
+  background: transparent;
+}
+.sf-create-resolve-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.sf-create-resolve-row .el-input {
+  flex: 1;
+}
+@media (max-width: 960px) {
+  .sf-create-layout {
+    flex-direction: column;
+  }
+  .sf-create-side {
+    width: 100%;
+    flex-basis: auto;
+    position: static;
+    max-height: none;
+  }
+  .sf-create-meta-row {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

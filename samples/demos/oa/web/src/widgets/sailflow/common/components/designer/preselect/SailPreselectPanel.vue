@@ -1,15 +1,6 @@
 <template>
   <div v-if="visible" class="sf-preselect-panel">
     <div class="sf-preselect-panel__title">后续节点预选办理人</div>
-    <el-alert
-      v-if="!targets.length && !loading"
-      type="info"
-      :closable="false"
-      show-icon
-      title="本流程无 Preselect 节点"
-      class="sf-preselect-panel__alert"
-    />
-    <el-skeleton v-else-if="loading" :rows="2" animated />
     <div v-for="t in targets" :key="t.ActivityId" class="sf-preselect-panel__row">
       <div class="sf-preselect-panel__label">
         <span>{{ t.ActivityName || t.ActivityId }}</span>
@@ -81,7 +72,12 @@ const targets = ref<PreselectTargetDto[]>([]);
 /** activityId → performers */
 const picks = reactive<Record<string, SailPerformer[]>>({});
 
-const visible = computed(() => props.enabled && !!props.processId);
+/** 无预选节点且无错误时整卡隐藏；加载中先不占位，避免空流程闪一下空卡片 */
+const visible = computed(() => {
+  if (!props.enabled || !props.processId) return false;
+  if (loading.value) return false;
+  return targets.value.length > 0 || !!err.value;
+});
 const pickerContext = computed(() => ({
   processId: props.processId,
   version: props.version || '1'
@@ -194,9 +190,6 @@ defineExpose({ validate, persist, reload });
 .sf-preselect-panel__title {
   font-weight: 600;
   margin-bottom: 8px;
-}
-.sf-preselect-panel__alert {
-  margin-bottom: 0;
 }
 .sf-preselect-panel__row {
   margin-top: 10px;

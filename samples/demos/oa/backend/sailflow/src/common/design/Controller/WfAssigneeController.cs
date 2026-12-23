@@ -5,6 +5,7 @@ using sailflow.assignee;
 using sailflow.hosting;
 using sailflow.utils;
 using SleveenAdmin.Sailflow.Dto;
+using SleveenAdmin.Sailflow.Utility;
 
 namespace SleveenAdmin.Sailflow.Controller;
 
@@ -33,7 +34,7 @@ public class WfAssigneeController : ControllerBase
         {
             body ??= new LoadScopeCandidatesRequest();
             var pipeline = _sail.GetAssigneePipelineRequired();
-            var scopeType = (body.ScopeType ?? "").Trim();
+            var scopeType = SailScopeTypeNormalizer.ForPreview(body.ScopeType) ?? "";
             var paramBag = ParseParamsObject(body.Params);
             var req = new AssigneeInvokeRequest
             {

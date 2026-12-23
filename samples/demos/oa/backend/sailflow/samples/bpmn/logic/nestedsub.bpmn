@@ -9,7 +9,7 @@
   <!--
     嵌套子流程测试：subProcess 内含 Start → 审核 → End（Nested，非引用外部定义）
   -->
-  <bpmn:process id="sail-seed-nested-sub" name="嵌套子流程" isExecutable="true"
+  <bpmn:process id="Process_a0e0e0015eed40008000000000000022" name="嵌套子流程" isExecutable="true"
     sf:code="SEED_NESTED_SUB" sf:version="1">
     <bpmn:startEvent id="Start_1" sf:code="Start" name="开始">
       <bpmn:outgoing>f1</bpmn:outgoing>
@@ -74,7 +74,7 @@
   </bpmn:process>
 
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
-    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="sail-seed-nested-sub">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_a0e0e0015eed40008000000000000022">
       <bpmndi:BPMNShape id="Start_1_di" bpmnElement="Start_1">
         <dc:Bounds x="152" y="212" width="36" height="36" />
       </bpmndi:BPMNShape>

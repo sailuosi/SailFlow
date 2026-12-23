@@ -162,6 +162,23 @@ public static class SailflowHostSetup
             })
             .Build();
 
+        try
+        {
+            var repaired = SailLegacyAssigneeXmlRepair.RepairStoredProcesses(client.UseRunSQL());
+            if (repaired > 0)
+            {
+                sp.GetRequiredService<ILoggerFactory>()
+                    .CreateLogger("SailLegacyAssigneeXmlRepair")
+                    .LogInformation("Rewrote legacy ApproverPick/StarterPick BPMN on {Count} process definition(s).", repaired);
+            }
+        }
+        catch (Exception ex)
+        {
+            sp.GetRequiredService<ILoggerFactory>()
+                .CreateLogger("SailLegacyAssigneeXmlRepair")
+                .LogWarning(ex, "Legacy assignee BPMN repair skipped.");
+        }
+
         client.UseSleveenOrgLookups(configuration);
         client.UseSleveenNodePolicyAssignee(configuration);
         client.UseSleveenPreselectAssignees(new SleveenPreselectAssigneeStore(client));

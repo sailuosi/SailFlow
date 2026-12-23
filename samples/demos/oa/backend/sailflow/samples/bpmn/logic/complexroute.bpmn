@@ -14,7 +14,7 @@
     4) 嵌套子流程：合规审查（内含 Start→检查→End）
     发起变量建议：days, amount
   -->
-  <bpmn:process id="sail-seed-complex-route" name="综合复杂路由" isExecutable="true"
+  <bpmn:process id="Process_a0e0e0015eed40008000000000000025" name="综合复杂路由" isExecutable="true"
     sf:code="SEED_COMPLEX_ROUTE" sf:version="1">
     <bpmn:startEvent id="Start_1" sf:code="Start" name="开始">
       <bpmn:outgoing>f_start</bpmn:outgoing>
@@ -148,7 +148,7 @@
   </bpmn:process>
 
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
-    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="sail-seed-complex-route">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_a0e0e0015eed40008000000000000025">
       <bpmndi:BPMNShape id="Start_1_di" bpmnElement="Start_1">
         <dc:Bounds x="132" y="252" width="36" height="36" />
       </bpmndi:BPMNShape>

@@ -1,6 +1,10 @@
 import { pickField } from '@sail/utils/sailResult';
 import type { SailPerformer } from '@sail/types/performer';
-import { resolveNextNodeScope, type NextNodeScopeResolved } from '@sail/utils/nextNodeScope';
+import {
+  normalizePickerScopeType,
+  resolveNextNodeScope,
+  type NextNodeScopeResolved
+} from '@sail/utils/nextNodeScope';
 
 export type RolePickSlot = {
   assigneeRole: number;
@@ -40,7 +44,7 @@ export function readRolePickSlots(
     out.push({
       assigneeRole: role,
       selectModel: String(pickField(row, 'SelectModel', 'selectModel') || 'Pick'),
-      scopeType: String(pickField(row, 'ScopeType', 'scopeType') || ''),
+      scopeType: normalizePickerScopeType(pickField(row, 'ScopeType', 'scopeType')),
       scopeParams: String(pickField(row, 'ScopeParams', 'scopeParams') || ''),
       minSelect,
       maxSelect: maxNum != null && Number.isFinite(maxNum) ? maxNum : null,
@@ -65,7 +69,7 @@ export function resolveSlotScope(
 ): NextNodeScopeResolved {
   if (slot && (slot.scopeType || slot.scopeParams)) {
     return {
-      scopeType: slot.scopeType,
+      scopeType: normalizePickerScopeType(slot.scopeType),
       scopeParams: slot.scopeParams,
       seedUsers: []
     };

@@ -3,6 +3,7 @@ import {
   mergeButtonsSetting,
   type SailButtonSetting
 } from '@sail/bpmn/buttonsCatalog';
+import { normalizePickerScopeType } from '@sail/utils/nextNodeScope';
 
 /**
  * 从流程 XmlContent 解析指定活动的 sf:ButtonsSetting。
@@ -72,7 +73,7 @@ function elementToSetting(el: Element): SailButtonSetting {
     enable: String(el.getAttribute('enable') ?? 'true').toLowerCase() !== 'false',
     displayName: el.getAttribute('displayName') || el.getAttribute('id') || '',
     selectModel: el.getAttribute('selectModel') || undefined,
-    scopeType: el.getAttribute('scopeType') || undefined,
+    scopeType: normalizePickerScopeType(el.getAttribute('scopeType')) || undefined,
     params: el.getAttribute('params') || undefined,
     minSelect: num('minSelect'),
     maxSelect: num('maxSelect'),

@@ -32,6 +32,11 @@
 
 ### samples/demos/oa
 
+- 清空 oa-demo 设计稿里的重复流程定义与运行实例，按当前模板 XML 重新种子化；种子按 ProcessId 与 ProcessCode 幂等，避免再插入克隆。逻辑模板 ProcessId 对齐种子 GUID，引用子流程绑定改为子件 ProcessId。
+- 发起页改为左栏选流程/填表、右栏发起设置；后继选人改用已选办理人面板（分组/单位/权重按人编辑），无预选节点时不再占一块空卡片。
+- 选人预览把旧 Mode 名 `ApproverPick` / `StarterPick` 当作空 Scope，已发布图仍写这些 type 时选人器不再报 `AssigneeTypeUnregistered`。
+- 启动与种子会把存量图里的 `ApproverPick` / `StarterPick` 改写成 `selectModel=Pick` / `Preselect`；缺 `selectModel` 的下一岗不再在发送时抛 `AssigneeSelectModelInvalid`。
+- 待办办理页拆成办理壳：顶栏压缩、摘要收到节点旁提示；流程图悬停可看本节点办理轨迹。业务 FormBind 仍挂在审批详情。
 - 个人待办/已办分页带当前登录 `UserId`；任务管理全量待办改走 `QueryReadyTasksMonitorPaged`，避免引擎因空 `UserId` 拒绝个人 Inbox 查询。
 - 发起、办理同意、跳转、退回与运维弹窗按主办/协办/知会 Pick 槽分席选人并打 `AssigneeRole`。人工岗即使名单为空也写入下一跳 `activityId` 键；无槽位旧节点仍走单席选人，提交时主办打 `0`。读流程文件或解析 Pick 槽失败时打日志。
 - 创作工作台首页按设计稿收口：左栏改为窄栏、靛蓝品牌标和选中态，欢迎卡按内容高度展示；统计卡和底部看板不再被门户格拉高，首页也不再出现保存与拉伸手柄。

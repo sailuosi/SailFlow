@@ -1,7 +1,7 @@
 <template>
   <div class="sf-start-launch">
     <el-alert v-if="err" :title="err" type="error" show-icon :closable="false" class="sf-start-launch__alert" />
-    <el-form label-width="100px" @submit.prevent>
+    <el-form :label-position="labelPosition" :label-width="labelPosition === 'top' ? undefined : '100px'" @submit.prevent>
       <template v-if="nextNodes.length">
         <el-form-item label="后继活动" required>
           <div class="sf-start-launch__succ">
@@ -32,6 +32,12 @@
                   :context="startScopeContext"
                   :target-activity-id="nextActivityId"
                 />
+                <SailSelectedPerformersPanel
+                  v-if="nextPerformers.length"
+                  v-model="nextPerformers"
+                  :enable-groups="true"
+                  class="sf-start-launch__adv"
+                />
               </div>
               <div
                 v-if="nextActivityId === nodeId(n) && assistPickSlot"
@@ -47,6 +53,12 @@
                   :seed-users="assistPickScope.seedUsers"
                   :context="startScopeContext"
                   :target-activity-id="nextActivityId"
+                />
+                <SailSelectedPerformersPanel
+                  v-if="assistPerformers.length"
+                  v-model="assistPerformers"
+                  :enable-groups="true"
+                  class="sf-start-launch__adv"
                 />
               </div>
               <div
@@ -64,23 +76,14 @@
                   :context="startScopeContext"
                   :target-activity-id="nextActivityId"
                 />
+                <SailSelectedPerformersPanel
+                  v-if="informPerformers.length"
+                  v-model="informPerformers"
+                  :enable-groups="true"
+                  class="sf-start-launch__adv"
+                />
               </div>
             </div>
-          </div>
-        </el-form-item>
-        <el-form-item v-if="nextPerformers.length" label="组别/身份">
-          <div class="sf-start-launch__row">
-            <el-input v-model="nextGroupId" clearable placeholder="GroupId" />
-            <el-select v-model="nextGroupRole" clearable placeholder="GroupRole" style="width: 160px">
-              <el-option v-for="r in groupRoleOptions" :key="r" :label="r" :value="r" />
-            </el-select>
-          </div>
-        </el-form-item>
-        <el-form-item v-if="nextPerformers.length" label="单位 Unit*">
-          <div class="sf-start-launch__row">
-            <el-input v-model="nextUnitId" clearable placeholder="UnitId" />
-            <el-input v-model="nextUnitCode" clearable placeholder="UnitCode" />
-            <el-input v-model="nextUnitName" clearable placeholder="UnitName" />
           </div>
         </el-form-item>
       </template>
@@ -101,7 +104,7 @@
       />
 
       <el-form-item label="办理缓急">
-        <el-select v-model="startHurry" style="width: 160px" placeholder="无">
+        <el-select v-model="startHurry" style="width: 100%" placeholder="无">
           <el-option v-for="o in HURRY_OPTIONS" :key="o.value" :label="o.label" :value="o.value" />
         </el-select>
       </el-form-item>
@@ -125,7 +128,13 @@
         />
       </el-form-item>
       <el-form-item v-if="!hideSubmit">
-        <el-button type="primary" :loading="submitting" :disabled="!processId" @click="onSubmit">
+        <el-button
+          type="primary"
+          class="sf-start-launch__submit"
+          :loading="submitting"
+          :disabled="!processId"
+          @click="onSubmit"
+        >
           {{ submitLabel }}
         </el-button>
       </el-form-item>
@@ -146,11 +155,9 @@ import {
   mergeRowPara
 } from '@sail/utils/rowPara';
 import SailScopePicker from '@sail/components/handle/SailScopePicker.vue';
+import SailSelectedPerformersPanel from '@sail/components/handle/SailSelectedPerformersPanel.vue';
 import SailPreselectPanel from '@sail/components/designer/preselect/SailPreselectPanel.vue';
-import {
-  applyGroupUnitToPerformers,
-  type SailPerformer
-} from '@sail/types/performer';
+import { type SailPerformer } from '@sail/types/performer';
 import {
   collectRolePerformers,
   findRolePickSlot,
@@ -175,6 +182,7 @@ const props = withDefaults(
     submitLabel?: string;
     /** 为 false 时不自动拉下一节点（由父级触发 reload） */
     autoLoad?: boolean;
+    labelPosition?: 'left' | 'right' | 'top';
   }>(),
   {
     version: '1',
@@ -185,7 +193,8 @@ const props = withDefaults(
     showStartUnit: true,
     hideSubmit: false,
     submitLabel: '提交发起',
-    autoLoad: true
+    autoLoad: true,
+    labelPosition: 'left'
   }
 );
 
@@ -205,15 +214,9 @@ const nextActivityId = ref('');
 const nextPerformers = ref<SailPerformer[]>([]);
 const assistPerformers = ref<SailPerformer[]>([]);
 const informPerformers = ref<SailPerformer[]>([]);
-const nextGroupId = ref('');
-const nextGroupRole = ref('');
-const nextUnitId = ref('');
-const nextUnitCode = ref('');
-const nextUnitName = ref('');
 const startHurry = ref(0);
 const startTips = ref('');
 const startRemindWays = ref<string[]>([]);
-const groupRoleOptions = ['Organizer', 'Leader', 'DeputyLeader', 'Member'] as const;
 
 const startUnitIdModel = computed({
   get: () => props.startUnitId || '',
@@ -290,11 +293,6 @@ watch(nextActivityId, () => {
   nextPerformers.value = [];
   assistPerformers.value = [];
   informPerformers.value = [];
-  nextGroupId.value = '';
-  nextGroupRole.value = '';
-  nextUnitId.value = '';
-  nextUnitCode.value = '';
-  nextUnitName.value = '';
 });
 
 watch(
@@ -341,8 +339,6 @@ async function loadNextNodes() {
   nextPerformers.value = [];
   assistPerformers.value = [];
   informPerformers.value = [];
-  nextGroupId.value = '';
-  nextGroupRole.value = '';
   err.value = '';
   const pid = String(props.processId || '').trim();
   if (!pid) return;
@@ -400,16 +396,9 @@ function collectLaunchFields(): Record<string, unknown> {
     });
   }
   if (nextActivityId.value) {
-    const patchedHost = applyGroupUnitToPerformers(nextPerformers.value, {
-      groupId: nextGroupId.value,
-      groupRole: nextGroupRole.value,
-      unitId: nextUnitId.value,
-      unitCode: nextUnitCode.value,
-      unitName: nextUnitName.value
-    });
     const mixed = collectRolePerformers(
       selectedRolePickSlots.value,
-      patchedHost,
+      nextPerformers.value,
       assistPerformers.value,
       informPerformers.value
     );
@@ -420,6 +409,7 @@ function collectLaunchFields(): Record<string, unknown> {
         Weight: p.Weight != null && p.Weight > 0 ? p.Weight : 1,
         AssigneeRole: p.AssigneeRole ?? 0,
         ...(p.GroupId ? { GroupId: p.GroupId } : {}),
+        ...(p.GroupName ? { GroupName: p.GroupName } : {}),
         ...(p.GroupRole ? { GroupRole: p.GroupRole } : {}),
         ...(p.UnitId ? { UnitId: p.UnitId } : {}),
         ...(p.UnitCode ? { UnitCode: p.UnitCode } : {}),
@@ -479,11 +469,17 @@ defineExpose({
   font-weight: 500;
 }
 .sf-start-launch__pick {
-  margin: 6px 0 0 22px;
+  margin: 6px 0 0 0;
+}
+.sf-start-launch__adv {
+  margin: 6px 0 0 0;
 }
 .sf-start-launch__role {
   margin-bottom: 4px;
   font-size: 12px;
   color: var(--el-text-color-secondary);
+}
+.sf-start-launch__submit {
+  width: 100%;
 }
 </style>

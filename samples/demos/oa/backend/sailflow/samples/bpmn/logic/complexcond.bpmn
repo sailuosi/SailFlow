@@ -12,7 +12,7 @@
     - Inclusive：needLegal / needFinance 多选条件
     发起时需传入条件变量：amount, urgency, needLegal, needFinance（知会为 Inclusive 默认无条件支路）
   -->
-  <bpmn:process id="sail-seed-complex-cond" name="复杂条件网关" isExecutable="true"
+  <bpmn:process id="Process_a0e0e0015eed40008000000000000021" name="复杂条件网关" isExecutable="true"
     sf:code="SEED_COMPLEX_COND" sf:version="1">
     <bpmn:startEvent id="Start_1" sf:code="Start" name="开始">
       <bpmn:outgoing>f_start</bpmn:outgoing>
@@ -153,7 +153,7 @@
   </bpmn:process>
 
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
-    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="sail-seed-complex-cond">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Process_a0e0e0015eed40008000000000000021">
       <bpmndi:BPMNShape id="Start_1_di" bpmnElement="Start_1">
         <dc:Bounds x="152" y="212" width="36" height="36" />
       </bpmndi:BPMNShape>

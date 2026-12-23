@@ -83,22 +83,30 @@ public static class SailRolePickSlotCatalog
         var selectModel = node.Attributes?["selectModel"]?.Value
                           ?? node.Attributes?["sf:selectModel"]?.Value
                           ?? "";
+        var type = node.Attributes?["type"]?.Value
+                   ?? node.Attributes?["sf:type"]?.Value
+                   ?? node.Attributes?["Type"]?.Value;
+        if (string.IsNullOrWhiteSpace(selectModel)
+            && string.Equals((type ?? "").Trim(), "ApproverPick", StringComparison.OrdinalIgnoreCase))
+        {
+            selectModel = AssigneeSelectModelCodes.Pick;
+        }
+
         if (!string.Equals(selectModel.Trim(), AssigneeSelectModelCodes.Pick, StringComparison.OrdinalIgnoreCase))
             return;
 
         var parms = node.Attributes?["params"]?.Value
                     ?? node.Attributes?["sf:params"]?.Value;
-        var type = node.Attributes?["type"]?.Value
-                   ?? node.Attributes?["sf:type"]?.Value;
+        var scopeType = SailScopeTypeNormalizer.ForPreview(type);
         var pair = ConfigPair.Create(
-            type ?? "",
+            scopeType ?? "",
             AssigneeSelectModelCodes.Pick,
             ConfigPairJson.ParseParams(parms));
         list.Add(new Slot
         {
             AssigneeRole = assigneeRole,
             SelectModel = AssigneeSelectModelCodes.Pick,
-            ScopeType = string.IsNullOrWhiteSpace(type) ? null : type.Trim(),
+            ScopeType = scopeType,
             ScopeParams = string.IsNullOrWhiteSpace(parms) ? null : parms.Trim(),
             MinSelect = AssigneeSelectConstraints.GetMinSelect(pair),
             MaxSelect = AssigneeSelectConstraints.GetMaxSelect(pair)

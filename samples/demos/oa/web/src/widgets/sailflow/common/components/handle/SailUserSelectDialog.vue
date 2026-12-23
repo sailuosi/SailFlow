@@ -216,6 +216,7 @@ import {
 } from '@sail/api/unitScope';
 import { loadScopeCandidates } from '@sail/api/runtime';
 import { unpackSailResult, pickField } from '@sail/utils/sailResult';
+import { normalizePickerScopeType } from '@sail/utils/nextNodeScope';
 import {
   extractPickUsers,
   formatHostUserLabel,
@@ -315,7 +316,7 @@ const scopeUnconstrained = ref(true);
 /** 任意选人：开=走 PickVirtualUsers；关=PickUsers */
 const includeVirtual = ref(false);
 
-const scopeTypeNorm = computed(() => String(props.scopeType || '').trim());
+const scopeTypeNorm = computed(() => normalizePickerScopeType(props.scopeType));
 /** 任意选人：scopeParams.authScope → PickUsers.AuthScope；空则后端 SYSDEFAULT */
 const pickAuthScope = computed(() => parseAuthScope(props.scopeParams));
 const hasListUsers = computed(() => (props.listUsers || []).length > 0);
