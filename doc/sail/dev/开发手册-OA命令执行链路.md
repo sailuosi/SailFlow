@@ -1,6 +1,6 @@
 # 开发手册 · OA 命令执行链路（类 / 方法级）
 
-> 状态：**现行实现对齐说明**（2026-11-06；**D3 + D4-a/b**）  
+> 状态：**现行实现对齐说明**（2026-11-06；**D3 + D4-a/b**）。Host 路径与办理条 Handler 表已按本仓 `samples/demos/oa` 订正。抄送 `FlowOperation.Copyto` 为 2026-12-23 拍板目标，代码尚未落地。  
 > 用途：从宿主调度入口追到 DB 读写，固化主要办理动词的**类·方法**链路，方便排障与改命令。  
 > **读法**：装配经 `SailClient` 四槽（`RuntimeFactory` / `MediatorFactory` / `ProcessModelFactory` / `ManagerFactory`）；Runtime/Mediator 内部为 `RuntimeInstanceCreator` / `MediatorInstanceCreator`；Manager 经 `ManagerFactory`；Service **无状态**（不扣 Runner）。寿命立法见 [专题-对象生命周期与复用边界.md](../theme/专题-对象生命周期与复用边界.md)。  
 > 关联：[特性说明-中国式OA审批要素.md](../特性说明-中国式OA审批要素.md) · [特性说明-引擎能力基线.md](../特性说明-引擎能力基线.md) · [特性设计-回调与事件.md](../特性设计-回调与事件.md) · [专题-流转动作骨架.md](../theme/专题-流转动作骨架.md)（已落地） · [草案-命令执行管道.md](../done/草案-命令执行管道.md)（已归档吸收） · [专题-对象生命周期与复用边界.md](../theme/专题-对象生命周期与复用边界.md) · [架构设计-项目依赖与分层.md](../架构设计-项目依赖与分层.md)  
@@ -29,7 +29,7 @@ Host API / ButtonsOperation
 
 | 层 | 落点 | 职责 |
 |----|------|------|
-| **Host 调度** | `sleveen-admin/backend/__KEEP_sailflow__` | HTTP、码表按钮 → Handler、鉴权绑 Runner |
+| **Host 调度** | `samples/demos/oa/backend/sailflow` | HTTP、码表按钮 → Handler、鉴权绑 Runner |
 | **命令入口** | `WorkflowService`（`Service/WorkflowService.ProcessExecution.cs`） | 事务、实例锁、Gate/Hook、调 Factory |
 | **运行时装配** | `DefaultRuntimeFactory` → `RuntimeInstanceCreator` | 查当前节点/任务/模型，构造具体 `WfRuntimeManager`* |
 | **运行时执行** | `WfRuntimeManager`* | `Execute` → `ExecuteInstanceImp` |
@@ -69,7 +69,7 @@ Manager 经 `Sail.ManagerFactory`（契约 `I*Manager`，默认实现由 `UseSai
 
 ## 3. Host 外层调度入口
 
-仓：`sleveen-admin/backend/__KEEP_sailflow__`
+仓：本仓 `samples/demos/oa/backend/sailflow`。
 
 | 入口 | 类·方法 | 说明 |
 |------|---------|------|
@@ -83,12 +83,24 @@ Manager 经 `Sail.ManagerFactory`（契约 `I*Manager`，默认实现由 `UseSai
 | ButtonId | Handler | `IWorkflowService` |
 |----------|---------|----------------------|
 | `Approve` | `ApproveOperationHandler` | `RunProcessAsync` |
+| `VoteSubmit` | `VoteSubmitOperationHandler` | `RunProcessAsync`（与 Approve 同等） |
 | `Reject` | `RejectOperationHandler` | 注入 `RejectMode` 后 **只** `RejectProcessAsync`（不再转调 SendBack） |
 | `SendBack` | `SendBackOperationHandler` | `SendBackProcessAsync` |
 | `Withdraw` | `WithdrawOperationHandler` | `WithdrawProcessAsync` |
 | `Resend` | `ResendOperationHandler` | `ResendProcessAsync` |
 | `SignForward` | `SignForwardOperationHandler` | `SignForwardProcessAsync` |
 | `Transfer` | `TransferOperationHandler` | `TransferProcessAsync` |
+| `Delegate` | `DelegateOperationHandler` | `DelegateProcessAsync` |
+| `Consult` | `ConsultOperationHandler` | `ConsultProcessAsync` |
+| `Acknowledge` | `AcknowledgeOperationHandler` | `AcknowledgeProcessAsync` |
+| `RecallConsult` | `RecallConsultOperationHandler` | `RecallConsultProcessAsync` |
+| `TakeOn` | `TakeOnOperationHandler` | `TakeOnProcessAsync` |
+| `RemoveAssignee` | `RemoveAssigneeOperationHandler` | `RemoveAssigneeProcessAsync` |
+| `ChangeAssignee` | `ChangeAssigneeOperationHandler` | `ChangeAssigneeProcessAsync` |
+| `AddAssignee` | `AddAssigneeOperationHandler` | `AddAssigneeProcessAsync` |
+| `AddAssist` | `AddAssistOperationHandler` | `AddAssistProcessAsync` |
+| `AddInform` | `AddInformOperationHandler` | `AddInformProcessAsync` |
+| `Urge` | `UrgeOperationHandler` | `UrgeProcessAsync` |
 | `Jump` | `JumpOperationHandler` | `JumpProcessAsync` |
 | `Close` | `CloseOperationHandler` | `CloseProcessAsync` |
 | `Revise` | `ReviseOperationHandler` | `ReviseProcessAsync` |
@@ -96,7 +108,7 @@ Manager 经 `Sail.ManagerFactory`（契约 `I*Manager`，默认实现由 `UseSai
 | `Terminate` | `TerminateOperationHandler` | `TerminateProcess`（Lifecycle / `WfExecutedResult`） |
 | `Discard` | `DiscardOperationHandler` | `DiscardProcess`（Lifecycle / `WfExecutedResult`） |
 
-发起不在办理条：`StartProcess` / `StartProcessByMessage`（直调或 FormBiz）。
+发起不在办理条：`StartProcess` / `StartProcessByMessage`（直调或 FormBiz）。抄送不进 `ButtonsOperation`：`WfCopyto/Create`。挂起 / 恢复 / 取消引擎有、码表暂缓。
 
 ---
 
@@ -129,7 +141,7 @@ WfRuntimeManagerRun.ExecuteInstanceImp
 4. `InsertTransitionInstance` → `TransitionInstanceManager` 写转移
 5. `FlowCapabilityPipeline.AfterSuccess(OnActivityCreated)`（可选）
 
-实例办结时：`ProcessInstanceManager.Complete`；`WfRuntimeManagerRun.FireProcessCompletedHooks` 再发 `OnProcessCompleted`。
+实例办结时：`ProcessInstanceManager.Complete` 发 `OnProcessCompleted`。凡走到 End 的路径（含 Close / Jump / Resend）都走这一处，不再只挂 Run Runtime。
 
 ---
 
@@ -430,10 +442,10 @@ Assignee 族三动词。字段：`tk_assignee_role`（0/null 常规，1 参与�
 
 | 项 | 说明 |
 |----|------|
-| 写入 | `SailCopytoService.CreateMany` → 每行后 `FireCopytoLifecycle` |
-| FlowHook | `EventFireType.OnCopytoCreated`（可 `AddHook` + Events） |
+| 写入 | `SailCopytoService.CreateMany` → 每行后 `FireCopytoLifecycle`。拍板：写入走办理 kit；代码待落地 |
+| FlowHook | `EventFireType.OnCopytoCreated`（可 `AddHook` + Events）。`Operation` 填 `Copyto`；上下文补 `BizChannel` |
 | 旁路 | `AddCopytoNotifier`；须配 `CopytoKinds`（如 `Created`）；Outbox Kind=`CopytoNotify` |
-| 禁忌 | 禁止用 `AddNotifier` / `TaskNotifyKind` 冒充抄送 |
+| 禁忌 | 禁止用 `AddNotifier` / `TaskNotifyKind` 冒充抄送。仍无 `CopytoProcess` / 办理条 Gate |
 
 ---
 
@@ -465,7 +477,7 @@ POST ButtonsOperation (ButtonId=Approve)
 `Wf2XmlController.ButtonsOperation` 把 `ButtonId` + `Runner` 交给调度器：
 
 ```csharp
-// sleveen-admin/.../SailOperationDispatcher.cs
+// samples/demos/oa/backend/sailflow/.../SailOperationDispatcher.cs
 public async Task<WfExecutedResult> ExecuteAsync(SailOperationContext ctx, CancellationToken ct = default)
 {
     var handler = Resolve(ctx.ButtonId);
@@ -611,7 +623,7 @@ InsertTransitionInstance(/* … */);  // TransitionInstanceManager
 FlowCapabilityPipeline.AfterSuccess(/* OnActivityCreated */);
 ```
 
-若整单到达 End 并 Completed：`WfRuntimeManagerRun.FireProcessCompletedHooks` 再发 `OnProcessCompleted`。
+若整单到达 End 并 Completed：`ProcessInstanceManager.Complete` 发 `OnProcessCompleted`，随后 Lane 再发该动词成功 Hook。
 
 ### 6.7 读 / 写对照（本链）
 
@@ -683,7 +695,7 @@ FlowCapabilityPipeline.AfterSuccess(/* OnActivityCreated */);
 | Mediator | `src/Core/Pattern/NodeMediator*.cs` · `MediatorInstanceCreator` |
 | Manager | `src/Business/Manager/*.cs` |
 | Gate/Hook | `src/Hooks/FlowCapabilityPipeline` / `FlowCapabilityDispatcher` |
-| Host | `sleveen-admin/backend/__KEEP_sailflow__/src/Controller/Wf2XmlController.Runtime.cs` · `Operations/` |
+| Host | `samples/demos/oa/backend/sailflow/src/common/core/Operations/` · 样例 Controller |
 
 ---
 
@@ -695,3 +707,4 @@ FlowCapabilityPipeline.AfterSuccess(/* OnActivityCreated */);
 | 2026-11-06 | 增 §6：Approve→RunProcess 典型链（Host→Gate→Mediator→DB 关键代码） |
 | 2026-11-06 | **D3+D4 对齐**：去 `_wfAppRunner` / `new *Manager` / `NodeSendBackFactory` 样例；残旧迁 done |
 | 2026-11-06 | §5.1 / §6.5 Mediator 调用改 `SailFactoryAccess.Mediator`；模型入口改为 `Sail.ProcessModelFactory` |
+| 2026-12-23 | Host 改本仓 OA 样例路径；Handler 表补 VoteSubmit 与办理人族。`OnProcessCompleted` 改由 `ProcessInstanceManager.Complete` 发出。抄送 `Copyto` 拍板，代码待落地 |

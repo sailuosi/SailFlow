@@ -70,7 +70,7 @@ client.CreateRunBuilder(userId, userName)
 | 加签 | `SignForward` | `SignForwardProcess`（前/后/并） |
 | 减签 | `RemoveAssignee` | `RemoveAssigneeProcess` |
 | 沟通 / 阅办 / 收回 | `Consult` / `Acknowledge` / `RecallConsult` | 对应 `*Process` |
-| 抄送 | `Copyto` | Host 通道（≠ Notifier） |
+| 抄送 | `Copyto` | Host 通道（≠ Notifier）。拍板：`FlowOperation.Copyto`，仍不进办理条 Gate |
 | 撤回 / 重发 | `Withdraw` / `Resend` | 对应命令 |
 | 跳转 / 关闭 | `Jump` / `Close` | 管理向 |
 

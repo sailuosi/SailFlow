@@ -1,7 +1,7 @@
 ﻿# SailFlow 事件体系完整使用教程（Gate / Hook / Notifier / Outbox）
 
-> 状态：对照 **Phase 1–3b 已落地代码**（`sailflow.hooks` + `sailflow.msg`）整理的使用教程，非设计草案。  
-> 设计全文：[特性设计-回调与事件.md](../sail/特性设计-回调与事件.md) · 能力基线：[特性说明-引擎能力基线.md](../sail/特性说明-引擎能力基线.md)  
+> 状态：使用教程。钩子口径按 **2026-12-23 拍板目标** 书写；**代码尚未落地**，落地前源码仍按 [二次扫描](../audit/审计-钩子事件体系二次扫描-2026-12-23.md) §1–§7 运转。  
+> 设计全文：[特性设计-回调与事件.md](../sail/特性设计-回调与事件.md) · 能力基线：[特性说明-引擎能力基线.md](../sail/特性说明-引擎能力基线.md) · 生命周期：[特性说明-生命周期.md](../sail/特性说明-生命周期.md)  
 > 产品专题（待办推送）：[OA/专题-待办推送.md](../sail/OA/专题-待办推送.md)  
 > 批档通知 / 办理壳（高负荷）：[特性设计-回调与事件.md §9.1b](../sail/特性设计-回调与事件.md) · [特性说明-副作用可靠性.md §6.3](../sail/特性说明-副作用可靠性.md)（`AddNotifys` / `ExecuteAsync`；与本教程低延迟 `AddNotifier`+Outbox **分档**）  
 > 源码主目录：`src/core/pure/engine/src/Plugin/Hooks/` · Outbox 表实体：`HookOutboxEntity`（`sf_hook_outbox`）
@@ -113,6 +113,7 @@ var client = SailClient.CreateBuilder(configuration)
             o.TaskKinds = new[]
             {
                 TaskNotifyKind.Created,
+                TaskNotifyKind.Reopened,
                 TaskNotifyKind.Completed,
                 TaskNotifyKind.Entrusted,
             };
@@ -164,7 +165,7 @@ var client = SailClient.CreateBuilder(configuration)
     .AddNotifier<ConsoleTaskNotifier>(o =>
     {
         o.Match = HookMatch.All;
-        o.TaskKinds = new[] { TaskNotifyKind.Created, TaskNotifyKind.Completed };
+        o.TaskKinds = new[] { TaskNotifyKind.Created, TaskNotifyKind.Reopened, TaskNotifyKind.Completed };
     })
     .UseDefaultTaskMail()
     .UseHookOutboxDrain(autoStart: true)
@@ -412,7 +413,7 @@ public sealed class DingTalkTaskNotifier : TaskNotifyChannelBase
 
     protected override async Task SendCoreAsync(TaskNotifyContext ctx, CancellationToken ct)
     {
-        if (ctx.Kind != TaskNotifyKind.Created)
+        if (ctx.Kind != TaskNotifyKind.Created && ctx.Kind != TaskNotifyKind.Reopened)
             return;
 
         await DingApi.SendTodoAsync(new
@@ -431,7 +432,7 @@ public sealed class DingTalkTaskNotifier : TaskNotifyChannelBase
 builder.AddNotifier(new DingTalkTaskNotifier(), o =>
 {
     o.Match = HookMatch.All;
-    o.TaskKinds = new[] { TaskNotifyKind.Created, TaskNotifyKind.Completed, TaskNotifyKind.Entrusted };
+    o.TaskKinds = new[] { TaskNotifyKind.Created, TaskNotifyKind.Reopened, TaskNotifyKind.Completed, TaskNotifyKind.Entrusted };
 });
 ```
 
@@ -439,7 +440,7 @@ builder.AddNotifier(new DingTalkTaskNotifier(), o =>
 
 | API | 说明 |
 |-----|------|
-| `UseDefaultTaskMail()` / `UseBizTaskMail()` | 注册 `DefaultMailTaskNotifier`（`Name = default.mail`），`TaskKinds = Created, Completed`，`Match = All` |
+| `UseDefaultTaskMail()` / `UseBizTaskMail()` | 注册 `DefaultMailTaskNotifier`（`Name = default.mail`），`TaskKinds = Created, Reopened, Completed`，`Match = All` |
 | `SampleHttpTaskNotifier` | POST JSON 到回调 URL 的样例 |
 
 **说明**：引擎侧**没有**通用 `IOutboxPublisher.PublishAsync(topic, payload)`。Outbox 专用于已注册 Hook/Notifier 的上下文序列化投递；跨服务自定义主题请在业务侧另建消息表，或在 Notifier/Hook 内发 MQ（仍建议 Async）。
@@ -528,11 +529,13 @@ Gate **始终 Sync**，忽略 `Mode`。
 
 引擎在以下命令路径会 `TryGate`（落库前）：
 
-`Start` · `Run` · `Withdraw` · `SendBack` · `Resend` · `Revise` · `Reverse` · `Reject` · `Close` · `Jump` · `SignForward` · `Transfer`
+`Start` · `Run` · `Withdraw` · `SendBack` · `Resend` · `Revise` · `Reverse` · `Reject` · `Close` · `Jump` · `SignForward` · `Transfer` · `RemoveAssignee` · `TakeOn` · `ChangeAssignee` · `AddAssignee` · `AddAssist` · `AddInform` · `Urge` · `Delegate` · `Consult` · `Acknowledge` · `RecallConsult` · `Suspend` · `Resume` · `Cancel` · `Discard` · `Terminate`
 
-Gate 构建上下文时 `EventType = OnValidating`。
+Gate 构建上下文时 `EventType = OnValidating`。子流程启动同样走 `Start` Gate；Reject 回到校验拒绝通道。`VoteSubmit` 与 Approve 同等走 `Run`。抄送不进办理条 Gate；Hook 上下文 `Operation` 填 `Copyto`。RunAuto 跳过 Gate。
 
 ### Hook：须订阅的成功事件（`Events`）
+
+活动 Hook 的 `Operation` 填真实办理动词。活动 `ActivityCode` 定位不到留空。
 
 | 操作 | 成功事件（节选） |
 |------|------------------|
@@ -548,8 +551,13 @@ Gate 构建上下文时 `EventType = OnValidating`。
 | 跳转 | `OnProcessJumped` |
 | 加签 | `OnProcessSignForwarded` |
 | 转办 | `OnProcessTransferred` |
-| 待办生命周期 | `OnTaskCreated` / `OnTaskCompleted` / `OnTaskCancelled` / `OnTaskEntrusted` / `OnTaskUrged`（`FireTaskLifecycle`） |
-| 活动完成 | `OnActivityCompleted`（凡活动 Complete） |
+| 办理人族 | `OnAssigneeRemoved` / `OnAssigneeTakeOn` / `OnAssigneeChanged` / `OnAssigneeAdded` / `OnAssistAdded` / `OnInformAdded` |
+| 催办 / 委派 / 沟通 | `OnProcessUrged` / `OnProcessDelegated` / `OnProcessConsulted` / `OnTaskAcknowledged` / `OnConsultRecalled` |
+| 挂起 / 恢复 / 取消 / 作废 / 终止 | `OnProcessSuspended` / `OnProcessResumed` / `OnProcessCanceled` / `OnProcessDiscarded` / `OnProcessTerminated` |
+| 待办生命周期 | `OnTaskCreated` / `OnTaskReopened` / `OnTaskCompleted` / `OnTaskCancelled` / `OnTaskEntrusted` / `OnTaskUrged`（`FireTaskLifecycle`） |
+| 重开待办 | `OnTaskReopened`（前加签尽席、委派交回）。只订 `OnTaskCreated` 收不到重开 |
+| 活动 | `OnActivityCreated` / `Ready` / `Executing` / `Executed` / `Completed`。`Operation` 填真实办理动词 |
+| 抄送 | `OnCopytoCreated`。`Operation` = `Copyto`。独立于待办 Notifier |
 | 空转枚举 | `*ing`、`OnProcessRunning`、`OnSuccess` / `OnError` / `OnWarning` 保留，永不点火 |
 
 在 `Handle` 内用 `ctx.EventType` / `ctx.Operation` 做分支过滤。
@@ -580,7 +588,7 @@ b.AddHook(new AuditTxFailedHook(), o =>
 
 `Created` · `Completed` · `Cancelled` · `Entrusted` · `Urged` · `Reopened`
 
-Notifier 另有 `OperatorId` / `CounterpartId` / `SourceOperation`。
+Notifier 另有 `OperatorId` / `OperatorName` / `CounterpartId` / `CounterpartName` / `SourceOperation`。对方按动词显式填写。
 
 ---
 
@@ -590,11 +598,13 @@ Notifier 另有 `OperatorId` / `CounterpartId` / `SourceOperation`。
 
 `BizChannel` · `BizPK` · `ProcessId` · `ProcessCode` · `Version` · `ProcessInstanceId` · `ActivityId` · `ActivityCode` · `ActivityInstanceId` · `TaskId` · `SignId` · `SignName` · `Operation` · `EventType` · `Kit` · `TargetActivityIds` · `TargetUserIds` · `TargetUserNames` · `SignForwardType` · `RejectMode` · `Opinion`
 
+`SignId` 是办理人。`ActivityCode` 定位得到才填；定位不到留空。上下文**没有** `CurrentAssigneeUserIds` / `ProgressHint`；待办人与进度请按 `BizPK` 或实例 Id 查业务库 / 流程读模型。
+
 事务生命周期另有（`JsonIgnore`）：`FailureException` · `ExecutedStatus` · `FailureMessage`（Committed/Failed 时 `Kit` 恒空）。
 
 ### `TaskNotifyContext`
 
-同上业务键 + `TaskId`（非空）+ `Kind`（`TaskNotifyKind`）。
+同上业务键 + `TaskId`（非空）+ `Kind`（`TaskNotifyKind`）+ `OperatorId` / `OperatorName` / `CounterpartId` / `CounterpartName` / `SourceOperation`。
 
 **现状没有**：TenantId、流程变量字典、流转前后快照、统一 TraceId、独立 GateRecord/HookRecord。链路排查以实例 Id + Outbox `Id`/`HandlerName`/`LastError` + metrics 为主。
 
@@ -607,7 +617,7 @@ Notifier 另有 `OperatorId` / `CounterpartId` / `SourceOperation`。
 ```csharp
 o.Match = HookMatch.Whitelist;           // 默认
 o.ProcessCodes = new[] { "EXPENSE" };    // 或 ProcessIds
-o.ActivityCodes = new[] { "N2" };      // 空 = 不限节点
+o.ActivityCodes = new[] { "N2" };      // 空 = 不限节点。名单非空且 ActivityCode 为空则不命中
 o.Events = new[] { EventFireTypeEnum.OnProcessContinued }; // Hook 必填才命中
 o.TaskKinds = new[] { TaskNotifyKind.Created };            // Notifier 必填才命中
 o.Order = 10;
@@ -686,4 +696,4 @@ o.Mode = HookMode.Sync;                  // 仅 Hook 有意义
 
 ---
 
-*文档与源码不一致时以 `src/core/pure/engine/src/Plugin/Hooks` 与 `WorkflowService.ProcessExecution` 为准。*
+*代码落地前，与源码不一致处以二次扫描 §1–§7 的现行源码为准。落地后以 `src/core/pure/engine/src/Plugin/Hooks` 与 `WorkflowService.ProcessExecution` 为准。*

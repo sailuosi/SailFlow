@@ -43,12 +43,14 @@
 
 ### 文档
 
+- 新增 [`doc/audit/审计-钩子事件体系二次扫描-2026-12-23.md`](./doc/audit/审计-钩子事件体系二次扫描-2026-12-23.md)：核对上次钩子拍板落地，bizhooks H01–H16 通过。§9 已拍板：拆 `OnTaskReopened`、活动 Hook 填真实动词、活动码定位不到留空、新增 `FlowOperation.Copyto`。代码未改。
+- 钩子 / 事件产品文档按 2026-12-23 拍板改写：生命周期、事件教程、回调设计、待办推送、抄送、办理动词解说、OA 命令手册、审批门面与回写、会签 VoteSubmit、限时盖章、技能包与能力包样例。口径写明代码待落地：重开走 `OnTaskReopened`；活动 Hook 填真实动词；`ActivityCode` 定位不到留空；抄送 `Operation` 为 `Copyto`。扫描审计 §1–§8 仍保留当时源码事实。
 - 钩子回调审计 §8–§9 已按拍板落地。回写专题、事件教程、回调设计与 Completing 白名单已改到现行口径：Gate Kit、SignId 办理人、任务新事件、kit 重载不发 Tx、空转枚举、Close 到 End 走 Finish。
 - 新增 [`doc/sail/特性说明-生命周期.md`](./doc/sail/特性说明-生命周期.md)：流程实例、节点、待办的状态与流转，以及对应钩子和枚举。
-- 生命周期说明按现行运行路径校正：撤回与退回离开席写 `SendBacked`/`Sendbacked`；到 End 时 `OnProcessCompleted` 先于动词成功 Hook；Cancel 不写结束时间；级联范围、串行子流程挂起、活动 Hook 的 `Operation` 与注册空名单口径一并写清。[专题-节点实例与任务](./doc/sail/theme/专题-节点实例与任务.md) 同步标明 Withdrawed 为枚举保留。
+- 生命周期说明按现行运行路径校正：撤回与退回离开席写 `SendBacked`/`Sendbacked`；到 End 时 `OnProcessCompleted` 先于动词成功 Hook；Cancel 不写结束时间；级联范围、串行子流程挂起一并写清。钩子口径随后按 2026-12-23 拍板改到目标契约（代码待落地）。[专题-节点实例与任务](./doc/sail/theme/专题-节点实例与任务.md) 同步标明 Withdrawed 为枚举保留。
 - 撤回与退回执行层落态已分开：生命周期说明、节点专题与 OA 命令链路按 Withdraw 写 `Withdrawed`、SendBack 写 `SendBacked`/`Sendbacked`。
 - 待办推送 / 回调与事件 / 副作用可靠性补动作批 `ITasksNotifier` 与 `ITaskNotifys` 对照。
-- 改签、委托代办改为前加签尽席与委派交回重开原 `TaskId`，并点火 `Reopened` 而非 `Created`。
+- 改签、委托代办改为前加签尽席与委派交回重开原 `TaskId`，并点火 `Reopened` 而非 `Created`。拍板后 Hook 目标为 `OnTaskReopened`（代码待落地）。
 - 引擎更新日志放到 [`doc/CHANGELOG.md`](./doc/CHANGELOG.md)。
 
 ### Demo

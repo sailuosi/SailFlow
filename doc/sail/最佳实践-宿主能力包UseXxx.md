@@ -215,6 +215,7 @@ builder
             o.TaskKinds = new[]
             {
                 TaskNotifyKind.Created,
+                TaskNotifyKind.Reopened,
                 TaskNotifyKind.Completed
             };
         });
@@ -594,6 +595,7 @@ public static class UsePortalScheduleTaskNotifierExtensions
                     o.TaskKinds = new[]
                     {
                         TaskNotifyKind.Created,
+                        TaskNotifyKind.Reopened,
                         TaskNotifyKind.Completed,
                         TaskNotifyKind.Cancelled
                     };

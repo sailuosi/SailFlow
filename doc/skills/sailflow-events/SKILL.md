@@ -8,6 +8,8 @@ description: >-
 
 # sailflow · Gate / Hook / Notifier / Outbox
 
+钩子口径按 2026-12-23 拍板目标书写。代码尚未落地；落地前以二次扫描 §1–§7 的现行源码为准。
+
 ## 选型
 
 | 组件 | 时机 | 能否阻断 | 典型用途 |
@@ -19,7 +21,10 @@ description: >-
 | **Notifier** | 待办生命周期 | ❌ | 邮件 / IM / 门户；默认 Outbox |
 
 - Gate ≠ Assignee 算人
-- Notifier ≠ 抄送（抄送独立通道）
+- Notifier ≠ 抄送（抄送独立通道；Hook `Operation` 为 `Copyto`）
+- 重开待办订 `OnTaskReopened`；只订 `OnTaskCreated` 收不到重开
+- 活动 Hook 的 `Operation` 是真实办理动词
+- `ActivityCodes` 名单非空且 `ActivityCode` 为空则不命中
 - 强一致回写**不要**只靠 Notifier / Channel
 
 ## 主路径顺序
@@ -55,6 +60,7 @@ builder
             o.TaskKinds = new[]
             {
                 TaskNotifyKind.Created,
+                TaskNotifyKind.Reopened,
                 TaskNotifyKind.Completed,
                 TaskNotifyKind.Cancelled
             };

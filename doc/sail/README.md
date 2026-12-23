@@ -26,7 +26,7 @@ dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
 | [特性说明-副作用可靠性.md](./特性说明-副作用可靠性.md) | **旁路可靠性**：Outbox / Channel / 对账分档；批量推送削峰；产品细表见 [OA/专题-待办推送.md](./OA/专题-待办推送.md) |
 | [特性说明-中国式OA审批要素.md](./特性说明-中国式OA审批要素.md) | **OA 动词**：场景/名称、Sail 编码、执行含义；含候选未入码表项 |
 | [特性说明-业务接线.md](./特性说明-业务接线.md) | **业务预留字段**：实例 `biz*`、节点 `bizStage`/`bizState`/`bizCode`、任务组别/单位；引擎不解释字典 |
-| [特性说明-生命周期.md](./特性说明-生命周期.md) | **实例 / 节点 / 待办**：状态、流转、对应钩子与枚举 |
+| [特性说明-生命周期.md](./特性说明-生命周期.md) | **实例 / 节点 / 待办**：状态、流转、对应钩子与枚举。钩子口径含 2026-12-23 拍板目标，代码待落地 |
 
 ## OA 产品专题 · [OA/](./OA/)
 
@@ -40,7 +40,7 @@ dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
 | [专题-改签.md](./OA/专题-改签.md) | 加签三子型 · 减签 · 改派 · 与转办/加批划界 |
 | [专题-转办.md](./OA/专题-转办.md) | 本节点交人、不还回 · Transfer · 与委派/改派划界 |
 | [专题-待办推送.md](./OA/专题-待办推送.md) | TaskNotifier · Outbox/Reliable · 门户日程/邮件 · ≠ 抄送 |
-| [专题-抄送.md](./OA/专题-抄送.md) | 产品抄送箱 · 已阅 · WfCopyto · ≠ 知会席/沟通；引擎有钩无命令 |
+| [专题-抄送.md](./OA/专题-抄送.md) | 产品抄送箱 · 已阅 · WfCopyto · ≠ 知会席/沟通。拍板：`FlowOperation.Copyto`，仍不进办理条 Gate |
 | [专题-多人办理模式.md](./OA/专题-多人办理模式.md) | Leave：会签/或签/抢办/组/队长 · 时刻 B · ≠ 按钮 |
 | [专题-认领.md](./OA/专题-认领.md) | 或签可选独占 TakeOn · 仅 Race/GroupRace · **1.0.0** 引擎齐、宿主码表/办理条已回挂 |
 | [专题-会签.md](./OA/专题-会签.md) | 比例会签 · vetoPolicy · 票签 Yes/No/None · 反对席 ≠ 硬驳回 |
