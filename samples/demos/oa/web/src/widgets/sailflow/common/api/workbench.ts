@@ -13,6 +13,19 @@ export type SailWorkbenchQuery = {
   processState?: number | null;
   /** 待办时限：all / soon / overdue */
   dueFilter?: 'all' | 'soon' | 'overdue' | string | null;
+  /** 已办状态：all / completed / processing / overdue / month */
+  doneFilter?: 'all' | 'completed' | 'processing' | 'overdue' | 'month' | string | null;
+  processName?: string | null;
+  completedFrom?: string | null;
+  completedTo?: string | null;
+};
+
+export type SailDoneSummary = {
+  total?: number;
+  monthDone?: number;
+  processing?: number;
+  overdue?: number;
+  completed?: number;
 };
 
 export type SailTodoSummary = {
@@ -41,6 +54,11 @@ export function querySailTodoSummary(para?: SailWorkbenchQuery) {
 /** 我的已办 */
 export function querySailDoneList(para?: SailWorkbenchQuery) {
   return qlist('done', para);
+}
+
+/** 我的已办汇总 */
+export function querySailDoneSummary(para?: SailWorkbenchQuery) {
+  return request({ url: `${base}/done/summary`, method: 'post', data: para || { mine: true } });
 }
 
 /** 流程实例 */

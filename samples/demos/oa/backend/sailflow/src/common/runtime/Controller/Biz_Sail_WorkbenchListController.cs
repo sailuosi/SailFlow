@@ -126,15 +126,56 @@ public class BizSailWorkbenchListController : ControllerBase
     public IActionResult DoneQList([FromBody] SailWorkbenchQueryInput? input)
     {
         input ??= new SailWorkbenchQueryInput();
+        input.Mine = true;
         var page = input.ResolvePage();
         var size = input.ResolvePageSize();
-        var query = BuildDoneQuery(input);
+
+        if (NeedsDoneMemoryFilter(input))
+        {
+            var filtered = FilterDoneRows(LoadDoneRows(input), input, DateTime.Now);
+            var slice = filtered.Skip((page - 1) * size).Take(size).ToList();
+            return Ok(PagedResult<Dictionary<string, object?>>.Create(slice, page, size, filtered.Count));
+        }
+
+        var query = BuildDoneQuery(input, applyKeywordToEngine: true);
         query.PageIndex = page;
         query.PageSize = size;
-
         var (items, total) = _query.QueryCompletedTasksPaged(query);
         var rows = SailWorkbenchListEnricher.EnrichEntities(items, _sail);
         return Ok(PagedResult<Dictionary<string, object?>>.Create(rows, page, size, total));
+    }
+
+    /// <summary>我的已办汇总：全部 / 本月完成 / 处理中 / 已逾期。</summary>
+    [HttpPost("done/summary")]
+    public IActionResult DoneSummary([FromBody] SailWorkbenchQueryInput? input)
+    {
+        input ??= new SailWorkbenchQueryInput();
+        input.Mine = true;
+        var now = DateTime.Now;
+        var scope = CloneDoneScope(input);
+        var rows = FilterDoneRows(LoadDoneRows(scope), scope, now, applyStatusFilter: false);
+        var monthStart = new DateTime(now.Year, now.Month, 1);
+        var monthEnd = monthStart.AddMonths(1);
+        var monthDone = 0;
+        var processing = 0;
+        var overdue = 0;
+        var completed = 0;
+        foreach (var row in rows)
+        {
+            if (IsDoneThisMonth(row, monthStart, monthEnd)) monthDone++;
+            if (IsDoneProcessing(row)) processing++;
+            if (IsDoneCompleted(row)) completed++;
+            if (IsDoneOverdue(row)) overdue++;
+        }
+
+        return Ok(new
+        {
+            total = rows.Count,
+            monthDone,
+            processing,
+            overdue,
+            completed
+        });
     }
 
     /// <summary>流程实例：mine=true 为我的流程；mine=false 为实例管理（仅平台管理员）。</summary>
@@ -205,17 +246,150 @@ public class BizSailWorkbenchListController : ControllerBase
         return query;
     }
 
-    TaskQuery BuildDoneQuery(SailWorkbenchQueryInput input)
+    TaskQuery BuildDoneQuery(SailWorkbenchQueryInput input, bool applyKeywordToEngine = true)
     {
         var account = SailAuthIdentity.RequireAccount(User);
         var query = new TaskQuery
         {
-            BizChannel = string.IsNullOrWhiteSpace(input.Keyword) ? null : input.Keyword.Trim(),
+            BizChannel = applyKeywordToEngine && !string.IsNullOrWhiteSpace(input.Keyword)
+                ? input.Keyword.Trim()
+                : null,
             UserId = account,
             EndedUserId = account
         };
         SailAuthIdentity.BindTaskQueryMine(User, query);
         return query;
+    }
+
+    List<Dictionary<string, object?>> LoadDoneRows(SailWorkbenchQueryInput input)
+    {
+        var items = LoadAllCompleted(BuildDoneQuery(input, applyKeywordToEngine: false));
+        return SailWorkbenchListEnricher.EnrichEntities(items, _sail);
+    }
+
+    static SailWorkbenchQueryInput CloneDoneScope(SailWorkbenchQueryInput input) => new()
+    {
+        Keyword = input.Keyword,
+        Mine = true,
+        ProcessName = input.ProcessName,
+        CompletedFrom = input.CompletedFrom,
+        CompletedTo = input.CompletedTo
+    };
+
+    static bool NeedsDoneMemoryFilter(SailWorkbenchQueryInput input)
+    {
+        if (!string.IsNullOrWhiteSpace(input.Keyword)) return true;
+        if (!string.IsNullOrWhiteSpace(input.ProcessName)) return true;
+        if (input.CompletedFrom != null || input.CompletedTo != null) return true;
+        var filter = NormalizeDoneFilter(input.DoneFilter);
+        return filter != "all";
+    }
+
+    static List<Dictionary<string, object?>> FilterDoneRows(
+        List<Dictionary<string, object?>> rows,
+        SailWorkbenchQueryInput input,
+        DateTime now,
+        bool applyStatusFilter = true)
+    {
+        var keyword = (input.Keyword ?? "").Trim();
+        var processName = (input.ProcessName ?? "").Trim();
+        var from = NormalizeTime(input.CompletedFrom);
+        var to = NormalizeTime(input.CompletedTo);
+        if (to != null && to.Value.TimeOfDay == TimeSpan.Zero)
+            to = to.Value.Date.AddDays(1).AddTicks(-1);
+        var filter = applyStatusFilter ? NormalizeDoneFilter(input.DoneFilter) : "all";
+        var monthStart = new DateTime(now.Year, now.Month, 1);
+        var monthEnd = monthStart.AddMonths(1);
+
+        return rows.Where(row =>
+        {
+            if (!string.IsNullOrWhiteSpace(keyword) && !MatchDoneKeyword(row, keyword))
+                return false;
+            if (!string.IsNullOrWhiteSpace(processName))
+            {
+                var name = DictStr(row, "ProcessName") ?? DictStr(row, "processName") ?? "";
+                if (name.IndexOf(processName, StringComparison.OrdinalIgnoreCase) < 0)
+                    return false;
+            }
+            var completedAt = DictTime(row, "CompletedAt") ?? DictTime(row, "completedAt");
+            if (from != null && (completedAt == null || completedAt < from))
+                return false;
+            if (to != null && (completedAt == null || completedAt > to))
+                return false;
+            return filter switch
+            {
+                "completed" => IsDoneCompleted(row),
+                "processing" => IsDoneProcessing(row),
+                "overdue" => IsDoneOverdue(row),
+                "month" => IsDoneThisMonth(row, monthStart, monthEnd),
+                _ => true
+            };
+        }).ToList();
+    }
+
+    static bool MatchDoneKeyword(Dictionary<string, object?> row, string keyword)
+    {
+        foreach (var key in new[]
+        {
+            "Title", "title", "ProcessName", "processName", "BizChannel", "bizChannel",
+            "BizPK", "bizPK", "BizCode", "bizCode", "ActivityName", "activityName",
+            "EndText", "endText", "CreatedUserName", "createdUserName",
+            "StarterDisplayName", "starterDisplayName", "StarterDeptName", "starterDeptName"
+        })
+        {
+            var value = DictStr(row, key);
+            if (!string.IsNullOrWhiteSpace(value) &&
+                value.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+        }
+        return false;
+    }
+
+    static bool IsDoneCompleted(Dictionary<string, object?> row)
+    {
+        var st = DictInt(row, "ProcessState") ?? DictInt(row, "processState");
+        return st is 4 or 6 or 7 or 8;
+    }
+
+    static bool IsDoneProcessing(Dictionary<string, object?> row)
+    {
+        var st = DictInt(row, "ProcessState") ?? DictInt(row, "processState");
+        return st is 2 or 5 || (st != null && !IsDoneCompleted(row) && st != 0);
+    }
+
+    static bool IsDoneOverdue(Dictionary<string, object?> row)
+    {
+        var due = DictTime(row, "DueAt") ?? DictTime(row, "dueAt");
+        var completed = DictTime(row, "CompletedAt") ?? DictTime(row, "completedAt");
+        return due != null && completed != null && completed > due;
+    }
+
+    static bool IsDoneThisMonth(Dictionary<string, object?> row, DateTime monthStart, DateTime monthEnd)
+    {
+        var completed = DictTime(row, "CompletedAt") ?? DictTime(row, "completedAt");
+        return completed != null && completed >= monthStart && completed < monthEnd;
+    }
+
+    static string NormalizeDoneFilter(string? doneFilter)
+    {
+        var v = (doneFilter ?? "").Trim().ToLowerInvariant();
+        return v is "completed" or "processing" or "overdue" or "month" ? v : "all";
+    }
+
+    static int? DictInt(Dictionary<string, object?> row, string key)
+    {
+        if (!row.TryGetValue(key, out var v) || v == null || v is DBNull) return null;
+        try { return Convert.ToInt32(v); }
+        catch { return null; }
+    }
+
+    static DateTime? DictTime(Dictionary<string, object?> row, string key)
+    {
+        if (!row.TryGetValue(key, out var v) || v == null || v is DBNull) return null;
+        if (v is DateTime dt) return NormalizeTime(dt);
+        if (DateTime.TryParse(Convert.ToString(v), out var parsed))
+            return NormalizeTime(parsed);
+        return null;
     }
 
     List<TaskViewEntity> LoadAllReady(TaskQuery template, bool mine)
@@ -330,6 +504,18 @@ public sealed class SailWorkbenchQueryInput
 
     /// <summary>待办时限：all / soon（2 小时内到期）/ overdue（已超时）。</summary>
     public string? DueFilter { get; set; }
+
+    /// <summary>已办状态：all / completed / processing / overdue / month。</summary>
+    public string? DoneFilter { get; set; }
+
+    /// <summary>已办流程名称（模糊）。</summary>
+    public string? ProcessName { get; set; }
+
+    /// <summary>已办完成时间起。</summary>
+    public DateTime? CompletedFrom { get; set; }
+
+    /// <summary>已办完成时间止。</summary>
+    public DateTime? CompletedTo { get; set; }
 
     public int ResolvePage()
     {
