@@ -146,6 +146,7 @@
 | `status` | string | 与引擎状态语义对齐的稳定码/名 |
 | `statusIn` | string[] | 多值允许 |
 | `notStatus` | string | |
+| `endedDateTimeEmpty` | bool | `true` 时实例 `EndedDateTime` 须为空（返签后清结束时间） |
 
 ### 5.2 `openTasks`
 

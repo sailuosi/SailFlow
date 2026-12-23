@@ -64,7 +64,8 @@ public class DefaultProcessInstanceStorage : IProcessInstanceStorage
         string endedUserName = null,
         short? expectedCurrentState = null,
         IReadOnlyList<short> expectedCurrentStates = null,
-        byte? recordStatusInvalid = null)
+        byte? recordStatusInvalid = null,
+        bool clearEnded = false)
     {
         if (kit == null)
             throw new ArgumentNullException(nameof(kit));
@@ -94,7 +95,13 @@ public class DefaultProcessInstanceStorage : IProcessInstanceStorage
         if (!string.IsNullOrWhiteSpace(updatedUserName))
             clip.set(() => pi.UpdatedUserName, updatedUserName);
 
-        if (endedDateTime != null)
+        if (clearEnded)
+        {
+            clip.setToNull(() => pi.EndedDateTime)
+                .setToNull(() => pi.EndedUserId)
+                .setToNull(() => pi.EndedUserName);
+        }
+        else if (endedDateTime != null)
         {
             clip.set(() => pi.EndedDateTime, endedDateTime.Value);
             if (!string.IsNullOrWhiteSpace(endedUserId))

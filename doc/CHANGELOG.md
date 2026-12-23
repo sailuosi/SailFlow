@@ -38,7 +38,7 @@
 
 - **sailflow.pure / 活动 Hook 意见**：活动 Created / Ready / Executing / Executed / Completed 组袋带上命令 `Tips`。Conditions 与动态变量都没有意见时，Hook 仍能回落到 `Tips`。
 - **sailflow.pure / 引用子流程键**：引用子流程启动前把子袋 `ProcessId` / `Version` / `ProcessCode` 改成子定义自己的键；嵌套子流程不改写。Start Gate、Ready / Executing 与子流程 `OnProcessStarted` 带上子件键。
-- **sailflow.pure / 活动生命周期键**：Ready / Executing / Executed / Completed Hook 按当前 PI 和活动实例填写 `ProcessId` / `Version` / 业务键，不再吃办理命令袋里的父流程键；不改写办理中的 live context。
+- **sailflow.pure / 活动生命周期键**：Ready / Executing / Executed / Completed Hook 按当前 PI 和活动实例填写 `ProcessId` / `Version` / 业务键，不再吃办理命令袋里的父流程键；`ProcessCode` 也不再沿用命令袋，改按当前流程键解析。不改写办理中的 live context。
 - **sailflow.pure / 改派对方**：ChangeAssignee 的 Created 对方只取本次换下且不在新全集里的人；同一岗历史上改派过也不再因人数不唯一留空。不唯一仍留空。
 - **sailflow.pure / 活动 Created**：Created Hook 按当前活动实例及其 PI 填写 `ProcessId` / `Version` / 业务键，覆盖子流程命令袋里的父流程键；不改写办理中的 live context。
 - **sailflow.pure / 活动 Completed**：只在待办属于本活动时补 `TaskId` / `SignId`。End、网关、会签容器不再带上上一岗待办。
@@ -49,14 +49,15 @@
 - **sailflow.pure / Notifier 对方**：`CounterpartId` 按动词显式填写；填不上留空，不再扫下一岗里第一个别人。
 - **sailflow.pure / 撤回与退回**：Withdraw 离开席待办写 `Withdrawed`、活动写 `Withdrawed`、`EndType=Withdrawn`；SendBack 仍写 `SendBacked` / `Sendbacked`。串行会签子席回滚同样按命令落对应态，不再停在 Closed / Cancelled。撤回人自己已办待办保持 Completed。
 - **sailflow.pure / Close 与办结**：Close 关掉当前活动全部打开待办并记 Cancelled；实例 Complete 后级联其余打开工作。Jump 当前待办仍记 Completed。
-- **sailflow.pure / 创建与子流程**：CreateHook 改到 Insert 之后并带 ProcessInstanceId；Whitelist 空名单不命中。子流程启动走 Start Gate 并补子流程 `OnProcessStarted`。
+- **sailflow.pure / 创建与子流程**：CreateHook 改到 Insert 之后并带 ProcessInstanceId；Whitelist 空名单不命中。全局创建 Hook 须显式 `Match=All`。子流程启动走 Start Gate 并补子流程 `OnProcessStarted`。
 - **sailflow.pure / Withdraw 与活动码**：Withdraw 的 Gate / Hook 对准被撤回已办。能定位时补 ActivityCode；级联 Cancelled 带活动。
 - **sailflow.pure / Revise 与取人**：去掉 Revise 成功短路。未注册业务取人回调改为抛错。
 - **sailflow.ext / 立刻归档** 与 **sailflow.biz / 办结通知**：只认 `OnProcessCompleted`，避免 Close 到 End 双发。
 - **sailflow.biz / query**：个人待办/已办分页仍强制 `UserId`。管理端全量待办改走 `QueryReadyTasksMonitorPaged`，不再借用空 `UserId` 的个人 Inbox 查询。
 - **sailflow.pure / Leave**：会签、协办按 `completeRate` 判定离开时，同意权与分母已是 `decimal`，阈值仍按 `float` 比较。`0.6` 的二进制误差会让「同意权刚好达到 60%」仍停在 Waiting，节点不能离开。现改为阈值收成 `decimal` 后再比较，刚好达阈即通过。
 - **sailflow.pure / 办理角色**：续转建待办原先读不到目标节点的 `sf:assist` / `sf:inform`，设计期预配的协办、知会不会出待办。现按目标活动解析主办与可选协办/知会，发起或上一岗送出后各角色席一并落下。
-- **sailflow.pure / Reverse**：返签原先只接受 Completed。强制结束、取消、作废后的实例现也可返签，重开最后一个已办完的人工岗并回到 Running；取消/作废时清掉的无效标记一并恢复。运行中实例仍拒绝。
+- **sailflow.pure / Reverse**：返签原先只接受 Completed。强制结束、取消、作废后的实例现也可返签，重开最后一个已办完的人工岗并回到 Running；取消/作废时清掉的无效标记一并恢复。运行中实例仍拒绝。返签同时清空 `EndedDateTime` / `EndedUserId` / `EndedUserName`。
+- **sailflow.pure / 实例存储**：`IProcessInstanceStorage.UpdateState` 增加可选 `clearEnded`（默认 false）。为 true 时默认存储把结束三列置空。自定义存储实现须跟上该契约。
 
 ### 文档
 

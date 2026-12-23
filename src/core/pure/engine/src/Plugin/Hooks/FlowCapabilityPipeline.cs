@@ -74,6 +74,7 @@ namespace sailflow.hooks
 
         /// <summary>
         /// 活动 Hook 组袋：ProcessId / Version / 业务键以当前 PI 和活动实例为准，不改写办理中的 live context。
+        /// ProcessCode 不沿用命令袋，留给 BuildHookContext 按当前 ProcessId/Version 解析。
         /// </summary>
         public static FlowCommandContext WithActivityInstanceKeys(
             FlowCommandContext command,
@@ -90,7 +91,6 @@ namespace sailflow.hooks
                     ?? command?.ProcessInstanceId,
                 ProcessId = FirstNonEmpty(activityInstance?.ProcessId, processInstance?.ProcessId, command?.ProcessId),
                 Version = FirstNonEmpty(processInstance?.Version, command?.Version),
-                ProcessCode = command?.ProcessCode,
                 BizChannel = FirstNonEmpty(processInstance?.BizChannel, activityInstance?.BizChannel, command?.BizChannel),
                 BizPK = FirstNonEmpty(processInstance?.BizPK, activityInstance?.BizPK, command?.BizPK),
                 BizType = FirstNonEmpty(processInstance?.BizType, command?.BizType),

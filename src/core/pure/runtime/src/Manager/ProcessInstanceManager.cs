@@ -586,11 +586,15 @@ namespace sailflow.data
                     currentUser.UserId,
                     currentUser.UserName,
                     expectedCurrentStates: reversible,
-                    recordStatusInvalid: 0);
+                    recordStatusInvalid: 0,
+                    clearEnded: true);
                 if (n <= 0)
                     throw FailThrow(new ProcessInstanceException(Sail.Messages.GetEngineMessage("processinstancemanager.reverse.error")), "Reverse");
                 bEntity.ProcessState = (short)ProcessStateEnum.Running;
                 bEntity.RecordStatusInvalid = 0;
+                bEntity.EndedDateTime = null;
+                bEntity.EndedUserId = null;
+                bEntity.EndedUserName = null;
                 bEntity.UpdatedUserId = currentUser.UserId;
                 bEntity.UpdatedUserName = currentUser.UserName;
                 bEntity.UpdatedDateTime = DateTime.UtcNow;

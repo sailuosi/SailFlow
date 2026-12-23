@@ -152,6 +152,8 @@ public sealed class ProcessInstanceExpect
     public string? Status { get; init; }
     public List<string>? StatusIn { get; init; }
     public string? NotStatus { get; init; }
+    /// <summary>为 true 时实例结束时间须为空（返签后清 Ended*）。</summary>
+    public bool? EndedDateTimeEmpty { get; init; }
 }
 
 public sealed class OpenTasksExpect

@@ -394,6 +394,7 @@ public sealed partial class EngineScenarioHost : IScenarioHost
             {
                 ProcessInstanceId = null,
                 ProcessStatus = null,
+                EndedDateTime = null,
                 OpenTasks = [],
                 LeftSeats = [],
                 TrackVerbs = [],
@@ -436,6 +437,7 @@ public sealed partial class EngineScenarioHost : IScenarioHost
             ProcessInstanceId = ctx.ProcessInstanceId,
             ProcessStatus = statusName,
             ProcessStateCode = pi?.ProcessState,
+            EndedDateTime = pi?.EndedDateTime,
             OpenTasks = open,
             LeftSeats = ListLeftSeats(ctx.ProcessInstanceId!, ctx.BizPK),
             TrackVerbs = ListTrackVerbs(ctx),

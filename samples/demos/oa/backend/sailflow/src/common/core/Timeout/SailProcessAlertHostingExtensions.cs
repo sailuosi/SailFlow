@@ -26,7 +26,10 @@ public static class SailProcessAlertHostingExtensions
             Order = 189,
             PostBuild = (client, _) =>
             {
-                client.addProcessInstanceCreateHook(new SailProcessAlertGlobalLimitCreateHook(client));
+                client.addProcessInstanceCreateHook(new SailProcessAlertGlobalLimitCreateHook(client), o =>
+                {
+                    o.Match = HookMatch.All;
+                });
             }
         });
 

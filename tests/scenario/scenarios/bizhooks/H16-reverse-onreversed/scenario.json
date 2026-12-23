@@ -21,7 +21,7 @@
     { "id": "s3", "verb": "reverse", "actor": "approver" }
   ],
   "expect": {
-    "processInstance": { "status": "running" },
+    "processInstance": { "status": "running", "endedDateTimeEmpty": true },
     "openTasks": { "count": 1, "containsActors": ["approver"] },
     "hooks": {
       "match": "orderedSubtree",

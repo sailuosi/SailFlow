@@ -38,8 +38,10 @@ namespace sailflow.storage
         /// <summary>
         /// 仅更新状态及相关审计列；返回影响行数。
         /// <paramref name="endedDateTime"/> 非 null 时同步写 Ended*（Complete 场景）。
+        /// <paramref name="clearEnded"/> 为 true 时将 Ended* 三列置空（Reverse 场景）；与写结束列互斥，以清空为准。
         /// <paramref name="expectedCurrentStates"/> 非空时 whereIn 旧状态；否则 <paramref name="expectedCurrentState"/> 单值 CAS。
         /// <paramref name="recordStatusInvalid"/> 非 null 时同步写 RecordStatusInvalid（Cancel 场景）。
+        /// 自定义存储实现须跟上 <paramref name="clearEnded"/>，否则返签后结束时间会残留。
         /// </summary>
         int UpdateState(
             SQLBuilder kit,
@@ -52,7 +54,8 @@ namespace sailflow.storage
             string endedUserName = null,
             short? expectedCurrentState = null,
             IReadOnlyList<short> expectedCurrentStates = null,
-            byte? recordStatusInvalid = null);
+            byte? recordStatusInvalid = null,
+            bool clearEnded = false);
 
         /// <summary>按 BizPK+ProcessId+Version 批量 Discard（含 RecordStatusInvalid）。</summary>
         int DiscardByVersion(

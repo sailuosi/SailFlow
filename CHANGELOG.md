@@ -35,8 +35,10 @@
 - **S47**：打开待办改按实例扫 Waiting/Reading，不再只看 Ready/Running 活动。
 - 新增 **H17–H24**：`OnTaskReopened`、子流程 Start Gate 校验拒绝、抄送 `Copyto`、活动办结真实动词、Withdraw / SendBack 成功 Hook、Delegate Entrusted 的 Operation、Resend 到 End。
 - **H17**：`TaskCreated` 计数钉住重开不再记 Created。**H20**：人工岗 Completed 带本岗 `TaskId`，End 的 Completed 不带上一岗 `TaskId`。新增 **H25**：走进嵌套子流程后，子岗 Created 的 `processId` 取该实例自己的流程键。
+- **H16**：返签后实例 `status=running`，并断言结束时间为空。场景 `expect.processInstance` 支持 `endedDateTimeEmpty`。
 - 场景 Host 支持可选伴随流程定义；引用子流程场景先落子件再绑父件 `subId`。新增 **H26**：走进引用子流程后，子岗 Created 的 `processId` 等于场景覆写后的子件流程键，且不等于父流程键。
 - **H26**：同时钉住子件 Start Gate 与 `OnProcessStarted` 的 `processId` 为子件键。**H12**：Jump 到 End 时活动 Completed 的 Operation 为 `Jump`。ProcessStatus 探针补记 `processId`。
+- **H26**：子件 Start Gate、`OnActivityCreated` 与 `OnProcessStarted` 同时钉住 `processCode` 为子件码 `SEED_REF_CHILD`（父件为 `SEED_REF_PARENT`）。Scene / Gate / ProcessStatus 探针补记 `processCode`。
 - 场景 Host 增加 `copyto` 动词，走 `SailCopytoService.CreateMany`。
 - 场景覆盖计数：engine **85** / bizhooks **26** / xUnit **499**。
 
@@ -52,6 +54,7 @@
 - 钩子 / 事件产品文档按 2026-12-23 拍板改写：生命周期、事件教程、回调设计、待办推送、抄送、办理动词解说、OA 命令手册、审批门面与回写、会签 VoteSubmit、限时盖章、技能包与能力包样例。扫描审计 §1–§8 仍保留当时源码事实。
 - 钩子拍板已落到代码与探针。产品专题、教程、技能包与 OA 样例说明状态改回已落地。二次扫描文首改为代码已按 §9 落地，§1–§8 仍保留扫描当时的源码事实。场景覆盖面计入 H17–H25。
 - 钩子回调审计 §8–§9 已按拍板落地。回写专题、事件教程、回调设计与 Completing 白名单已改到现行口径：Gate Kit、SignId 办理人、任务新事件、kit 重载不发 Tx、空转枚举、Close 到 End 走 Finish。
+- 创建 Hook 文档改到 Insert 之后调用；全局注册须 `Match=All`，按流程收窄才用 Whitelist + 名单。回写专题 §7.1 与标题/业务字段专题同步。
 - 新增 [`doc/sail/特性说明-生命周期.md`](./doc/sail/特性说明-生命周期.md)：流程实例、节点、待办的状态与流转，以及对应钩子和枚举。
 - 生命周期说明按现行运行路径校正：撤回与退回离开席写 `SendBacked`/`Sendbacked`；到 End 时 `OnProcessCompleted` 先于动词成功 Hook；Cancel 不写结束时间；级联范围、串行子流程挂起一并写清。钩子口径随后按 2026-12-23 拍板改到目标契约并已落地。[专题-节点实例与任务](./doc/sail/theme/专题-节点实例与任务.md) 同步标明 Withdrawed 为枚举保留。
 - 撤回与退回执行层落态已分开：生命周期说明、节点专题与 OA 命令链路按 Withdraw 写 `Withdrawed`、SendBack 写 `SendBacked`/`Sendbacked`。
@@ -62,6 +65,7 @@
 ### Demo
 
 - **OA Demo**：进度回写订 `OnTaskReopened` / 取消 / 转出 / 返签 / Jump / Resend；`VoteSubmit` 旁路与 Approve 同等进 `OnConsent`；超时盖章与调试/文件日志/Extra HTTP 订重开事件。重开盖章从当前可办时刻重算并覆盖 `DueAt`。
+- **OA Demo**：标题/流程编码与全局时限两处创建 Hook 显式 `Match=All`，对齐 Whitelist 空名单不命中。
 - 场景调试 Hook 增订 `OnTaskReopened` / `OnTaskCancelled` / `OnTaskEntrusted`。
 - **OA Demo**：运维弹窗任务态补 `8` 已撤销、`9` 已退回、`32` 已关闭、`48` 已取消。
 - **OA Demo**：发起页组合（收款等业务发起对话框与开始门闸）、办理页流程进度展示、CRM 产品与分类维护。Host 挂上抄送 Notifier。

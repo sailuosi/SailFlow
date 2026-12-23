@@ -27,7 +27,10 @@ public static class SailProcessExtraHostingExtensions
             Order = 190,
             PostBuild = (client, _) =>
             {
-                client.addProcessInstanceCreateHook(new SailProcessExtraCreateHook(client));
+                client.addProcessInstanceCreateHook(new SailProcessExtraCreateHook(client), o =>
+                {
+                    o.Match = HookMatch.All;
+                });
             }
         });
 

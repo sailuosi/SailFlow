@@ -30,6 +30,7 @@ public sealed class ProbeFlowGate : IFlowGate
             {
                 ["blocked"] = blocked ? "1" : "0",
                 ["processId"] = ctx.ProcessId ?? "",
+                ["processCode"] = ctx.ProcessCode ?? "",
                 ["kit"] = ctx.Kit != null ? "1" : "0",
                 ["signId"] = ctx.SignId ?? "",
                 ["operation"] = ctx.Operation.ToString()

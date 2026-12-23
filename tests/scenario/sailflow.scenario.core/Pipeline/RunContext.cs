@@ -34,6 +34,7 @@ public sealed class ScenarioSnapshot
     public string? ProcessInstanceId { get; init; }
     public string? ProcessStatus { get; init; }
     public int? ProcessStateCode { get; init; }
+    public DateTime? EndedDateTime { get; init; }
     public IReadOnlyList<OpenTaskInfo> OpenTasks { get; init; } = [];
     /// <summary>本实例全部待办席（含已离开），供 leftSeats 断言。</summary>
     public IReadOnlyList<LeftSeatInfo> LeftSeats { get; init; } = [];

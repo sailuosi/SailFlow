@@ -93,7 +93,8 @@ public static class BizHookProbes
                 ["hasTaskId"] = string.IsNullOrWhiteSpace(ctx.TaskId) ? "0" : "1",
                 ["activityCode"] = ctx.ActivityCode ?? "",
                 ["activityId"] = ctx.ActivityId ?? "",
-                ["processId"] = ctx.ProcessId ?? ""
+                ["processId"] = ctx.ProcessId ?? "",
+                ["processCode"] = ctx.ProcessCode ?? ""
             }),
             o =>
             {
@@ -196,7 +197,8 @@ public static class BizHookProbes
         {
             ["status"] = status,
             ["event"] = ctx.EventType.ToString(),
-            ["processId"] = ctx.ProcessId ?? ""
+            ["processId"] = ctx.ProcessId ?? "",
+            ["processCode"] = ctx.ProcessCode ?? ""
         };
     }
 }

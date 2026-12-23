@@ -46,6 +46,16 @@ public sealed class EngineTableAssertor : IScenarioAssertor
                     Actual = FormatStatus(actual, snapshot.ProcessStateCode)
                 });
             }
+
+            if (piExpect.EndedDateTimeEmpty == true && snapshot.EndedDateTime != null)
+            {
+                failures.Add(new AssertFailure
+                {
+                    Path = "expect.processInstance.endedDateTimeEmpty",
+                    Expected = "empty",
+                    Actual = snapshot.EndedDateTime.Value.ToString("o")
+                });
+            }
         }
 
         if (expect.OpenTasks is { } ot)
