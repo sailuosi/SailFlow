@@ -33,6 +33,12 @@ public class NextActivityNodeDto
 
     public string? CandidateSelectorParams { get; set; }
 
+    /// <summary>
+    /// 目标节点 selectModel=Pick 的办理席（主办 / 协办 / 知会）。
+    /// 发送时把所选人写入 NextActivityPerformers，并打对应 AssigneeRole。
+    /// </summary>
+    public List<RolePickSlotDto> RolePickSlots { get; set; } = new();
+
     public static NextActivityNodeDto FromNodeView(NodeView node)
     {
         return new NextActivityNodeDto
@@ -53,6 +59,20 @@ public class NextActivityNodeDto
             ReasonCode = node.ReasonCode
         };
     }
+}
+
+/// <summary>下一跳某一办理席的自选约束。</summary>
+public class RolePickSlotDto
+{
+    /// <summary>0 主办 / 1 协办 / 2 知会。</summary>
+    public int AssigneeRole { get; set; }
+    public string SelectModel { get; set; } = "Pick";
+    public string? ScopeType { get; set; }
+    public string? ScopeParams { get; set; }
+    public int MinSelect { get; set; } = 1;
+    public int? MaxSelect { get; set; }
+    public bool Required { get; set; } = true;
+    public bool AllowMulti { get; set; } = true;
 }
 
 public class CandidateFilterDto

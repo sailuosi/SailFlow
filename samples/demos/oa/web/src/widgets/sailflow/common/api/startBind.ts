@@ -51,6 +51,7 @@ export type StartBindBizQuery = {
       UnitId?: string;
       UnitCode?: string;
       UnitName?: string;
+      AssigneeRole?: number;
     }>
   >;
   NextPerformerType?: number;

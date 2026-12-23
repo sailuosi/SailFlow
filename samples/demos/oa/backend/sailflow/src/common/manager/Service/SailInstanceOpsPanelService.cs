@@ -7,6 +7,7 @@ using sailflow.service;
 using sailflow.utils;
 using sailflow.xml;
 using SleveenAdmin.Sailflow.Dto;
+using SleveenAdmin.Sailflow.Utility;
 
 namespace SleveenAdmin.Sailflow.Service;
 
@@ -77,13 +78,15 @@ public sealed class SailInstanceOpsPanelService
         var version = string.IsNullOrWhiteSpace(pi.Version) ? "1" : pi.Version!;
         try
         {
+            var xml = TryReadProcessXml(pi.ProcessId, version);
             dto.JumpCandidates = (_workflow.GetTaskActivityList(pi.ProcessId, version) ?? Enumerable.Empty<Activity>())
                 .Select(a => new InstanceOpsJumpCandidateDto
                 {
                     ActivityId = a.ActivityId ?? "",
                     ActivityName = a.ActivityName,
                     ActivityCode = a.ActivityCode,
-                    ActivityType = a.ActivityType.ToString()
+                    ActivityType = a.ActivityType.ToString(),
+                    RolePickSlots = ReadRolePickSlotDtos(xml, a.ActivityId)
                 })
                 .Where(x => !string.IsNullOrWhiteSpace(x.ActivityId))
                 .ToList();
@@ -110,8 +113,14 @@ public sealed class SailInstanceOpsPanelService
                     UserName = seed.SignName,
                     ActivityInstanceId = seed.ActivityInstanceId
                 };
-                dto.PreviousNodes = _workflow.GetPreviousActivityTree(ctx)?.ToList()
-                                    ?? new List<NodeView>();
+                var prevViews = _workflow.GetPreviousActivityTree(ctx)?.ToList()
+                                ?? new List<NodeView>();
+                var xmlPrev = TryReadProcessXml(pi.ProcessId, version);
+                dto.PreviousNodes = prevViews
+                    .Select(NextActivityNodeDto.FromNodeView)
+                    .ToList();
+                foreach (var n in dto.PreviousNodes)
+                    n.RolePickSlots = ReadRolePickSlotDtos(xmlPrev, n.ActivityId);
             }
             catch (Exception ex)
             {
@@ -189,4 +198,54 @@ public sealed class SailInstanceOpsPanelService
         CreatedDateTime = t.CreatedDateTime,
         RecordStatusInvalid = t.RecordStatusInvalid
     };
+
+    string? TryReadProcessXml(string? processId, string? version)
+    {
+        if (string.IsNullOrWhiteSpace(processId))
+            return null;
+        try
+        {
+            var ver = string.IsNullOrWhiteSpace(version) ? "1" : version;
+            var file = _workflow.GetProcessFile(processId, ver);
+            var xml = file?.XmlContent;
+            if (string.IsNullOrWhiteSpace(xml))
+            {
+                _logger.LogWarning("Process file XML empty processId={ProcessId} version={Version}", processId, ver);
+                return null;
+            }
+            return xml;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "GetProcessFile failed processId={ProcessId} version={Version}", processId, version);
+            return null;
+        }
+    }
+
+    List<RolePickSlotDto> ReadRolePickSlotDtos(string? xml, string? activityId)
+    {
+        if (string.IsNullOrWhiteSpace(xml) || string.IsNullOrWhiteSpace(activityId))
+            return new List<RolePickSlotDto>();
+        try
+        {
+            return SailRolePickSlotCatalog.ReadPickSlots(xml, activityId)
+                .Select(s => new RolePickSlotDto
+                {
+                    AssigneeRole = s.AssigneeRole,
+                    SelectModel = s.SelectModel,
+                    ScopeType = s.ScopeType,
+                    ScopeParams = s.ScopeParams,
+                    MinSelect = s.MinSelect,
+                    MaxSelect = s.MaxSelect,
+                    Required = s.Required,
+                    AllowMulti = s.AllowMulti
+                })
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "ReadPickSlots failed activityId={ActivityId}", activityId);
+            return new List<RolePickSlotDto>();
+        }
+    }
 }

@@ -15,8 +15,8 @@ public class ApprovalWorkbenchDto
     /// 非末人办理时前端应禁用下一节点选人，可直接发送完成本席。
     /// </summary>
     public bool IsLastTask { get; set; } = true;
-    /// <summary>可退回节点（S3）。</summary>
-    public List<NodeView> PreviousNodes { get; set; } = new();
+    /// <summary>可退回节点（S3）。下发 RolePickSlots 供退回分席选人。</summary>
+    public List<NextActivityNodeDto> PreviousNodes { get; set; } = new();
     public List<ActivityInstanceEntity> ActivityInstances { get; set; } = new();
     public List<ActivityInstanceEntity> ReadyActivities { get; set; } = new();
     /// <summary>表单 conf（S2 form-create）。</summary>

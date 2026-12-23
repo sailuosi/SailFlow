@@ -18,7 +18,7 @@ public sealed class InstanceOpsPanelDto
 
     public List<InstanceOpsJumpCandidateDto> JumpCandidates { get; set; } = new();
 
-    public List<NodeView> PreviousNodes { get; set; } = new();
+    public List<NextActivityNodeDto> PreviousNodes { get; set; } = new();
 
     public bool CanDiscard { get; set; }
 
@@ -82,4 +82,5 @@ public sealed class InstanceOpsJumpCandidateDto
     public string? ActivityName { get; set; }
     public string? ActivityCode { get; set; }
     public string? ActivityType { get; set; }
+    public List<RolePickSlotDto> RolePickSlots { get; set; } = new();
 }

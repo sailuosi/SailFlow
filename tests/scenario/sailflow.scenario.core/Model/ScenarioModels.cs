@@ -66,6 +66,8 @@ public sealed class ScenarioActor
     public string? GroupRole { get; init; }
     /// <summary>写入 Performer.Weight（票权；缺省由引擎落成 1）。</summary>
     public decimal? Weight { get; init; }
+    /// <summary>写入 Performer.AssigneeRole：0 主办 · 1 协办 · 2 知会；缺省不打戳（视为主办）。</summary>
+    public int? AssigneeRole { get; init; }
 }
 
 public sealed class ScenarioStep

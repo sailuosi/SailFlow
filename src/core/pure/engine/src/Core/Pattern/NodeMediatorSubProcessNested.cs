@@ -184,7 +184,8 @@ namespace sailflow.run{
             if (isParallel)
             {
                 var entity = new ActivityInstanceEntity();
-                var plist = activityResource.NextActivityPerformers[toActivity.ActivityId];
+                var plist = AssigneeRoleHelper.HostPerformers(
+                    activityResource.NextActivityPerformers[toActivity.ActivityId]);
                 //创建并行多实例分支
                 for (var i = 0; i < plist.Count; i++)
                 {

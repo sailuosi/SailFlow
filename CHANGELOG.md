@@ -13,6 +13,24 @@
 
 ## [Unreleased]
 
+### tests/scenario
+
+- 新增 **S83 主办协办知会自选**：发起时主办、协办、知会都走 Pick，`toActors` 按角色打戳后三席同时待办；协办、知会通过被拒；主办办完后协办待办按默认 Cancel 关闭，知会待办按默认 Keep 仍在。回归 **S82**（主办 Pick + 协办 Fixed）与无戳旧发起。
+- 场景 Host 的 `toActors` 项可写成 `{ actor, assigneeRole }`，写入 `Performer.AssigneeRole`。
+- 场景 Host 的 `queryTaskView` 在活动已离开、知会 Keep 待办仍打开时，回落到打开待办扫描，避免 `GetTaskOfMine` 只认活动 Ready 而漏席。扫不到打开待办时抛回 `GetTaskOfMine` 原异常，不再盖住其它查询错误。
+
+### tests/sailflow.engine.tests
+
+- 补 Pick 按 `AssigneeRole` 分席、无戳旧袋全进主办、未知值不收录；以及 AndSplitMI 主办过滤：混合打戳袋只留主办，无戳旧袋原样保留。
+
+### doc
+
+- [专题-办理角色](./doc/sail/theme/专题-办理角色.md) §5.4 收口为方案 B：同一 `NextActivityPerformers` 袋按项上 `AssigneeRole` 分席。无戳旧袋仍全部进主办；协办/知会 Pick 无对应戳则该席空名单。
+
+### samples/demos/oa
+
+- 发起、办理同意、跳转、退回与运维弹窗按主办/协办/知会 Pick 槽分席选人并打 `AssigneeRole`。人工岗即使名单为空也写入下一跳 `activityId` 键；无槽位旧节点仍走单席选人，提交时主办打 `0`。读流程文件或解析 Pick 槽失败时打日志。
+
 ## [1.0.6] - 2026-12-23
 
 ### 场景

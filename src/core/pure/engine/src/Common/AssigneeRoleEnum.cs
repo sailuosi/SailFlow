@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace sailflow.utils
 {
     /// <summary>
@@ -99,5 +101,23 @@ namespace sailflow.utils
         /// EntersLeaveSeats。
         /// </summary>
         public static bool EntersLeaveSeats(int? role) => IsHost(role);
+
+        /// <summary>
+        /// AndSplitMI 拆实例只用主办：null/0 保留，协办/知会/未知值丢掉。无戳旧袋全部保留。
+        /// </summary>
+        public static PerformerList HostPerformers(IEnumerable<Performer>? source)
+        {
+            var list = new PerformerList();
+            if (source == null)
+                return list;
+            foreach (var p in source)
+            {
+                if (p == null)
+                    continue;
+                if (IsHost(p.AssigneeRole))
+                    list.Add(p);
+            }
+            return list;
+        }
     }
 }

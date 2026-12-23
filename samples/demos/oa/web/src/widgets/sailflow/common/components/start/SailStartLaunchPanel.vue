@@ -17,14 +17,50 @@
                   {{ nodeName(n) }}
                 </span>
               </el-checkbox>
-              <div v-if="nextActivityId === nodeId(n)" class="sf-start-launch__pick">
+              <div
+                v-if="nextActivityId === nodeId(n) && showHostPick"
+                class="sf-start-launch__pick"
+              >
+                <div v-if="hasRolePickSlots" class="sf-start-launch__role">主办</div>
                 <SailScopePicker
                   v-model="nextPerformers"
                   variant="box"
                   :required="needsManualPick"
-                  :scope-type="nextScope.scopeType"
-                  :scope-params="nextScope.scopeParams"
-                  :seed-users="nextScope.seedUsers"
+                  :scope-type="hostPickScope.scopeType"
+                  :scope-params="hostPickScope.scopeParams"
+                  :seed-users="hostPickScope.seedUsers"
+                  :context="startScopeContext"
+                  :target-activity-id="nextActivityId"
+                />
+              </div>
+              <div
+                v-if="nextActivityId === nodeId(n) && assistPickSlot"
+                class="sf-start-launch__pick"
+              >
+                <div class="sf-start-launch__role">协办</div>
+                <SailScopePicker
+                  v-model="assistPerformers"
+                  variant="box"
+                  :required="assistPickSlot.required"
+                  :scope-type="assistPickScope.scopeType"
+                  :scope-params="assistPickScope.scopeParams"
+                  :seed-users="assistPickScope.seedUsers"
+                  :context="startScopeContext"
+                  :target-activity-id="nextActivityId"
+                />
+              </div>
+              <div
+                v-if="nextActivityId === nodeId(n) && informPickSlot"
+                class="sf-start-launch__pick"
+              >
+                <div class="sf-start-launch__role">知会</div>
+                <SailScopePicker
+                  v-model="informPerformers"
+                  variant="box"
+                  :required="informPickSlot.required"
+                  :scope-type="informPickScope.scopeType"
+                  :scope-params="informPickScope.scopeParams"
+                  :seed-users="informPickScope.seedUsers"
                   :context="startScopeContext"
                   :target-activity-id="nextActivityId"
                 />
@@ -115,7 +151,13 @@ import {
   applyGroupUnitToPerformers,
   type SailPerformer
 } from '@sail/types/performer';
-import { resolveNextNodeScope } from '@sail/utils/nextNodeScope';
+import {
+  collectRolePerformers,
+  findRolePickSlot,
+  readRolePickSlots,
+  resolveSlotScope,
+  validateRolePickBag
+} from '@sail/utils/rolePickSlots';
 
 defineOptions({ name: 'SailStartLaunchPanel' });
 
@@ -161,6 +203,8 @@ const preselectRef = ref<InstanceType<typeof SailPreselectPanel> | null>(null);
 const nextNodes = ref<Record<string, unknown>[]>([]);
 const nextActivityId = ref('');
 const nextPerformers = ref<SailPerformer[]>([]);
+const assistPerformers = ref<SailPerformer[]>([]);
+const informPerformers = ref<SailPerformer[]>([]);
 const nextGroupId = ref('');
 const nextGroupRole = ref('');
 const nextUnitId = ref('');
@@ -187,9 +231,38 @@ const startUnitNameModel = computed({
 const selectedNextNode = computed(() =>
   nextNodes.value.find((n) => nodeId(n) === nextActivityId.value)
 );
-const nextScope = computed(() =>
-  resolveNextNodeScope(selectedNextNode.value as Record<string, unknown> | undefined)
+const selectedRolePickSlots = computed(() =>
+  readRolePickSlots(selectedNextNode.value as Record<string, unknown> | undefined)
 );
+const hasRolePickSlots = computed(() => selectedRolePickSlots.value.length > 0);
+const hostPickSlot = computed(() => findRolePickSlot(selectedRolePickSlots.value, 0));
+const assistPickSlot = computed(() => findRolePickSlot(selectedRolePickSlots.value, 1));
+const informPickSlot = computed(() => findRolePickSlot(selectedRolePickSlots.value, 2));
+const hostPickScope = computed(() =>
+  resolveSlotScope(
+    selectedNextNode.value as Record<string, unknown> | undefined,
+    hostPickSlot.value,
+    true
+  )
+);
+const assistPickScope = computed(() =>
+  resolveSlotScope(
+    selectedNextNode.value as Record<string, unknown> | undefined,
+    assistPickSlot.value,
+    false
+  )
+);
+const informPickScope = computed(() =>
+  resolveSlotScope(
+    selectedNextNode.value as Record<string, unknown> | undefined,
+    informPickSlot.value,
+    false
+  )
+);
+const showHostPick = computed(() => {
+  if (hasRolePickSlots.value) return !!hostPickSlot.value;
+  return true;
+});
 const startScopeContext = computed(() => ({
   processId: props.processId,
   version: props.version || '1',
@@ -206,6 +279,7 @@ const selectedCandidateMode = computed(() =>
 );
 const needsManualPick = computed(() => {
   if (!nextActivityId.value) return false;
+  if (hasRolePickSlots.value) return !!hostPickSlot.value && hostPickSlot.value.minSelect >= 1;
   const m = selectedCandidateMode.value.toLowerCase();
   if (m === 'anyselect' || m === 'search') return true;
   if (!m) return roleTreeUsers.value.length === 0;
@@ -214,6 +288,8 @@ const needsManualPick = computed(() => {
 
 watch(nextActivityId, () => {
   nextPerformers.value = [];
+  assistPerformers.value = [];
+  informPerformers.value = [];
   nextGroupId.value = '';
   nextGroupRole.value = '';
   nextUnitId.value = '';
@@ -263,6 +339,8 @@ async function loadNextNodes() {
   nextNodes.value = [];
   nextActivityId.value = '';
   nextPerformers.value = [];
+  assistPerformers.value = [];
+  informPerformers.value = [];
   nextGroupId.value = '';
   nextGroupRole.value = '';
   err.value = '';
@@ -294,6 +372,14 @@ function validate(): string | null {
   if (!props.processId) return '未指定流程';
   if (!nextNodes.value.length) return '未能加载下一节点，请刷新后重试';
   if (needsManualPick.value && !nextPerformers.value.length) return '请选择下一办理人';
+  const slotErr = validateRolePickBag(
+    selectedRolePickSlots.value,
+    nextPerformers.value,
+    assistPerformers.value,
+    informPerformers.value,
+    needsManualPick.value
+  );
+  if (slotErr) return slotErr;
   const preselectErr = preselectRef.value?.validate?.() ?? null;
   if (preselectErr) return preselectErr;
   return null;
@@ -313,19 +399,26 @@ function collectLaunchFields(): Record<string, unknown> {
       [REMIND_WAY_KEY]: startRemindWays.value.join(',')
     });
   }
-  if (nextActivityId.value && nextPerformers.value.length) {
-    const patched = applyGroupUnitToPerformers(nextPerformers.value, {
+  if (nextActivityId.value) {
+    const patchedHost = applyGroupUnitToPerformers(nextPerformers.value, {
       groupId: nextGroupId.value,
       groupRole: nextGroupRole.value,
       unitId: nextUnitId.value,
       unitCode: nextUnitCode.value,
       unitName: nextUnitName.value
     });
+    const mixed = collectRolePerformers(
+      selectedRolePickSlots.value,
+      patchedHost,
+      assistPerformers.value,
+      informPerformers.value
+    );
     payload.NextActivityPerformers = {
-      [nextActivityId.value]: patched.map((p) => ({
+      [nextActivityId.value]: mixed.map((p) => ({
         UserId: p.UserId,
         UserName: p.UserName || p.UserId,
         Weight: p.Weight != null && p.Weight > 0 ? p.Weight : 1,
+        AssigneeRole: p.AssigneeRole ?? 0,
         ...(p.GroupId ? { GroupId: p.GroupId } : {}),
         ...(p.GroupRole ? { GroupRole: p.GroupRole } : {}),
         ...(p.UnitId ? { UnitId: p.UnitId } : {}),
@@ -387,5 +480,10 @@ defineExpose({
 }
 .sf-start-launch__pick {
   margin: 6px 0 0 22px;
+}
+.sf-start-launch__role {
+  margin-bottom: 4px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
 }
 </style>

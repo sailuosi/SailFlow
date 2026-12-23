@@ -28,6 +28,7 @@ export type FlowCommandContextPayload = {
       UnitId?: string;
       UnitCode?: string;
       UnitName?: string;
+      AssigneeRole?: number;
     }>
   >;
   NextPerformerType?: number;

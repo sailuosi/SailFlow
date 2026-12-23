@@ -81,7 +81,7 @@ public class SailSendBackPolicyTests
     [Fact]
     public void FilterPrevious_Empty_Safe()
     {
-        Assert.Empty(SailNodePolicyCatalog.FilterPreviousBySendBackTarget(null, "Prev"));
+        Assert.Empty(SailNodePolicyCatalog.FilterPreviousBySendBackTarget((List<NodeView>?)null, "Prev"));
         Assert.Empty(SailNodePolicyCatalog.FilterPreviousBySendBackTarget(new List<NodeView>(), "Starter"));
     }
 

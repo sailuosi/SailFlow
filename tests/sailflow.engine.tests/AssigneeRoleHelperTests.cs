@@ -70,6 +70,33 @@ public class AssigneeRoleHelperTests
         => Assert.Equal(expected, AssigneeRoleHelper.EntersLeaveSeats(role));
 
     [Fact]
+    public void HostPerformers_mixed_stamps_keep_host_only()
+    {
+        var bag = new PerformerList
+        {
+            new Performer("u-host", "主办") { AssigneeRole = 0 },
+            new Performer("u-null", "无戳") { AssigneeRole = null },
+            new Performer("u-assist", "协办") { AssigneeRole = 1 },
+            new Performer("u-inform", "知会") { AssigneeRole = 2 },
+            new Performer("u-odd", "未知") { AssigneeRole = 9 }
+        };
+        var hosts = AssigneeRoleHelper.HostPerformers(bag);
+        Assert.Equal(new[] { "u-host", "u-null" }, hosts.Select(p => p.UserId).ToArray());
+    }
+
+    [Fact]
+    public void HostPerformers_unstamped_legacy_bag_keeps_all()
+    {
+        var bag = new PerformerList
+        {
+            new Performer("u-a", "甲"),
+            new Performer("u-b", "乙")
+        };
+        var hosts = AssigneeRoleHelper.HostPerformers(bag);
+        Assert.Equal(new[] { "u-a", "u-b" }, hosts.Select(p => p.UserId).ToArray());
+    }
+
+    [Fact]
     public void Enum_codes()
     {
         Assert.Equal(0, (int)AssigneeRoleEnum.Host);

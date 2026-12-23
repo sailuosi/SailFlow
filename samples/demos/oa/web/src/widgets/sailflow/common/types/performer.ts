@@ -10,6 +10,8 @@ export type SailPerformer = {
   UnitName?: string;
   /** 票权；默认 1 */
   Weight?: number;
+  /** 0 主办 / 1 协办 / 2 知会；缺省按主办 */
+  AssigneeRole?: number;
   ProxySignId?: string;
   /** 前端排序用（数组顺序为主；可选显式序号） */
   Idx?: number;
@@ -70,6 +72,8 @@ export function toSailPerformer(
   const postRank = optStr(r.PostRank ?? r.postRank);
   const proxy = optStr(r.ProxySignId ?? r.proxySignId);
   const w = Number(r.Weight ?? r.weight);
+  const roleRaw = r.AssigneeRole ?? r.assigneeRole;
+  const roleNum = roleRaw == null || roleRaw === '' ? NaN : Number(roleRaw);
   const idx = Number(r.Idx ?? r.idx);
   // 办理人：单位名称 = 所属单位/部门；编码 = 部门编码
   const unitPart = beOrg || unitNameRaw;
@@ -87,6 +91,7 @@ export function toSailPerformer(
   if (postRank) p.PostRank = postRank;
   if (proxy) p.ProxySignId = proxy;
   p.Weight = Number.isFinite(w) && w > 0 ? w : 1;
+  if (Number.isFinite(roleNum) && roleNum >= 0) p.AssigneeRole = roleNum;
   if (Number.isFinite(idx)) p.Idx = idx;
   return p;
 }
@@ -117,7 +122,8 @@ export function mergeSailPerformers(
       PostName: base.PostName || old.PostName,
       PostRank: base.PostRank || old.PostRank,
       UnitId: base.UnitId || old.UnitId,
-      Weight: old.Weight != null && old.Weight > 0 ? old.Weight : base.Weight ?? 1
+      Weight: old.Weight != null && old.Weight > 0 ? old.Weight : base.Weight ?? 1,
+      AssigneeRole: old.AssigneeRole ?? base.AssigneeRole
     });
   }
   return out;

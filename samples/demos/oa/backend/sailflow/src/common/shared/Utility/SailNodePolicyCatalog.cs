@@ -207,6 +207,30 @@ public static class SailNodePolicyCatalog
         }
     }
 
+    /// <summary>工作台 / 运维下发的退回节点 DTO 同样按 sendBackTarget 收窄。</summary>
+    public static List<SleveenAdmin.Sailflow.Dto.NextActivityNodeDto> FilterPreviousBySendBackTarget(
+        List<SleveenAdmin.Sailflow.Dto.NextActivityNodeDto>? nodes,
+        string? target)
+    {
+        if (nodes == null || nodes.Count == 0)
+            return nodes ?? new List<SleveenAdmin.Sailflow.Dto.NextActivityNodeDto>();
+
+        switch (NormalizeTarget(target))
+        {
+            case "Prev":
+                return nodes.Take(1).ToList();
+            case "Starter":
+            {
+                var starts = nodes.Where(n => n.ActivityType == ActivityTypeEnum.StartNode).ToList();
+                if (starts.Count > 0)
+                    return starts;
+                return new List<SleveenAdmin.Sailflow.Dto.NextActivityNodeDto> { nodes[^1] };
+            }
+            default:
+                return nodes;
+        }
+    }
+
     /// <summary>§C：归一为 editable|readonly|hidden|masked；兼容 READ/WRITE/NONE/DESENSITIZE。</summary>
     public static string NormalizeFieldMode(string? raw)
     {

@@ -1618,13 +1618,7 @@ public sealed partial class EngineScenarioHost : IScenarioHost
             if (p.Value.ValueKind == System.Text.Json.JsonValueKind.Array)
             {
                 foreach (var item in p.Value.EnumerateArray())
-                {
-                    var key = item.ValueKind == System.Text.Json.JsonValueKind.String
-                        ? item.GetString()
-                        : item.ToString();
-                    if (!string.IsNullOrWhiteSpace(key))
-                        actors.Add(ResolveActor(ctx, key!));
-                }
+                    actors.Add(ResolveActorEntry(ctx, item));
             }
             else
             {
@@ -1724,13 +1718,7 @@ public sealed partial class EngineScenarioHost : IScenarioHost
             && arr.ValueKind == System.Text.Json.JsonValueKind.Array)
         {
             foreach (var el in arr.EnumerateArray())
-            {
-                var key = el.ValueKind == System.Text.Json.JsonValueKind.String
-                    ? el.GetString()
-                    : el.ToString();
-                if (!string.IsNullOrWhiteSpace(key))
-                    list.Add(ResolveActor(ctx, key!));
-            }
+                list.Add(ResolveActorEntry(ctx, el));
         }
 
         return list;
@@ -1745,6 +1733,8 @@ public sealed partial class EngineScenarioHost : IScenarioHost
             p.GroupRole = a.GroupRole;
         if (a.Weight is > 0)
             p.Weight = a.Weight.Value;
+        if (a.AssigneeRole is 0 or 1 or 2)
+            p.AssigneeRole = a.AssigneeRole;
         return p;
     }
 
@@ -1937,13 +1927,7 @@ public sealed partial class EngineScenarioHost : IScenarioHost
             && arr.ValueKind == System.Text.Json.JsonValueKind.Array)
         {
             foreach (var el in arr.EnumerateArray())
-            {
-                var key = el.ValueKind == System.Text.Json.JsonValueKind.String
-                    ? el.GetString()
-                    : el.ToString();
-                if (!string.IsNullOrWhiteSpace(key))
-                    list.Add(ResolveActor(ctx, key!));
-            }
+                list.Add(ResolveActorEntry(ctx, el));
             if (list.Count > 0)
                 return list;
         }
@@ -1964,6 +1948,62 @@ public sealed partial class EngineScenarioHost : IScenarioHost
         if (!ctx.ActorMap.TryGetValue(actorKey, out var actor))
             throw new InvalidOperationException($"Unknown actor '{actorKey}'");
         return actor;
+    }
+
+    /// <summary>
+    /// toActors 项：字符串 actor 键，或 <c>{ "actor": "assist", "assigneeRole": 1 }</c>。
+    /// </summary>
+    static ScenarioActor ResolveActorEntry(RunContext ctx, System.Text.Json.JsonElement el)
+    {
+        if (el.ValueKind == System.Text.Json.JsonValueKind.String)
+            return ResolveActor(ctx, el.GetString());
+
+        if (el.ValueKind == System.Text.Json.JsonValueKind.Object)
+        {
+            string? key = null;
+            int? role = null;
+            foreach (var p in el.EnumerateObject())
+            {
+                if (string.Equals(p.Name, "actor", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(p.Name, "toActor", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(p.Name, "key", StringComparison.OrdinalIgnoreCase))
+                {
+                    key = p.Value.ValueKind == System.Text.Json.JsonValueKind.String
+                        ? p.Value.GetString()
+                        : p.Value.ToString();
+                }
+                else if (string.Equals(p.Name, "assigneeRole", StringComparison.OrdinalIgnoreCase)
+                         || string.Equals(p.Name, "role", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (p.Value.ValueKind == System.Text.Json.JsonValueKind.Number
+                        && p.Value.TryGetInt32(out var n))
+                        role = n;
+                    else if (p.Value.ValueKind == System.Text.Json.JsonValueKind.String
+                             && int.TryParse(p.Value.GetString(), out var parsed))
+                        role = parsed;
+                }
+            }
+
+            var actor = ResolveActor(ctx, key);
+            if (role is null)
+                return actor;
+            return new ScenarioActor
+            {
+                UserId = actor.UserId,
+                UserName = actor.UserName,
+                DeptId = actor.DeptId,
+                Roles = actor.Roles,
+                GroupId = actor.GroupId,
+                GroupRole = actor.GroupRole,
+                Weight = actor.Weight,
+                AssigneeRole = role
+            };
+        }
+
+        var fallback = el.ToString();
+        if (!string.IsNullOrWhiteSpace(fallback))
+            return ResolveActor(ctx, fallback);
+        throw new InvalidOperationException("toActors item must be actor key or { actor, assigneeRole }.");
     }
 
     static void EnsureSuccess(WfExecutedResult exec, string verb)

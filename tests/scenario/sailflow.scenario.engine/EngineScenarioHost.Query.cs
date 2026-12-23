@@ -91,9 +91,36 @@ public sealed partial class EngineScenarioHost
         var bizPk = RequireBizPk(ctx);
         var processId = ctx.ProcessId ?? ctx.Package.Process.ProcessId
                         ?? throw new InvalidOperationException("queryTaskView requires processId.");
-        var mine = Wf.GetTaskView(bizPk, processId, actor.UserId)
-                   ?? throw new InvalidOperationException(
-                       $"queryTaskView GetTaskOfMine returned null actor={actor.UserId} bizPK={bizPk}");
+        TaskViewEntity? mine = null;
+        Exception? mineError = null;
+        try
+        {
+            mine = Wf.GetTaskView(bizPk, processId, actor.UserId);
+        }
+        catch (Exception ex)
+        {
+            // 知会 Keep：活动已 Completed 后 GetTaskOfMine 只认 AI Ready/Running，先记下再扫打开待办
+            mineError = ex;
+            mine = null;
+        }
+
+        if (mine is null || string.IsNullOrWhiteSpace(mine.TaskId))
+        {
+            var open = ListOpenTasks(ctx.ProcessInstanceId!, ctx.BizPK)
+                .Where(t => string.Equals(t.UserId, actor.UserId, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            var picked = PreferWorkItemTask(open);
+            if (picked is null || string.IsNullOrWhiteSpace(picked.TaskId))
+            {
+                if (mineError != null)
+                    throw mineError;
+                throw new InvalidOperationException(
+                    $"queryTaskView GetTaskOfMine returned null actor={actor.UserId} bizPK={bizPk}");
+            }
+
+            mine = Wf.GetTaskView(picked.TaskId)
+                   ?? throw new InvalidOperationException($"queryTaskView GetTaskView not found: {picked.TaskId}");
+        }
         if (string.IsNullOrWhiteSpace(mine.TaskId))
             throw new InvalidOperationException("queryTaskView GetTaskOfMine returned empty TaskId.");
 

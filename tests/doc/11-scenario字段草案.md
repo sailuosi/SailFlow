@@ -82,7 +82,7 @@
 | `startByMessage` | 消息启动 | `messageTopic`；第一岗办理人同 `start` |
 | `startByTimer` | 定时启动 | 定义 `StartType` 须为 Timer（Host 先 `SetProcessTimerType`）；其余同 `start` |
 | `saveVariable` | 保存流程实例变量 | `name` / `value`；条件捕获 RunAuto 前写入 Process 作用域 |
-| `approve` / `run` | 同意/发送 | `nextAssignee`；并行多支用 `nextAssignees: { ActivityId\|code: actorKey }`；会签多人可用数组或 `toActors`；`toActors` 可按下一跳顺序 zip |
+| `approve` / `run` | 同意/发送 | `nextAssignee`；并行多支用 `nextAssignees: { ActivityId\|code: actorKey }`；会签多人可用数组或 `toActors`；`toActors` 可按下一跳顺序 zip；项可为 `{ actor, assigneeRole }`（0 主办 / 1 协办 / 2 知会） |
 | `reject` | 驳回 | `comment`, 驳回模式相关 |
 | `sendBack` | 退回 | 目标节点等 |
 | `resend` | 返送 | |

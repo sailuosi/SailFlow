@@ -319,10 +319,27 @@
                   />
                 </el-select>
                 <SailScopePicker
+                  v-if="!jumpHasRolePickSlots || jumpHostPickSlot"
                   v-model="jumpAssignees"
                   scope-type=""
                   :multiple="true"
-                  placeholder="办理人可空"
+                  :placeholder="jumpHasRolePickSlots ? '主办' : '办理人可空'"
+                  style="flex: 1; min-width: 140px"
+                />
+                <SailScopePicker
+                  v-if="jumpAssistPickSlot"
+                  v-model="jumpAssistAssignees"
+                  scope-type=""
+                  :multiple="true"
+                  placeholder="协办"
+                  style="flex: 1; min-width: 140px"
+                />
+                <SailScopePicker
+                  v-if="jumpInformPickSlot"
+                  v-model="jumpInformAssignees"
+                  scope-type=""
+                  :multiple="true"
+                  placeholder="知会"
                   style="flex: 1; min-width: 140px"
                 />
                 <el-button
@@ -352,10 +369,27 @@
                   />
                 </el-select>
                 <SailScopePicker
+                  v-if="!sendBackHasRolePickSlots || sendBackHostPickSlot"
                   v-model="sendBackAssignees"
                   scope-type=""
-                  :multiple="false"
-                  placeholder="接收人可空"
+                  :multiple="sendBackHasRolePickSlots"
+                  :placeholder="sendBackHasRolePickSlots ? '主办' : '接收人可空'"
+                  style="flex: 1; min-width: 140px"
+                />
+                <SailScopePicker
+                  v-if="sendBackAssistPickSlot"
+                  v-model="sendBackAssistAssignees"
+                  scope-type=""
+                  :multiple="true"
+                  placeholder="协办"
+                  style="flex: 1; min-width: 140px"
+                />
+                <SailScopePicker
+                  v-if="sendBackInformPickSlot"
+                  v-model="sendBackInformAssignees"
+                  scope-type=""
+                  :multiple="true"
+                  placeholder="知会"
                   style="flex: 1; min-width: 140px"
                 />
                 <el-button
@@ -432,6 +466,12 @@ import {
 } from '@sail/api/runtime';
 import { getDebugHubInfo } from '@sail/api/debug';
 import { unpackSailResult, pickField } from '@sail/utils/sailResult';
+import {
+  collectRolePerformers,
+  findRolePickSlot,
+  readRolePickSlots,
+  validateRolePickBag
+} from '@sail/utils/rolePickSlots';
 
 defineOptions({ name: 'SailInstanceOpsDialog' });
 
@@ -473,7 +513,11 @@ const acting = ref('');
 const changeAssignees = ref([]);
 const transferAssignees = ref([]);
 const jumpAssignees = ref([]);
+const jumpAssistAssignees = ref([]);
+const jumpInformAssignees = ref([]);
 const sendBackAssignees = ref([]);
+const sendBackAssistAssignees = ref([]);
+const sendBackInformAssignees = ref([]);
 const jumpActivityId = ref('');
 const sendBackActivityId = ref('');
 
@@ -492,6 +536,35 @@ const jumpCandidates = computed(
 const previousNodes = computed(
   () => panel.value?.PreviousNodes || panel.value?.previousNodes || []
 );
+const jumpTargetNode = computed(() =>
+  jumpCandidates.value.find(
+    j => String(j.ActivityId || j.activityId || '') === jumpActivityId.value
+  )
+);
+const jumpRolePickSlots = computed(() => readRolePickSlots(jumpTargetNode.value));
+const jumpHasRolePickSlots = computed(() => jumpRolePickSlots.value.length > 0);
+const jumpHostPickSlot = computed(() => findRolePickSlot(jumpRolePickSlots.value, 0));
+const jumpAssistPickSlot = computed(() => findRolePickSlot(jumpRolePickSlots.value, 1));
+const jumpInformPickSlot = computed(() => findRolePickSlot(jumpRolePickSlots.value, 2));
+const sendBackTargetNode = computed(() =>
+  previousNodes.value.find(n => nodeActivityId(n) === sendBackActivityId.value)
+);
+const sendBackRolePickSlots = computed(() => readRolePickSlots(sendBackTargetNode.value));
+const sendBackHasRolePickSlots = computed(() => sendBackRolePickSlots.value.length > 0);
+const sendBackHostPickSlot = computed(() => findRolePickSlot(sendBackRolePickSlots.value, 0));
+const sendBackAssistPickSlot = computed(() => findRolePickSlot(sendBackRolePickSlots.value, 1));
+const sendBackInformPickSlot = computed(() => findRolePickSlot(sendBackRolePickSlots.value, 2));
+
+watch(jumpActivityId, () => {
+  jumpAssignees.value = [];
+  jumpAssistAssignees.value = [];
+  jumpInformAssignees.value = [];
+});
+watch(sendBackActivityId, () => {
+  sendBackAssignees.value = [];
+  sendBackAssistAssignees.value = [];
+  sendBackInformAssignees.value = [];
+});
 
 const TASK_STATE_LABEL = {
   1: '等待',
@@ -598,11 +671,19 @@ function onSelectTask(row) {
 }
 
 function withPerformerList(activityId, list) {
-  const performers = (list || []).map(p => ({
-    UserId: String(p.UserId || p.userId || ''),
-    UserName: String(p.UserName || p.userName || p.UserId || p.userId || '')
-  })).filter(p => p.UserId);
+  const performers = (list || []).map(p => {
+    const row = {
+      UserId: String(p.UserId || p.userId || ''),
+      UserName: String(p.UserName || p.userName || p.UserId || p.userId || '')
+    };
+    if (p.AssigneeRole != null) row.AssigneeRole = p.AssigneeRole;
+    return row;
+  }).filter(p => p.UserId);
   return { [activityId]: performers };
+}
+
+function mixedOpsPerformers(slots, host, assist, inform) {
+  return collectRolePerformers(slots, host || [], assist || [], inform || []);
 }
 
 function buildContext(extra = {}) {
@@ -757,19 +838,38 @@ async function doJump() {
     ElMessage.warning('请选择跳转目标节点');
     return;
   }
+  const slotErr = validateRolePickBag(
+    jumpRolePickSlots.value,
+    jumpAssignees.value,
+    jumpAssistAssignees.value,
+    jumpInformAssignees.value,
+    false
+  );
+  if (slotErr) {
+    ElMessage.warning(slotErr);
+    return;
+  }
   acting.value = 'jump';
   try {
     await ElMessageBox.confirm('确认强制跳转到所选节点？', '强制跳转', { type: 'warning' });
+    const mixed = mixedOpsPerformers(
+      jumpRolePickSlots.value,
+      jumpAssignees.value,
+      jumpAssistAssignees.value,
+      jumpInformAssignees.value
+    );
     assertOk(
       await adminJumpProcess(
         buildContext({
-          NextActivityPerformers: withPerformerList(jumpActivityId.value, jumpAssignees.value)
+          NextActivityPerformers: withPerformerList(jumpActivityId.value, mixed)
         })
       ),
       '跳转失败'
     );
     jumpActivityId.value = '';
     jumpAssignees.value = [];
+    jumpAssistAssignees.value = [];
+    jumpInformAssignees.value = [];
     await afterOk('已跳转');
   } catch (e) {
     if (e !== 'cancel' && e?.toString?.() !== 'cancel') {
@@ -785,18 +885,37 @@ async function doSendBack() {
     ElMessage.warning('请选择退回节点');
     return;
   }
+  const slotErr = validateRolePickBag(
+    sendBackRolePickSlots.value,
+    sendBackAssignees.value,
+    sendBackAssistAssignees.value,
+    sendBackInformAssignees.value,
+    false
+  );
+  if (slotErr) {
+    ElMessage.warning(slotErr);
+    return;
+  }
   acting.value = 'sendback';
   try {
+    const mixed = mixedOpsPerformers(
+      sendBackRolePickSlots.value,
+      sendBackAssignees.value,
+      sendBackAssistAssignees.value,
+      sendBackInformAssignees.value
+    );
     assertOk(
       await adminSendBackProcess(
         buildContext({
-          NextActivityPerformers: withPerformerList(sendBackActivityId.value, sendBackAssignees.value)
+          NextActivityPerformers: withPerformerList(sendBackActivityId.value, mixed)
         })
       ),
       '退回失败'
     );
     sendBackActivityId.value = '';
     sendBackAssignees.value = [];
+    sendBackAssistAssignees.value = [];
+    sendBackInformAssignees.value = [];
     await afterOk('已退回');
   } catch (e) {
     ElMessage.error(e?.message || String(e));

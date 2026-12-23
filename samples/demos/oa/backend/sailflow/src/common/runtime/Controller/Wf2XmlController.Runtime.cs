@@ -947,6 +947,7 @@ public partial class Wf2XmlController
                 .Select(n => SleveenUserIdentity.EnrichNextActivityNode(NextActivityNodeDto.FromNodeView(n)))
                 .ToList();
             ApplyCandidateSelectorsFromProcess(context?.ProcessId, context?.Version, dtoList);
+            ApplyRolePickSlotsFromProcess(context?.ProcessId, context?.Version, dtoList);
             return ResponseResult<List<NextActivityNodeDto>>.Success(dtoList);
         }
         catch (Exception ex)
@@ -995,6 +996,7 @@ public partial class Wf2XmlController
                     .Select(n => SleveenUserIdentity.EnrichNextActivityNode(NextActivityNodeDto.FromNodeView(n)))
                     .ToList();
                 ApplyCandidateSelectorsFromProcess(context.ProcessId, context.Version, dtoList);
+                ApplyRolePickSlotsFromProcess(context.ProcessId, context.Version, dtoList);
                 nextNodes = dtoList;
             }
 
@@ -1052,17 +1054,18 @@ public partial class Wf2XmlController
 
     /// <summary>POST api/Wf2Xml/GetPreviousActivityTree · 退回候选节点</summary>
     [HttpPost]
-    public ResponseResult<List<NodeView>> GetPreviousActivityTree([FromBody] SailFlowCommandRequest request)
+    public ResponseResult<List<NextActivityNodeDto>> GetPreviousActivityTree([FromBody] SailFlowCommandRequest request)
     {
         try
         {
             var context = MapTaskRunner(request);
             var list = _workflowService.GetPreviousActivityTree(context)?.ToList() ?? new List<NodeView>();
-            return ResponseResult<List<NodeView>>.Success(list);
+            var dtoList = ToPreviousNodeDtos(list, context.ProcessId, context.Version);
+            return ResponseResult<List<NextActivityNodeDto>>.Success(dtoList);
         }
         catch (Exception ex)
         {
-            return ResponseResult<List<NodeView>>.Error(ex.Message);
+            return ResponseResult<List<NextActivityNodeDto>>.Error(ex.Message);
         }
     }
 
@@ -1075,13 +1078,15 @@ public partial class Wf2XmlController
             if (query == null || string.IsNullOrWhiteSpace(query.ProcessId))
                 return ResponseResult<object>.Error("ProcessId required");
             var version = string.IsNullOrWhiteSpace(query.Version) ? "1" : query.Version;
+            var xml = TryReadProcessXml(query.ProcessId, version);
             var list = _workflowService.GetTaskActivityList(query.ProcessId, version)
                 ?.Select(a => new
                 {
                     ActivityId = a.ActivityId,
                     ActivityName = a.ActivityName,
                     ActivityCode = a.ActivityCode,
-                    ActivityType = a.ActivityType
+                    ActivityType = a.ActivityType,
+                    RolePickSlots = ReadRolePickSlotDtos(xml, a.ActivityId)
                 })
                 .ToList() ?? [];
             return ResponseResult<object>.Success(list);
@@ -1167,6 +1172,7 @@ public partial class Wf2XmlController
                         .Select(n => SleveenUserIdentity.EnrichNextActivityNode(NextActivityNodeDto.FromNodeView(n)))
                         .ToList();
                     ApplyCandidateSelectorsFromProcess(task.ProcessId, task.Version, dto.NextNodes);
+                    ApplyRolePickSlotsFromProcess(task.ProcessId, task.Version, dto.NextNodes);
                 }
                 catch
                 {
@@ -1175,12 +1181,13 @@ public partial class Wf2XmlController
 
                 try
                 {
-                    dto.PreviousNodes = _workflowService.GetPreviousActivityTree(context)?.ToList()
-                                        ?? new List<NodeView>();
+                    var prevViews = _workflowService.GetPreviousActivityTree(context)?.ToList()
+                                    ?? new List<NodeView>();
+                    dto.PreviousNodes = ToPreviousNodeDtos(prevViews, task.ProcessId, task.Version);
                 }
                 catch
                 {
-                    dto.PreviousNodes = new List<NodeView>();
+                    dto.PreviousNodes = new List<NextActivityNodeDto>();
                 }
 
                 dto.ReadyActivities = _queryService.GetRunningActivityInstance(new TaskQuery
@@ -1680,8 +1687,7 @@ public partial class Wf2XmlController
         try
         {
             var ver = string.IsNullOrWhiteSpace(version) ? "1" : version;
-            var file = _workflowService.GetProcessFile(processId, ver);
-            var xml = file?.XmlContent;
+            var xml = TryReadProcessXml(processId, ver);
             if (string.IsNullOrWhiteSpace(xml)) return;
             foreach (var n in nodes)
             {
@@ -1691,9 +1697,93 @@ public partial class Wf2XmlController
                     SleveenUserIdentity.ApplyCandidateSelectorOverride(n, type, parms);
             }
         }
-        catch
+        catch (Exception ex)
         {
-            /* 无文件或解析失败时保留推断默认 */
+            _logger.LogWarning(ex, "ApplyCandidateSelectorsFromProcess failed processId={ProcessId} version={Version}", processId, version);
+        }
+    }
+
+    /// <summary>从流程 BPMN 读取主办 / 协办 / 知会 Pick 槽位，供发送分席选人。</summary>
+    private void ApplyRolePickSlotsFromProcess(
+        string? processId,
+        string? version,
+        List<NextActivityNodeDto> nodes)
+    {
+        if (nodes == null || nodes.Count == 0 || string.IsNullOrWhiteSpace(processId))
+            return;
+        try
+        {
+            var ver = string.IsNullOrWhiteSpace(version) ? "1" : version;
+            var xml = TryReadProcessXml(processId, ver);
+            if (string.IsNullOrWhiteSpace(xml)) return;
+            foreach (var n in nodes)
+            {
+                if (string.IsNullOrWhiteSpace(n.ActivityId)) continue;
+                n.RolePickSlots = ReadRolePickSlotDtos(xml, n.ActivityId);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "ApplyRolePickSlotsFromProcess failed processId={ProcessId} version={Version}", processId, version);
+        }
+    }
+
+    List<NextActivityNodeDto> ToPreviousNodeDtos(List<NodeView> views, string? processId, string? version)
+    {
+        var dtoList = (views ?? new List<NodeView>())
+            .Select(NextActivityNodeDto.FromNodeView)
+            .ToList();
+        ApplyRolePickSlotsFromProcess(processId, version, dtoList);
+        return dtoList;
+    }
+
+    string? TryReadProcessXml(string? processId, string? version)
+    {
+        if (string.IsNullOrWhiteSpace(processId))
+            return null;
+        try
+        {
+            var ver = string.IsNullOrWhiteSpace(version) ? "1" : version;
+            var file = _workflowService.GetProcessFile(processId, ver);
+            var xml = file?.XmlContent;
+            if (string.IsNullOrWhiteSpace(xml))
+            {
+                _logger.LogWarning("Process file XML empty processId={ProcessId} version={Version}", processId, ver);
+                return null;
+            }
+            return xml;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "GetProcessFile failed processId={ProcessId} version={Version}", processId, version);
+            return null;
+        }
+    }
+
+    List<RolePickSlotDto> ReadRolePickSlotDtos(string? xml, string? activityId)
+    {
+        if (string.IsNullOrWhiteSpace(xml) || string.IsNullOrWhiteSpace(activityId))
+            return new List<RolePickSlotDto>();
+        try
+        {
+            return SailRolePickSlotCatalog.ReadPickSlots(xml, activityId)
+                .Select(s => new RolePickSlotDto
+                {
+                    AssigneeRole = s.AssigneeRole,
+                    SelectModel = s.SelectModel,
+                    ScopeType = s.ScopeType,
+                    ScopeParams = s.ScopeParams,
+                    MinSelect = s.MinSelect,
+                    MaxSelect = s.MaxSelect,
+                    Required = s.Required,
+                    AllowMulti = s.AllowMulti
+                })
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "ReadPickSlots failed activityId={ActivityId}", activityId);
+            return new List<RolePickSlotDto>();
         }
     }
 
