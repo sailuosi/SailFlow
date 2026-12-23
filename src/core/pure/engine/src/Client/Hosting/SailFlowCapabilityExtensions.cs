@@ -663,7 +663,7 @@ public static class SailFlowCapabilityExtensions
         return client;
     }
 
-    /// <summary>追加流程实例创建 Hook（拼装后、Insert 前；固定 Sync）。</summary>
+    /// <summary>追加流程实例创建 Hook（Insert 之后、同事务 Update；固定 Sync）。</summary>
     public static ISailCollection AddProcessInstanceCreateHook(
         this ISailCollection services,
         IProcessInstanceCreateHook hook,

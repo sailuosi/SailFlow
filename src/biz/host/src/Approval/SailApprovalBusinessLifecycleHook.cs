@@ -9,7 +9,7 @@ namespace sailflow.biz.Approval;
 
 /// <summary>
 /// Sync：引擎终态事件 → <see cref="ISailApprovalBusiness.OnFinish"/> / <see cref="ISailApprovalBusiness.OnAborted"/> / <see cref="ISailApprovalBusiness.OnReversed"/>。
-/// 失败即抛（FailFast）；勿另挂第二套终态回写 Hook。
+/// 失败即抛（FailFast）；勿另挂第二套终态回写 Hook。子流程实例不回写业务单据。
 /// </summary>
 public sealed class SailApprovalBusinessLifecycleHook : FlowHookBase
 {
@@ -37,9 +37,14 @@ public sealed class SailApprovalBusinessLifecycleHook : FlowHookBase
         if (handler == null) return;
         if (string.IsNullOrWhiteSpace(ctx.BizPK)) return;
 
-        var state = TryReadProcessState(ctx);
-        if (state == null)
+        var row = TryReadProcessInstance(ctx);
+        if (row == null)
             return;
+        if (IsSubProcessInstance(row))
+            return;
+        if (row.ProcessState is not short s)
+            return;
+        var state = (ProcessStateEnum)s;
         var decision = SailApprovalLifecycleMapper.Map(ctx.EventType, state);
         if (decision.Kind == SailApprovalLifecycleKind.None)
             return;
@@ -68,20 +73,22 @@ public sealed class SailApprovalBusinessLifecycleHook : FlowHookBase
             handler.OnAborted(bizCtx);
     }
 
-    static ProcessStateEnum? TryReadProcessState(FlowHookContext ctx)
+    static ProcessInstanceEntity? TryReadProcessInstance(FlowHookContext ctx)
     {
         if (ctx.Kit == null || string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
             return null;
         try
         {
-            var row = ctx.Kit.findRowById<ProcessInstanceEntity>(ctx.ProcessInstanceId.Trim());
-            if (row?.ProcessState is short s)
-                return (ProcessStateEnum)s;
+            return ctx.Kit.findRowById<ProcessInstanceEntity>(ctx.ProcessInstanceId.Trim());
         }
         catch
         {
             return null;
         }
-        return null;
     }
+
+    /// <summary>与 <c>ProcessInstanceManager.IsSubProcess</c> 同口径：唤起活动实例与活动定义均非空。</summary>
+    static bool IsSubProcessInstance(ProcessInstanceEntity row)
+        => !string.IsNullOrWhiteSpace(row.InvokedActInstanceId)
+           && !string.IsNullOrEmpty(row.InvokedActivityId);
 }

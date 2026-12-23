@@ -6,7 +6,7 @@ using SleveenAdmin.Sailflow.Utility;
 namespace SleveenAdmin.Sailflow.Hooks;
 
 /// <summary>
-/// 实例落库前：按 BPMN <c>sf:processAlert</c> 全局时限写入 <c>ProcessInstance.DueAt</c>（与已有 DueAt 取更早）。
+/// 实例 Insert 之后、同事务 Update：按 BPMN <c>sf:processAlert</c> 全局时限写入 <c>ProcessInstance.DueAt</c>（与已有 DueAt 取更早）。
 /// </summary>
 public sealed class SailProcessAlertGlobalLimitCreateHook(SailClient sail) : ProcessInstanceCreateHookBase
 {

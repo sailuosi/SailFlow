@@ -20,6 +20,8 @@
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-23
+
 ### 新增
 
 - **sailflow.pure / 任务重开**：新增 `OnTaskReopened`。`Reopened` 不再映射 `OnTaskCreated`；只订创建事件的宿主不再收到重开。Notifier 仍用 `TaskNotifyKind.Reopened`。
@@ -43,6 +45,8 @@
 - **sailflow.pure / 活动 Created**：Created Hook 按当前活动实例及其 PI 填写 `ProcessId` / `Version` / 业务键，覆盖子流程命令袋里的父流程键；不改写办理中的 live context。
 - **sailflow.pure / 活动 Completed**：只在待办属于本活动时补 `TaskId` / `SignId`。End、网关、会签容器不再带上上一岗待办。
 - **sailflow.ext / data**：`ReopenParkedState` 重开 CAS 同时清空 `DueAt`，超时从再次可办时刻重算。
+- **sailflow.ext / data**：`ReopenParkedState` 同时清空 `ReadAt`，`IsRead` 仍置 0；`GotAt` 保留。加签尽席与委派交回后，界面不再因旧已阅时刻显示已读。
+- **sailflow.biz / 审批回写**：子流程实例的终态事件不回写 `OnFinish` / `OnAborted` / `OnReversed`。引擎仍对子实例发 `OnProcessCompleted`；业务单据终态只认主实例。
 - **sailflow.pure / Notifier 对方**：Transfer / Delegate 的 Entrusted 取命令袋唯一目标人；ChangeAssignee 的 Cancelled 取本次唯一新进人、Created 取本次唯一被换下的人。目标不唯一则留空。操作人仍写在 `OperatorId`。
 - **sailflow.pure / 办理人与生命周期族**：Assignee / Lifecycle Lane 接住子流程 `WfGateRejectException`，回到校验拒绝通道并保留 `ValidationCode`。
 - **sailflow.pure / 子流程 Start Gate**：Gate Reject 回到父命令校验拒绝通道，带 `ValidationCode`，不再抛引擎运行时异常。

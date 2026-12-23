@@ -1,3 +1,4 @@
+using sailflow.biz.Approval;
 using sailflow.events;
 using sailflow.hosting;
 using sailflow.hooks;
@@ -114,6 +115,7 @@ public static class BizHookProbes
                     EventFireTypeEnum.OnTaskCreated,
                     EventFireTypeEnum.OnTaskReopened,
                     EventFireTypeEnum.OnActivityCreated,
+                    EventFireTypeEnum.OnActivityReady,
                     EventFireTypeEnum.OnActivityCompleted,
                     EventFireTypeEnum.OnCopytoCreated
                 ];
@@ -167,6 +169,15 @@ public static class BizHookProbes
                 o.Events = [EventFireTypeEnum.OnProcessConsulted];
             });
 
+        services.AddHook(
+            new SailApprovalBusinessLifecycleHook(new[] { new ScenarioApprovalProbe(ledger) }),
+            o =>
+            {
+                o.Match = HookMatch.All;
+                o.Mode = HookMode.Sync;
+                o.Events = ApprovalBusinessOptions.DefaultLifecycleEvents;
+            });
+
         services.AddNotifier(
             new ProbeTaskNotifier("TaskNotifier", ledger),
             o =>
@@ -200,5 +211,24 @@ public static class BizHookProbes
             ["processId"] = ctx.ProcessId ?? "",
             ["processCode"] = ctx.ProcessCode ?? ""
         };
+    }
+
+    /// <summary>审批门面探针：FormCode=scenario，只记主实例业务回写，不记引擎 OnProcessCompleted。</summary>
+    sealed class ScenarioApprovalProbe : SailApprovalBusinessBase
+    {
+        readonly HookLedger _ledger;
+
+        public ScenarioApprovalProbe(HookLedger ledger) => _ledger = ledger;
+
+        public override string FormCode => "scenario";
+
+        public override void OnFinish(SailApprovalBusinessContext ctx)
+            => _ledger.Append("BizFinish", "OnFinish", ctx.ProcessInstanceId);
+
+        public override void OnAborted(SailApprovalBusinessContext ctx)
+            => _ledger.Append("BizAborted", "OnAborted", ctx.ProcessInstanceId);
+
+        public override void OnReversed(SailApprovalBusinessContext ctx)
+            => _ledger.Append("BizReversed", "OnReversed", ctx.ProcessInstanceId);
     }
 }

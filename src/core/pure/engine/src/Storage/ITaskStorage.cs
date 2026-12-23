@@ -72,7 +72,7 @@ namespace sailflow.storage
 
         /// <summary>
         /// 仅将 <c>Closed</c> 且 EndType 为指定 parked 类型的任务重开为 Waiting。
-        /// 清空办结字段与 DueAt，并刷新 SendAt/ActiveAt；影响行数 0 表示 CAS 未命中。
+        /// 清空办结字段、DueAt 与 ReadAt，IsRead 置 0，并刷新 SendAt/ActiveAt；GotAt 保留。影响行数 0 表示 CAS 未命中。
         /// </summary>
         int ReopenParkedState(
             SQLBuilder kit,

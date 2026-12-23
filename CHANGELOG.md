@@ -13,6 +13,8 @@
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-23
+
 ### 场景
 
 - **S45**：撤回后断言离开待办与活动为 `Withdrawed`。**S08**：退回离开席仍为 `SendBacked` / `Sendbacked`。场景 Host 增加 `leftSeats` 终态核对。
@@ -39,12 +41,15 @@
 - 场景 Host 支持可选伴随流程定义；引用子流程场景先落子件再绑父件 `subId`。新增 **H26**：走进引用子流程后，子岗 Created 的 `processId` 等于场景覆写后的子件流程键，且不等于父流程键。
 - **H26**：同时钉住子件 Start Gate 与 `OnProcessStarted` 的 `processId` 为子件键。**H12**：Jump 到 End 时活动 Completed 的 Operation 为 `Jump`。ProcessStatus 探针补记 `processId`。
 - **H26**：子件 Start Gate、`OnActivityCreated` 与 `OnProcessStarted` 同时钉住 `processCode` 为子件码 `SEED_REF_CHILD`（父件为 `SEED_REF_PARENT`）。Scene / Gate / ProcessStatus 探针补记 `processCode`。
+- **H26**：子件 `Start_1` 的 `OnActivityCompleted` 钉住 `processCode=SEED_REF_CHILD`。Scene 增订 `OnActivityReady`。子岗首次打开走 Created，不发 Ready。
+- 新增 **H27**：嵌套子流程子岗办完、父仍 running 时，审批门面 `BizFinish` 次数为 0。探针记业务回写，不记引擎 `OnProcessCompleted`。
 - 场景 Host 增加 `copyto` 动词，走 `SailCopytoService.CreateMany`。
-- 场景覆盖计数：engine **85** / bizhooks **26** / xUnit **499**。
+- 场景覆盖计数：engine **85** / bizhooks **27** / xUnit **501**。
 
 ### 测试
 
-- 引擎单测补动作批拆 PI、旧 Outbox 平铺 payload、单条适配器拆包、parked EndType 重开门禁，以及 `CommitOnSuccess` 提交前收批。parked 重开 CAS 现同时断言清空 `DueAt`。
+- 引擎单测补动作批拆 PI、旧 Outbox 平铺 payload、单条适配器拆包、parked EndType 重开门禁，以及 `CommitOnSuccess` 提交前收批。parked 重开 CAS 现同时断言清空 `DueAt` 与 `ReadAt`。
+- 审批门面单测：子实例 Completed 不调 Handler；主实例 Completed 仍走 `OnFinish`。
 - 引擎单测补 `Collaborate_Rate06_Weight06_Is_Passed`，钉住 `completeRate=0.6` 且同意权恰好 `0.6` 时应判定通过。
 - 回写 Mapper 单测补 Close 到 End 不去重 Finish、返签 Running → Reverse。
 
@@ -55,6 +60,7 @@
 - 钩子拍板已落到代码与探针。产品专题、教程、技能包与 OA 样例说明状态改回已落地。二次扫描文首改为代码已按 §9 落地，§1–§8 仍保留扫描当时的源码事实。场景覆盖面计入 H17–H25。
 - 钩子回调审计 §8–§9 已按拍板落地。回写专题、事件教程、回调设计与 Completing 白名单已改到现行口径：Gate Kit、SignId 办理人、任务新事件、kit 重载不发 Tx、空转枚举、Close 到 End 走 Finish。
 - 创建 Hook 文档改到 Insert 之后调用；全局注册须 `Match=All`，按流程收窄才用 Whitelist + 名单。回写专题 §7.1 与标题/业务字段专题同步。
+- 创建 Hook 现行注释与限时、事务一致性、动作骨架口径改到 Insert 之后、同事务 Update。回写专题补：子流程实例 `OnProcessCompleted` 不触发 `OnFinish`。
 - 新增 [`doc/sail/特性说明-生命周期.md`](./doc/sail/特性说明-生命周期.md)：流程实例、节点、待办的状态与流转，以及对应钩子和枚举。
 - 生命周期说明按现行运行路径校正：撤回与退回离开席写 `SendBacked`/`Sendbacked`；到 End 时 `OnProcessCompleted` 先于动词成功 Hook；Cancel 不写结束时间；级联范围、串行子流程挂起一并写清。钩子口径随后按 2026-12-23 拍板改到目标契约并已落地。[专题-节点实例与任务](./doc/sail/theme/专题-节点实例与任务.md) 同步标明 Withdrawed 为枚举保留。
 - 撤回与退回执行层落态已分开：生命周期说明、节点专题与 OA 命令链路按 Withdraw 写 `Withdrawed`、SendBack 写 `SendBacked`/`Sendbacked`。
@@ -65,7 +71,7 @@
 ### Demo
 
 - **OA Demo**：进度回写订 `OnTaskReopened` / 取消 / 转出 / 返签 / Jump / Resend；`VoteSubmit` 旁路与 Approve 同等进 `OnConsent`；超时盖章与调试/文件日志/Extra HTTP 订重开事件。重开盖章从当前可办时刻重算并覆盖 `DueAt`。
-- **OA Demo**：标题/流程编码与全局时限两处创建 Hook 显式 `Match=All`，对齐 Whitelist 空名单不命中。
+- **OA Demo**：标题/流程编码与全局时限两处创建 Hook 显式 `Match=All`，对齐 Whitelist 空名单不命中。样例注释改到 Insert 之后、同事务 Update。
 - 场景调试 Hook 增订 `OnTaskReopened` / `OnTaskCancelled` / `OnTaskEntrusted`。
 - **OA Demo**：运维弹窗任务态补 `8` 已撤销、`9` 已退回、`32` 已关闭、`48` 已取消。
 - **OA Demo**：发起页组合（收款等业务发起对话框与开始门闸）、办理页流程进度展示、CRM 产品与分类维护。Host 挂上抄送 Notifier。

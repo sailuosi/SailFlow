@@ -10,7 +10,7 @@ using SleveenAdmin.Sailflow.Utility;
 namespace SleveenAdmin.Sailflow.Hooks;
 
 /// <summary>
-/// 实例落库前：写 Title；按 processIdRule 生成编码写入 BizCode（已有 BizCode 则不覆盖，编码仍入 bag）。
+/// 实例 Insert 之后、同事务 Update：写 Title；按 processIdRule 生成编码写入 BizCode（已有 BizCode 则不覆盖，编码仍入 bag）。
 /// </summary>
 public sealed class SailProcessExtraCreateHook(SailClient sail) : ProcessInstanceCreateHookBase
 {

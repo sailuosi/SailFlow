@@ -1,0 +1,43 @@
+{
+  "id": "H27-subprocess-biz-finish",
+  "suite": "bizhooks",
+  "title": "嵌套子流程办结：父仍运行时审批门面不记业务 OnFinish",
+  "tags": ["hooks", "approval", "subprocess", "nested"],
+  "process": {
+    "ref": "../../engine/S20-nested-subprocess/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000e9",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "parentIn": { "userId": "u-pin", "userName": "父受理" },
+      "subCheck": { "userId": "u-chk", "userName": "合规检查" }
+    },
+    "businessKey": "H27"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "parentIn" } },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "parentIn",
+      "args": { "nextAssignee": "subCheck" },
+      "note": "进入嵌套子流程"
+    },
+    {
+      "id": "s3",
+      "verb": "approve",
+      "actor": "subCheck",
+      "note": "子岗办完；子实例 Completed，父仍 running"
+    }
+  ],
+  "expect": {
+    "processInstance": { "status": "running" },
+    "openTasks": { "count": 1, "containsActors": ["subCheck"] },
+    "hooks": {
+      "counts": { "BizFinish": 0 }
+    }
+  },
+  "options": { "keepOnFailure": true }
+}

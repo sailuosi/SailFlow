@@ -11,6 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="..\sailflow.scenario.core\sailflow.scenario.core.csproj" />
     <ProjectReference Include="..\sailflow.scenario.engine\sailflow.scenario.engine.csproj" />
+    <ProjectReference Include="..\..\..\src\biz\host\sailflow.biz.csproj" />
   </ItemGroup>
 
 </Project>
