@@ -22,12 +22,20 @@
   "steps": [
     { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "gate" } },
     {
+      "id": "q1",
+      "verb": "queryNextStep",
+      "actor": "gate",
+      "args": { "flagA": "1", "flagB": "0" }
+    },
+    {
       "id": "s2",
       "verb": "approve",
       "actor": "gate",
       "args": { "flagA": "1", "flagB": "0", "nextAssignee": "branchA" },
       "note": "Or 只激活 flagA 支；branchB 不应出现"
     },
+    { "id": "q2", "verb": "queryReady", "actor": "branchA" },
+    { "id": "q3", "verb": "queryReady", "actor": "branchB" },
     {
       "id": "s3",
       "verb": "approve",
@@ -38,7 +46,28 @@
   ],
   "expect": {
     "processInstance": { "status": "completed" },
-    "openTasks": { "count": 0 }
+    "openTasks": { "count": 0 },
+    "queries": [
+      {
+        "stepId": "q1",
+        "verb": "queryNextStep",
+        "nextActivityIds": ["UserTask_A"],
+        "excludesNextActivityIds": ["UserTask_B"]
+      },
+      {
+        "stepId": "q2",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["branchA"],
+        "activityIds": ["UserTask_A"]
+      },
+      {
+        "stepId": "q3",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      }
+    ]
   },
   "options": { "keepOnFailure": true }
 }

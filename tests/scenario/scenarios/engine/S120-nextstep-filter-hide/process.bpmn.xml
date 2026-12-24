@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  xmlns:sf="http://www.sailflow.com/schema/sf"
+  id="Definitions_S120-nextstep-filter-hide"
+  targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_b1e0e0015eed40008000000000000120" name="S120 Filter Hide" isExecutable="true" sf:code="S120_FILTER" sf:version="1">
+    <bpmn:startEvent id="StartEvent_1" name="开始">
+      <bpmn:outgoing>Flow_s_apply</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="UserTask_Apply" name="申请">
+      <bpmn:incoming>Flow_s_apply</bpmn:incoming>
+      <bpmn:outgoing>Flow_apply_xor</bpmn:outgoing>
+      <bpmn:extensionElements>
+        <sf:assigneeResolve type="" selectModel="Pick" params="{}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Xor_Split" name="天数分流" sf:code="xor_days">
+      <bpmn:incoming>Flow_apply_xor</bpmn:incoming>
+      <bpmn:outgoing>Flow_low</bpmn:outgoing>
+      <bpmn:outgoing>Flow_high</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="UserTask_Dept" name="部门审批">
+      <bpmn:incoming>Flow_low</bpmn:incoming>
+      <bpmn:outgoing>Flow_dept_end</bpmn:outgoing>
+      <bpmn:extensionElements>
+        <sf:assigneeResolve type="" selectModel="Pick" params="{}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:userTask id="UserTask_Ceo" name="高管审批" sf:code="ceo_approve">
+      <bpmn:incoming>Flow_high</bpmn:incoming>
+      <bpmn:outgoing>Flow_ceo_end</bpmn:outgoing>
+      <bpmn:extensionElements>
+        <sf:assigneeResolve type="" selectModel="Pick" params="{}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:endEvent id="EndEvent_1" name="结束">
+      <bpmn:incoming>Flow_dept_end</bpmn:incoming>
+      <bpmn:incoming>Flow_ceo_end</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_s_apply" sourceRef="StartEvent_1" targetRef="UserTask_Apply" />
+    <bpmn:sequenceFlow id="Flow_apply_xor" sourceRef="UserTask_Apply" targetRef="Xor_Split" />
+    <bpmn:sequenceFlow id="Flow_low" name="days&lt;3" sourceRef="Xor_Split" targetRef="UserTask_Dept">
+      
+      <bpmn:conditionExpression>days&lt;3</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_high" name="days&gt;=3" sourceRef="Xor_Split" targetRef="UserTask_Ceo">
+      
+      <bpmn:conditionExpression>days&gt;=3</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_dept_end" sourceRef="UserTask_Dept" targetRef="EndEvent_1" />
+    <bpmn:sequenceFlow id="Flow_ceo_end" sourceRef="UserTask_Ceo" targetRef="EndEvent_1" />
+  </bpmn:process>
+</bpmn:definitions>

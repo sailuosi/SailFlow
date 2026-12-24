@@ -82,10 +82,10 @@
 | `startByMessage` | 消息启动 | `messageTopic`；第一岗办理人同 `start` |
 | `startByTimer` | 定时启动 | 定义 `StartType` 须为 Timer（Host 先 `SetProcessTimerType`）；其余同 `start` |
 | `saveVariable` | 保存流程实例变量 | `name` / `value`；条件捕获 RunAuto 前写入 Process 作用域 |
-| `approve` / `run` | 同意/发送 | `nextAssignee`；并行多支用 `nextAssignees: { ActivityId\|code: actorKey }`；会签多人可用数组或 `toActors`；`toActors` 可按下一跳顺序 zip；项可为 `{ actor, assigneeRole }`（0 主办 / 1 协办 / 2 知会） |
-| `reject` | 驳回 | `comment`, 驳回模式相关 |
-| `sendBack` | 退回 | 目标节点等 |
-| `resend` | 返送 | |
+| `approve` / `run` | 同意/发送 | `nextAssignee`；并行多支用 `nextAssignees: { ActivityId\|code: actorKey }`；会签多人可用数组或 `toActors`；`toActors` 可按下一跳顺序 zip；项可为 `{ actor, assigneeRole }`（0 主办 / 1 协办 / 2 知会）；票签 `opinionAttitude` / `attitude`（Yes/No/None） |
+| `reject` | 驳回 | `rejectMode`（Previous/Starter/Specified/Terminate）；Specified 另需 `rejectReturnActivityId` / `toActivity`；可选 `cancelBrothers` |
+| `sendBack` | 退回 | 缺省上一节点；指定目标 `toActivity` / `targetActivityId` + `toActor`；可选 `cancelBrothers` / `isCancellingBrothersNode` |
+| `resend` | 返送 | 可选 `recreateMultipleInstance` / `recreatedMultipleInstanceWhenResending` + `nextAssignees` |
 | `transfer` | 转办 | `toActor` / `toActors` |
 | `signForward` | 加签 | `mode`（Before/Behind/Parallel）, `toActors` |
 | `consult` | 沟通 | `toActors` |
@@ -114,7 +114,7 @@
 | `queryReady` | 只读：个人待办分页 | `pageSize` / `pageIndex`；强制 actor→UserId + 本运转 BizPK |
 | `queryCompleted` | 只读：个人已办分页 | 同 `queryReady` |
 | `queryTaskView` | 只读：办理页 TaskView + `IsLastTask` | 按 BizPK+ProcessId+UserId 取我的待办，再按 TaskId 取视图 |
-| `queryNextStep` | 只读：下一跳预览 | `conditions`；走 `GetNextStepInfo` |
+| `queryNextStep` | 只读：下一跳预览 | `conditions` / 扁平条件键；走 `GetNextStepInfo`；Host 合并 `seed.variables` |
 | `queryPreviousStep` | 只读：退回候选 | 走 `GetPreviousStepInfo` |
 | 其它 | 与引擎命令对齐时追加 | 回写本文 §4.1 |
 
@@ -198,6 +198,9 @@
 | `taskState` | string | `waiting` / `reading` / `completed` |
 | `isLastTask` | bool | 仅 TaskView |
 | `nextActivityIds` / `nextActivityNames` | string[] | 预览下一跳（须全部出现） |
+| `excludesNextActivityIds` | string[] | 预览不得出现这些节点 |
+| `nextDisabledActivityIds` | string[] | 预览中须为 Disabled 的节点 |
+| `nextUserIds` | string[] | 预览节点 Users 的 userId（须全部出现） |
 | `previousActivityIds` | string[] | 退回候选（须全部出现） |
 | `hasGatewayPassed` | bool | 仅 PreviousStep |
 

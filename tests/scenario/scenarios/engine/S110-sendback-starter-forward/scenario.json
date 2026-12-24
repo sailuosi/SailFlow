@@ -1,0 +1,46 @@
+{
+  "id": "S110-sendback-starter-forward",
+  "suite": "engine",
+  "title": "三审退回首岗后按 ForwardNormal 正常再送",
+  "mapsTo": "sendBackTarget Starter + ForwardNormal",
+  "tags": ["sendback", "forwardNormal"],
+  "process": {
+    "ref": "../S46-jump/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000110",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver1": { "userId": "u-a1", "userName": "乙" },
+      "approver2": { "userId": "u-a2", "userName": "丙" },
+      "approver3": { "userId": "u-a3", "userName": "丁" }
+    },
+    "businessKey": "S110"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver1" } },
+    { "id": "s2", "verb": "approve", "actor": "approver1", "args": { "nextAssignee": "approver2" } },
+    { "id": "s3", "verb": "approve", "actor": "approver2", "args": { "nextAssignee": "approver3" } },
+    {
+      "id": "s4",
+      "verb": "sendBack",
+      "actor": "approver3",
+      "args": { "toActivity": "UserTask_1", "toActor": "approver1" }
+    },
+    {
+      "id": "s5",
+      "verb": "approve",
+      "actor": "approver1",
+      "args": { "nextAssignee": "approver2" },
+      "note": "ForwardNormal：正常沿下一跳，不返送退回人"
+    },
+    { "id": "s6", "verb": "approve", "actor": "approver2", "args": { "nextAssignee": "approver3" } },
+    { "id": "s7", "verb": "approve", "actor": "approver3" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 }
+  },
+  "options": { "keepOnFailure": true }
+}

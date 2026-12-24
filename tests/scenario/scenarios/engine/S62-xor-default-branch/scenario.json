@@ -20,6 +20,7 @@
   },
   "steps": [
     { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "apply" } },
+    { "id": "q1", "verb": "queryNextStep", "actor": "apply" },
     {
       "id": "s2",
       "verb": "approve",
@@ -27,11 +28,34 @@
       "args": { "nextAssignee": "ceo" },
       "note": "不写 days，条件支不命中，走 defaultBranch"
     },
+    { "id": "q2", "verb": "queryReady", "actor": "ceo" },
+    { "id": "q3", "verb": "queryReady", "actor": "dept" },
     { "id": "s3", "verb": "approve", "actor": "ceo" }
   ],
   "expect": {
     "processInstance": { "status": "completed" },
-    "openTasks": { "count": 0 }
+    "openTasks": { "count": 0 },
+    "queries": [
+      {
+        "stepId": "q1",
+        "verb": "queryNextStep",
+        "nextActivityIds": ["UserTask_Ceo"],
+        "excludesNextActivityIds": ["UserTask_Dept"]
+      },
+      {
+        "stepId": "q2",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["ceo"],
+        "activityIds": ["UserTask_Ceo"]
+      },
+      {
+        "stepId": "q3",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      }
+    ]
   },
   "options": { "keepOnFailure": true }
 }

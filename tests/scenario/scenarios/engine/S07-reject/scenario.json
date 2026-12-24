@@ -24,10 +24,13 @@
   ],
   "expect": {
     "processInstance": { "status": "running" },
-    "openTasks": { "count": 1, "containsActors": ["approver1"] },
+    "openTasks": { "count": 1, "containsActors": ["approver1"], "containsActivityIds": ["UserTask_1"] },
+    "leftSeats": [
+      { "actor": "approver2", "activityId": "UserTask_2", "taskState": "completed", "activityState": "completed" }
+    ],
     "tracks": {
       "match": "orderedSubtree",
-      "verbs": ["forward", "sendback"]
+      "verbs": ["forward", "backward"]
     }
   },
   "options": { "keepOnFailure": true }

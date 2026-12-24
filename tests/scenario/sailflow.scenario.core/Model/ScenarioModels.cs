@@ -112,6 +112,12 @@ public sealed class QueryExpect
     public bool? IsLastTask { get; init; }
     public List<string>? NextActivityIds { get; init; }
     public List<string>? NextActivityNames { get; init; }
+    /// <summary>预览下一跳中不得出现的 ActivityId（Disabled 节点仍算出现）。</summary>
+    public List<string>? ExcludesNextActivityIds { get; init; }
+    /// <summary>预览中 Disabled=true 的 ActivityId。</summary>
+    public List<string>? NextDisabledActivityIds { get; init; }
+    /// <summary>预览下一跳 Users 的 UserId（actor 键或 userId）。</summary>
+    public List<string>? NextUserIds { get; init; }
     public List<string>? PreviousActivityIds { get; init; }
     public bool? HasGatewayPassed { get; init; }
 }
@@ -171,6 +177,8 @@ public sealed class LeftSeatExpect
 {
     /// <summary>actor 键或 userId。</summary>
     public string? Actor { get; init; }
+    /// <summary>活动定义 Id，如 UserTask_1。</summary>
+    public string? ActivityId { get; init; }
     /// <summary>待办终态，如 withdrawed / sendBacked。</summary>
     public string? TaskState { get; init; }
     /// <summary>活动终态，如 withdrawed / sendbacked。</summary>

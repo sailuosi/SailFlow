@@ -1,0 +1,61 @@
+{
+  "id": "S117-seed-variables",
+  "suite": "engine",
+  "title": "seed.variables 注入 days=1，步骤不写袋仍走部门支",
+  "mapsTo": "条件袋 seed.variables",
+  "tags": ["gateway", "condition"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000117",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "apply": { "userId": "u-apply", "userName": "申请人岗" },
+      "dept": { "userId": "u-dept", "userName": "部门经理" },
+      "ceo": { "userId": "u-ceo", "userName": "高管" }
+    },
+    "variables": { "days": "1" },
+    "businessKey": "S117"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "apply" } },
+    { "id": "q1", "verb": "queryNextStep", "actor": "apply" },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "apply",
+      "args": { "nextAssignee": "dept" }
+    },
+    { "id": "q2", "verb": "queryReady", "actor": "dept" },
+    { "id": "q3", "verb": "queryReady", "actor": "ceo" },
+    { "id": "s3", "verb": "approve", "actor": "dept" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 },
+    "queries": [
+      {
+        "stepId": "q1",
+        "verb": "queryNextStep",
+        "nextActivityIds": ["UserTask_Dept"],
+        "excludesNextActivityIds": ["UserTask_Ceo"]
+      },
+      {
+        "stepId": "q2",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["dept"],
+        "activityIds": ["UserTask_Dept"]
+      },
+      {
+        "stepId": "q3",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      }
+    ]
+  },
+  "options": { "keepOnFailure": true }
+}

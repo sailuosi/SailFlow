@@ -122,16 +122,18 @@ public sealed class EngineTableAssertor : IScenarioAssertor
                     : ResolveActorOrUser(seat.Actor!, snapshot);
                 var hit = snapshot.LeftSeats.Any(s =>
                     (userId is null || string.Equals(s.UserId, userId, StringComparison.OrdinalIgnoreCase))
+                    && (string.IsNullOrWhiteSpace(seat.ActivityId)
+                        || string.Equals(s.ActivityId, seat.ActivityId, StringComparison.OrdinalIgnoreCase))
                     && StateEquals(seat.TaskState, s.TaskState)
                     && StateEquals(seat.ActivityState, s.ActivityState));
                 if (!hit)
                 {
                     var actual = string.Join("; ", snapshot.LeftSeats.Select(s =>
-                        $"{s.UserId}:{s.TaskState}/{s.ActivityState}"));
+                        $"{s.UserId}:{s.ActivityId}:{s.TaskState}/{s.ActivityState}"));
                     failures.Add(new AssertFailure
                     {
                         Path = "expect.leftSeats",
-                        Expected = $"{seat.Actor ?? "*"} {seat.TaskState}/{seat.ActivityState} → {userId}",
+                        Expected = $"{seat.Actor ?? "*"} {seat.ActivityId ?? "*"} {seat.TaskState}/{seat.ActivityState} → {userId}",
                         Actual = actual
                     });
                 }
@@ -339,6 +341,28 @@ public sealed class EngineTableAssertor : IScenarioAssertor
 
             AssertIdSet(path + ".nextActivityIds", want.NextActivityIds, actual.NextNodes.Select(x => x.ActivityId), failures);
             AssertIdSet(path + ".nextActivityNames", want.NextActivityNames, actual.NextNodes.Select(x => x.ActivityName), failures);
+            AssertIdSet(path + ".nextDisabledActivityIds", want.NextDisabledActivityIds,
+                actual.NextNodes.Where(x => x.Disabled).Select(x => x.ActivityId), failures);
+            AssertIdSet(path + ".nextUserIds", want.NextUserIds,
+                actual.NextNodes.SelectMany(x => x.UserIds), failures);
+            if (want.ExcludesNextActivityIds is { Count: > 0 })
+            {
+                var actualIds = actual.NextNodes
+                    .Select(x => x.ActivityId)
+                    .Where(x => !string.IsNullOrWhiteSpace(x))
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                foreach (var id in want.ExcludesNextActivityIds)
+                {
+                    if (!actualIds.Contains(id))
+                        continue;
+                    failures.Add(new AssertFailure
+                    {
+                        Path = path + ".excludesNextActivityIds",
+                        Expected = "absent " + id,
+                        Actual = string.Join(",", actualIds)
+                    });
+                }
+            }
             AssertIdSet(path + ".previousActivityIds", want.PreviousActivityIds, actual.PreviousNodes.Select(x => x.ActivityId), failures);
 
             if (want.HasGatewayPassed is bool gw && actual.HasGatewayPassed != gw)
@@ -502,13 +526,14 @@ public sealed class EngineTableAssertor : IScenarioAssertor
         "ready" => "ready",
         "canceled" or "cancelled" => "canceled",
         "discarded" => "discarded",
+        "terminated" => "terminated",
         "suspended" => "suspended",
         var x => x
     };
 
     static string NormalizeVerb(string s) => s.Trim().ToLowerInvariant() switch
     {
-        "send_back" or "send-back" or "backward" => "sendback",
+        "send_back" or "send-back" => "sendback",
         "run" or "approve" or "forward" => "forward",
         "resend" or "reversed" => "resend",
         var x => x

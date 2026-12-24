@@ -82,6 +82,8 @@ public sealed class QueryNodeItem
 {
     public string? ActivityId { get; init; }
     public string? ActivityName { get; init; }
+    public bool Disabled { get; init; }
+    public IReadOnlyList<string> UserIds { get; init; } = [];
 }
 
 public sealed class OpenTaskInfo

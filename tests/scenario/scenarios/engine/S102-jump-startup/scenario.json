@@ -1,0 +1,35 @@
+{
+  "id": "S102-jump-startup",
+  "suite": "engine",
+  "title": "Jump Startup：二审跳回首办岗",
+  "mapsTo": "JumpOption Startup",
+  "tags": ["jump"],
+  "process": {
+    "ref": "../S08-sendback-resend/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000102",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver1": { "userId": "u-a1", "userName": "乙" },
+      "approver2": { "userId": "u-a2", "userName": "丙" }
+    },
+    "businessKey": "S102"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver1" } },
+    { "id": "s2", "verb": "approve", "actor": "approver1", "args": { "nextAssignee": "approver2" } },
+    {
+      "id": "s3",
+      "verb": "jump",
+      "actor": "approver2",
+      "args": { "jumpOption": "Startup" }
+    }
+  ],
+  "expect": {
+    "processInstance": { "status": "running" },
+    "openTasks": { "count": 1, "containsActors": ["applicant"], "containsActivityIds": ["UserTask_1"] }
+  },
+  "options": { "keepOnFailure": true }
+}

@@ -229,7 +229,13 @@ public sealed partial class EngineScenarioHost
             .Select(n => new QueryNodeItem
             {
                 ActivityId = n.ActivityId,
-                ActivityName = n.ActivityName
+                ActivityName = n.ActivityName,
+                Disabled = n.Disabled,
+                UserIds = n.Users == null
+                    ? []
+                    : n.Users.Where(u => u != null && !string.IsNullOrWhiteSpace(u.UserId))
+                        .Select(u => u.UserId)
+                        .ToList()
             })
             .ToList();
     }

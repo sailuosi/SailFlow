@@ -1,0 +1,41 @@
+{
+  "id": "S93-reject-no-resend",
+  "suite": "engine",
+  "title": "驳回后不可 Resend，一审再通过可继续",
+  "mapsTo": "Reject 不写 BackSrc",
+  "tags": ["reject"],
+  "process": {
+    "ref": "../S08-sendback-resend/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000093",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver1": { "userId": "u-a1", "userName": "乙" },
+      "approver2": { "userId": "u-a2", "userName": "丙" }
+    },
+    "businessKey": "S93"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver1" } },
+    { "id": "s2", "verb": "approve", "actor": "approver1", "args": { "nextAssignee": "approver2" } },
+    { "id": "s3", "verb": "reject", "actor": "approver2" },
+    {
+      "id": "s4",
+      "verb": "resend",
+      "actor": "approver1",
+      "allowFailure": true,
+      "note": "驳回不写 BackSrc，Resend 应失败"
+    },
+    { "id": "s5", "verb": "approve", "actor": "approver1", "args": { "nextAssignee": "approver2" } }
+  ],
+  "expect": {
+    "processInstance": { "status": "running" },
+    "openTasks": { "count": 1, "containsActors": ["approver2"], "containsActivityIds": ["UserTask_2"] },
+    "stepOutcomes": [
+      { "stepId": "s4", "success": false, "errorCode": "Resend_WithoutBackSourceNode" }
+    ]
+  },
+  "options": { "keepOnFailure": true }
+}

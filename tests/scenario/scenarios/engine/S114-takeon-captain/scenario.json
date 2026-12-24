@@ -1,0 +1,43 @@
+{
+  "id": "S114-takeon-captain",
+  "suite": "engine",
+  "title": "Captain 节点认领失败，待办仍在",
+  "mapsTo": "TakeOnLeaveNotAllowed × Captain",
+  "tags": ["takeon", "negative", "captain"],
+  "process": {
+    "ref": "../S38-captain/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000114",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "member": { "userId": "u-mem", "userName": "组员", "groupId": "team-1", "groupRole": "Member" },
+      "leader": { "userId": "u-lead", "userName": "队长", "groupId": "team-1", "groupRole": "Leader" }
+    },
+    "businessKey": "S114"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": { "toActors": ["member", "leader"] }
+    },
+    {
+      "id": "s2",
+      "verb": "takeOn",
+      "actor": "leader",
+      "allowFailure": true,
+      "note": "TakeOn 仅 Race / GroupRace"
+    }
+  ],
+  "expect": {
+    "processInstance": { "status": "running" },
+    "openTasks": { "count": 2, "containsActors": ["member", "leader"] },
+    "stepOutcomes": [
+      { "stepId": "s2", "success": false, "errorCode": "TakeOnLeaveNotAllowed" }
+    ]
+  },
+  "options": { "keepOnFailure": true }
+}

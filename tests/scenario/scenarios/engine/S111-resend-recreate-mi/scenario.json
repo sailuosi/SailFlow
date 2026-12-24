@@ -1,0 +1,52 @@
+{
+  "id": "S111-resend-recreate-mi",
+  "suite": "engine",
+  "title": "会签退回后 Resend 重建多实例席并可办结",
+  "mapsTo": "RecreatedMultipleInstanceWhenResending",
+  "tags": ["resend", "signtogether", "sendback"],
+  "process": {
+    "ref": "../S55-revise/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000111",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "发起人" },
+      "apply": { "userId": "u-apply", "userName": "一审" },
+      "memberA": { "userId": "u-a", "userName": "甲" },
+      "memberB": { "userId": "u-b", "userName": "乙" }
+    },
+    "businessKey": "S111"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "apply" } },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "apply",
+      "args": { "toActors": ["memberA", "memberB"] }
+    },
+    {
+      "id": "s3",
+      "verb": "sendBack",
+      "actor": "memberA",
+      "args": { "targetActivityId": "UserTask_1", "toActor": "apply" }
+    },
+    {
+      "id": "s4",
+      "verb": "resend",
+      "actor": "apply",
+      "args": {
+        "recreateMultipleInstance": true,
+        "nextAssignees": { "UserTask_2": ["memberA", "memberB"] }
+      }
+    },
+    { "id": "s5", "verb": "approve", "actor": "memberA" },
+    { "id": "s6", "verb": "approve", "actor": "memberB" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 }
+  },
+  "options": { "keepOnFailure": true }
+}

@@ -32,7 +32,8 @@ public static class BizHookProbes
                 [
                     EventFireTypeEnum.OnProcessStarted,
                     EventFireTypeEnum.OnProcessCompleted,
-                    EventFireTypeEnum.OnProcessRejected
+                    EventFireTypeEnum.OnProcessRejected,
+                    EventFireTypeEnum.OnProcessTerminated
                 ];
             });
 
@@ -110,6 +111,8 @@ public static class BizHookProbes
                     EventFireTypeEnum.OnProcessReversed,
                     EventFireTypeEnum.OnProcessSendBacked,
                     EventFireTypeEnum.OnProcessWithdrawn,
+                    EventFireTypeEnum.OnProcessRejected,
+                    EventFireTypeEnum.OnProcessTerminated,
                     EventFireTypeEnum.OnTaskCancelled,
                     EventFireTypeEnum.OnTaskEntrusted,
                     EventFireTypeEnum.OnTaskCreated,
@@ -202,6 +205,7 @@ public static class BizHookProbes
             EventFireTypeEnum.OnProcessStarted => "started",
             EventFireTypeEnum.OnProcessCompleted => "completed",
             EventFireTypeEnum.OnProcessRejected => "rejected",
+            EventFireTypeEnum.OnProcessTerminated => "terminated",
             _ => ctx.EventType.ToString()
         };
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)

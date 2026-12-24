@@ -1,0 +1,41 @@
+{
+  "id": "S96-consult-lock",
+  "suite": "engine",
+  "title": "沟通未阅办时同意失败，阅办后可办结",
+  "mapsTo": "ConsultPending",
+  "tags": ["consult", "negative"],
+  "process": {
+    "ref": "../S01-linear-approve/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000096",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver": { "userId": "u-apr", "userName": "乙" },
+      "advisor": { "userId": "u-adv", "userName": "被沟通人" }
+    },
+    "businessKey": "S96"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver" } },
+    { "id": "s2", "verb": "consult", "actor": "approver", "args": { "toActor": "advisor" } },
+    {
+      "id": "s3",
+      "verb": "approve",
+      "actor": "approver",
+      "allowFailure": true,
+      "note": "参与者未阅办 → ConsultPending"
+    },
+    { "id": "s4", "verb": "acknowledge", "actor": "advisor" },
+    { "id": "s5", "verb": "approve", "actor": "approver" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 },
+    "stepOutcomes": [
+      { "stepId": "s3", "success": false, "errorCode": "ConsultPending" }
+    ]
+  },
+  "options": { "keepOnFailure": true }
+}

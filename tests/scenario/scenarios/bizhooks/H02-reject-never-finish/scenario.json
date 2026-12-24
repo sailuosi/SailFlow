@@ -23,15 +23,19 @@
   ],
   "expect": {
     "processInstance": { "status": "running" },
-    "openTasks": { "count": 1, "containsActors": ["approver1"] },
+    "openTasks": { "count": 1, "containsActors": ["approver1"], "containsActivityIds": ["UserTask_1"] },
+    "leftSeats": [
+      { "actor": "approver2", "activityId": "UserTask_2", "taskState": "completed", "activityState": "completed" }
+    ],
     "hooks": {
       "match": "orderedSubtree",
       "calls": [
         { "hook": "ProcessStatus", "payload": { "status": "started" } },
-        { "hook": "ProcessStatus", "payload": { "status": "rejected" } }
+        { "hook": "ProcessStatus", "payload": { "status": "rejected" } },
+        { "hook": "Scene", "payload": { "event": "OnProcessRejected", "operation": "Reject" } }
       ],
       "never": ["OnFinish"],
-      "counts": { "OnFinish": 0 }
+      "counts": { "OnFinish": 0, "BizFinish": 0, "BizAborted": 0 }
     }
   },
   "options": { "keepOnFailure": true }

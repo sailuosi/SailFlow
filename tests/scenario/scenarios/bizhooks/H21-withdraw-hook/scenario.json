@@ -23,12 +23,25 @@
   ],
   "expect": {
     "processInstance": { "status": "running" },
-    "openTasks": { "count": 1, "containsActors": ["approver1"] },
+    "openTasks": { "count": 1, "containsActors": ["approver1"], "containsActivityIds": ["UserTask_1"] },
+    "leftSeats": [
+      { "actor": "approver2", "activityId": "UserTask_2", "taskState": "withdrawed", "activityState": "withdrawed" },
+      { "actor": "approver1", "activityId": "UserTask_1", "taskState": "completed" }
+    ],
     "hooks": {
       "match": "orderedSubtree",
       "calls": [
-        { "hook": "Scene", "payload": { "event": "OnProcessWithdrawn" } }
-      ]
+        {
+          "hook": "Scene",
+          "payload": {
+            "event": "OnProcessWithdrawn",
+            "operation": "Withdraw",
+            "signId": "u-a1",
+            "hasTaskId": "1"
+          }
+        }
+      ],
+      "counts": { "BizFinish": 0, "BizAborted": 0 }
     }
   },
   "options": { "keepOnFailure": true }

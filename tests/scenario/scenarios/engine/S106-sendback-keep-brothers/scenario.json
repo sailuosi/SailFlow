@@ -1,0 +1,47 @@
+{
+  "id": "S106-sendback-keep-brothers",
+  "suite": "engine",
+  "title": "并行支路退回默认保留兄弟支待办",
+  "mapsTo": "IsCancellingBrothersNode 缺省",
+  "tags": ["sendback", "gateway", "parallel"],
+  "process": {
+    "ref": "../S34-parallel-and/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000106",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "gate": { "userId": "u-gate", "userName": "分发人" },
+      "branchA": { "userId": "u-a", "userName": "并行甲" },
+      "branchB": { "userId": "u-b", "userName": "并行乙" },
+      "closer": { "userId": "u-close", "userName": "汇合人" }
+    },
+    "businessKey": "S106"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "gate" } },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "gate",
+      "args": {
+        "nextAssignees": {
+          "UserTask_A": "branchA",
+          "UserTask_B": "branchB"
+        }
+      }
+    },
+    {
+      "id": "s3",
+      "verb": "sendBack",
+      "actor": "branchA",
+      "args": { "toActivity": "UserTask_Gate", "toActor": "gate" }
+    }
+  ],
+  "expect": {
+    "processInstance": { "status": "running" },
+    "openTasks": { "count": 2, "containsActors": ["gate", "branchB"] }
+  },
+  "options": { "keepOnFailure": true }
+}

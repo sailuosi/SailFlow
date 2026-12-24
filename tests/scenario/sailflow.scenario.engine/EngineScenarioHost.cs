@@ -2,6 +2,8 @@ using System.Xml;
 using Microsoft.Extensions.Configuration;
 using mooSQL.config;
 using mooSQL.data;
+using sailflow.assignee;
+using sailflow.assignee.Hosting;
 using sailflow.biz.Hosting;
 using sailflow.biz.query;
 using sailflow.data;
@@ -116,14 +118,36 @@ public sealed partial class EngineScenarioHost : IScenarioHost
                         {
                             ScenarioSchema.EnsureCoreTables(c);
                             // S13：仅 S13_PREPARE 缺 days 时注入 1（SetIfAbsent，不覆盖 step 条件袋）
-                            c.UseNextStepRoute(r => r.IfCondition(
-                                ctx =>
+                            // S120：S120_FILTER 把 UserTask_Ceo 标 Disabled
+                            c.UseNextStepRoute(r =>
+                            {
+                                r.IfCondition(
+                                    ctx =>
+                                    {
+                                        if (ctx?.Conditions == null) return;
+                                        if (!ctx.Conditions.ContainsKey("days"))
+                                            ctx.Conditions["days"] = "1";
+                                    },
+                                    o => o.ProcessCodes = new[] { "S13_PREPARE" });
+                                r.AddFilter(
+                                    new ScenarioHideCeoFilter(),
+                                    o => o.ProcessCodes = new[] { "S120_FILTER" });
+                            });
+                            c.useAssigneeBusinessCallback("ScenarioDuty", ctx =>
+                            {
+                                var list = new PerformerList();
+                                var raw = ctx.Context?.Conditions != null
+                                          && ctx.Context.Conditions.TryGetValue("dutyUser", out var duty)
+                                    ? duty
+                                    : null;
+                                if (!string.IsNullOrWhiteSpace(raw))
                                 {
-                                    if (ctx?.Conditions == null) return;
-                                    if (!ctx.Conditions.ContainsKey("days"))
-                                        ctx.Conditions["days"] = "1";
-                                },
-                                o => o.ProcessCodes = new[] { "S13_PREPARE" }));
+                                    foreach (var id in raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                                        list.Add(new Performer(id, id) { SignKind = (int)SignKindEnum.User });
+                                }
+                                return list;
+                            });
+                            c.useAssigneeFilter(new ScenarioDropUserFilter());
                         }
                     });
                     extra?.Invoke(s);
@@ -272,13 +296,13 @@ public sealed partial class EngineScenarioHost : IScenarioHost
                 ExecuteApprove(step, actor, ctx);
                 break;
             case "reject":
-                ExecuteTaskVerb(step, actor, ctx, b => b.Reject(), "reject");
+                ExecuteReject(step, actor, ctx);
                 break;
             case "sendback":
                 ExecuteSendBack(step, actor, ctx);
                 break;
             case "resend":
-                ExecuteTaskVerb(step, actor, ctx, b => b.Resend(), "resend");
+                ExecuteResend(step, actor, ctx);
                 break;
             case "signforward":
                 ExecuteSignForward(step, actor, ctx);
@@ -965,8 +989,26 @@ public sealed partial class EngineScenarioHost : IScenarioHost
             command.NextPerformerType = NextPerformerIntTypeEnum.Traced;
         }
 
+        ApplyCancelBrothers(command, step);
+
         var exec = Client.CreateRunBuilder(command).SendBack();
         EnsureSuccess(exec, "sendBack");
+    }
+
+    void ExecuteResend(ScenarioStep step, ScenarioActor actor, RunContext ctx)
+    {
+        var command = BuildTaskCommand(actor, ctx);
+        if (IsTruthyArg(step, "recreateMultipleInstance")
+            || IsTruthyArg(step, "recreatedMultipleInstanceWhenResending"))
+        {
+            command.ControlParameterSheet ??= new ControlParameterSheet();
+            command.ControlParameterSheet.RecreatedMultipleInstanceWhenResending = 1;
+            MergeConditions(command, step, ctx);
+            command.NextActivityPerformers = ResolveNextPerformers(command, step, ctx);
+        }
+
+        var exec = Client.CreateRunBuilder(command).Resend();
+        EnsureSuccess(exec, "resend");
     }
 
     void ExecuteTaskVerb(
@@ -1021,6 +1063,36 @@ public sealed partial class EngineScenarioHost : IScenarioHost
     }
 
     /// <summary>实例级命令：Cancel/Resume 等；有打开待办则附带 TaskId。</summary>
+    void ExecuteReject(ScenarioStep step, ScenarioActor actor, RunContext ctx)
+    {
+        var command = BuildTaskCommand(actor, ctx);
+        var mode = TryGetArg(step, "rejectMode") ?? TryGetArg(step, "mode");
+        var returnId = TryGetArg(step, "rejectReturnActivityId")
+                       ?? TryGetArg(step, "returnActivityId")
+                       ?? TryGetArg(step, "toActivity");
+        if (!string.IsNullOrWhiteSpace(mode) || !string.IsNullOrWhiteSpace(returnId))
+        {
+            command.ControlParameterSheet ??= new ControlParameterSheet();
+            if (!string.IsNullOrWhiteSpace(mode))
+                command.ControlParameterSheet.RejectMode = mode;
+            if (!string.IsNullOrWhiteSpace(returnId))
+                command.ControlParameterSheet.RejectReturnActivityId = returnId;
+        }
+
+        ApplyCancelBrothers(command, step);
+
+        var exec = Client.CreateRunBuilder(command).Reject();
+        EnsureSuccess(exec, "reject");
+    }
+
+    static void ApplyCancelBrothers(FlowCommandContext command, ScenarioStep step)
+    {
+        if (!IsTruthyArg(step, "cancelBrothers") && !IsTruthyArg(step, "isCancellingBrothersNode"))
+            return;
+        command.ControlParameterSheet ??= new ControlParameterSheet();
+        command.ControlParameterSheet.IsCancellingBrothersNode = 1;
+    }
+
     void ExecuteWithdraw(ScenarioStep step, ScenarioActor actor, RunContext ctx)
     {
         _ = step;
@@ -1584,9 +1656,14 @@ public sealed partial class EngineScenarioHost : IScenarioHost
                 else if (poolIndex < pool.Count)
                     assignee = pool[poolIndex++];
 
-                map[node.ActivityId!] = assignee is null
-                    ? new PerformerList()
-                    : new PerformerList { ToPerformer(assignee) };
+                // 未点名仍须写入下一跳键：引擎用 NextActivityPerformers.ContainsKey 决定是否走该出口。
+                // 空名单留给 Fixed / ProcessRelative / BusinessCallback 等设计期 Resolve 取人。
+                if (assignee is null)
+                {
+                    map[node.ActivityId!] = new PerformerList();
+                    continue;
+                }
+                map[node.ActivityId!] = new PerformerList { ToPerformer(assignee) };
             }
         }
 
@@ -1784,7 +1861,10 @@ public sealed partial class EngineScenarioHost : IScenarioHost
                 if (k is "conditions" or "title" or "assignee" or "assignees" or "nextAssignee"
                     or "nextAssignees" or "toActor" or "toActors" or "mode" or "targetActivityId"
                     or "toActivity" or "adminOps" or "jumpOption" or "opinionAttitude" or "attitude"
-                    or "messageTopic" or "topic" or "pageSize" or "pageIndex" or "signalTopic")
+                    or "messageTopic" or "topic" or "pageSize" or "pageIndex" or "signalTopic"
+                    or "rejectMode" or "rejectReturnActivityId" or "returnActivityId"
+                    or "cancelBrothers" or "isCancellingBrothersNode"
+                    or "recreateMultipleInstance" or "recreatedMultipleInstanceWhenResending")
                     continue;
                 map[k] = JsonToString(v);
             }

@@ -1,0 +1,50 @@
+{
+  "id": "H29-leave-veto-terminate-hook",
+  "suite": "bizhooks",
+  "title": "会签否决 Terminate：OnProcessTerminated 与 BizAborted",
+  "tags": ["hooks", "veto", "terminate"],
+  "process": {
+    "ref": "../../engine/S103-leave-veto-reject-terminate/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000103",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "发起人" },
+      "approver1": { "userId": "u-a1", "userName": "一审" },
+      "memberA": { "userId": "u-a", "userName": "甲" },
+      "memberB": { "userId": "u-b", "userName": "乙" }
+    },
+    "businessKey": "H29"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver1" } },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "approver1",
+      "args": { "toActors": ["memberA", "memberB"] }
+    },
+    {
+      "id": "s3",
+      "verb": "approve",
+      "actor": "memberA",
+      "args": { "opinionAttitude": "No" }
+    }
+  ],
+  "expect": {
+    "processInstance": { "status": "terminated" },
+    "openTasks": { "count": 0 },
+    "hooks": {
+      "match": "orderedSubtree",
+      "calls": [
+        { "hook": "ProcessStatus", "payload": { "status": "started" } },
+        { "hook": "ProcessStatus", "payload": { "status": "terminated" } },
+        { "hook": "Scene", "payload": { "event": "OnProcessTerminated" } }
+      ],
+      "never": ["OnFinish"],
+      "counts": { "OnFinish": 0, "BizFinish": 0, "BizAborted": 1 }
+    }
+  },
+  "options": { "keepOnFailure": true }
+}
