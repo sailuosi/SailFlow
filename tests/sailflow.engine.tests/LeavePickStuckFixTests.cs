@@ -60,6 +60,86 @@ public class LeavePickStuckFixTests
     }
 
     [Fact]
+    public void FromTasks_prefers_task_seat_over_shared_activity_status()
+    {
+        var ai = new ActivityInstanceEntity
+        {
+            ActivityInstanceId = "ai-flat",
+            ApprovalStatus = (short)ApprovalStatusEnum.Refused
+        };
+        var tasks = new List<TaskEntity>
+        {
+            new()
+            {
+                TaskId = "t-a",
+                SignId = "a",
+                ActivityInstanceId = "ai-flat",
+                TaskState = (short)TaskStateEnum.Completed,
+                ApprovalStatus = (short)ApprovalStatusEnum.Refused,
+                Weight = 1m
+            },
+            new()
+            {
+                TaskId = "t-b",
+                SignId = "b",
+                ActivityInstanceId = "ai-flat",
+                TaskState = (short)TaskStateEnum.Completed,
+                ApprovalStatus = (short)ApprovalStatusEnum.Agreed,
+                Weight = 1m
+            }
+        };
+
+        var seats = LeaveSeatProjector.FromTasks(
+            tasks,
+            new Dictionary<string, ActivityInstanceEntity> { ["ai-flat"] = ai });
+
+        Assert.Equal(2, seats.Count);
+        Assert.True(seats[0].Refused);
+        Assert.False(seats[0].Agreed);
+        Assert.True(seats[1].Agreed);
+        Assert.False(seats[1].Refused);
+    }
+
+    [Fact]
+    public void FromTasks_keeps_later_refuse_when_activity_already_agreed()
+    {
+        var ai = new ActivityInstanceEntity
+        {
+            ActivityInstanceId = "ai-flat",
+            ApprovalStatus = (short)ApprovalStatusEnum.Agreed
+        };
+        var tasks = new List<TaskEntity>
+        {
+            new()
+            {
+                TaskId = "t-a",
+                SignId = "a",
+                ActivityInstanceId = "ai-flat",
+                TaskState = (short)TaskStateEnum.Completed,
+                ApprovalStatus = (short)ApprovalStatusEnum.Agreed,
+                Weight = 1m
+            },
+            new()
+            {
+                TaskId = "t-b",
+                SignId = "b",
+                ActivityInstanceId = "ai-flat",
+                TaskState = (short)TaskStateEnum.Completed,
+                ApprovalStatus = (short)ApprovalStatusEnum.Refused,
+                Weight = 1m
+            }
+        };
+
+        var seats = LeaveSeatProjector.FromTasks(
+            tasks,
+            new Dictionary<string, ActivityInstanceEntity> { ["ai-flat"] = ai });
+
+        Assert.True(seats[0].Agreed);
+        Assert.True(seats[1].Refused);
+        Assert.False(seats[1].Agreed);
+    }
+
+    [Fact]
     public void Collaborate_completeRate_1_passes_when_completed_host_ApprovalStatus_is_null()
     {
         var ai = new ActivityInstanceEntity

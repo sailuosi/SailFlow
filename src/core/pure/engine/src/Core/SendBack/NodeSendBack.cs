@@ -146,8 +146,8 @@ namespace sailflow.run{
             InsertTransitionInstance(processInstance,
                 fromActivityInstance,
                 toActivityInstance,
-                TransitionTypeEnum.Backward,
-                TransitionFlyingTypeEnum.NotFlying,
+                transitionType,
+                flyingType,
                 this.SendBackOperation.ActivityResource.Context,
                 kit);
         }

@@ -41,6 +41,9 @@ namespace sailflow.lanes
         /// </summary>
         protected override string ErrorLogName => WfDefine.WF_PROCESS_REJECT_ERROR;
 
+        /// <summary>Leave 否决嵌套时当前投票待办已办结，不再要求打开态。</summary>
+        protected override bool RequireOpenTask => Context?.LeaveVetoNested != true;
+
         /// <summary>
         /// Terminate 走 Lifecycle；其余走基类 Gate→Reject Runtime→OnProcessRejected。
         /// </summary>

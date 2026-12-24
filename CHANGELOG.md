@@ -15,9 +15,10 @@
 
 ### tests/scenario
 
+- 引擎缺陷 **B-2026-1224-A 至 G** 关闭后，钉住场景按产品期望通过。**S08** / **S94** 轨迹断言改为 `sendback`；**S45** 补 tracks=`withdrawed`。驳回 **S07** 仍为 `backward`。
 - 补分支条件与办理人钩子场景 **S116–S131**：XOR 空袋负向、`seed.variables`、Prepare 不覆盖请求袋、NextStep Filter 禁用出口、Or 双支/默认支、XOR 双真 priority、FixedUsers / ProcessRelative Starter·PrevSender / BusinessCallback / Expression / JobRelative / UnitMap、办理人 Filter 去人。既有 **S12 / S12b / S13 / S43 / S62 / S70 / S70b** 加预览排除未命中支与对侧 Inbox 空。Host 挂 `S13_PREPARE` Prepare、`S120_FILTER` Filter、`ScenarioDuty` 回调、S128 去人 Filter；未点名下一岗时仍写入下一跳键，空名单交给设计期 Resolve。查询断言补 `excludesNextActivityIds` / `nextDisabledActivityIds` / `nextUserIds`。
-- 补 OA 可配置行为场景 **S112–S115**：GroupRace 认领只旁关同组、沟通未阅办时驳回/退回失败、Captain 认领负向、并行驳回 `cancelBrothers`。**S115** 与 **S107** 同属 bug F，按产品期望断言、失败暂不改引擎。
-- 补 OA 可配置行为场景 **S94–S111** 与 **H29**：退回 Prev / 指定历史岗、`cancelBrothers`、沟通锁、`vetoPolicy` Any/Threshold/Soft、`completeCount`、Vote None、Jump Startup、Leave 否决 NodePolicy 四态、Collaborate 认领负向、Resend 重建会签席。Host 接线 `sendBack.toActivity`、`cancelBrothers`、`resend.recreateMultipleInstance`、`approve.opinionAttitude`。**S08** / **S94** 轨迹断言与现行落库对齐为 `backward`。引擎缺陷见 [`doc/sail/bugs`](./doc/sail/bugs/README.md)，本批场景按产品期望断言、失败暂不改引擎。
+- 补 OA 可配置行为场景 **S112–S115**：GroupRace 认领只旁关同组、沟通未阅办时驳回/退回失败、Captain 认领负向、并行驳回 `cancelBrothers`。
+- 补 OA 可配置行为场景 **S94–S111** 与 **H29**：退回 Prev / 指定历史岗、`cancelBrothers`、沟通锁、`vetoPolicy` Any/Threshold/Soft、`completeCount`、Vote None、Jump Startup、Leave 否决 NodePolicy 四态、Collaborate 认领负向、Resend 重建会签席。Host 接线 `sendBack.toActivity`、`cancelBrothers`、`resend.recreateMultipleInstance`、`approve.opinionAttitude`。
 - 补驳回 / 撤回场景：Host `reject` 可写 `rejectMode` / `rejectReturnActivityId`。**S07** 断言离开席 Completed、轨迹 `backward`。新增 **S84–S89**（Starter / Specified / Terminate / 首岗无上一节点 / Specified 缺目标 / 非法模式）与 **S93**（驳回后 Resend 失败再 Approve）。**S45** 断言撤回人已办保持 Completed。新增 **S90–S92**（下一手已办撤回失败、办结后撤回失败、撤回后再办结）。**H02** / **H21** 加强离开席与业务门面计数；新增 **H28** 驳回 Terminate 走 `OnProcessTerminated` / `BizAborted`。
 - 新增 **S83 主办协办知会自选**：发起时主办、协办、知会都走 Pick，`toActors` 按角色打戳后三席同时待办；协办、知会通过被拒；主办办完后协办待办按默认 Cancel 关闭，知会待办按默认 Keep 仍在。回归 **S82**（主办 Pick + 协办 Fixed）与无戳旧发起。
 - 场景 Host 的 `toActors` 项可写成 `{ actor, assigneeRole }`，写入 `Performer.AssigneeRole`。
@@ -25,11 +26,13 @@
 
 ### tests/sailflow.engine.tests
 
+- Leave 单测覆盖同活动先 Refused 再 Agreed、先 Agreed 再 Refused；`LeaveSeatProjector` 优先读任务席位。
 - 补 Pick 按 `AssigneeRole` 分席、无戳旧袋全进主办、未知值不收录；以及 AndSplitMI 主办过滤：混合打戳袋只留主办，无戳旧袋原样保留。
 
 ### doc
 
-- [`doc/sail/bugs`](./doc/sail/bugs/README.md) 缺陷篇正文改为先写触发条件，再写现象、影响，其后才是运行证据与代码落点。
+- [`doc/sail/bugs`](./doc/sail/bugs/README.md) 将 B-2026-1224-A 至 G 标为已关闭，并回写场景覆盖面。缺陷篇正文仍先写触发条件，再写现象、影响，其后才是运行证据与代码落点。
+- [特性说明-生命周期](./doc/sail/特性说明-生命周期.md)：驳回回跳离开活动记 `Completed`。
 - [专题-办理角色](./doc/sail/theme/专题-办理角色.md) §5.4 收口为方案 B：同一 `NextActivityPerformers` 袋按项上 `AssigneeRole` 分席。无戳旧袋仍全部进主办；协办/知会 Pick 无对应戳则该席空名单。
 - [目录-能力成熟度](./doc/sail/目录-能力成熟度.md) 升到 **1.0.6** 速览：减签按码表默认开；补协办/知会、抄送、票签、办理角色与 Join·迟到令牌；两段式承办仍不跟；回调与存储契约跟 1.0.6。`doc/sail` 根索引补齐对应 theme 条目。
 - 办理动词成熟度按 1.0.6 收口为**稳定**： [目录-能力成熟度](./doc/sail/目录-能力成熟度.md) 与 [特性说明-引擎能力基线](./doc/sail/特性说明-引擎能力基线.md) §3 对齐。码表默认关、Cancel 族暂缓只写 Host。本版逻辑变动记加签尽席重开原号；钩子契约变更单列。

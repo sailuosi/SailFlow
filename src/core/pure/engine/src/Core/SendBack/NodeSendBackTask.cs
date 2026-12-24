@@ -35,11 +35,14 @@ namespace sailflow.run{
                     base.Kit);
             }
 
+            var transitionType = base.SendBackOperation.BackwardType == BackwardTypeEnum.Withdrawed
+                ? TransitionTypeEnum.Withdrawed
+                : TransitionTypeEnum.Sendback;
             base.CreateBackwardActivityTaskTransitionInstance(base.SendBackOperation.ProcessInstance,
                 base.SendBackOperation.BackwardFromActivityInstance,
                 base.SendBackOperation.BackwardToTaskActivity,
                 base.SendBackOperation.BackwardType,
-                TransitionTypeEnum.Sendback,
+                transitionType,
                 TransitionFlyingTypeEnum.NotFlying,
                 base.SendBackOperation.ActivityResource,
                 base.Kit);
@@ -64,6 +67,13 @@ namespace sailflow.run{
                     && this.IActivityInstanceManager.IncludeRunningState(activityInstance) == true)
                 {
                     this.IActivityInstanceManager.Cancel(kit, activityInstance.ActivityInstanceId, context);
+                    this.ITaskManager.CloseOpenApproverTasksOnActivity(
+                        kit, activityInstance, context);
+                    var roleLeave = RoleLeavePolicy.Resolve(
+                        activity.RoleLeaveAssist,
+                        activity.RoleLeaveInform);
+                    this.ITaskManager.CancelOpenParticipantsOnActivity(
+                        kit, activityInstance, context, roleLeave);
                 }
             }
         }

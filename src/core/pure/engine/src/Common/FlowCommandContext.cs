@@ -217,6 +217,13 @@ namespace sailflow.utils
         public FlowOperation? CommandOperation { get; set; }
 
         /// <summary>
+        /// Leave 否决同事务嵌套驳回。当前投票待办已在本次 Run 办结，驳回/终止闸允许该已办结席。
+        /// 不进 HTTP 入参；显式 Reject 不得置位。
+        /// </summary>
+        [JsonIgnore]
+        public bool LeaveVetoNested { get; set; }
+
+        /// <summary>
         /// 本次改派关掉的办理人（SignId → SignName）。引擎内 Notifier 填对方用，不进 HTTP 入参。
         /// </summary>
         [JsonIgnore]

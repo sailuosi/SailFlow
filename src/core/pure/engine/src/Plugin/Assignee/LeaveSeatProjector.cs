@@ -44,26 +44,32 @@ namespace sailflow.assignee
                 var abstain = false;
                 if (completed)
                 {
-                    // P2-N16：缺 AI 映射时禁止默认 Agreed（脏数据/映射缺口勿乐观计票）
-                    if (!hasAi)
+                    short? seat = null;
+                    if (!ApprovalStatusHelper.IsUnset(t.ApprovalStatus))
+                        seat = t.ApprovalStatus;
+                    else if (hasAi)
+                        seat = ai.ApprovalStatus;
+
+                    // P2-N16：缺任务席位且缺 AI 映射时禁止默认 Agreed
+                    if (ApprovalStatusHelper.IsUnset(t.ApprovalStatus) && !hasAi)
                     {
                         Trace.TraceWarning(
                             "[LeaveSeat] completed task without AI map; skip Agreed. TaskId={0} ActivityInstanceId={1}",
                             t.TaskId ?? "-",
                             t.ActivityInstanceId ?? "-");
                     }
-                    else if (ai.ApprovalStatus == (short)ApprovalStatusEnum.Refused)
+                    else if (seat == (short)ApprovalStatusEnum.Refused)
                         refused = true;
-                    else if (ai.ApprovalStatus == (short)ApprovalStatusEnum.Abstain)
+                    else if (seat == (short)ApprovalStatusEnum.Abstain)
                         abstain = true;
-                    else if (ai.ApprovalStatus == (short)ApprovalStatusEnum.Agreed
-                             || ApprovalStatusHelper.IsUnset(ai.ApprovalStatus))
+                    else if (seat == (short)ApprovalStatusEnum.Agreed
+                             || ApprovalStatusHelper.IsUnset(seat))
                         agreed = true;
                     else
                     {
                         Trace.TraceWarning(
                             "[LeaveSeat] completed task with unknown ApprovalStatus={0}; skip Agreed. TaskId={1}",
-                            ai.ApprovalStatus,
+                            seat,
                             t.TaskId ?? "-");
                     }
                 }

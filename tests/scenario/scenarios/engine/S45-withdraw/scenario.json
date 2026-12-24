@@ -28,7 +28,11 @@
     "leftSeats": [
       { "actor": "approver2", "activityId": "UserTask_2", "taskState": "withdrawed", "activityState": "withdrawed" },
       { "actor": "approver1", "activityId": "UserTask_1", "taskState": "completed" }
-    ]
+    ],
+    "tracks": {
+      "match": "orderedSubtree",
+      "verbs": ["forward", "withdrawed"]
+    }
   },
   "options": { "keepOnFailure": true }
 }

@@ -3,6 +3,7 @@ using mooSQL.data;
 using sailflow.utils;
 using sailflow.result;
 using sailflow.run;
+using sailflow.xml;
 
 namespace sailflow.run{
     /// <summary>
@@ -27,28 +28,18 @@ namespace sailflow.run{
                     && existing.TaskState != (short)TaskStateEnum.Closed))
                 tm.Complete(kit, this.TaskView.TaskId, base.CmdContext);
 
-            // 取消范围对齐 SendBack：仅在显式 IsCancellingBrothersNode 时取消同实例其它在办节点
             var aim = Sail.ManagerFactory.Activities;
+            var fromAi = base.BackwardContext.BackwardFromActivityInstance;
+            CloseLeavingActivity(kit, tm, aim, fromAi);
+
+            // 取消范围对齐 SendBack：仅相邻并行兄弟支，并关掉打开待办
             var cancelBrothers = base.ActivityResource?.Context?.ControlParameterSheet?.IsCancellingBrothersNode == 1;
             if (cancelBrothers)
-            {
-                var piId = base.BackwardContext.BackwardFromActivityInstance.ProcessInstanceId
-                    ?? base.ProcessInstanceId;
-                var runningList = aim.GetActivityInstanceList(kit, piId);
-                foreach (var ai in runningList)
-                {
-                    if (ai.ActivityInstanceId == base.BackwardContext.BackwardFromActivityInstance.ActivityInstanceId)
-                        continue;
-                    if (ai.ActivityState != (short)ActivityStateEnum.Ready
-                        && ai.ActivityState != (short)ActivityStateEnum.Running)
-                        continue;
-                    aim.Cancel(kit, ai.ActivityInstanceId, base.CmdContext);
-                }
-            }
+                CancelBrotherBranches(kit, tm, aim, fromAi);
 
             var nodeMediatorBackward = new NodeMediatorBackward(base.BackwardContext, kit, Sail);
             nodeMediatorBackward.CreateBackwardActivityTaskTransitionInstance(base.BackwardContext.ProcessInstance,
-                base.BackwardContext.BackwardFromActivityInstance,
+                fromAi,
                 BackwardTypeEnum.Reject,
                 base.BackwardContext.BackwardToTargetTransitionId,
                 TransitionTypeEnum.Backward,
@@ -56,9 +47,71 @@ namespace sailflow.run{
                 base.ActivityResource,
                 kit);
 
-            // 驳回人 AI 已随任务 Complete；禁止 SendBack（会写 Sendbacked + BackSrc 语义）
+            // 驳回离开活动记 Completed；不写 BackSrc，禁止走 SendBack
             result.BackwardTaskReceiver = base.BackwardContext.BackwardTaskReceiver;
             result.Status = WfExecutedStatus.Success;
+        }
+
+        void CloseLeavingActivity(
+            SQLBuilder kit,
+            ITaskManager tm,
+            IActivityInstanceManager aim,
+            ActivityInstanceEntity fromAi)
+        {
+            if (fromAi == null || string.IsNullOrEmpty(fromAi.ActivityInstanceId))
+                return;
+
+            var latest = aim.GetById(kit, fromAi.ActivityInstanceId) ?? fromAi;
+            tm.CloseOpenApproverTasksOnActivity(kit, latest, base.CmdContext);
+            var designed = base.ProcessModel?.GetActivity(latest.ActivityId);
+            var roleLeave = RoleLeavePolicy.Resolve(
+                designed?.RoleLeaveAssist,
+                designed?.RoleLeaveInform);
+            tm.CancelOpenParticipantsOnActivity(kit, latest, base.CmdContext, roleLeave);
+
+            if (latest.ActivityState == (short)ActivityStateEnum.Ready
+                || latest.ActivityState == (short)ActivityStateEnum.Running)
+                aim.Complete(kit, latest.ActivityInstanceId, base.CmdContext);
+        }
+
+        void CancelBrotherBranches(
+            SQLBuilder kit,
+            ITaskManager tm,
+            IActivityInstanceManager aim,
+            ActivityInstanceEntity fromAi)
+        {
+            var toActivity = base.BackwardContext.BackwardToTaskActivity;
+            if (toActivity == null || base.ProcessModel == null || fromAi == null)
+                return;
+
+            var activityList = base.ProcessModel.GetNextActivityListWithoutCondition(toActivity.ActivityId);
+            if (activityList == null)
+                return;
+
+            foreach (var activity in activityList)
+            {
+                if (activity == null || activity.ActivityId == fromAi.ActivityId)
+                    continue;
+                var brother = aim.GetActivityInstanceLatest(kit, fromAi.ProcessInstanceId, activity.ActivityId);
+                if (brother == null || aim.IncludeRunningState(brother) != true)
+                    continue;
+
+                aim.Cancel(kit, brother.ActivityInstanceId, base.CmdContext);
+                CloseCancelledBrotherTasks(kit, tm, brother, activity);
+            }
+        }
+
+        void CloseCancelledBrotherTasks(
+            SQLBuilder kit,
+            ITaskManager tm,
+            ActivityInstanceEntity brother,
+            Activity designed)
+        {
+            tm.CloseOpenApproverTasksOnActivity(kit, brother, base.CmdContext);
+            var roleLeave = RoleLeavePolicy.Resolve(
+                designed?.RoleLeaveAssist,
+                designed?.RoleLeaveInform);
+            tm.CancelOpenParticipantsOnActivity(kit, brother, base.CmdContext, roleLeave);
         }
     }
 }

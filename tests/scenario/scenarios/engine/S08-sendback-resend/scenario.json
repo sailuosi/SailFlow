@@ -32,7 +32,7 @@
     ],
     "tracks": {
       "match": "orderedSubtree",
-      "verbs": ["forward", "backward", "forward"]
+      "verbs": ["forward", "sendback", "forward"]
     }
   },
   "options": { "keepOnFailure": true }

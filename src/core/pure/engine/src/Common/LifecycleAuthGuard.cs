@@ -42,7 +42,8 @@ namespace sailflow.utils
                 processInstance,
                 processInstanceId,
                 task,
-                result);
+                result,
+                allowCompletedLeaveVeto: context?.LeaveVetoNested == true);
         }
 
         /// <summary>
@@ -55,7 +56,8 @@ namespace sailflow.utils
             ProcessInstanceEntity processInstance,
             string processInstanceId,
             TaskEntity task,
-            WfExecutedResult result)
+            WfExecutedResult result,
+            bool allowCompletedLeaveVeto = false)
         {
             if (adminOps)
                 return true;
@@ -80,8 +82,11 @@ namespace sailflow.utils
                 && !string.Equals(task.ProcessInstanceId, expectedPi, StringComparison.OrdinalIgnoreCase))
                 return Deny(sail, userId, task.TaskId, result);
 
-            if (task.TaskState != (short)TaskStateEnum.Waiting
-                && task.TaskState != (short)TaskStateEnum.Reading)
+            var open = task.TaskState == (short)TaskStateEnum.Waiting
+                || task.TaskState == (short)TaskStateEnum.Reading;
+            var nestedCompleted = allowCompletedLeaveVeto
+                && task.TaskState == (short)TaskStateEnum.Completed;
+            if (!open && !nestedCompleted)
                 return Deny(sail, userId, task.TaskId, result);
 
             if (string.IsNullOrWhiteSpace(userId)

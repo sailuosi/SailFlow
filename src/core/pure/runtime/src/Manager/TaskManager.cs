@@ -427,6 +427,18 @@ namespace sailflow.data
         public void Update(SQLBuilder kit, TaskEntity entity)
             => Storage.Update(kit, entity);
 
+        /// <summary>写入本席表态；只更新当前任务行。</summary>
+        public void SetApprovalStatus(SQLBuilder kit, string taskId, ApprovalStatusEnum status)
+        {
+            if (string.IsNullOrWhiteSpace(taskId))
+                return;
+            Update(kit, new TaskEntity
+            {
+                TaskId = taskId,
+                ApprovalStatus = (short)status
+            });
+        }
+
         /// <summary>
         /// 新待办时钟：发送/首次下达；可立即办理时写 ActiveAt。
         /// </summary>

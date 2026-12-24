@@ -1828,7 +1828,7 @@ namespace sailflow.run{
 
         /// <summary>
         /// 办结前按态度/seatEffect 写席位（Agreed|Refused|Abstain）；再 Leave。
-        /// 仅当 AI 仍为 Null 时写入；已 Agree/Refuse 的不覆盖。
+        /// 任务席位按本席写入；活动 <c>ai_aprv_state</c> 仅作节点摘要，空态才写、已有不覆盖。
         /// </summary>
         protected void ApplySeatApprovalBeforeLeave(
             SQLBuilder kit,
@@ -1841,6 +1841,10 @@ namespace sailflow.run{
             var activity = LinkContext?.FromActivity
                 ?? ActivityForwardContext?.CurrentActivity;
             var status = SeatApprovalResolver.Resolve(activityResource, activity);
+            var taskId = ActivityForwardContext?.TaskId
+                ?? activityResource?.Context?.TaskId;
+            if (!string.IsNullOrWhiteSpace(taskId))
+                ITaskManager.SetApprovalStatus(kit, taskId, status);
             IActivityInstanceManager.SetApprovalStatus(kit, from.ActivityInstanceId, status);
             if (ApprovalStatusHelper.IsUnset(from.ApprovalStatus))
                 from.ApprovalStatus = (short)status;
@@ -1931,8 +1935,17 @@ namespace sailflow.run{
                     kit, subject.ActivityInstanceId, context);
             }
 
-            var reject = new RejectLane(Sail, kit, context);
-            var exec = reject.Execute();
+            context.LeaveVetoNested = true;
+            WfExecutedResult exec;
+            try
+            {
+                var reject = new RejectLane(Sail, kit, context);
+                exec = reject.Execute();
+            }
+            finally
+            {
+                context.LeaveVetoNested = false;
+            }
             WfNodeMediatedResult.Status = exec.Status;
             WfNodeMediatedResult.ReasonCode = string.IsNullOrWhiteSpace(exec.ReasonCode)
                 ? reason

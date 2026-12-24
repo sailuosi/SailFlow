@@ -108,6 +108,9 @@ public interface ITaskManager
     /// <summary>更新办理待办（共用事务 kit）。</summary>
     void Update(SQLBuilder kit, TaskEntity entity);
 
+    /// <summary>写入本席表态（Agreed/Refused/Abstain）；只改当前任务，不改同活动其它席。</summary>
+    void SetApprovalStatus(SQLBuilder kit, string taskId, ApprovalStatusEnum status);
+
     /// <summary>幂等标记办理待办已阅并落库（共用事务 kit）。须带办理上下文走属主+CAS。</summary>
     void MarkRead(SQLBuilder kit, FlowCommandContext context);
 

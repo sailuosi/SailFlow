@@ -663,7 +663,7 @@ namespace sailflow.run{
                 return rmins;
             }
 
-            if (!_sail.ManagerFactory.Tasks.CheckTaskStateInRunningState(taskView))
+            if (!AllowRejectTaskState(context, taskView))
             {
                 result.Status = WfExecutedStatus.Exception;
                 result.ExceptionType = WfExceptionType.RunApp_NotInRunning;
@@ -1054,29 +1054,20 @@ namespace sailflow.run{
                     return rmins;
                 }
 
-                //检查节点是否一致
-                //Check if the nodes are consistent
+                // 直线上一跳唯一时：Prev 必须落到该上一岗；History/Starter 允许落到已办结办理岗
                 if (previousActivityList.Count == 1)
                 {
                     var onlyActivityId = previousActivityList[0].ActivityId;
-                    var isOnly = true;
                     foreach (var step in context.NextActivityPerformers)
                     {
-                        if (step.Key != onlyActivityId)
-                        {
-                            isOnly = false;
-                            break;
-                        }
-                    }
+                        if (step.Key == onlyActivityId)
+                            continue;
+                        if (IsCompletedSendBackWorkItem(kit, processModel, runningNode, step.Key))
+                            continue;
 
-                    //存在不一致的退回节点
-                    //There are inconsistent return nodes
-                    if (isOnly == false)
-                    {
                         result.Status = WfExecutedStatus.Exception;
                         result.ExceptionType = WfExceptionType.Sendback_IsTooManyPrevious;
                         result.Message = _sail.Messages.GetEngineMessage("wfruntimemanagerfactory.CreateRuntimeInstanceSendBack.notunique.error");
-
                         return rmins;
                     }
                 }
@@ -1872,6 +1863,47 @@ namespace sailflow.run{
                 return false;
             var activityType = EnumHelper.ParseEnum<ActivityTypeEnum>(activityInstance.ActivityType.ToString());
             return XPDLHelper.IsWorkItem(activityType);
+        }
+
+        /// <summary>
+        /// 显式驳回要求待办打开。Leave 否决嵌套时，本次 Run 已办结的投票席且活动仍打开，允许继续回跳。
+        /// </summary>
+        bool IsCompletedSendBackWorkItem(
+            SQLBuilder kit,
+            IProcessModel processModel,
+            ActivityInstanceEntity runningNode,
+            string activityId)
+        {
+            if (processModel == null || runningNode == null || string.IsNullOrWhiteSpace(activityId))
+                return false;
+            var activity = processModel.GetActivity(activityId);
+            if (activity == null
+                || activity.ActivityType == ActivityTypeEnum.StartNode
+                || !XPDLHelper.IsWorkItem(activity.ActivityType))
+                return false;
+
+            var aim = _sail.ManagerFactory.Activities;
+            var completed = kit != null
+                ? aim.GetActivityInstanceListCompletedSimple(kit, runningNode.ProcessInstanceId, activityId)
+                : aim.GetActivityInstanceListCompletedSimple(runningNode.ProcessInstanceId, activityId);
+            return completed != null && completed.Count > 0;
+        }
+
+        bool AllowRejectTaskState(FlowCommandContext context, TaskViewEntity taskView)
+        {
+            if (_sail.ManagerFactory.Tasks.CheckTaskStateInRunningState(taskView))
+                return true;
+            if (context?.LeaveVetoNested != true || taskView == null)
+                return false;
+            if (taskView.TaskState != (short)TaskStateEnum.Completed)
+                return false;
+            if (taskView.ActivityState != (short)ActivityStateEnum.Ready
+                && taskView.ActivityState != (short)ActivityStateEnum.Running)
+                return false;
+            if (taskView.ProcessState != null
+                && taskView.ProcessState != (short)ProcessStateEnum.Running)
+                return false;
+            return true;
         }
 
         /// <summary>

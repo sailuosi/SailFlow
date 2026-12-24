@@ -1,6 +1,6 @@
 # B-2026-1224-B · 首岗 Previous 驳回落到开始事件
 
-> 状态：**未修复**（2026-12-24 场景核对；按约定暂不改引擎）  
+> 状态：**已关闭**（2026-12-24；钉住场景 S87 已转绿，对照 S16）  
 > 发现场景：`S87-reject-first-previous`（对照 `S16-sendback-no-target`）  
 > 产品口径：驳回 Previous = 上一**办理**节点；办理人不选目标。首岗没有上一办理节点时应失败。退回见要素表 / `S16`：开始节点不可退回。
 
@@ -37,3 +37,7 @@
 首岗的唯一前驱是已办结的 `StartEvent_1`，`EndedUserId` 为发起人。解析器因此当成合法上一节点。错误文案写的是 “no previous **task** activity”，没有真正校验人工岗。
 
 退回路径会把 `StartNode` 判为无效前置（`IsInvalidStepsInPrevousActivityList`）。`S16` 首岗 SendBack 失败。驳回没有做同样过滤。
+
+## 6. 关闭结论
+
+Previous 沿轨迹前驱跳过网关与非工作项，落到唯一上一办理节点。只剩开始事件时 `RejectTargetMissing`。`S87` 首岗 Previous 驳回失败，待办仍在首岗；`S16` 仍失败。

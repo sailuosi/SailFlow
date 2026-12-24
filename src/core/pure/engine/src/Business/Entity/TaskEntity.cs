@@ -224,6 +224,14 @@ namespace sailflow.data
         public string Msg { get; set; }
 
         /// <summary>
+        /// 本席表态（列 <c>tk_aprv_state</c>），见 <see cref="sailflow.utils.ApprovalStatusEnum"/>。
+        /// -1=Refused 反对；0/null=Null 未表态；1=Agreed 同意；2=Abstain 弃权。
+        /// Leave 按任务计票；与活动 <c>ai_aprv_state</c> 节点摘要分立，后办人不得改写先办人席位。
+        /// </summary>
+        [SooColumn(Name = "tk_aprv_state")]
+        public short? ApprovalStatus { get; set; }
+
+        /// <summary>
         /// 行级扩展参数（列 <c>tk_row_para</c>，varchar 1000）；对齐 ddflow RowPara。
         /// </summary>
         [SooColumn(Name = "tk_row_para", Length = 1000)]

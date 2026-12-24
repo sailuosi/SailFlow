@@ -6,6 +6,8 @@ using sailflow.hosting;
 using sailflow.utils;
 using sailflow.data;
 using sailflow.factory;
+using sailflow.xml;
+using sailflow.run;
 
 namespace sailflow.lanes;
 /// <summary>
@@ -102,21 +104,7 @@ internal static class RejectTargetResolver
         }
 
         var npc = sail.ManagerFactory.PreviousSteps;
-        bool hasGatewayNode;
-        var previousList = kit != null
-            ? npc.GetPreviousActivityInstanceList(kit, runningNode, true, out hasGatewayNode)
-            : npc.GetPreviousActivityInstanceList(runningNode, true, out hasGatewayNode);
-        if (previousList == null || previousList.Count == 0)
-        {
-            return Fail(RejectReasonCodes.RejectTargetMissing,
-                "Reject Previous: no previous task activity on execution chain.");
-        }
-        if (previousList.Count != 1)
-        {
-            return Fail(RejectReasonCodes.RejectTargetMissing,
-                "Reject Previous: multiple previous activities; unique predecessor required.");
-        }
-        var previous = previousList[0];
+        var previous = ResolvePreviousWorkItem(npc, kit, runningNode);
         if (previous == null || string.IsNullOrWhiteSpace(previous.ActivityId))
         {
             return Fail(RejectReasonCodes.RejectTargetMissing,
@@ -132,6 +120,63 @@ internal static class RejectTargetResolver
         }
 
         return Ok(previous.ActivityId, userId, userName ?? userId);
+    }
+
+    /// <summary>
+    /// 沿轨迹前驱跳过网关与非工作项，落到唯一上一办理节点。只剩开始事件则视为无上一办理岗。
+    /// </summary>
+    static ActivityInstanceEntity? ResolvePreviousWorkItem(
+        IPreviousStepChecker npc,
+        SQLBuilder kit,
+        ActivityInstanceEntity runningNode)
+    {
+        if (npc == null || runningNode == null)
+            return null;
+
+        var current = runningNode;
+        var visited = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        const int maxHops = 64;
+        for (var hop = 0; hop < maxHops; hop++)
+        {
+            if (string.IsNullOrWhiteSpace(current.ActivityInstanceId) || !visited.Add(current.ActivityInstanceId))
+                return null;
+
+            bool hasGatewayNode;
+            var previousList = kit != null
+                ? npc.GetPreviousActivityInstanceList(kit, current, true, out hasGatewayNode)
+                : npc.GetPreviousActivityInstanceList(current, true, out hasGatewayNode);
+            if (previousList == null || previousList.Count == 0)
+                return null;
+
+            var workItems = new List<ActivityInstanceEntity>();
+            ActivityInstanceEntity? hopThrough = null;
+            foreach (var ai in previousList)
+            {
+                if (ai?.ActivityType == null)
+                    continue;
+                var activityType = EnumHelper.ParseEnum<ActivityTypeEnum>(ai.ActivityType.ToString());
+                if (XPDLHelper.IsWorkItem(activityType))
+                {
+                    workItems.Add(ai);
+                    continue;
+                }
+
+                if (hopThrough == null
+                    && activityType != ActivityTypeEnum.StartNode
+                    && activityType != ActivityTypeEnum.EndNode)
+                    hopThrough = ai;
+            }
+
+            if (workItems.Count == 1)
+                return workItems[0];
+            if (workItems.Count > 1)
+                return null;
+            if (hopThrough == null)
+                return null;
+            current = hopThrough;
+        }
+
+        return null;
     }
 
     static ResolveResult ResolveSpecified(SailClient sail, FlowCommandContext context, SQLBuilder kit)

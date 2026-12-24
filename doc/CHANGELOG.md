@@ -20,6 +20,16 @@
 
 ## [Unreleased]
 
+### sailflow.pure
+
+- **任务席位**：`sf_task` 增加 `tk_aprv_state`。办结前把本席 Agreed / Refused / Abstain 写到当前待办；活动 `ai_aprv_state` 仍作节点摘要。Leave 按任务计票，后办人席位与先办人分立。旧数据缺列时，单席可回落活动态。存量库需补该列。
+- **Leave 否决嵌套驳回**：会签 `NotPassed` 同事务走 `RejectLane` 时，允许当前投票待办已办结且活动仍打开。显式驳回仍要求打开待办。
+- **驳回离开收口**：驳回回跳后离开活动记 `Completed`，同活动其余打开主办待办关闭。Specified / Starter 再驳回到该岗能找到办结实例。
+- **Previous 驳回落点**：沿轨迹跳过网关与非工作项，落到上一办理节点。首岗只剩开始事件时失败。
+- **取消兄弟支**：`cancelBrothers` 取消相邻并行兄弟活动后关闭打开主办待办，并按 roleLeave 处理协办/知会。驳回取消范围与退回相同，只动落点相邻兄弟。
+- **指定退回历史岗**：SendBack 目标若是本实例已办结工作项且不是开始事件，允许越过紧邻上一岗。默认不传目标仍落 Prev。撤回仍只撤到紧邻待办岗。
+- **退回撤回轨迹**：普通任务退回轨迹写 `Sendback`，撤回写 `Withdrawed`。驳回仍写 `Backward`。
+
 ## [1.0.6] - 2026-12-23
 
 ### sailflow.pure
