@@ -2,7 +2,9 @@
   <Project Path="sailflow.scenario.core/sailflow.scenario.core.csproj" />
   <Project Path="sailflow.scenario.engine/sailflow.scenario.engine.csproj" />
   <Project Path="sailflow.scenario.bizhooks/sailflow.scenario.bizhooks.csproj" />
+  <Project Path="sailflow.scenario.oahost/sailflow.scenario.oahost.csproj" />
   <Project Path="sailflow.scenario.cli/sailflow.scenario.cli.csproj" />
   <Project Path="sailflow.scenario.tests/sailflow.scenario.tests.csproj" />
+  <Project Path="sailflow.scenario.oahost.tests/sailflow.scenario.oahost.tests.csproj" />
   <Project Path="sailflow.scenario.wpf/sailflow.scenario.wpf.csproj" />
 </Solution>

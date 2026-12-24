@@ -3,7 +3,7 @@
   "suite": "engine",
   "title": "Race 认领：独占后旁人待办关闭，认领人办结",
   "mapsTo": "OA 专题-认领",
-  "tags": ["takeOn", "race", "claim"],
+  "tags": ["takeOn", "race", "claim", "query"],
   "process": {
     "ref": "../C02-race-signforward-flood/process.bpmn.xml",
     "processId": "b1e0e001-5eed-4000-8000-0000000000c2",
@@ -24,12 +24,49 @@
       "actor": "applicant",
       "args": { "toActors": ["racer1", "racer2"] }
     },
+    { "id": "q1", "verb": "queryReady", "actor": "racer1" },
+    { "id": "q2", "verb": "queryReady", "actor": "racer2" },
     { "id": "s2", "verb": "takeOn", "actor": "racer1" },
+    { "id": "q3", "verb": "queryReady", "actor": "racer1" },
+    { "id": "q4", "verb": "queryReady", "actor": "racer2" },
     { "id": "s3", "verb": "approve", "actor": "racer1" }
   ],
   "expect": {
     "processInstance": { "status": "completed" },
-    "openTasks": { "count": 0 }
+    "openTasks": { "count": 0 },
+    "queries": [
+      {
+        "stepId": "q1",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["racer1"],
+        "activityIds": ["UserTask_1"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q2",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["racer2"],
+        "activityIds": ["UserTask_1"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q3",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["racer1"],
+        "excludesActors": ["racer2"],
+        "activityIds": ["UserTask_1"],
+        "taskState": "waiting"
+      },
+      {
+        "stepId": "q4",
+        "verb": "queryReady",
+        "empty": true,
+        "count": 0
+      }
+    ]
   },
   "options": { "keepOnFailure": true }
 }

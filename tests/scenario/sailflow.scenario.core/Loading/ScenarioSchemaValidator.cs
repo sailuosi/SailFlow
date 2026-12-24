@@ -14,8 +14,9 @@ public static class ScenarioSchemaValidator
         if (string.IsNullOrWhiteSpace(package.Suite))
             errors.Add("suite required");
         else if (!string.Equals(package.Suite, "engine", StringComparison.OrdinalIgnoreCase)
-                 && !string.Equals(package.Suite, "bizhooks", StringComparison.OrdinalIgnoreCase))
-            errors.Add("suite must be engine|bizhooks");
+                 && !string.Equals(package.Suite, "bizhooks", StringComparison.OrdinalIgnoreCase)
+                 && !string.Equals(package.Suite, "oahost", StringComparison.OrdinalIgnoreCase))
+            errors.Add("suite must be engine|bizhooks|oahost");
         if (string.IsNullOrWhiteSpace(package.Title))
             errors.Add("title required");
         if (package.Process is null)

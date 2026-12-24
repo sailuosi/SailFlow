@@ -11,7 +11,7 @@
 | 字段 | 类型 | 必需 | 说明 |
 |------|------|------|------|
 | `id` | string | 是 | 稳定主键；建议与目录名一致 |
-| `suite` | `"engine"` \| `"bizhooks"` | 是 | 须与所在目录套件一致 |
+| `suite` | `"engine"` \| `"bizhooks"` \| `"oahost"` | 是 | 须与所在目录套件一致 |
 | `title` | string | 是 | 短标题（可中文） |
 | `description` | string | 否 | 较长说明 |
 | `mapsTo` | string | 否 | 如 `专题测试 S1` |
@@ -96,7 +96,7 @@
 | `takeOn` / `claim` | 认领（Race 独占） | 无目标人 |
 | `delegate` | 委派（办结回转） | `toActor` |
 | `addAssignee` / `addAssist` / `addInform` | 加人 / 协办 / 知会 | `toActors` |
-| `urge` | 催办（不改待办态） | 当前办理人 TaskId |
+| `urge` | 催办（不改待办态） | 当前办理人 TaskId；Host 允许对任意打开待办代催 |
 | `suspend` | 挂起 | 当前办理人 TaskId |
 | `resume` | 恢复 | 按 ProcessInstanceId；可无打开待办 |
 | `cancel` | 取消实例 | 按 ProcessInstanceId 或 BizPK+ProcessId |
@@ -110,7 +110,10 @@
 | `runAuto` | 自动推进捕获/服务节点 | `nextAssignee` / `nextAssignees`；定时捕获须 DueAt 已到期；条件捕获须实例变量满足表达式 |
 | `consumeMessage` | MQ 消费推进消息捕获 | `messageTopic`；挂起捕获上组装 `MessageRunnerView` 后 `ConsumeMessage` |
 | `consumeSignal` | MQ 广播消费拉起信号开始 | `signalTopic` + 首岗 `assignee`；Host 可种子 `sf_job_detail` Subscribed |
-| `copyto` | 抄送产品通道 | `toActor` / `toActors`；写入 `sf_proc_copyto` 并点火 `OnCopytoCreated` |
+| `copyto` | 抄送产品通道 | `toActor` / `toActors`；写入 `sf_proc_copyto` 并点火 `OnCopytoCreated`；无打开待办时仍可按实例抄送 |
+| `seedSurrogate` | oahost：写入委托 | `grantor` / `agent`（actors 键或 userId）；`startAt` / `endAt`（UTC） |
+| `forceDue` | oahost：拨到期 | 无；把本实例 Waiting 待办 `DueAt` 拨到过去 |
+| `runHostJobs` | oahost：同步跑一轮宿主作业 | 无；`TickOnce` 消费 AutoApprove 锚点与超时策略，不启后台循环 |
 | `queryReady` | 只读：个人待办分页 | `pageSize` / `pageIndex`；强制 actor→UserId + 本运转 BizPK |
 | `queryCompleted` | 只读：个人已办分页 | 同 `queryReady` |
 | `queryTaskView` | 只读：办理页 TaskView + `IsLastTask` | 按 BizPK+ProcessId+UserId 取我的待办，再按 TaskId 取视图 |
@@ -295,7 +298,7 @@
 - [ ] `process.file` 或 `ref` 文件存在  
 - [ ] 每个 step 的 `actor` 能在 `seed.actors` 解析（豁免规则除外）  
 - [ ] `query*` 步必须有 `id` 与 `actor`  
-- [ ] `expect` 至少包含对应该 suite 的有意义块（engine 建议有实例或任务；bizhooks 建议有 `hooks`）  
+- [ ] `expect` 至少包含对应该 suite 的有意义块（engine / oahost 建议有实例或任务；bizhooks 建议有 `hooks`）  
 - [ ] 未知顶层字段：v1 **警告不失败**（便于向前兼容）
 
 ---

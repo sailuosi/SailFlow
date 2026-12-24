@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:sf="http://www.sailflow.com/schema/sf"
+  id="Definitions_O07"
+  targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_b1e0e0015eed40008000000000000a07" name="O07 ApproveType Auto" isExecutable="true" sf:code="O07_APPROVE_TYPE" sf:version="1">
+    <bpmn:startEvent id="StartEvent_1" name="开始">
+      <bpmn:outgoing>Flow_s_t1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="UserTask_1" name="一审">
+      <bpmn:incoming>Flow_s_t1</bpmn:incoming>
+      <bpmn:outgoing>Flow_t1_t2</bpmn:outgoing>
+      <bpmn:extensionElements>
+        <sf:assigneeResolve type="" selectModel="Pick" params="{}" />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
+        <sf:NodePolicy json="{&quot;approveType&quot;:2}" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:userTask id="UserTask_2" name="二审">
+      <bpmn:incoming>Flow_t1_t2</bpmn:incoming>
+      <bpmn:outgoing>Flow_t2_e</bpmn:outgoing>
+      <bpmn:extensionElements>
+        <sf:assigneeResolve type="FixedUsers" selectModel="Fixed" params='{"userIds":["u-fix-o07"],"userNames":["固定人"]}' />
+        <sf:leaveJudge type="Collaborate" completeRate="1" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:endEvent id="EndEvent_1" name="结束">
+      <bpmn:incoming>Flow_t2_e</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_s_t1" sourceRef="StartEvent_1" targetRef="UserTask_1" />
+    <bpmn:sequenceFlow id="Flow_t1_t2" sourceRef="UserTask_1" targetRef="UserTask_2" />
+    <bpmn:sequenceFlow id="Flow_t2_e" sourceRef="UserTask_2" targetRef="EndEvent_1" />
+  </bpmn:process>
+</bpmn:definitions>

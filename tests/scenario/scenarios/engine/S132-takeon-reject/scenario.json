@@ -1,0 +1,62 @@
+{
+  "id": "S132-takeon-reject",
+  "suite": "engine",
+  "title": "Race 认领后拒签：按驳回落到上一岗",
+  "mapsTo": "单人签收 / 拒签=驳回",
+  "tags": ["takeOn", "race", "reject", "query"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000132",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "发起人" },
+      "approver1": { "userId": "u-a1", "userName": "一审" },
+      "racer1": { "userId": "u-r1", "userName": "乙" },
+      "racer2": { "userId": "u-r2", "userName": "丙" }
+    },
+    "businessKey": "S132"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver1" } },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "approver1",
+      "args": { "toActors": ["racer1", "racer2"] }
+    },
+    { "id": "s3", "verb": "takeOn", "actor": "racer1" },
+    { "id": "q1", "verb": "queryReady", "actor": "racer1" },
+    { "id": "q2", "verb": "queryReady", "actor": "racer2" },
+    { "id": "s4", "verb": "reject", "actor": "racer1" },
+    { "id": "q3", "verb": "queryReady", "actor": "approver1" },
+    { "id": "q4", "verb": "queryReady", "actor": "racer1" },
+    { "id": "q5", "verb": "queryReady", "actor": "racer2" }
+  ],
+  "expect": {
+    "processInstance": { "status": "running" },
+    "openTasks": { "count": 1, "containsActors": ["approver1"], "containsActivityIds": ["UserTask_1"] },
+    "queries": [
+      {
+        "stepId": "q1",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["racer1"],
+        "excludesActors": ["racer2"],
+        "activityIds": ["UserTask_2"]
+      },
+      { "stepId": "q2", "verb": "queryReady", "empty": true, "count": 0 },
+      {
+        "stepId": "q3",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["approver1"],
+        "activityIds": ["UserTask_1"]
+      },
+      { "stepId": "q4", "verb": "queryReady", "empty": true, "count": 0 },
+      { "stepId": "q5", "verb": "queryReady", "empty": true, "count": 0 }
+    ]
+  },
+  "options": { "keepOnFailure": true }
+}

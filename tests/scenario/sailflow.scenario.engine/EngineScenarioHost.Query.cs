@@ -6,7 +6,7 @@ using sailflow.utils;
 
 namespace sailflow.scenario.engine;
 
-public sealed partial class EngineScenarioHost
+public partial class EngineScenarioHost
 {
     void ExecuteQuery(ScenarioStep step, ScenarioActor actor, RunContext ctx)
     {

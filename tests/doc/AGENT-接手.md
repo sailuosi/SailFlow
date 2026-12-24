@@ -11,7 +11,7 @@
 
 1. 库：**SQLite 共用一个库文件**；每用例独立 **流程实例 id**；Cleanup **按实例 id 级联删除**（可 `--keep` 跳过删除）。  
 2. 调用：**进程内直调**引擎 API。  
-3. 两套件：`engine`（表终态）+ `bizhooks`（回写钩子账本；形式不定死）。  
+3. 三套件：`engine`（表终态）+ `bizhooks`（回写钩子账本；形式不定死）+ `oahost`（OA 宿主委托/超时/同人跳过；net10）。  
 4. **一场景一目录数据包**，**不是**一场景一 exe。  
 5. 每场景 **一次终态断言**（不默认逐步 Assert）。  
 6. 主入口：**CLI / xUnit**；WPF 仅可选壳。  
@@ -23,8 +23,8 @@
 ## 当前进度
 
 - **规格已写**（含主骨架专章）。  
-- **引擎套件可跑**（`--all` 133 场景）：含 S13 Prepare、S19 综合复杂路由、S31–S115 认领/Leave/生命周期/网关/撤回跳转/驳回四态/串行会签/并行办理/抢办/主办协办/主办协办知会自选/加权票签/加签四型全路径/修订返签/办结终止取消作废后返签/消息·信号·定时·条件捕获/XOR 默认支·复合表达式/定时·条件·信号开始/Script·Service/中间·结束信号·消息 throw/MQ ConsumeMessage·ConsumeSignal、**Q01–Q06 查询读模型**、OA 可配置行为 S94–S115、分支条件与办理人钩子 S116–S131 等（另 S01b experimental）。  
-- **bizhooks**（H01–H29）；**xUnit** 672 条（engine.tests net8 510 + 场景包装 162）。  
+- **引擎套件可跑**（`--all` 138 场景）：含 S13 Prepare、S19 综合复杂路由、S31–S115 认领/Leave/生命周期/网关/撤回跳转/驳回四态/串行会签/并行办理/抢办/主办协办/主办协办知会自选/加权票签/加签四型全路径/修订返签/办结终止取消作废后返签/消息·信号·定时·条件捕获/XOR 默认支·复合表达式/定时·条件·信号开始/Script·Service/中间·结束信号·消息 throw/MQ ConsumeMessage·ConsumeSignal、**Q01–Q06 查询读模型**、OA 可配置行为 S94–S115、分支条件与办理人钩子 S116–S131、办理特点缺口 S132–S136 等（另 S01b experimental）。  
+- **bizhooks**（H01–H31）；**oahost**（O01–O07，net10）；engine+bizhooks xUnit 场景包装 **169**；oahost 另跑 `sailflow.scenario.oahost.tests`。  
 - 引擎缺陷登记：[doc/sail/bugs](../../doc/sail/bugs/README.md)。B-2026-1224-A 至 G 已关闭。  
 - 条件/办理人钩子：Host 挂 Prepare、`S120_FILTER` NextStep Filter、`ScenarioDuty` 回调、S128 办理人 Filter。未点名下一岗时仍写入 `NextActivityPerformers` 键（空名单），供 Fixed 等设计期 Resolve；引擎用 `ContainsKey` 决定是否走该出口。
 - **阶段 4**：`--tag` / `--parallel` / `validate` / 快照 / WPF / `workbenchHint`。  

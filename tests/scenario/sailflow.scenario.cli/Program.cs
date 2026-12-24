@@ -6,15 +6,16 @@ using sailflow.scenario.core.Model;
 using sailflow.scenario.core.Pipeline;
 using sailflow.scenario.core.Reporting;
 using sailflow.scenario.engine;
+using sailflow.scenario.oahost;
 
 static int Usage()
 {
     Console.WriteLine("""
         Usage:
-          run --suite engine|bizhooks --scenario <id> [options]
-          run --suite engine|bizhooks --all [--tag <t>] [--parallel [n]] [options]
+          run --suite engine|bizhooks|oahost --scenario <id> [options]
+          run --suite engine|bizhooks|oahost --all [--tag <t>] [--parallel [n]] [options]
           run --all-suites [--tag <t>] [--parallel [n]] [options]
-          validate --suite engine|bizhooks [--all|--scenario <id>]
+          validate --suite engine|bizhooks|oahost [--all|--scenario <id>]
           validate --all-suites
 
         Options:
@@ -31,7 +32,7 @@ static int Usage()
 
         Defaults:
           scenarios: <repo>/tests/scenario/scenarios
-          db: .runs/scenario.db | .runs/bizhooks.db
+          db: .runs/scenario.db | .runs/bizhooks.db | .runs/oahost.db
         """);
     return 2;
 }
@@ -116,7 +117,7 @@ else
 
 var scenarioRoot = FindScenarioRoot();
 var scenariosRoot = Path.Combine(scenarioRoot, "scenarios");
-var suites = allSuites ? new[] { "engine", "bizhooks" } : new[] { suite! };
+var suites = allSuites ? new[] { "engine", "bizhooks", "oahost" } : new[] { suite! };
 
 var exit = 0;
 ScenarioRunResult? last = null;
@@ -248,7 +249,7 @@ static async Task<int> ValidateMain(string[] args)
 
     var scenarioRoot = FindScenarioRoot();
     var scenariosRoot = Path.Combine(scenarioRoot, "scenarios");
-    var suites = allSuites ? new[] { "engine", "bizhooks" } : new[] { suite! };
+    var suites = allSuites ? new[] { "engine", "bizhooks", "oahost" } : new[] { suite! };
     var exit = 0;
     foreach (var s in suites)
     {
@@ -311,24 +312,36 @@ static (IScenarioHost Host, IScenarioAssertor Assertor) CreateSuite(string suite
         return (host, assertor);
     }
 
-    throw new InvalidOperationException($"Unknown suite '{suite}'. Use engine or bizhooks.");
+    if (string.Equals(suite, "oahost", StringComparison.OrdinalIgnoreCase))
+    {
+        var (host, assertor) = OaHostHostFactory.Create();
+        return (host, assertor);
+    }
+
+    throw new InvalidOperationException($"Unknown suite '{suite}'. Use engine, bizhooks or oahost.");
 }
 
 static string ResolveDbPath(string scenarioRoot, string suite, string? explicitDb)
 {
     if (!string.IsNullOrWhiteSpace(explicitDb))
         return explicitDb!;
-    var file = string.Equals(suite, "bizhooks", StringComparison.OrdinalIgnoreCase)
-        ? "bizhooks.db"
-        : "scenario.db";
+    var file = suite.ToLowerInvariant() switch
+    {
+        "bizhooks" => "bizhooks.db",
+        "oahost" => "oahost.db",
+        _ => "scenario.db"
+    };
     return Path.Combine(scenarioRoot, ".runs", file);
 }
 
 static string ResolveParallelDbPath(string scenarioRoot, string suite, int workerIndex)
 {
-    var name = string.Equals(suite, "bizhooks", StringComparison.OrdinalIgnoreCase)
-        ? "bizhooks"
-        : "scenario";
+    var name = suite.ToLowerInvariant() switch
+    {
+        "bizhooks" => "bizhooks",
+        "oahost" => "oahost",
+        _ => "scenario"
+    };
     return Path.Combine(scenarioRoot, ".runs", "parallel", $"{name}-w{workerIndex}.db");
 }
 

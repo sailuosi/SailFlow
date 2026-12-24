@@ -1,0 +1,43 @@
+{
+  "id": "S136-urge-applicant",
+  "suite": "engine",
+  "title": "申请人催办当前办理岗：不改待办态",
+  "mapsTo": "催办",
+  "tags": ["urge", "lifecycle", "query"],
+  "process": {
+    "ref": "../S08-sendback-resend/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000136",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver1": { "userId": "u-a1", "userName": "乙" },
+      "approver2": { "userId": "u-a2", "userName": "丙" }
+    },
+    "businessKey": "S136"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver1" } },
+    { "id": "s2", "verb": "approve", "actor": "approver1", "args": { "nextAssignee": "approver2" } },
+    { "id": "s3", "verb": "urge", "actor": "applicant" },
+    { "id": "q1", "verb": "queryReady", "actor": "approver2" },
+    { "id": "s4", "verb": "approve", "actor": "approver2" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 },
+    "queries": [
+      {
+        "stepId": "q1",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["approver2"],
+        "excludesActors": ["applicant", "approver1"],
+        "activityIds": ["UserTask_2"],
+        "taskState": "waiting"
+      }
+    ]
+  },
+  "options": { "keepOnFailure": true }
+}

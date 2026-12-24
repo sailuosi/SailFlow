@@ -211,6 +211,7 @@ public sealed class AutoApproveAnchorWorker
             UserName = anchor.PreferUserName ?? task!.SignName ?? userId,
             ProcessId = anchor.ProcessId ?? task.ProcessId,
             Version = string.IsNullOrWhiteSpace(anchor.Version) ? versionHint : anchor.Version,
+            ProcessInstanceId = anchor.ProcessInstanceId ?? task.ProcessInstanceId,
             TaskId = task.TaskId,
             BizChannel = task.BizChannel,
             BizPK = task.BizPK,
@@ -224,6 +225,7 @@ public sealed class AutoApproveAnchorWorker
         };
         // P1-R3-4：系统 Job 写 trackSource 须 Elevate，引擎才承认非 User 归因
         context.ElevateAdminOps();
+        AttachDesignNextHops(wf, context);
         var exec = wf.RunProcess(context);
 
         ct.ThrowIfCancellationRequested();
@@ -434,6 +436,41 @@ public sealed class AutoApproveAnchorWorker
         {
             return "1";
         }
+    }
+
+    /// <summary>
+    /// 系统代办 Run 须写入下一跳活动键。引擎按 <c>NextActivityPerformers.ContainsKey</c> 过滤下一树；
+    /// 空名单交给设计期 Resolve（与人工同意未点名下一岗同口径）。
+    /// </summary>
+    public static void AttachDesignNextHops(IWorkflowService wf, FlowCommandContext context)
+    {
+        ArgumentNullException.ThrowIfNull(wf);
+        ArgumentNullException.ThrowIfNull(context);
+        if (context.NextActivityPerformers is { Count: > 0 })
+            return;
+
+        IList<NodeView> next;
+        try
+        {
+            next = wf.GetNextActivityTree(context, context.Conditions) ?? Array.Empty<NodeView>();
+        }
+        catch
+        {
+            next = Array.Empty<NodeView>();
+        }
+
+        var map = new Dictionary<string, PerformerList>(StringComparer.OrdinalIgnoreCase);
+        foreach (var node in next)
+        {
+            if (node is null || string.IsNullOrWhiteSpace(node.ActivityId))
+                continue;
+            map[node.ActivityId] = new PerformerList();
+        }
+
+        if (map.Count == 0)
+            map["EndEvent_1"] = new PerformerList();
+
+        context.NextActivityPerformers = map;
     }
 
     /// <summary>策略码 → Track.Source，供批示墙落款「系统」+ Source 角标。</summary>

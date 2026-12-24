@@ -15,6 +15,9 @@
 
 ### tests/scenario
 
+- 补 18 条办理特点场景：**S31** 认领后核对认领人待办与旁人 Inbox 空；新增 **S132** / **S133** 认领后拒签按驳回、撤销签收按退回；**S134** 二审退回申请人；**S135** 二审 Close 办结；**S136** 申请人催当前岗。**H30** 办结后抄送、**H31** 重复抄送。引擎 Host 的 `urge` 允许对任意打开待办催办。
+- 新增 **oahost** 套件（net10）：挂委托 Filter、超时盖章、自动过 Hook；同步 `TickOnce`，不启 JobWorker 循环。动词 `seedSurrogate` / `forceDue` / `runHostJobs`。**O01–O07** 覆盖委托窗内/窗外、超时同意/拒绝/提醒、同人跳过、`approveType=2` 自动通过。CLI `--all-suites` 计入 oahost。`skipExpression` 仍落盘未消费，不立场景。
+- OA Demo 的 NodePolicy 作业抽出可同步调用的 `TickOnce`；超时同意与策略代办 `RunProcess` 写入 `ProcessInstanceId` 与下一跳键，系统代办才能离开本岗。
 - 引擎缺陷 **B-2026-1224-A 至 G** 关闭后，钉住场景按产品期望通过。**S08** / **S94** 轨迹断言改为 `sendback`；**S45** 补 tracks=`withdrawed`。驳回 **S07** 仍为 `backward`。
 - 补分支条件与办理人钩子场景 **S116–S131**：XOR 空袋负向、`seed.variables`、Prepare 不覆盖请求袋、NextStep Filter 禁用出口、Or 双支/默认支、XOR 双真 priority、FixedUsers / ProcessRelative Starter·PrevSender / BusinessCallback / Expression / JobRelative / UnitMap、办理人 Filter 去人。既有 **S12 / S12b / S13 / S43 / S62 / S70 / S70b** 加预览排除未命中支与对侧 Inbox 空。Host 挂 `S13_PREPARE` Prepare、`S120_FILTER` Filter、`ScenarioDuty` 回调、S128 去人 Filter；未点名下一岗时仍写入下一跳键，空名单交给设计期 Resolve。查询断言补 `excludesNextActivityIds` / `nextDisabledActivityIds` / `nextUserIds`。
 - 补 OA 可配置行为场景 **S112–S115**：GroupRace 认领只旁关同组、沟通未阅办时驳回/退回失败、Captain 认领负向、并行驳回 `cancelBrothers`。

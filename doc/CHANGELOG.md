@@ -22,6 +22,7 @@
 
 ### sailflow.pure
 
+- **AutoApprove 代办前进**：消费 `AssigneeAutoApprove` 锚点时 `RunProcess` 带上 `ProcessInstanceId`，并写入设计期下一跳活动键（空名单交给 Resolve）。系统代办才能按引擎 `ContainsKey` 过滤走出本岗，不再因缺实例键或下一跳键停在 ContinueForward。
 - **任务席位**：`sf_task` 增加 `tk_aprv_state`。办结前把本席 Agreed / Refused / Abstain 写到当前待办；活动 `ai_aprv_state` 仍作节点摘要。Leave 按任务计票，后办人席位与先办人分立。旧数据缺列时，单席可回落活动态。存量库需补该列。
 - **Leave 否决嵌套驳回**：会签 `NotPassed` 同事务走 `RejectLane` 时，允许当前投票待办已办结且活动仍打开。显式驳回仍要求打开待办。
 - **驳回离开收口**：驳回回跳后离开活动记 `Completed`，同活动其余打开主办待办关闭。Specified / Starter 再驳回到该岗能找到办结实例。

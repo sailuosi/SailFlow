@@ -26,7 +26,7 @@ using TriggerTypeEnum = sailflow.xml.TriggerTypeEnum;
 namespace sailflow.scenario.engine;
 
 /// <summary>引擎套件 Host：按 SQLite 路径进程级复用 SailClient（套件可各用一库）。</summary>
-public sealed partial class EngineScenarioHost : IScenarioHost
+public partial class EngineScenarioHost : IScenarioHost
 {
     static readonly object Gate = new();
     static readonly Dictionary<string, SharedEnv> Envs = new(StringComparer.OrdinalIgnoreCase);
@@ -49,7 +49,13 @@ public sealed partial class EngineScenarioHost : IScenarioHost
     /// <summary>EnsureProcess 之后回调（如按 options 打开 Notifier 抑制）。</summary>
     public Action<ScenarioPackage>? OnPackageReady { get; set; }
 
-    SailClient Client => _env?.Client
+    /// <summary>Build 前追加 Host 特性（超时打戳、自动过 Hook 等）。须在该库路径首次 EnsureEnvironment 前设置。</summary>
+    public Action<SailClientBuilder>? ConfigureBuilderExtra { get; set; }
+
+    /// <summary>Client Build 完成后回调（挂办理人 Filter、建宿主表）。</summary>
+    public Action<SailClient>? OnClientReady { get; set; }
+
+    protected SailClient Client => _env?.Client
         ?? throw new InvalidOperationException("Call EnsureEnvironment first.");
 
     ScenarioResourceService Resource => _env?.Resource
@@ -58,7 +64,7 @@ public sealed partial class EngineScenarioHost : IScenarioHost
     ScenarioLogCapture Log => _env?.Log
         ?? throw new InvalidOperationException("Call EnsureEnvironment first.");
 
-    IWorkflowService Wf => new WorkflowService(Client);
+    protected IWorkflowService Wf => new WorkflowService(Client);
 
     WorkflowQueryService Queries => new(Client);
 
@@ -97,7 +103,7 @@ public sealed partial class EngineScenarioHost : IScenarioHost
             var log = new ScenarioLogCapture();
             var extra = ConfigureServicesExtra;
 
-            var client = SailConfigBizExtensions.CreateBuilder(configuration)
+            var builder = SailConfigBizExtensions.CreateBuilder(configuration)
                 .UseDatabase(db)
                 .UseBizJson()
                 .UseBizAssignees()
@@ -151,8 +157,10 @@ public sealed partial class EngineScenarioHost : IScenarioHost
                         }
                     });
                     extra?.Invoke(s);
-                })
-                .Build();
+                });
+            ConfigureBuilderExtra?.Invoke(builder);
+            var client = builder.Build();
+            OnClientReady?.Invoke(client);
 
             var env = new SharedEnv { Client = client, Resource = resource, Log = log };
             Envs[full] = env;
@@ -268,7 +276,7 @@ public sealed partial class EngineScenarioHost : IScenarioHost
         }
     }
 
-    public void ExecuteStep(ScenarioStep step, StepOverrides? overrides, RunContext ctx)
+    public virtual void ExecuteStep(ScenarioStep step, StepOverrides? overrides, RunContext ctx)
     {
         var verb = step.Verb.Trim();
         var actorKey = overrides?.Actor ?? step.Actor;
@@ -343,7 +351,7 @@ public sealed partial class EngineScenarioHost : IScenarioHost
                 ExecuteAssigneeTargets(step, actor, ctx, b => b.AddInform(), "addInform");
                 break;
             case "urge":
-                ExecuteTaskVerb(step, actor, ctx, b => b.Urge(), "urge");
+                ExecuteTaskVerb(step, actor, ctx, b => b.Urge(), "urge", allowPickAnyOpenTask: true);
                 break;
             case "copyto":
                 ExecuteCopyto(step, actor, ctx);
@@ -1016,10 +1024,11 @@ public sealed partial class EngineScenarioHost : IScenarioHost
         ScenarioActor actor,
         RunContext ctx,
         Func<RunBuilder, WfExecutedResult> invoke,
-        string verbName)
+        string verbName,
+        bool allowPickAnyOpenTask = false)
     {
         _ = step;
-        var command = BuildTaskCommand(actor, ctx);
+        var command = BuildTaskCommand(actor, ctx, allowPickAnyOpenTask);
         var exec = invoke(Client.CreateRunBuilder(command));
         EnsureSuccess(exec, verbName);
     }
@@ -2115,7 +2124,7 @@ public sealed partial class EngineScenarioHost : IScenarioHost
         }
     }
 
-    static string? TryGetArg(ScenarioStep step, string name)
+    protected static string? TryGetArg(ScenarioStep step, string name)
     {
         if (step.Args is null || !step.Args.TryGetValue(name, out var el))
             return null;

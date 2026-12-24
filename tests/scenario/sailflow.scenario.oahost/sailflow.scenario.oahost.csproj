@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>sailflow.scenario.oahost</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\sailflow.scenario.core\sailflow.scenario.core.csproj" />
+    <ProjectReference Include="..\sailflow.scenario.engine\sailflow.scenario.engine.csproj" />
+    <ProjectReference Include="..\..\..\src\biz\host\sailflow.biz.csproj" />
+    <ProjectReference Include="..\..\..\samples\demos\oa\backend\sailflow\SleveenAdmin.Sailflow.csproj" />
+  </ItemGroup>
+
+</Project>
