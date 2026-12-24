@@ -4,55 +4,177 @@
 
 <h1 align="center">sailflow</h1>
 
-<p align="center"><b>插件式 · 可插拔 · 多数据库 · .NET 6 / 8 / 10</b><br/>工作流引擎 · 场景测试工作台</p>
+<p align="center"><b>插件式 · 可插拔 · 多数据库 · .NET 6 / 8 / 10</b><br/>工作流引擎</p>
 
 > **致敬 [Slickflow](https://github.com/besley/slickflow)**  
-> 本仓库基于开源工作流引擎 [Slickflow](https://github.com/besley/slickflow) 二次改造而来。感谢 Besley / 杭州砺工科技及社区的杰出贡献。原项目采用 MIT 协议，源授权说明见 [NOTICE](./NOTICE)。
+> 本仓库基于开源工作流引擎 [Slickflow](https://github.com/besley/slickflow) 二次改造而来。感谢 Besley / 杭州砺工科技及社区的贡献。原项目采用 MIT 协议，源授权说明见 [NOTICE](./NOTICE)。此后持续独立演进，不再同步上游源码。
 
-自研流程引擎。**NuGet 正式版 1.0.6**（2026-12-23）：中国式办理动词面与 Assignee / Leave / NextStep / Join·迟到令牌 / 回调插槽已立住。相对上游 Slickflow 已完成数据层、结构与前端改造，此后**持续独立演进**，不再同步上游源码。
+## 简介
 
-安装（推荐宿主入口）：
+sailflow 为业务流程自动化提供底层支撑。引擎按 **pure / ext / biz** 分层，宿主用 `UseXxx` 按需挂载算人、表单、规则、消息、归档等能力；办理命令覆盖中国式 OA 常见动词，多人离开、下一跳路由、Gate / Hook / Notifier 与存储插槽可单独扩展。样例宿主 `samples/demos/oa` 把设计、发起、待办与监控接到同一套引擎契约上，场景套件用 SQLite 直调引擎核对运转终态。
+
+**NuGet 正式版 1.0.6**（2026-12-23）。能力基准见 [doc/sail](./doc/sail/README.md)；宿主 Agent 接入见 [doc/skills](./doc/skills/README.md)。
+
+（一）流程引擎
+
+引擎以 `SailClient` 建环境，经 `WorkflowService` 发起、推进、退回、跳转与关闭实例。BPMN 扩展前缀为 `sf:`，覆盖参与者、表单、会签、通知与办理人配置。用户任务在创建前走待办人管道算人，办结时按 Leave 判定能否离开节点；网关、自动节点、子流程与消息 / 信号 / 定时捕获由 Mediator 执行。同步命令长期保留，Hook 可走同步或 Outbox 异步 Drain。查询侧提供下一跳树、上一跳候选、任务视图，以及分页待办 / 已办 / 实例。
+
+（二）流程设计与办理壳
+
+样例宿主提供图形化流程设计：拖拽开始、审批、网关、自动节点与结束事件，配置办理人、离开规则、连线条件与节点策略。办理页按节点码表露出通过、驳回、退回、加签、转办、沟通、抄送等按钮；待办、已办、抄送箱与监控由宿主聚合。引擎不内置门户，也不把工作台菜单下沉为内核 API；宿主组合 `GetTaskView`、下一跳与字段权即可形成办理页。产品壳见宿主仓 **sleveen-admin**。
+
+（三）事项运行与扩展
+
+事项运行围绕当前待办、已办与管理动作展开。加减签、认领、催办、委托时段、节点超时由引擎命令或宿主 Filter / Job 落地。业务系统经 Gate 拦截、Hook 回写、Notifier 推送接入；组织主数据走 Lookup，引擎不内置组织中台表。冷热归档与分表按需挂载，热路径默认只碰热表。
+
+## 开源与安装
+
+推荐宿主入口：
 
 ```bash
 dotnet add package sailflow.biz --version 1.0.6
 ```
 
-仅引擎骨架或可选实现层：`sailflow.pure` / `sailflow.ext`。包说明与打包步骤见 [packfile/readme.md](./packfile/readme.md)；能力基准见 [doc/sail](./doc/sail/README.md)。
+只要引擎骨架用 `sailflow.pure`；可选实现层用 `sailflow.ext`。包说明与打包步骤见 [packfile/readme.md](./packfile/readme.md)。
 
-更新日志分两份：纳入 NuGet 打包的引擎改动必须记入 [doc/CHANGELOG.md](./doc/CHANGELOG.md)；场景、Demo 等其余主要功能点记入 [CHANGELOG.md](./CHANGELOG.md)。
+更新日志分两份：纳入 NuGet 打包的引擎改动记入 [doc/CHANGELOG.md](./doc/CHANGELOG.md)；场景、Demo 等其余主要功能点记入 [CHANGELOG.md](./CHANGELOG.md)。
 
-**宿主 Agent 接入**：把 [doc/skills](./doc/skills/README.md) 挂到宿主 `.cursor/skills/`（或 AGENTS 指过去）；总入口 [sailflow-host](./doc/skills/sailflow-host/SKILL.md)。
+## 源码目录
 
----
-
-## 场景运转测试（质量门禁）
-
-仓库根 [`tests/`](./tests/README.md) 集中全部测试面：
-
-| 入口 | 说明 |
-|------|------|
-| [tests/scenario](./tests/scenario/README.md) | **场景运转层**（SQLite + 直调）；CLI / xUnit / 可选 WPF；双套件 `engine` + `bizhooks` |
-| [tests/doc](./tests/doc/README.md) | 场景规格、覆盖面与 Agent 接手卡 |
-| [tests/sailflow.engine.tests](./tests/sailflow.engine.tests/) | 单元/局部契约（xUnit） |
-| [tests/Module.External.Tests](./tests/Module.External.Tests/) | `samples/demos/hooks` 控制台联调（非 CI 主路径） |
-
-**功能改进后必须跑通全部场景套件**（引擎语义、办理动词、插槽、表终态、业务钩子等改动合并前）：
-
-```bash
-dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
+```text
+src/core/pure -- 引擎骨架与契约（禁止重型 NuGet）
+ ├── basis -- mooSQL 数据访问
+ ├── baseHub -- 资源与表单枢纽
+ ├── engine -- 命令、Mediator、存储契约
+ ├── assignee -- 待办人管道
+ ├── join -- 并行汇聚
+ ├── runtime -- 默认运行时扩展
+ └── AI -- AI 节点契约
+src/core/ext -- 可替换实现与重依赖
+ ├── form / action / msg / bizRule / resource / localize / data
+ └── graph -- 图能力（不进正式三包）
+src/biz -- 产品组合根
+ ├── host -- UseBiz* 默认门面
+ ├── query -- 待办 / 已办 / 实例分页
+ ├── docs -- 文档输出
+ └── AI -- AI 实现
+samples/ -- 可运行宿主（miniapi / oa / aspmvc）与 hooks 写法
+tests/ -- 场景运转、单元契约
+doc/ -- 能力基线、OA 专题、接入教程、宿主 Skill
+branding/ -- Logo 与品牌资源
+packfile/ -- NuGet 打包说明
 ```
 
-单套件 / 场景 xUnit / 单元：
+## 逻辑架构
 
-```bash
-dotnet run --project tests/scenario/sailflow.scenario.cli -- run --suite engine --all
-dotnet test tests/scenario/sailflow.scenario.tests
-dotnet test tests/sailflow.engine.tests/sailflow.engine.tests.csproj -f net8.0
+1. 引擎分为办理命令面与运行内核。命令面面向宿主办理条；内核负责算人、离开、下一跳与图执行。
+2. 引擎需要宿主提供用户、组织与鉴权。Lookup 未接时，组织相对、职务相对等算人策略无法取到真实办理人。
+3. 引擎面向 OA 办理，也面向业务系统接入：Gate 拒绝走校验通道，Hook 回写业务状态，Notifier 推送待办。
+
+```text
+Host 办理壳 / 业务系统
+        │ WorkflowService / Query
+        ▼
+Gate → 动作骨架 → Hook / Notifier
+Assignee（Resolve → Filter → Leave）· NextStep
+Mediator 图执行 · IStorage · 同事务 kit
+        │
+        ▼
+mooSQL → 业务库 / 引擎库
 ```
 
-文档侧约定见 [doc/README.md](./doc/README.md)「场景测试关联」。
+## 功能架构
 
----
+1. 办理条按钮由节点码表配置后形成；Leave 五型是模式，不是按钮。
+2. 待办人管道分算人与离开两维；业务可用 string Type 注册或覆盖策略。
+3. 下一跳路由由 Prepare、条件判定与 Filter 组成，预览与发送共用同一套出口。
+4. 表单、规则、脚本、消息、语言包、归档均以 `UseXxx` 显式启用；只引用程序集而不启用，插槽保持为空。
+5. 抄送走产品通道，不进审批票数；沟通建参与者待办并锁定源办理人，直至阅办或收回。
+6. 节点超时、时段委托、同人跳过由宿主盖章与 Job 消费；引擎提供时钟字段与被代办调用的流转命令。
+
+## 部署说明
+
+1. 引擎以 NuGet 包嵌入 .NET 宿主，也可在样例中按 ASP.NET Core 单体运行。
+2. 数据访问经 mooSQL，方言与连接由 `UseDatabase` 声明；引擎库与业务库可分离。
+3. 样例 OA 宿主默认需人工执行库表初始化，不在请求路径自动 DDL。
+4. 场景回归使用仓库内 SQLite。
+
+## 后端技术选型
+
+| 序号 | 依赖 | 版本 | 说明 |
+|------|------|------|------|
+| 1 | .NET | 6 / 8 / 10（工程另含 net11.0） | 同仓多靶 |
+| 2 | mooSQL.Ext | 8.2.1.17 | 多数据库访问 |
+| 3 | Newtonsoft.Json | 13.0.4 | 序列化 |
+| 4 | IronPython | 3.4.1 | 脚本动作（ext） |
+| 5 | RabbitMQ.Client | 6.8.1 | 消息队列（ext） |
+| 6 | NRules | 1.0.4 | 业务规则（ext） |
+| 7 | Microsoft.Extensions.* | 随目标框架 | 配置与日志抽象 |
+
+## 前端与样例选型
+
+| 序号 | 依赖 | 说明 |
+|------|------|------|
+| 1 | Vue 3 + Vite | 样例 OA 前端 |
+| 2 | Element Plus | 管理端组件 |
+| 3 | vue-bpmn | 流程图形设计 |
+| 4 | TypeScript | 前端工程 |
+
+## 数据库选型
+
+| 序号 | 工具 | 说明 |
+|------|------|------|
+| 1 | SQL Server / MySQL / PostgreSQL / SQLite 等 | 经 mooSQL 方言切换；场景测试固定 SQLite |
+| 2 | 引擎运转表 | 定义、实例、活动、待办、轨迹、变量 |
+| 3 | 宿主产品表 | 抄送、委托、超时作业等由 Host 建表 |
+
+## 引擎办理特点
+
+口径：单人签收的「拒签 / 撤销签收」按现有驳回 / 退回办理，不另做两段式承办。委托日期范围、过期任务、同人跳过由宿主套件覆盖。
+
+| 序号 | 特点名称 | 特点描述 |
+|------|----------|----------|
+| 1 | 串行办理 | 一个流程节点，多人按顺序依次收到待办，全部办完后进入下一节点 |
+| 2 | 并行办理 | 一个流程节点，多人同时收到待办，全部办完后进入下一节点 |
+| 3 | 或行办理 | 一个流程节点，无论串行或并行，任意一人办完即离开并进入下一节点 |
+| 4 | 票行办理 | 一个流程节点，多人按权重投票，达设定比例（如 60%）后进入下一节点 |
+| 5 | 单人签收 | 或签节点支持多人同时接到任务，一人认领后旁人待办关闭；拒签按驳回，撤销签收按退回 |
+| 6 | 主协办 | 并行节点可分主办、协办、知会；只有主办办结后才推进节点 |
+| 7 | 子流程 | 主流程可挂子流程，主、子流程独立办理，子件办结不误触父流程业务回写 |
+| 8 | 自动执行 | 支持 Script / Service 等自动节点，以及 `approveType` 自动通过后进入下一节点 |
+| 9 | 加减签 | 支持在当前节点增加或减少办理人；加签分前加签、后加签、并加签 |
+| 10 | 抄送 | 在办、办结后均可抄送，允许对同一实例重复抄送；抄送不产生审批待办 |
+| 11 | 重定位 | 支持将当前实例跳转到指定节点 |
+| 12 | 委托 | 支持单笔委派，以及按时段把岗位事项交给代理人办理；窗外不生成代理人待办 |
+| 13 | 催办 | 支持对在办岗位催促通知，不改变待办状态 |
+| 14 | 退回 | 支持退回上一岗发送人，也可退回申请人待办岗 |
+| 15 | 收回 | 下一手尚未办理时，发送人可撤回并重新办理 |
+| 16 | 特殊办结 | 支持在当前节点直接关闭实例，中间岗亦可办结 |
+| 17 | 过期任务 | 节点可配置到期时间；到期后由宿主作业提醒、自动同意或自动拒绝 |
+| 18 | 恢复待办 | 支持将已办结实例返签，重开最后已办人工岗 |
+
+## 引擎功能
+
+| 序号 | 功能名称 | 功能描述 |
+|------|----------|----------|
+| 1 | 插件挂载 | 一项能力对应一个 `UseXxx`，启用、建表、注册钩子内聚在扩展内 |
+| 2 | 分层发包 | `sailflow.pure` / `ext` / `biz` 三包；重依赖只出现在 ext |
+| 3 | 办理动词 | 通过、驳回、退回、返送、加签、减签、转办、委派、沟通、抄送、撤回、跳转、关闭等 |
+| 4 | 待办人策略 | 自选、固定人、发起人、上一发送人、回调、表达式、职务相对、单位映射等 |
+| 5 | 多人离开 | 会签、或签、抢办、组抢办、组会签、队长；支持否决策略与票签 |
+| 6 | 分支条件 | XOR / Or / And 网关，连线条件、默认支、优先级与下一跳 Filter |
+| 7 | 统一查询 | 待办、已办、任务视图、下一跳、上一跳、实例分页 |
+| 8 | 事件回调 | Gate 拦截、Hook 生命周期、Notifier 待办通知，支持 Outbox |
+| 9 | 表单插件 | 流程节点绑定表单定义与字段，办理页由宿主编排 |
+| 10 | 自动节点 | Script、Service、规则、AI 节点，办完后继续前进 |
+| 11 | 消息与信号 | 消息启动、中间捕获、信号广播、定时 / 条件开始 |
+| 12 | 子流程 | 嵌套子流程与引用子流程，主子实例键分离 |
+| 13 | 委托代批 | 委托窗内委托人与代理人同时待办，计权链可追溯 |
+| 14 | 限时作业 | 宿主盖章 `DueAt`，到期提醒或代办；引擎不内置 SLA 解释器 |
+| 15 | 同人跳过 | 办理人与发起人相同时，可由节点策略配置自动通过 |
+| 16 | 业务回写 | 审批门面按业务键回写 Finish / Aborted，与待办推送分离 |
+| 17 | 分表归档 | 冷热分离、按年冷表、热侧白名单分表，默认关闭 |
+| 18 | 场景门禁 | 场景包核对表终态与钩子账本；功能改进后须跑通全部套件 |
 
 ## 核心能力一览
 
@@ -68,8 +190,6 @@ dotnet test tests/sailflow.engine.tests/sailflow.engine.tests.csproj -f net8.0
 | 8 | **事件与回调** | Gate / Hook / Notifier，同步 / 异步 / Outbox 多场景插槽 |
 | 9 | **强化分表策略** | 冷热归档、按年冷表、热侧白名单分表，运维不再困难 |
 | 10 | **示例与 Demo** | 多种插件样例，`UseXxx` 增强即用 |
-
----
 
 ### 1. 插件式架构 · StartUp 式挂载
 
@@ -212,32 +332,57 @@ Gate（校验拦截）/ Hook（生命周期副作用）/ Task Notifier（待办�
 
 仓库内置 Gate / Hook / Notifier 等样例（如财务预发送 Gate、聚合 Hook、HTTP 待办通知），biz 层提供默认 `UseBiz*` 门面；宿主可复制能力包模板自建插件。用户指南见 [doc/helps](./doc/helps/README.md)；设计与进度见 [doc/sail](./doc/sail/README.md)。
 
----
+## 场景运转测试
 
-## 快速感知
+仓库根 [`tests/`](./tests/README.md) 集中全部测试面。功能改进后必须跑通全部场景套件：
 
-```text
-├── src/                 引擎源码（pure / ext / biz）
-├── tests/               全部测试（场景 + 单元 + 样例外挂联调）
-├── doc/                 产品与接入文档（sail / helps / skills / 引擎更新日志）
-├── branding/            Logo 与品牌资源
-├── samples/             样例（demos 宿主 / hooks 钩子写法 + abouts）
-├── packfile/            NuGet 打包说明
-└── CHANGELOG.md         场景 / Demo 等未进包的主要功能点
+```bash
+dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
 ```
 
-引擎能力基准（命令、查询、节点、插槽边界）：[特性说明-引擎能力基线.md](./doc/sail/特性说明-引擎能力基线.md)。  
-产品壳（菜单、Host API、办理 UX）见宿主仓 **sleveen-admin**。
+单套件 / 场景 xUnit / 单元：
 
----
+```bash
+dotnet run --project tests/scenario/sailflow.scenario.cli -- run --suite engine --all
+dotnet test tests/scenario/sailflow.scenario.tests
+dotnet test tests/sailflow.engine.tests/sailflow.engine.tests.csproj -f net8.0
+```
+
+覆盖矩阵见 [tests/doc/14-场景覆盖面.md](./tests/doc/14-场景覆盖面.md)。
+
+## 本地体验
+
+样例 OA 宿主：
+
+```bash
+dotnet run --project samples/demos/oa/backend/core/SleveenAdmin.Web.Api/SleveenAdmin.Web.Api.csproj
+cd samples/demos/oa/web && npm install && npm run dev
+```
+
+库表初始化走 `/dev/dbinit.html`，仓库默认不自动建表。最小接入样例见 `samples/demos/miniapi`。
+
+## 文档专区
+
+| 序号 | 名称 |
+|------|------|
+| 1 | [引擎能力基线](./doc/sail/特性说明-引擎能力基线.md) |
+| 2 | [全功能地图](./doc/sail/目录-全功能地图.md) |
+| 3 | [能力成熟度](./doc/sail/目录-能力成熟度.md) |
+| 4 | [中国式 OA 审批要素](./doc/sail/特性说明-中国式OA审批要素.md) |
+| 5 | [待办人管道](./doc/sail/特性说明-待办人管道.md) |
+| 6 | [回调与事件](./doc/sail/特性设计-回调与事件.md) |
+| 7 | [办理动词解说](./doc/helps/解说-办理动词.md) |
+| 8 | [OA 专题索引](./doc/sail/OA/README.md) |
+| 9 | [用户指南](./doc/helps/README.md) |
+| 10 | [宿主接入 Skill](./doc/skills/sailflow-host/SKILL.md) |
+| 11 | [场景覆盖面](./tests/doc/14-场景覆盖面.md) |
+| 12 | [引擎更新日志](./doc/CHANGELOG.md) |
 
 ## License
 
 本仓库采用 [MIT License](./LICENSE) 开源。`LICENSE` 同时保留上游（Hangzhou Ligong Technology Co., Ltd.）与本仓库（sleveen / sailflow contributors）版权声明。溯源与改造说明见 [NOTICE](./NOTICE)。
 
 **分支版本锁定（上游溯源）：** `Slickflow.Engine` **3.5.0** · **MIT**
-
----
 
 ## 交流
 
