@@ -22,17 +22,17 @@ public class SailInstanceOpsAccess
 
     public bool IsPlatformAdmin(ClaimsPrincipal? user) => _unit.IsPlatformAdmin(user);
 
-    /// <summary>全量实例/任务运维列表：仅平台管理员。</summary>
+    /// <summary>全量实例/任务运维列表：平台管理员；admin 超管豁免。</summary>
     public void RequireOpsList(ClaimsPrincipal? user)
     {
-        if (IsPlatformAdmin(user)) return;
+        if (IsPlatformAdmin(user) || AuthPrincipalHelper.IsAdminAccount(user)) return;
         throw new SailUnitAccessException("仅平台管理员可查看全量实例/任务运维列表");
     }
 
-    /// <summary>强制结束 / 门户补推：平台管理员，或该流程 ManagerUserIds。</summary>
+    /// <summary>强制结束 / 门户补推：平台管理员，或该流程 ManagerUserIds。admin 超管豁免。</summary>
     public void RequireSensitiveOp(ClaimsPrincipal? user, string? processId, string? version = null)
     {
-        if (IsPlatformAdmin(user)) return;
+        if (IsPlatformAdmin(user) || AuthPrincipalHelper.IsAdminAccount(user)) return;
         if (IsProcessManager(user, processId, version)) return;
         throw new SailUnitAccessException("无权执行实例运维操作（需平台管理员或流程 ManagerUserIds）");
     }

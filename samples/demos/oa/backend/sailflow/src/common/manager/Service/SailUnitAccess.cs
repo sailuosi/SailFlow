@@ -24,7 +24,8 @@ public class SailUnitAccess
     public int MasterDbPosition { get; set; } = MooSqlSetup.DefaultPosition;
 
     public bool IsPlatformAdmin(ClaimsPrincipal? user) =>
-        AuthPrincipalHelper.BypassesPermissionCheck(user);
+        AuthPrincipalHelper.BypassesPermissionCheck(user)
+        || AuthPrincipalHelper.IsAdminAccount(user);
 
     public IReadOnlyCollection<string> GetManagedUnitIds(ClaimsPrincipal? user)
     {
