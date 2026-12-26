@@ -1,44 +1,63 @@
 <template>
-  <div class="biz-page">
-    <header class="biz-page__bar">
-      <div class="biz-page__title">新建请假</div>
-      <div class="biz-page__actions">
+  <formcard title="新建请假" width="" flex stretch>
+    <template #toolbar>
+      <div class="sf-toff-create-toolbar">
         <el-button @click="router.push(TIMEOFF_LIST_PATH)">返回列表</el-button>
       </div>
-    </header>
-    <main class="biz-page__main">
-      <el-alert
-        title="先保存草稿，再打开发起弹窗提交审批。折合天数由服务端计算。"
-        type="info"
-        show-icon
-        :closable="false"
-        class="biz-page__alert"
-      />
-      <el-card shadow="never" class="biz-card">
-        <el-form label-width="100px">
-          <el-form-item label="类型">
-            <el-select v-model="draft.LeaveKind" style="width: 240px">
-              <el-option :value="1" label="病假" />
-              <el-option :value="2" label="事假" />
-              <el-option :value="3" label="婚假" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="开始" required>
-            <el-date-picker v-model="draft.BeginAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" />
-          </el-form-item>
-          <el-form-item label="结束" required>
-            <el-date-picker v-model="draft.FinishAt" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" />
-          </el-form-item>
+    </template>
+
+    <div class="sf-toff-create">
+      <div class="sf-toff-create-hero">
+        <strong>填好起止和事由就能先存草稿</strong>
+        <p>折合天数由服务端计算。保存后可再改，提交时再选择发起。</p>
+      </div>
+
+      <div class="sf-toff-create-card">
+        <div class="sf-toff-create-label">请假类型</div>
+        <div class="sf-toff-create-kinds">
+          <button
+            v-for="item in kinds"
+            :key="item.value"
+            type="button"
+            class="sf-toff-create-kind"
+            :class="{ 'is-active': draft.LeaveKind === item.value }"
+            @click="draft.LeaveKind = item.value"
+          >
+            <b>{{ item.glyph }}</b>
+            <span>{{ item.label }}</span>
+          </button>
+        </div>
+
+        <el-form label-position="top" class="sf-toff-create-form">
+          <div class="sf-toff-create-grid">
+            <el-form-item label="开始" required>
+              <el-date-picker
+                v-model="draft.BeginAt"
+                type="datetime"
+                value-format="YYYY-MM-DDTHH:mm:ss"
+                style="width: 100%"
+              />
+            </el-form-item>
+            <el-form-item label="结束" required>
+              <el-date-picker
+                v-model="draft.FinishAt"
+                type="datetime"
+                value-format="YYYY-MM-DDTHH:mm:ss"
+                style="width: 100%"
+              />
+            </el-form-item>
+          </div>
           <el-form-item label="事由" required>
-            <el-input v-model="draft.Excuse" type="textarea" :rows="4" style="max-width: 480px" />
+            <el-input v-model="draft.Excuse" type="textarea" :rows="5" maxlength="500" show-word-limit />
           </el-form-item>
-          <el-form-item>
+          <div class="sf-toff-create-actions">
             <el-button :loading="saving" @click="onSaveDraft">保存草稿</el-button>
             <el-button type="primary" :loading="saving" @click="onSubmit">提交审批</el-button>
-          </el-form-item>
+          </div>
         </el-form>
-      </el-card>
-    </main>
+      </div>
+    </div>
+
     <BizStartDialog
       v-model="startVisible"
       biz-key="TimeOff"
@@ -47,13 +66,14 @@
       :after-start="afterTimeOffStartBind"
       @done="onStartDone"
     />
-  </div>
+  </formcard>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
+import formcard from '@/ui/panels/formcard.vue';
 import { asOne, sailFail } from '@sail/api/bizDoc';
 import { saveTimeOffDraft, updateTimeOff, TIMEOFF_DETAIL_PATH, TIMEOFF_LIST_PATH, type TimeOffRow } from '@sail/api/timeOff';
 import { afterTimeOffStartBind } from '@sail/api/bizStart';
@@ -67,6 +87,11 @@ const saving = ref(false);
 const draftId = ref('');
 const startVisible = ref(false);
 const draft = reactive({ LeaveKind: 2, Excuse: '', BeginAt: '', FinishAt: '' });
+const kinds = [
+  { value: 1, label: '病假', glyph: '病' },
+  { value: 2, label: '事假', glyph: '事' },
+  { value: 3, label: '婚假', glyph: '婚' }
+];
 const startConditions = computed(() => {
   if (!draft.BeginAt || !draft.FinishAt) return { span_days: '1' };
   const begin = new Date(String(draft.BeginAt).slice(0, 10));
@@ -147,11 +172,85 @@ function onStartDone(payload: { processInstanceId: string }) {
 </script>
 
 <style scoped>
-.biz-page { min-height: 100%; display: flex; flex-direction: column; background: var(--el-bg-color-page, #f5f7fa); }
-.biz-page__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--el-border-color-lighter); background: var(--el-bg-color, #fff); }
-.biz-page__title { font-size: 16px; font-weight: 600; }
-.biz-page__actions { display: flex; gap: 8px; }
-.biz-page__main { flex: 1; padding: 12px 16px; }
-.biz-page__alert { margin-bottom: 12px; }
-.biz-card { max-width: 720px; }
+.sf-toff-create-toolbar {
+  display: flex;
+  gap: 8px;
+}
+.sf-toff-create {
+  max-width: 760px;
+  padding: 4px 4px 16px;
+}
+.sf-toff-create-hero {
+  margin-bottom: 14px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: linear-gradient(120deg, #16325c, #1e4278 58%, #0f7a6c);
+  color: #fff;
+}
+.sf-toff-create-hero p {
+  margin: 6px 0 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 13px;
+}
+.sf-toff-create-card {
+  padding: 18px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 12px;
+  background: var(--el-bg-color);
+}
+.sf-toff-create-label {
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.sf-toff-create-kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.sf-toff-create-kind {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 12px;
+  background: var(--el-fill-color-blank);
+  cursor: pointer;
+  text-align: left;
+}
+.sf-toff-create-kind b {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e8f0ff;
+  color: #16325c;
+}
+.sf-toff-create-kind.is-active {
+  border-color: #16325c;
+  background: #f4f7fb;
+}
+.sf-toff-create-kind.is-active b {
+  background: #16325c;
+  color: #fff;
+}
+.sf-toff-create-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.sf-toff-create-actions {
+  display: flex;
+  gap: 8px;
+}
+@media (max-width: 700px) {
+  .sf-toff-create-kinds,
+  .sf-toff-create-grid {
+    grid-template-columns: 1fr;
+  }
+}
 </style>
