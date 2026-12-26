@@ -26,7 +26,7 @@ public static class SailWorkbenchListEnricher
         if (rows.Count == 0) return rows;
 
         if (sail != null)
-            FillStartersFromProcessInstances(rows, sail);
+            FillFromProcessInstances(rows, sail);
 
         var accounts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in rows)
@@ -61,50 +61,144 @@ public static class SailWorkbenchListEnricher
                 row["ProcessStateLabel"] = ProcessStateLabel(st);
                 row["ProcessStateTag"] = ProcessStateTag(st);
             }
+
+            if (string.IsNullOrWhiteSpace(GetStr(row, "StartUnitName")))
+            {
+                var dept = GetStr(row, "StarterDeptName");
+                if (!string.IsNullOrWhiteSpace(dept))
+                    row["StartUnitName"] = dept;
+            }
         }
 
         return rows;
     }
 
-    /// <summary>TaskView 缺发起人时，按 ProcessInstanceId 回填 CreatedUser*。</summary>
-    static void FillStartersFromProcessInstances(List<Dictionary<string, object?>> rows, SailClient sail)
+    /// <summary>按流程实例补发起人、发起单位、发起/最近办理时间与分类。</summary>
+    static void FillFromProcessInstances(List<Dictionary<string, object?>> rows, SailClient sail)
     {
-        var needIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var piIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in rows)
         {
-            var starter = GetStr(row, "CreatedUserId");
             var piId = GetStr(row, "ProcessInstanceId");
-            if (string.IsNullOrWhiteSpace(starter) && !string.IsNullOrWhiteSpace(piId))
-                needIds.Add(piId!);
+            if (!string.IsNullOrWhiteSpace(piId))
+                piIds.Add(piId!);
         }
-        if (needIds.Count == 0) return;
+        if (piIds.Count == 0) return;
 
         try
         {
-            var repo = sail.UseRunSQL().useRepo<ProcessInstanceEntity, string>();
-            var map = new Dictionary<string, ProcessInstanceEntity>(StringComparer.OrdinalIgnoreCase);
-            foreach (var id in needIds)
+            var kit = sail.UseRunSQL();
+            var piRepo = kit.useRepo<ProcessInstanceEntity, string>();
+            var piMap = new Dictionary<string, ProcessInstanceEntity>(StringComparer.OrdinalIgnoreCase);
+            foreach (var id in piIds)
             {
-                var pi = repo.GetById(id);
-                if (pi != null) map[id] = pi;
+                var pi = piRepo.GetById(id);
+                if (pi != null) piMap[id] = pi;
             }
-            if (map.Count == 0) return;
+
+            var processMap = LoadProcessMap(kit);
+            var categoryMap = LoadCategoryMap(kit);
 
             foreach (var row in rows)
             {
-                if (!string.IsNullOrWhiteSpace(GetStr(row, "CreatedUserId"))) continue;
                 var piId = GetStr(row, "ProcessInstanceId");
-                if (string.IsNullOrWhiteSpace(piId) || !map.TryGetValue(piId!, out var pi)) continue;
-                if (!string.IsNullOrWhiteSpace(pi.CreatedUserId))
-                    row["CreatedUserId"] = pi.CreatedUserId;
-                if (!string.IsNullOrWhiteSpace(pi.CreatedUserName))
-                    row["CreatedUserName"] = pi.CreatedUserName;
+                ProcessInstanceEntity? pi = null;
+                if (!string.IsNullOrWhiteSpace(piId))
+                    piMap.TryGetValue(piId!, out pi);
+
+                if (pi != null)
+                {
+                    if (string.IsNullOrWhiteSpace(GetStr(row, "CreatedUserId"))
+                        && !string.IsNullOrWhiteSpace(pi.CreatedUserId))
+                        row["CreatedUserId"] = pi.CreatedUserId;
+                    if (string.IsNullOrWhiteSpace(GetStr(row, "CreatedUserName"))
+                        && !string.IsNullOrWhiteSpace(pi.CreatedUserName))
+                        row["CreatedUserName"] = pi.CreatedUserName;
+                    if (!string.IsNullOrWhiteSpace(pi.StartUnitName))
+                        row["StartUnitName"] = pi.StartUnitName;
+                    if (pi.CreatedDateTime != null)
+                        row["ProcessStartedAt"] = pi.CreatedDateTime;
+                    if (pi.UpdatedDateTime != null)
+                        row["LastHandledAt"] = pi.UpdatedDateTime;
+                    if (string.IsNullOrWhiteSpace(GetStr(row, "ProcessId"))
+                        && !string.IsNullOrWhiteSpace(pi.ProcessId))
+                        row["ProcessId"] = pi.ProcessId;
+                    if (string.IsNullOrWhiteSpace(GetStr(row, "Version"))
+                        && !string.IsNullOrWhiteSpace(pi.Version))
+                        row["Version"] = pi.Version;
+                }
+
+                if (!row.TryGetValue("LastHandledAt", out var lastHandled) || lastHandled == null)
+                {
+                    if (row.TryGetValue("SendAt", out var sendAt) && sendAt != null)
+                        row["LastHandledAt"] = sendAt;
+                }
+
+                var processId = GetStr(row, "ProcessId") ?? pi?.ProcessId;
+                var version = GetStr(row, "Version") ?? pi?.Version ?? "1";
+                var process = FindProcess(processMap, processId, version);
+                var code = process?.AppType?.Trim() ?? "";
+                row["CategoryCode"] = code;
+                if (!string.IsNullOrWhiteSpace(code) && categoryMap.TryGetValue(code, out var catName))
+                    row["CategoryName"] = catName;
+                else
+                    row["CategoryName"] = string.IsNullOrWhiteSpace(code) ? "未分类" : code;
             }
         }
         catch
         {
             /* 富化失败不阻断列表 */
         }
+    }
+
+    static Dictionary<string, ProcessEntity> LoadProcessMap(SQLBuilder kit)
+    {
+        var map = new Dictionary<string, ProcessEntity>(StringComparer.OrdinalIgnoreCase);
+        var clip = kit.useClip();
+        clip.from<ProcessEntity>(out var p);
+        foreach (var entity in clip.select(p).queryList())
+        {
+            if (entity == null || string.IsNullOrWhiteSpace(entity.ProcessId)) continue;
+            var ver = string.IsNullOrWhiteSpace(entity.Version) ? "1" : entity.Version.Trim();
+            map[$"{entity.ProcessId.Trim()}|{ver}"] = entity;
+            var anyKey = $"{entity.ProcessId.Trim()}|*";
+            if (!map.ContainsKey(anyKey))
+                map[anyKey] = entity;
+        }
+        return map;
+    }
+
+    static Dictionary<string, string> LoadCategoryMap(SQLBuilder kit)
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var clip = kit.useClip();
+            clip.from<SleveenAdmin.Sailflow.Entity.SailProcessCategoryEntity>(out var c);
+            foreach (var cat in clip.select(c).queryList())
+            {
+                if (cat == null || string.IsNullOrWhiteSpace(cat.Code)) continue;
+                if (cat.Deleted != 0) continue;
+                map[cat.Code.Trim()] = string.IsNullOrWhiteSpace(cat.Name) ? cat.Code.Trim() : cat.Name.Trim();
+            }
+        }
+        catch
+        {
+            /* 分类表缺失时列表仍可用 */
+        }
+        return map;
+    }
+
+    static ProcessEntity? FindProcess(
+        Dictionary<string, ProcessEntity> map,
+        string? processId,
+        string? version)
+    {
+        if (string.IsNullOrWhiteSpace(processId)) return null;
+        var id = processId.Trim();
+        var ver = string.IsNullOrWhiteSpace(version) ? "1" : version.Trim();
+        if (map.TryGetValue($"{id}|{ver}", out var hit)) return hit;
+        return map.TryGetValue($"{id}|*", out var any) ? any : null;
     }
 
     static string? GetStr(Dictionary<string, object?> row, string key)

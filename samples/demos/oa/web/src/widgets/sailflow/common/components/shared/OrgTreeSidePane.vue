@@ -7,7 +7,7 @@
       <div class="sail-org-card">
         <div class="sail-org-body">
           <div class="sail-org-toolbar">
-            <span class="sail-org-title">组织筛选</span>
+            <span class="sail-org-title">{{ title }}</span>
             <button type="button" class="sail-org-collapse" title="收起组织树" @click="toggle">«</button>
           </div>
           <slot />
@@ -29,12 +29,16 @@ const props = withDefaults(
     defaultWidth?: number;
     minWidth?: number;
     maxWidth?: number;
+    title?: string;
+    defaultExpanded?: boolean;
   }>(),
   {
     storageKey: 'default',
     defaultWidth: 300,
     minWidth: 220,
-    maxWidth: 480
+    maxWidth: 480,
+    title: '组织筛选',
+    defaultExpanded: false
   }
 );
 
@@ -51,7 +55,7 @@ function readWidth() {
   return props.defaultWidth;
 }
 
-const expanded = ref(false);
+const expanded = ref(props.defaultExpanded);
 const width = ref(readWidth());
 
 const sideStyle = computed(() =>

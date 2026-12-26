@@ -2,118 +2,144 @@
   <formcard title="我的待办" width="" flex stretch>
     <template #toolbar>
       <div class="sf-formcard-toolbar">
-        <el-input
-          v-model="keyword"
-          clearable
-          placeholder="应用名称"
-          style="width: 200px"
-          @keyup.enter="reload"
-        />
         <el-button :loading="loading" @click="reload">刷新</el-button>
         <el-button type="primary" @click="router.push('/sail/process-create')">发起流程</el-button>
       </div>
     </template>
 
-    <div class="sf-todo-body">
-    <div class="sf-todo-stats">
-      <button
-        v-for="item in statItems"
-        :key="item.key"
-        type="button"
-        class="sf-todo-stat"
-        :class="[item.tone, { 'is-active': dueFilter === item.filter }]"
-        @click="onStatClick(item)"
-      >
-        <div class="sf-todo-stat__num">{{ item.value }}</div>
-        <div class="sf-todo-stat__label">{{ item.label }}</div>
-        <div class="sf-todo-stat__hint">{{ item.hint }}</div>
-      </button>
-    </div>
-
-    <flexpan :flex="true" height="100%">
-      <template #default="p">
-        <vclist
-          :list="mlist"
-          :total="total"
-          :para="queryParams"
-          :height="p.height"
-          :flex="true"
-          query
-          :orderCol="listFace === 'table'"
-          :stripe="true"
-          empty-text="暂无待办"
-          v-loading="loading"
-          v-model:face="listFace"
-          faceKey="SailTaskTodoPage"
-          @query="getlist"
+    <div class="sf-todo-layout">
+      <OrgTreeSidePane storage-key="sail-todo" title="流程分类" :default-expanded="true" :default-width="260">
+        <el-input
+          v-model="treeKeyword"
+          clearable
+          placeholder="搜索分类或流程"
+          class="sf-todo-tree-search"
+        />
+        <button
+          type="button"
+          class="sf-todo-tree-all"
+          :class="{ 'is-active': !selectedCategory && !selectedProcessId }"
+          @click="selectAll"
         >
-          <template #card="{ list }">
-            <div v-if="!list?.length" class="sf-todo-empty">暂无待办</div>
-            <div v-else class="sf-todo-grid">
-              <article
-                v-for="(row, idx) in list"
-                :key="rowKey(row, idx)"
-                class="sf-todo-card"
-                :class="priorityClass(row)"
-                @click="goDetail(row)"
-              >
-                <span v-if="isOverdue(row)" class="sf-todo-card__flag">已超时</span>
-                <div class="sf-todo-card__top">
-                  <span class="sf-todo-card__tag">{{ categoryLabel(row) }}</span>
-                  <span class="sf-todo-card__pri" :class="priorityClass(row)">● {{ priorityLabel(row) }}</span>
-                </div>
-                <div class="sf-todo-card__title">{{ titleOf(row) }}</div>
-                <div class="sf-todo-card__node">
-                  当前节点：<b>{{ field(row, 'ActivityName', 'activityName') || '-' }}</b>
-                </div>
-                <div class="sf-todo-card__meta">
-                  发起人 {{ starterName(row) }}
-                  <template v-if="starterDept(row)"> · {{ starterDept(row) }}</template>
-                  <template v-if="bizNo(row)"> · 单号 {{ bizNo(row) }}</template>
-                </div>
-                <div class="sf-todo-card__foot" @click.stop>
-                  <span class="sf-todo-card__deadline" :class="deadlineClass(row)">{{ deadlineText(row) }}</span>
-                  <el-button type="primary" size="small" @click="goDetail(row)">办理</el-button>
-                </div>
-              </article>
-            </div>
-          </template>
+          <span>全部</span>
+          <em>{{ treeTotal }}</em>
+        </button>
+        <div v-if="!filteredTree.length" class="sf-todo-tree-empty">暂无分类</div>
+        <div v-for="cat in filteredTree" :key="cat.code || '__none__'" class="sf-todo-tree-cat">
+          <button
+            type="button"
+            class="sf-todo-tree-node"
+            :class="{ 'is-active': selectedCategory === cat.code && !selectedProcessId }"
+            @click="selectCategory(cat.code)"
+          >
+            <span class="sf-todo-tree-node__name">{{ cat.name }}</span>
+            <em>{{ cat.count }}</em>
+          </button>
+          <button
+            v-for="proc in cat.processes"
+            :key="proc.processId"
+            type="button"
+            class="sf-todo-tree-node is-child"
+            :class="{ 'is-active': selectedProcessId === proc.processId }"
+            @click="selectProcess(cat.code, proc.processId)"
+          >
+            <span class="sf-todo-tree-node__name">{{ proc.processName }}</span>
+            <em>{{ proc.count }}</em>
+          </button>
+        </div>
+      </OrgTreeSidePane>
 
-          <vccol field="op" caption="操作" width="80px" type="text" disabled align="center" headerAlign="center">
-            <template #default="{ row }">
-              <el-link type="primary" @click="goDetail(row)">办理</el-link>
-            </template>
-          </vccol>
-          <vccol field="Title" caption="标题" min-width="160px" type="text" align="left" headerAlign="left">
-            <template #default="{ row }">
-              {{ titleOf(row) }}
-            </template>
-          </vccol>
-          <vccol field="ActivityName" caption="节点" min-width="120px" type="text" align="left" headerAlign="left" />
-          <vccol field="Hurry" caption="缓急" width="88px" type="text" disabled align="center" headerAlign="center">
-            <template #default="{ row }">
-              <el-tag
-                v-if="Number(row?.Hurry ?? row?.hurry) > 0"
-                type="danger"
-                size="small"
-                effect="plain"
-              >
-                {{ hurryLabel(row?.Hurry ?? row?.hurry) }}
-              </el-tag>
-              <span v-else class="sf-hurry-none">无</span>
-            </template>
-          </vccol>
-          <vccol field="StarterDisplayName" caption="发起人" width="120px" type="text" disabled align="left" headerAlign="left">
-            <template #default="{ row }">
-              <div>{{ starterName(row) }}</div>
-              <div v-if="starterDept(row)" class="sf-person-dept">{{ starterDept(row) }}</div>
-            </template>
-          </vccol>
-          <vccol field="BizPK" caption="业务单号" min-width="140px" type="text" align="left" headerAlign="left" />
-          <vccol field="ActiveAt" caption="到达时间" width="168px" type="datetime" align="left" headerAlign="left" />
-        </vclist>
-      </template>
-    </flexpan>
+      <div class="sf-todo-main">
+        <div class="sf-todo-toolbar">
+          <el-checkbox
+            :model-value="allChecked"
+            :indeterminate="someChecked && !allChecked"
+            @change="toggleAll"
+          >
+            全选
+          </el-checkbox>
+          <el-button @click="onBatch">批处理</el-button>
+          <el-input
+            v-model="keyword"
+            clearable
+            placeholder="搜索标题、流程、发起人"
+            class="sf-todo-search"
+            @keyup.enter="reloadList"
+            @clear="reloadList"
+          />
+          <el-button :loading="loading" @click="reloadList">查询</el-button>
+        </div>
+
+        <div v-loading="loading" class="sf-todo-list">
+          <div v-if="!mlist.length" class="sf-todo-empty">暂无待办</div>
+          <article
+            v-for="(row, idx) in mlist"
+            :key="rowKey(row, idx)"
+            class="sf-todo-card"
+          >
+            <span class="sf-todo-card__check">
+              <el-checkbox
+                :model-value="isChecked(row)"
+                @change="(val: boolean | string | number) => toggleOne(row, Boolean(val))"
+              />
+            </span>
+            <div class="sf-todo-card__body">
+              <div class="sf-todo-card__title">
+                <span v-if="hurryOf(row) > 0" class="sf-todo-card__hurry">【{{ hurryLabel(hurryOf(row)) }}】</span>
+                <span class="sf-todo-card__title-text">{{ titleOf(row) }}</span>
+                <SailStayDuration :time="stayAt(row)" />
+              </div>
+              <div class="sf-todo-card__sub">
+                <span class="sf-todo-card__meta">
+                  <span class="sf-todo-card__label">类型：</span>
+                  <span class="sf-todo-card__value">{{ processNameOf(row) }}</span>
+                </span>
+                <span class="sf-todo-card__meta">
+                  <span class="sf-todo-card__label">发起单位：</span>
+                  <span class="sf-todo-card__value">{{ startUnitOf(row) }}</span>
+                </span>
+                <span class="sf-todo-card__meta">
+                  <span class="sf-todo-card__label">发起人：</span>
+                  <span class="sf-todo-card__value">{{ starterName(row) }}</span>
+                </span>
+              </div>
+              <div class="sf-todo-card__foot">
+                <span class="sf-todo-card__meta">
+                  <span class="sf-todo-card__label">当前节点：</span>
+                  <span class="sf-todo-card__value">{{ field(row, 'ActivityName', 'activityName') || '-' }}</span>
+                </span>
+                <span class="sf-todo-card__meta">
+                  <span class="sf-todo-card__label">发起时间：</span>
+                  <span class="sf-todo-card__value">{{ formatTime(row, 'ProcessStartedAt', 'processStartedAt', 'CreatedDateTime') }}</span>
+                </span>
+                <span class="sf-todo-card__meta">
+                  <span class="sf-todo-card__label">最近办理时间：</span>
+                  <span class="sf-todo-card__value">{{ formatTime(row, 'LastHandledAt', 'lastHandledAt', 'SendAt', 'sendAt') }}</span>
+                </span>
+              </div>
+            </div>
+            <div class="sf-todo-card__ops">
+              <el-button type="primary" class="sf-todo-card__main" @click="goHandle(row)">办理</el-button>
+              <div class="sf-todo-card__links">
+                <button type="button" class="sf-todo-card__link" @click="goProcessDetail(row)">详情</button>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="sf-todo-pager">
+          <el-pagination
+            background
+            layout="total, prev, pager, next, sizes"
+            :total="total"
+            :page-size="queryParams.pageSize"
+            :current-page="queryParams.pageNum"
+            :page-sizes="[10, 12, 20, 50]"
+            @current-change="onPageChange"
+            @size-change="onSizeChange"
+          />
+        </div>
+      </div>
     </div>
   </formcard>
 </template>
@@ -122,23 +148,28 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import formcard from '@/ui/panels/formcard.vue';
-import flexpan from '@/ui/common/flexpan.vue';
-import vclist from '@/ui/common/vclist/vclist.vue';
-import vccol from '@/ui/common/vclist/vccol.vue';
-import { querySailTodoList, querySailTodoSummary } from '@sail/api/workbench';
+import OrgTreeSidePane from '@sail/components/shared/OrgTreeSidePane.vue';
+import SailStayDuration from '@sail/components/shared/SailStayDuration.vue';
+import { querySailTodoList, querySailTodoTree } from '@sail/api/workbench';
 import { openSailTask } from '@sail/form-bind/openSailTask';
-import { personDept, personName } from '@sail/utils/personDisplay';
+import { personName } from '@sail/utils/personDisplay';
 import { hurryLabel } from '@sail/utils/rowPara';
-import { unpackSailResult } from '@sail/utils/sailResult';
 
 defineOptions({ name: 'SailTaskTodoPage' });
 
-function starterName(row) {
-  return personName(row, 'StarterDisplayName', 'CreatedUserName');
-}
-function starterDept(row) {
-  return personDept(row, 'StarterDeptName');
-}
+const router = useRouter();
+const loading = ref(false);
+const mlist = ref([]);
+const total = ref(0);
+const keyword = ref('');
+const treeKeyword = ref('');
+const selectedCategory = ref(null);
+const selectedProcessId = ref('');
+const queryParams = ref({ pageSize: 12, pageNum: 1 });
+const treeTotal = ref(0);
+const treeCats = ref([]);
+const checkedIds = ref([]);
+
 function field(row, ...keys) {
   if (!row) return '';
   for (const k of keys) {
@@ -148,167 +179,141 @@ function field(row, ...keys) {
   return '';
 }
 function titleOf(row) {
-  return field(row, 'Title', 'title', 'ProcessName', 'processName', 'BizChannel', 'bizChannel') || '-';
+  return field(row, 'Title', 'title', 'ProcessName', 'processName') || '-';
 }
-function categoryLabel(row) {
-  return field(row, 'ProcessName', 'processName', 'BizChannel', 'bizChannel') || '流程';
+function processNameOf(row) {
+  return field(row, 'ProcessName', 'processName', 'BizChannel', 'bizChannel') || '-';
 }
-function bizNo(row) {
-  return field(row, 'BizCode', 'bizCode', 'BizPK', 'bizPK');
+function startUnitOf(row) {
+  return field(row, 'StartUnitName', 'startUnitName', 'StarterDeptName', 'starterDeptName') || '-';
+}
+function starterName(row) {
+  return personName(row, 'StarterDisplayName', 'CreatedUserName');
 }
 function rowKey(row, idx) {
   return field(row, 'TaskId', 'taskId', 'Id', 'id') || String(idx);
 }
-function parseTime(v) {
-  if (v == null || v === '') return null;
-  const d = v instanceof Date ? v : new Date(v);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-function dueOf(row) {
-  return parseTime(row?.DueAt ?? row?.dueAt);
-}
 function hurryOf(row) {
   return Number(row?.Hurry ?? row?.hurry ?? 0) || 0;
 }
-function priorityClass(row) {
-  const n = hurryOf(row);
-  if (n >= 3) return 'pr-high';
-  if (n >= 1) return 'pr-mid';
-  return 'pr-low';
+function stayAt(row) {
+  return field(row, 'ActiveAt', 'activeAt', 'GotAt', 'gotAt', 'SendAt', 'sendAt', 'CreatedDateTime', 'createdDateTime');
 }
-function priorityLabel(row) {
-  const n = hurryOf(row);
-  if (n <= 0) return '普通';
-  return hurryLabel(n);
+function formatTime(row, ...keys) {
+  const raw = field(row, ...keys);
+  if (!raw) return '-';
+  return raw.replace('T', ' ').slice(0, 16);
 }
-function isOverdue(row) {
-  const due = dueOf(row);
-  return !!due && due.getTime() < Date.now();
-}
-function isSoon(row) {
-  const due = dueOf(row);
-  if (!due) return false;
-  const left = due.getTime() - Date.now();
-  return left >= 0 && left <= 2 * 60 * 60 * 1000;
-}
-function formatRemain(ms) {
-  const abs = Math.abs(ms);
-  const mins = Math.max(1, Math.round(abs / 60000));
-  if (mins < 60) return `${mins} 分钟`;
-  const hours = Math.round(mins / 60);
-  if (hours < 48) return `${hours} 小时`;
-  return `${Math.round(hours / 24)} 天`;
-}
-function deadlineText(row) {
-  const due = dueOf(row);
-  if (!due) {
-    const active = field(row, 'ActiveAt', 'activeAt');
-    return active ? `到达 ${active.replace('T', ' ').slice(0, 16)}` : '无截止时间';
+function pickNum(obj, ...keys) {
+  for (const k of keys) {
+    if (obj?.[k] != null && obj[k] !== '') return Number(obj[k]) || 0;
   }
-  const left = due.getTime() - Date.now();
-  if (left < 0) return `已超时 ${formatRemain(left)}`;
-  return `剩余 ${formatRemain(left)}`;
+  return 0;
 }
-function deadlineClass(row) {
-  if (isOverdue(row)) return 'is-overdue';
-  if (isSoon(row)) return 'is-soon';
+function pickStr(obj, ...keys) {
+  for (const k of keys) {
+    if (obj?.[k] != null && String(obj[k]).trim()) return String(obj[k]).trim();
+  }
   return '';
 }
 
-const router = useRouter();
-const loading = ref(false);
-const mlist = ref([]);
-const total = ref(0);
-const keyword = ref('');
-const dueFilter = ref('all');
-const listFace = ref('card');
-const queryParams = ref({ pageSize: 12, pageNum: 1 });
-const summary = ref({
-  total: 0,
-  soon: 0,
-  overdue: 0,
-  doneToday: 0,
-  processKinds: 0,
-  avgDoneHours: null
+const filteredTree = computed(() => {
+  const kw = treeKeyword.value.trim().toLowerCase();
+  if (!kw) return treeCats.value;
+  return treeCats.value
+    .map(cat => {
+      const processes = cat.processes.filter(p => p.processName.toLowerCase().includes(kw));
+      if (cat.name.toLowerCase().includes(kw) || processes.length) {
+        return { ...cat, processes: cat.name.toLowerCase().includes(kw) ? cat.processes : processes };
+      }
+      return null;
+    })
+    .filter(Boolean);
 });
 
-const statItems = computed(() => [
-  {
-    key: 'all',
-    filter: 'all',
-    tone: 's-total',
-    value: summary.value.total,
-    label: '全部待办',
-    hint: `涉及 ${summary.value.processKinds || 0} 类流程`
-  },
-  {
-    key: 'soon',
-    filter: 'soon',
-    tone: 's-warn',
-    value: summary.value.soon,
-    label: '即将超时',
-    hint: '2 小时内到期'
-  },
-  {
-    key: 'overdue',
-    filter: 'overdue',
-    tone: 's-danger',
-    value: summary.value.overdue,
-    label: '已超时',
-    hint: '需优先处理'
-  },
-  {
-    key: 'done',
-    filter: '',
-    tone: 's-ok',
-    value: summary.value.doneToday,
-    label: '今日已办',
-    hint:
-      summary.value.avgDoneHours != null
-        ? `平均耗时 ${summary.value.avgDoneHours} 小时`
-        : '查看已办列表'
-  }
-]);
+const pageIds = computed(() => mlist.value.map((row, idx) => rowKey(row, idx)));
+const allChecked = computed(
+  () => pageIds.value.length > 0 && pageIds.value.every(id => checkedIds.value.includes(id))
+);
+const someChecked = computed(() => pageIds.value.some(id => checkedIds.value.includes(id)));
 
-function readSummary(res) {
-  const packed = unpackSailResult(res);
-  const raw = packed.entity && typeof packed.entity === 'object' ? packed.entity : res || {};
+function isChecked(row) {
+  return checkedIds.value.includes(rowKey(row, 0));
+}
+function toggleOne(row, on) {
+  const id = rowKey(row, 0);
+  if (on) {
+    if (!checkedIds.value.includes(id)) checkedIds.value = [...checkedIds.value, id];
+  } else {
+    checkedIds.value = checkedIds.value.filter(x => x !== id);
+  }
+}
+function toggleAll(val) {
+  if (val) {
+    const next = new Set(checkedIds.value);
+    pageIds.value.forEach(id => next.add(id));
+    checkedIds.value = [...next];
+  } else {
+    checkedIds.value = checkedIds.value.filter(id => !pageIds.value.includes(id));
+  }
+}
+function onBatch() {
+  if (!checkedIds.value.length) {
+    window.$message?.warning?.('请先选择待办');
+    return;
+  }
+  window.$message?.info?.('批量办理尚未开通');
+}
+
+function normalizeTree(res) {
+  const raw = res?.categories || res?.Categories || res?.entity?.categories || res?.Entity?.Categories || [];
+  const cats = (Array.isArray(raw) ? raw : []).map(item => {
+    const processes = item.processes || item.Processes || [];
+    return {
+      code: pickStr(item, 'code', 'Code'),
+      name: pickStr(item, 'name', 'Name') || '未分类',
+      count: pickNum(item, 'count', 'Count'),
+      processes: (Array.isArray(processes) ? processes : []).map(p => ({
+        processId: pickStr(p, 'processId', 'ProcessId'),
+        processName: pickStr(p, 'processName', 'ProcessName') || pickStr(p, 'processId', 'ProcessId') || '-',
+        count: pickNum(p, 'count', 'Count')
+      }))
+    };
+  });
   return {
-    total: Number(raw.total ?? raw.Total ?? 0),
-    soon: Number(raw.soon ?? raw.Soon ?? 0),
-    overdue: Number(raw.overdue ?? raw.Overdue ?? 0),
-    doneToday: Number(raw.doneToday ?? raw.DoneToday ?? 0),
-    processKinds: Number(raw.processKinds ?? raw.ProcessKinds ?? 0),
-    avgDoneHours:
-      raw.avgDoneHours ?? raw.AvgDoneHours ?? null
+    total: pickNum(res, 'total', 'Total'),
+    cats
   };
 }
 
-const loadSummary = () => {
-  querySailTodoSummary({
-    keyword: keyword.value || undefined,
-    mine: true
-  })
+const loadTree = () => {
+  querySailTodoTree({ mine: true })
     .then(res => {
-      summary.value = readSummary(res);
+      const packed = normalizeTree(res || {});
+      treeTotal.value = packed.total;
+      treeCats.value = packed.cats;
     })
     .catch(() => {
-      summary.value = { total: 0, soon: 0, overdue: 0, doneToday: 0, processKinds: 0, avgDoneHours: null };
+      treeTotal.value = 0;
+      treeCats.value = [];
     });
 };
 
 const getlist = () => {
   loading.value = true;
-  querySailTodoList({
+  const payload = {
     pageNum: queryParams.value.pageNum,
     pageSize: queryParams.value.pageSize,
     keyword: keyword.value || undefined,
-    mine: true,
-    dueFilter: dueFilter.value
-  })
+    mine: true
+  };
+  if (selectedProcessId.value) payload.processId = selectedProcessId.value;
+  else if (selectedCategory.value != null) payload.categoryCode = selectedCategory.value;
+  querySailTodoList(payload)
     .then(res => {
       mlist.value = res?.Records || res?.records || res?.Items || [];
       total.value = res?.Total ?? res?.total ?? 0;
+      checkedIds.value = [];
     })
     .catch(err => {
       mlist.value = [];
@@ -320,22 +325,43 @@ const getlist = () => {
     });
 };
 
-function reload() {
+function reloadList() {
   queryParams.value.pageNum = 1;
-  loadSummary();
   getlist();
 }
 
-function onStatClick(item) {
-  if (item.key === 'done') {
-    router.push('/sail/task-done');
-    return;
-  }
-  dueFilter.value = item.filter || 'all';
-  reload();
+function reload() {
+  loadTree();
+  reloadList();
 }
 
-async function goDetail(row) {
+function selectAll() {
+  selectedCategory.value = null;
+  selectedProcessId.value = '';
+  reloadList();
+}
+function selectCategory(code) {
+  selectedCategory.value = code;
+  selectedProcessId.value = '';
+  reloadList();
+}
+function selectProcess(code, processId) {
+  selectedCategory.value = code;
+  selectedProcessId.value = processId;
+  reloadList();
+}
+
+function onPageChange(page) {
+  queryParams.value.pageNum = page;
+  getlist();
+}
+function onSizeChange(size) {
+  queryParams.value.pageSize = size;
+  queryParams.value.pageNum = 1;
+  getlist();
+}
+
+async function goHandle(row) {
   try {
     await openSailTask(router, row);
   } catch (e) {
@@ -343,212 +369,223 @@ async function goDetail(row) {
   }
 }
 
+function goProcessDetail(row) {
+  const pi = field(row, 'ProcessInstanceId', 'processInstanceId');
+  const taskId = field(row, 'TaskId', 'taskId');
+  if (!pi) {
+    window.$message?.warning?.('缺少流程实例');
+    return;
+  }
+  void router.push({
+    path: '/sail/process-detail',
+    query: {
+      processInstanceId: pi,
+      ...(taskId ? { taskId } : {})
+    }
+  });
+}
+
 onMounted(() => {
-  loadSummary();
+  loadTree();
   getlist();
 });
 </script>
 
 <style scoped>
-.sf-hurry-none {
-  color: var(--el-text-color-placeholder);
-  font-size: 12px;
-}
-.sf-person-dept {
-  font-size: 12px;
-  color: var(--el-text-color-secondary);
-  line-height: 1.2;
-}
 .sf-formcard-toolbar {
   display: flex;
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
 }
-.sf-todo-body {
+.sf-todo-layout {
   display: flex;
-  flex-direction: column;
   height: 100%;
   min-height: 0;
+  gap: 8px;
 }
-.sf-todo-body :deep(.flexpan) {
-  flex: 1 1 0;
-  min-height: 0;
+.sf-todo-layout :deep(.sail-org-body) {
+  overflow: auto;
 }
-.sf-todo-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 14px;
-  flex: 0 0 auto;
+.sf-todo-tree-search {
+  margin-bottom: 8px;
 }
-.sf-todo-stat {
-  position: relative;
-  overflow: hidden;
-  text-align: left;
-  border: 1px solid #e6e9f2;
-  border-radius: 14px;
-  padding: 15px 18px;
-  background: #fff;
+.sf-todo-tree-all,
+.sf-todo-tree-node {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 7px 8px;
+  border-radius: 6px;
   cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  color: inherit;
+  text-align: left;
 }
-.sf-todo-stat::after {
-  content: "";
-  position: absolute;
-  right: -24px;
-  top: -24px;
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  background: #eef2ff;
-  opacity: 0.7;
+.sf-todo-tree-all {
+  font-weight: 600;
+  margin-bottom: 4px;
 }
-.sf-todo-stat:hover,
-.sf-todo-stat.is-active {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 26px rgba(28, 33, 48, 0.1);
-  border-color: #d5dcf0;
+.sf-todo-tree-all em,
+.sf-todo-tree-node em {
+  font-style: normal;
+  color: #3b82f6;
+  font-size: 12px;
 }
-.sf-todo-stat__num {
-  position: relative;
-  z-index: 1;
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.2;
+.sf-todo-tree-all.is-active,
+.sf-todo-tree-node.is-active {
+  background: #e8f1ff;
+  color: #1d4ed8;
 }
-.sf-todo-stat__label,
-.sf-todo-stat__hint {
-  position: relative;
-  z-index: 1;
+.sf-todo-tree-node.is-child {
+  padding-left: 20px;
+  font-size: 13px;
 }
-.sf-todo-stat__label {
-  font-size: 12.5px;
-  color: #6b7284;
+.sf-todo-tree-node__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 8px;
 }
-.sf-todo-stat__hint {
-  margin-top: 2px;
-  font-size: 11.5px;
-  color: #9aa2b1;
+.sf-todo-tree-empty {
+  padding: 16px 8px;
+  color: var(--el-text-color-placeholder);
+  font-size: 12px;
 }
-.sf-todo-stat.s-total .sf-todo-stat__num { color: #4a6cf7; }
-.sf-todo-stat.s-warn .sf-todo-stat__num { color: #f5a623; }
-.sf-todo-stat.s-danger .sf-todo-stat__num { color: #f5544c; }
-.sf-todo-stat.s-ok .sf-todo-stat__num { color: #28c76f; }
+.sf-todo-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sf-todo-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.sf-todo-search {
+  width: 240px;
+  margin-left: auto;
+}
+.sf-todo-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+}
 .sf-todo-empty {
   padding: 48px 0;
   text-align: center;
   color: #9aa2b1;
 }
-.sf-todo-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-  gap: 16px;
-  padding: 4px 2px 12px;
-}
 .sf-todo-card {
-  position: relative;
-  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
   background: #fff;
   border: 1px solid #e6e9f2;
-  border-radius: 14px;
-  padding: 16px 18px 14px 22px;
-  box-shadow: 0 1px 3px rgba(28, 33, 48, 0.06);
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  border-radius: 10px;
+  padding: 14px 16px;
 }
-.sf-todo-card::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  background: #28c76f;
-}
-.sf-todo-card.pr-high::before { background: #f5544c; }
-.sf-todo-card.pr-mid::before { background: #f5a623; }
 .sf-todo-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 26px rgba(28, 33, 48, 0.1);
-  border-color: #d5dcf0;
+  border-color: #c9d7f5;
+  box-shadow: 0 6px 18px rgba(28, 33, 48, 0.08);
 }
-.sf-todo-card__flag {
-  position: absolute;
-  top: 0;
-  right: 0;
-  background: #f5544c;
-  color: #fff;
-  font-size: 11px;
-  padding: 2px 9px;
-  border-radius: 0 14px 0 10px;
-  font-weight: 600;
+.sf-todo-card__check {
+  margin-top: 2px;
 }
-.sf-todo-card__top {
+.sf-todo-card__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.sf-todo-card__title {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 8px;
-  margin-bottom: 10px;
-}
-.sf-todo-card__tag {
-  font-size: 11.5px;
-  padding: 2px 9px;
-  border-radius: 6px;
-  background: #eef2ff;
-  color: #4a6cf7;
-}
-.sf-todo-card__pri {
-  margin-left: auto;
-  font-size: 11.5px;
+  min-width: 0;
+  font-size: 15px;
   font-weight: 700;
+  line-height: 1.4;
 }
-.sf-todo-card__pri.pr-high { color: #f5544c; }
-.sf-todo-card__pri.pr-mid { color: #f5a623; }
-.sf-todo-card__pri.pr-low { color: #9aa2b1; }
-.sf-todo-card__title {
-  font-size: 15.5px;
-  font-weight: 700;
-  letter-spacing: 0.2px;
+.sf-todo-card__title-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.sf-todo-card__node {
-  margin-top: 5px;
-  font-size: 12.5px;
-  color: #6b7284;
+.sf-todo-card__hurry {
+  flex: 0 0 auto;
+  color: #dc2626;
+  margin-right: 4px;
 }
-.sf-todo-card__node b {
-  color: #4a6cf7;
-  font-weight: 600;
+.sf-todo-card__title :deep(.sail-stay) {
+  flex: 0 0 auto;
 }
-.sf-todo-card__meta {
-  margin-top: 8px;
-  font-size: 12px;
-  color: #9aa2b1;
-}
+.sf-todo-card__sub,
 .sf-todo-card__foot {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px dashed #e6e9f2;
-}
-.sf-todo-card__deadline {
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 8px;
   font-size: 12.5px;
-  color: #6b7284;
 }
-.sf-todo-card__deadline.is-soon { color: #f5a623; }
-.sf-todo-card__deadline.is-overdue { color: #f5544c; }
-.sf-todo-card__foot .el-button {
-  margin-left: auto;
+.sf-todo-card__meta {
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 0;
 }
-@media (max-width: 960px) {
-  .sf-todo-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.sf-todo-card__label {
+  color: #b0b6c2;
 }
-@media (max-width: 640px) {
-  .sf-todo-stats {
-    grid-template-columns: 1fr;
-  }
+.sf-todo-card__value {
+  color: #666;
+}
+.sf-todo-card__ops {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  min-width: 88px;
+}
+.sf-todo-card__main {
+  min-width: 72px;
+  height: 36px;
+  padding: 0 18px;
+  font-size: 14px;
+  border-radius: 4px;
+}
+.sf-todo-card__links {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0;
+}
+.sf-todo-card__link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: #3b82f6;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.sf-todo-card__link:hover {
+  color: #1d4ed8;
+}
+.sf-todo-pager {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 10px;
 }
 </style>

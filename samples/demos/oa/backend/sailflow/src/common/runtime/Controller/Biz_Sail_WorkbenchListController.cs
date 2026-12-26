@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using mooSQL.data;
 using sailflow.biz.query;
 using sailflow.hosting;
 using sailflow.data;
@@ -51,12 +52,13 @@ public class BizSailWorkbenchListController : ControllerBase
         var dueFilter = NormalizeDueFilter(input.DueFilter);
         var query = BuildReadyQuery(input);
 
-        if (input.Mine && dueFilter != "all")
+        if (input.Mine && NeedsTodoMemoryFilter(input, dueFilter))
         {
-            var filtered = FilterByDue(LoadAllReady(query, mine: true), dueFilter, DateTime.Now);
+            var ready = LoadAllReady(query, mine: true);
+            var enriched = SailWorkbenchListEnricher.EnrichEntities(ready, _sail);
+            var filtered = FilterTodoRows(enriched, input, dueFilter, DateTime.Now);
             var slice = filtered.Skip((page - 1) * size).Take(size).ToList();
-            var filteredRows = SailWorkbenchListEnricher.EnrichEntities(slice, _sail);
-            return Ok(PagedResult<Dictionary<string, object?>>.Create(filteredRows, page, size, filtered.Count));
+            return Ok(PagedResult<Dictionary<string, object?>>.Create(slice, page, size, filtered.Count));
         }
 
         query.PageIndex = page;
@@ -66,6 +68,63 @@ public class BizSailWorkbenchListController : ControllerBase
             : _query.QueryReadyTasksMonitorPaged(query);
         var rows = SailWorkbenchListEnricher.EnrichEntities(items, _sail);
         return Ok(PagedResult<Dictionary<string, object?>>.Create(rows, page, size, total));
+    }
+
+    /// <summary>我的待办分类树：分类 + 流程，仅含当前有待办的节点。</summary>
+    [HttpPost("todo/tree")]
+    public IActionResult TodoTree([FromBody] SailWorkbenchQueryInput? input)
+    {
+        input ??= new SailWorkbenchQueryInput();
+        input.Mine = true;
+        var ready = LoadAllReady(BuildReadyQuery(input), mine: true);
+        var rows = SailWorkbenchListEnricher.EnrichEntities(ready, _sail);
+        var cats = LoadCategoryOrder();
+
+        var groups = new Dictionary<string, TodoTreeCategory>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in rows)
+        {
+            var code = DictStr(row, "CategoryCode") ?? "";
+            var name = DictStr(row, "CategoryName") ?? (string.IsNullOrWhiteSpace(code) ? "未分类" : code);
+            if (!groups.TryGetValue(code, out var cat))
+            {
+                cat = new TodoTreeCategory
+                {
+                    Code = code,
+                    Name = name,
+                    SortOrder = cats.TryGetValue(code, out var order) ? order : int.MaxValue
+                };
+                groups[code] = cat;
+            }
+
+            cat.Count++;
+            var processId = DictStr(row, "ProcessId") ?? "";
+            var processName = DictStr(row, "ProcessName") ?? processId;
+            if (string.IsNullOrWhiteSpace(processId))
+                processId = processName;
+            var proc = cat.Processes.Find(p =>
+                string.Equals(p.ProcessId, processId, StringComparison.OrdinalIgnoreCase));
+            if (proc == null)
+            {
+                proc = new TodoTreeProcess { ProcessId = processId, ProcessName = processName };
+                cat.Processes.Add(proc);
+            }
+            proc.Count++;
+        }
+
+        var categories = groups.Values
+            .OrderBy(c => string.IsNullOrWhiteSpace(c.Code) ? 1 : 0)
+            .ThenBy(c => c.SortOrder)
+            .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(c =>
+            {
+                c.Processes = c.Processes
+                    .OrderBy(p => p.ProcessName, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                return c;
+            })
+            .ToList();
+
+        return Ok(new { total = rows.Count, categories });
     }
 
     /// <summary>我的待办汇总：全部 / 即将超时 / 已超时 / 今日已办。</summary>
@@ -236,14 +295,101 @@ public class BizSailWorkbenchListController : ControllerBase
 
     TaskQuery BuildReadyQuery(SailWorkbenchQueryInput input)
     {
+        var dueFilter = NormalizeDueFilter(input.DueFilter);
+        var memory = input.Mine && NeedsTodoMemoryFilter(input, dueFilter);
         var query = new TaskQuery
         {
-            BizChannel = string.IsNullOrWhiteSpace(input.Keyword) ? null : input.Keyword.Trim()
+            BizChannel = memory || string.IsNullOrWhiteSpace(input.Keyword) ? null : input.Keyword.Trim(),
+            ProcessId = string.IsNullOrWhiteSpace(input.ProcessId) ? null : input.ProcessId.Trim()
         };
         if (input.Mine)
             query.UserId = SailAuthIdentity.RequireAccount(User);
         SailAuthIdentity.BindTaskQueryMine(User, query);
         return query;
+    }
+
+    static bool NeedsTodoMemoryFilter(SailWorkbenchQueryInput input, string dueFilter)
+    {
+        if (dueFilter != "all") return true;
+        if (!string.IsNullOrWhiteSpace(input.Keyword)) return true;
+        if (input.CategoryCode != null && string.IsNullOrWhiteSpace(input.ProcessId))
+            return true;
+        return false;
+    }
+
+    static List<Dictionary<string, object?>> FilterTodoRows(
+        List<Dictionary<string, object?>> rows,
+        SailWorkbenchQueryInput input,
+        string dueFilter,
+        DateTime now)
+    {
+        var keyword = (input.Keyword ?? "").Trim();
+        var category = (input.CategoryCode ?? "").Trim();
+        var processId = (input.ProcessId ?? "").Trim();
+        var soonUntil = now.AddHours(2);
+
+        return rows.Where(row =>
+        {
+            if (!string.IsNullOrWhiteSpace(processId))
+            {
+                var pid = DictStr(row, "ProcessId") ?? "";
+                if (!string.Equals(pid, processId, StringComparison.OrdinalIgnoreCase))
+                    return false;
+            }
+            else if (!string.IsNullOrWhiteSpace(category) || input.CategoryCode == "")
+            {
+                var code = DictStr(row, "CategoryCode") ?? "";
+                if (!string.Equals(code, category, StringComparison.OrdinalIgnoreCase))
+                    return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(keyword) && !MatchTodoKeyword(row, keyword))
+                return false;
+
+            if (dueFilter == "all") return true;
+            var due = DictTime(row, "DueAt") ?? DictTime(row, "dueAt");
+            if (due == null) return false;
+            return dueFilter == "soon"
+                ? due.Value >= now && due.Value <= soonUntil
+                : due.Value < now;
+        }).ToList();
+    }
+
+    static bool MatchTodoKeyword(Dictionary<string, object?> row, string keyword)
+    {
+        foreach (var key in new[]
+        {
+            "Title", "title", "ProcessName", "processName", "BizChannel", "bizChannel",
+            "ActivityName", "activityName", "StarterDisplayName", "starterDisplayName",
+            "CreatedUserName", "createdUserName", "StartUnitName", "startUnitName"
+        })
+        {
+            var value = DictStr(row, key);
+            if (!string.IsNullOrWhiteSpace(value) &&
+                value.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+        }
+        return false;
+    }
+
+    Dictionary<string, int> LoadCategoryOrder()
+    {
+        var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var clip = _sail.UseRunSQL().useClip();
+            clip.from<SleveenAdmin.Sailflow.Entity.SailProcessCategoryEntity>(out var c);
+            foreach (var cat in clip.select(c).queryList())
+            {
+                if (cat == null || string.IsNullOrWhiteSpace(cat.Code) || cat.Deleted != 0) continue;
+                map[cat.Code.Trim()] = cat.SortOrder;
+            }
+        }
+        catch
+        {
+            /* ignore */
+        }
+        return map;
     }
 
     TaskQuery BuildDoneQuery(SailWorkbenchQueryInput input, bool applyKeywordToEngine = true)
@@ -517,6 +663,12 @@ public sealed class SailWorkbenchQueryInput
     /// <summary>已办完成时间止。</summary>
     public DateTime? CompletedTo { get; set; }
 
+    /// <summary>流程分类 Code；空串表示未分类。</summary>
+    public string? CategoryCode { get; set; }
+
+    /// <summary>逻辑流程 Id。</summary>
+    public string? ProcessId { get; set; }
+
     public int ResolvePage()
     {
         if (PageNum > 0) return PageNum;
@@ -524,4 +676,20 @@ public sealed class SailWorkbenchQueryInput
     }
 
     public int ResolvePageSize() => PageSize <= 0 ? 20 : PageSize;
+}
+
+sealed class TodoTreeCategory
+{
+    public string Code { get; set; } = "";
+    public string Name { get; set; } = "";
+    public int Count { get; set; }
+    public int SortOrder { get; set; }
+    public List<TodoTreeProcess> Processes { get; set; } = [];
+}
+
+sealed class TodoTreeProcess
+{
+    public string ProcessId { get; set; } = "";
+    public string ProcessName { get; set; } = "";
+    public int Count { get; set; }
 }

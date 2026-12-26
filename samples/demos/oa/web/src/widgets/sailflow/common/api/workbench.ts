@@ -18,6 +18,36 @@ export type SailWorkbenchQuery = {
   processName?: string | null;
   completedFrom?: string | null;
   completedTo?: string | null;
+  /** 流程分类 Code；空串=未分类 */
+  categoryCode?: string | null;
+  processId?: string | null;
+};
+
+export type SailTodoTreeProcess = {
+  processId?: string;
+  ProcessId?: string;
+  processName?: string;
+  ProcessName?: string;
+  count?: number;
+  Count?: number;
+};
+
+export type SailTodoTreeCategory = {
+  code?: string;
+  Code?: string;
+  name?: string;
+  Name?: string;
+  count?: number;
+  Count?: number;
+  processes?: SailTodoTreeProcess[];
+  Processes?: SailTodoTreeProcess[];
+};
+
+export type SailTodoTree = {
+  total?: number;
+  Total?: number;
+  categories?: SailTodoTreeCategory[];
+  Categories?: SailTodoTreeCategory[];
 };
 
 export type SailDoneSummary = {
@@ -49,6 +79,11 @@ export function querySailTodoList(para?: SailWorkbenchQuery) {
 /** 我的待办汇总 */
 export function querySailTodoSummary(para?: SailWorkbenchQuery) {
   return request({ url: `${base}/todo/summary`, method: 'post', data: para || { mine: true } });
+}
+
+/** 我的待办分类树 */
+export function querySailTodoTree(para?: SailWorkbenchQuery) {
+  return request({ url: `${base}/todo/tree`, method: 'post', data: para || { mine: true } });
 }
 
 /** 我的已办 */
