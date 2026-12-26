@@ -1,0 +1,185 @@
+.sf-formcard-toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.sf-todo-layout {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  gap: 8px;
+}
+.sf-todo-layout :deep(.sail-org-body) {
+  overflow: auto;
+}
+.sf-todo-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sf-todo-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.sf-todo-search {
+  width: 240px;
+  margin-left: auto;
+}
+.sf-todo-chip {
+  border: 0;
+  background: #f3f5f9;
+  color: #5d6780;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.sf-todo-chip.is-active {
+  background: var(--el-color-primary);
+  color: #fff;
+}
+.sf-todo-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+}
+.sf-todo-empty {
+  padding: 48px 0;
+  text-align: center;
+  color: #9aa2b1;
+}
+.sf-todo-card {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  background: #fff;
+  border: 1px solid #e6e9f2;
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.sf-todo-card:hover {
+  border-color: #c9d7f5;
+  box-shadow: 0 6px 18px rgba(28, 33, 48, 0.08);
+}
+.sf-todo-card__check {
+  margin-top: 2px;
+}
+.sf-todo-card__body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.sf-todo-card__title {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.sf-todo-card__title-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sf-todo-card__hurry {
+  flex: 0 0 auto;
+  color: #dc2626;
+  margin-right: 4px;
+}
+.sf-todo-card__status {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eaf8f0;
+  color: #1f9d55;
+}
+.sf-todo-card__status.is-run { background: #fff4e8; color: #d67b12; }
+.sf-todo-card__status.is-hold { background: #eef2f7; color: #6b7284; }
+.sf-todo-card__status.is-stop { background: #fdecec; color: #d14343; }
+.sf-todo-card__status.is-unread { background: #eef4ff; color: #1d4ed8; }
+.sf-todo-card__title :deep(.sail-stay) {
+  flex: 0 0 auto;
+}
+.sf-todo-card__sub,
+.sf-todo-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 8px;
+  font-size: 12.5px;
+}
+.sf-todo-card__meta {
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 0;
+}
+.sf-todo-card__label {
+  color: #b0b6c2;
+}
+.sf-todo-card__value {
+  color: #666;
+}
+.sf-todo-card__ops {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  min-width: 88px;
+}
+.sf-todo-card__main {
+  min-width: 72px;
+  height: 36px;
+  padding: 0 18px;
+  font-size: 14px;
+  border-radius: 4px;
+}
+.sf-todo-card__links {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.sf-todo-card__link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: #3b82f6;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.sf-todo-card__link:hover {
+  color: #1d4ed8;
+}
+.sf-todo-card__link.is-danger {
+  color: #dc2626;
+}
+.sf-todo-card__link.is-danger:hover {
+  color: #b91c1c;
+}
+.sf-todo-card__link:disabled {
+  color: #b0b6c2;
+  cursor: default;
+}
+.sf-todo-pager {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 10px;
+}

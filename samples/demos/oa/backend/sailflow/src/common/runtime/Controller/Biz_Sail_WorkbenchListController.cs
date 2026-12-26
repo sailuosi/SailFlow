@@ -78,53 +78,7 @@ public class BizSailWorkbenchListController : ControllerBase
         input.Mine = true;
         var ready = LoadAllReady(BuildReadyQuery(input), mine: true);
         var rows = SailWorkbenchListEnricher.EnrichEntities(ready, _sail);
-        var cats = LoadCategoryOrder();
-
-        var groups = new Dictionary<string, TodoTreeCategory>(StringComparer.OrdinalIgnoreCase);
-        foreach (var row in rows)
-        {
-            var code = DictStr(row, "CategoryCode") ?? "";
-            var name = DictStr(row, "CategoryName") ?? (string.IsNullOrWhiteSpace(code) ? "未分类" : code);
-            if (!groups.TryGetValue(code, out var cat))
-            {
-                cat = new TodoTreeCategory
-                {
-                    Code = code,
-                    Name = name,
-                    SortOrder = cats.TryGetValue(code, out var order) ? order : int.MaxValue
-                };
-                groups[code] = cat;
-            }
-
-            cat.Count++;
-            var processId = DictStr(row, "ProcessId") ?? "";
-            var processName = DictStr(row, "ProcessName") ?? processId;
-            if (string.IsNullOrWhiteSpace(processId))
-                processId = processName;
-            var proc = cat.Processes.Find(p =>
-                string.Equals(p.ProcessId, processId, StringComparison.OrdinalIgnoreCase));
-            if (proc == null)
-            {
-                proc = new TodoTreeProcess { ProcessId = processId, ProcessName = processName };
-                cat.Processes.Add(proc);
-            }
-            proc.Count++;
-        }
-
-        var categories = groups.Values
-            .OrderBy(c => string.IsNullOrWhiteSpace(c.Code) ? 1 : 0)
-            .ThenBy(c => c.SortOrder)
-            .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(c =>
-            {
-                c.Processes = c.Processes
-                    .OrderBy(p => p.ProcessName, StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-                return c;
-            })
-            .ToList();
-
-        return Ok(new { total = rows.Count, categories });
+        return Ok(BuildCategoryTree(rows));
     }
 
     /// <summary>我的待办汇总：全部 / 即将超时 / 已超时 / 今日已办。</summary>
@@ -204,6 +158,18 @@ public class BizSailWorkbenchListController : ControllerBase
         return Ok(PagedResult<Dictionary<string, object?>>.Create(rows, page, size, total));
     }
 
+    /// <summary>我的已办分类树：分类 + 流程，仅含当前有已办的节点。</summary>
+    [HttpPost("done/tree")]
+    public IActionResult DoneTree([FromBody] SailWorkbenchQueryInput? input)
+    {
+        input ??= new SailWorkbenchQueryInput();
+        input.Mine = true;
+        var scope = CloneDoneScope(input);
+        scope.DoneFilter = "all";
+        var rows = FilterDoneRows(LoadDoneRows(scope), scope, DateTime.Now, applyStatusFilter: false);
+        return Ok(BuildCategoryTree(rows));
+    }
+
     /// <summary>我的已办汇总：全部 / 本月完成 / 处理中 / 已逾期。</summary>
     [HttpPost("done/summary")]
     public IActionResult DoneSummary([FromBody] SailWorkbenchQueryInput? input)
@@ -246,20 +212,34 @@ public class BizSailWorkbenchListController : ControllerBase
             _instanceOps.RequireOpsList(User);
         var page = input.ResolvePage();
         var size = input.ResolvePageSize();
-        var query = new ProcessInstanceQuery
-        {
-            BizChannel = string.IsNullOrWhiteSpace(input.Keyword) ? null : input.Keyword.Trim(),
-            ProcessState = input.ProcessState,
-            PageIndex = page,
-            PageSize = size
-        };
-        if (input.Mine)
-            query.CreatedUserId = SailAuthIdentity.RequireAccount(User);
-        SailAuthIdentity.BindProcessInstanceMine(User, query);
 
+        if (input.Mine && NeedsProcessMemoryFilter(input))
+        {
+            var filtered = FilterProcessRows(LoadProcessRows(input), input);
+            var slice = filtered.Skip((page - 1) * size).Take(size).ToList();
+            return Ok(PagedResult<Dictionary<string, object?>>.Create(slice, page, size, filtered.Count));
+        }
+
+        var query = BuildProcessQuery(input, applyKeywordToEngine: true);
+        query.PageIndex = page;
+        query.PageSize = size;
         var (items, total) = _query.QueryProcessInstancesPaged(query);
         var rows = SailWorkbenchListEnricher.EnrichEntities(items, _sail);
         return Ok(PagedResult<Dictionary<string, object?>>.Create(rows, page, size, total));
+    }
+
+    /// <summary>我的流程分类树：分类 + 流程，仅含当前有实例的节点。</summary>
+    [HttpPost("process/tree")]
+    public IActionResult ProcessTree([FromBody] SailWorkbenchQueryInput? input)
+    {
+        input ??= new SailWorkbenchQueryInput();
+        input.Mine = true;
+        var rows = FilterProcessRows(LoadProcessRows(input), new SailWorkbenchQueryInput
+        {
+            Mine = true,
+            ProcessState = input.ProcessState
+        });
+        return Ok(BuildCategoryTree(rows));
     }
 
     /// <summary>抄送我的。</summary>
@@ -270,24 +250,25 @@ public class BizSailWorkbenchListController : ControllerBase
         var page = input.ResolvePage();
         var size = input.ResolvePageSize();
         var userId = SailAuthIdentity.RequireAccount(User);
-        var (items, total) = _copyto.QueryMyPage(userId, page, size);
-        var rows = SailWorkbenchListEnricher.EnrichEntities(items, _sail);
-        var readMap = _copytoRead.MapReadTimes(items.Select(x => x.ProcessCopytoId), userId);
-        foreach (var row in rows)
+
+        if (NeedsCopytoMemoryFilter(input))
         {
-            var cid = DictStr(row, "ProcessCopytoId") ?? DictStr(row, "processCopytoId");
-            if (!string.IsNullOrWhiteSpace(cid) && readMap.TryGetValue(cid, out var rt))
-            {
-                row["ReadTime"] = rt;
-                row["IsRead"] = true;
-            }
-            else
-            {
-                row["ReadTime"] = null;
-                row["IsRead"] = false;
-            }
+            var filtered = FilterCopytoRows(LoadCopytoRows(userId), input);
+            var slice = filtered.Skip((page - 1) * size).Take(size).ToList();
+            return Ok(PagedResult<Dictionary<string, object?>>.Create(slice, page, size, filtered.Count));
         }
+
+        var (items, total) = _copyto.QueryMyPage(userId, page, size);
+        var rows = EnrichCopytoRows(items, userId);
         return Ok(PagedResult<Dictionary<string, object?>>.Create(rows, page, size, total));
+    }
+
+    /// <summary>抄送我的分类树：分类 + 流程，仅含当前有抄送的节点。</summary>
+    [HttpPost("copyto/tree")]
+    public IActionResult CopytoTree([FromBody] SailWorkbenchQueryInput? input)
+    {
+        var userId = SailAuthIdentity.RequireAccount(User);
+        return Ok(BuildCategoryTree(LoadCopytoRows(userId)));
     }
 
     static string? DictStr(Dictionary<string, object?> row, string key) =>
@@ -392,6 +373,73 @@ public class BizSailWorkbenchListController : ControllerBase
         return map;
     }
 
+    object BuildCategoryTree(List<Dictionary<string, object?>> rows)
+    {
+        var cats = LoadCategoryOrder();
+        var groups = new Dictionary<string, TodoTreeCategory>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in rows)
+        {
+            var code = DictStr(row, "CategoryCode") ?? "";
+            var name = DictStr(row, "CategoryName") ?? (string.IsNullOrWhiteSpace(code) ? "未分类" : code);
+            if (!groups.TryGetValue(code, out var cat))
+            {
+                cat = new TodoTreeCategory
+                {
+                    Code = code,
+                    Name = name,
+                    SortOrder = cats.TryGetValue(code, out var order) ? order : int.MaxValue
+                };
+                groups[code] = cat;
+            }
+
+            cat.Count++;
+            var processId = DictStr(row, "ProcessId") ?? "";
+            var processName = DictStr(row, "ProcessName") ?? processId;
+            if (string.IsNullOrWhiteSpace(processId))
+                processId = processName;
+            var proc = cat.Processes.Find(p =>
+                string.Equals(p.ProcessId, processId, StringComparison.OrdinalIgnoreCase));
+            if (proc == null)
+            {
+                proc = new TodoTreeProcess { ProcessId = processId, ProcessName = processName };
+                cat.Processes.Add(proc);
+            }
+            proc.Count++;
+        }
+
+        var categories = groups.Values
+            .OrderBy(c => string.IsNullOrWhiteSpace(c.Code) ? 1 : 0)
+            .ThenBy(c => c.SortOrder)
+            .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(c =>
+            {
+                c.Processes = c.Processes
+                    .OrderBy(p => p.ProcessName, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                return c;
+            })
+            .ToList();
+
+        return new { total = rows.Count, categories };
+    }
+
+    static bool MatchCategoryFilter(Dictionary<string, object?> row, SailWorkbenchQueryInput input)
+    {
+        var category = (input.CategoryCode ?? "").Trim();
+        var processId = (input.ProcessId ?? "").Trim();
+        if (!string.IsNullOrWhiteSpace(processId))
+        {
+            var pid = DictStr(row, "ProcessId") ?? "";
+            return string.Equals(pid, processId, StringComparison.OrdinalIgnoreCase);
+        }
+        if (!string.IsNullOrWhiteSpace(category) || input.CategoryCode == "")
+        {
+            var code = DictStr(row, "CategoryCode") ?? "";
+            return string.Equals(code, category, StringComparison.OrdinalIgnoreCase);
+        }
+        return true;
+    }
+
     TaskQuery BuildDoneQuery(SailWorkbenchQueryInput input, bool applyKeywordToEngine = true)
     {
         var account = SailAuthIdentity.RequireAccount(User);
@@ -400,11 +448,61 @@ public class BizSailWorkbenchListController : ControllerBase
             BizChannel = applyKeywordToEngine && !string.IsNullOrWhiteSpace(input.Keyword)
                 ? input.Keyword.Trim()
                 : null,
+            ProcessId = string.IsNullOrWhiteSpace(input.ProcessId) ? null : input.ProcessId.Trim(),
             UserId = account,
             EndedUserId = account
         };
         SailAuthIdentity.BindTaskQueryMine(User, query);
         return query;
+    }
+
+    ProcessInstanceQuery BuildProcessQuery(SailWorkbenchQueryInput input, bool applyKeywordToEngine = true)
+    {
+        var query = new ProcessInstanceQuery
+        {
+            BizChannel = applyKeywordToEngine && !string.IsNullOrWhiteSpace(input.Keyword)
+                ? input.Keyword.Trim()
+                : null,
+            ProcessId = string.IsNullOrWhiteSpace(input.ProcessId) ? null : input.ProcessId.Trim(),
+            ProcessState = input.ProcessState
+        };
+        if (input.Mine)
+            query.CreatedUserId = SailAuthIdentity.RequireAccount(User);
+        SailAuthIdentity.BindProcessInstanceMine(User, query);
+        return query;
+    }
+
+    List<Dictionary<string, object?>> LoadProcessRows(SailWorkbenchQueryInput input)
+    {
+        var items = LoadAllProcessInstances(BuildProcessQuery(input, applyKeywordToEngine: false));
+        return SailWorkbenchListEnricher.EnrichEntities(items, _sail);
+    }
+
+    List<Dictionary<string, object?>> LoadCopytoRows(string userId)
+    {
+        var items = LoadAllCopyto(userId);
+        return EnrichCopytoRows(items, userId);
+    }
+
+    List<Dictionary<string, object?>> EnrichCopytoRows(IList<sailflow.data.SailProcessCopytoEntity> items, string userId)
+    {
+        var rows = SailWorkbenchListEnricher.EnrichEntities(items, _sail);
+        var readMap = _copytoRead.MapReadTimes(items.Select(x => x.ProcessCopytoId), userId);
+        foreach (var row in rows)
+        {
+            var cid = DictStr(row, "ProcessCopytoId") ?? DictStr(row, "processCopytoId");
+            if (!string.IsNullOrWhiteSpace(cid) && readMap.TryGetValue(cid, out var rt))
+            {
+                row["ReadTime"] = rt;
+                row["IsRead"] = true;
+            }
+            else
+            {
+                row["ReadTime"] = null;
+                row["IsRead"] = false;
+            }
+        }
+        return rows;
     }
 
     List<Dictionary<string, object?>> LoadDoneRows(SailWorkbenchQueryInput input)
@@ -427,8 +525,26 @@ public class BizSailWorkbenchListController : ControllerBase
         if (!string.IsNullOrWhiteSpace(input.Keyword)) return true;
         if (!string.IsNullOrWhiteSpace(input.ProcessName)) return true;
         if (input.CompletedFrom != null || input.CompletedTo != null) return true;
+        if (input.CategoryCode != null && string.IsNullOrWhiteSpace(input.ProcessId))
+            return true;
         var filter = NormalizeDoneFilter(input.DoneFilter);
         return filter != "all";
+    }
+
+    static bool NeedsProcessMemoryFilter(SailWorkbenchQueryInput input)
+    {
+        if (!string.IsNullOrWhiteSpace(input.Keyword)) return true;
+        if (input.CategoryCode != null && string.IsNullOrWhiteSpace(input.ProcessId))
+            return true;
+        return false;
+    }
+
+    static bool NeedsCopytoMemoryFilter(SailWorkbenchQueryInput input)
+    {
+        if (!string.IsNullOrWhiteSpace(input.Keyword)) return true;
+        if (!string.IsNullOrWhiteSpace(input.ProcessId)) return true;
+        if (input.CategoryCode != null) return true;
+        return false;
     }
 
     static List<Dictionary<string, object?>> FilterDoneRows(
@@ -449,6 +565,8 @@ public class BizSailWorkbenchListController : ControllerBase
 
         return rows.Where(row =>
         {
+            if (!MatchCategoryFilter(row, input))
+                return false;
             if (!string.IsNullOrWhiteSpace(keyword) && !MatchDoneKeyword(row, keyword))
                 return false;
             if (!string.IsNullOrWhiteSpace(processName))
@@ -471,6 +589,76 @@ public class BizSailWorkbenchListController : ControllerBase
                 _ => true
             };
         }).ToList();
+    }
+
+    static List<Dictionary<string, object?>> FilterProcessRows(
+        List<Dictionary<string, object?>> rows,
+        SailWorkbenchQueryInput input)
+    {
+        var keyword = (input.Keyword ?? "").Trim();
+        return rows.Where(row =>
+        {
+            if (!MatchCategoryFilter(row, input))
+                return false;
+            if (input.ProcessState != null)
+            {
+                var st = DictInt(row, "ProcessState") ?? DictInt(row, "processState");
+                if (st != input.ProcessState)
+                    return false;
+            }
+            if (!string.IsNullOrWhiteSpace(keyword) && !MatchProcessKeyword(row, keyword))
+                return false;
+            return true;
+        }).ToList();
+    }
+
+    static List<Dictionary<string, object?>> FilterCopytoRows(
+        List<Dictionary<string, object?>> rows,
+        SailWorkbenchQueryInput input)
+    {
+        var keyword = (input.Keyword ?? "").Trim();
+        return rows.Where(row =>
+        {
+            if (!MatchCategoryFilter(row, input))
+                return false;
+            if (!string.IsNullOrWhiteSpace(keyword) && !MatchCopytoKeyword(row, keyword))
+                return false;
+            return true;
+        }).ToList();
+    }
+
+    static bool MatchProcessKeyword(Dictionary<string, object?> row, string keyword)
+    {
+        foreach (var key in new[]
+        {
+            "Title", "title", "ProcessName", "processName", "BizChannel", "bizChannel",
+            "BizPK", "bizPK", "BizCode", "bizCode", "CreatedUserName", "createdUserName",
+            "StarterDisplayName", "starterDisplayName", "StartUnitName", "startUnitName"
+        })
+        {
+            var value = DictStr(row, key);
+            if (!string.IsNullOrWhiteSpace(value) &&
+                value.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+        }
+        return false;
+    }
+
+    static bool MatchCopytoKeyword(Dictionary<string, object?> row, string keyword)
+    {
+        foreach (var key in new[]
+        {
+            "Title", "title", "ProcessName", "processName", "TaskName", "taskName",
+            "BizPK", "bizPK", "CreatorName", "creatorName", "Reason", "reason",
+            "StarterDisplayName", "starterDisplayName", "StartUnitName", "startUnitName"
+        })
+        {
+            var value = DictStr(row, key);
+            if (!string.IsNullOrWhiteSpace(value) &&
+                value.IndexOf(keyword, StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+        }
+        return false;
     }
 
     static bool MatchDoneKeyword(Dictionary<string, object?> row, string keyword)
@@ -558,12 +746,26 @@ public class BizSailWorkbenchListController : ControllerBase
         });
     }
 
-    static List<TaskViewEntity> LoadAllPages(
-        Func<int, int, (IList<TaskViewEntity> Items, int Total)> fetch,
+    List<sailflow.data.ProcessInstanceEntity> LoadAllProcessInstances(ProcessInstanceQuery template)
+    {
+        return LoadAllPages((page, size) =>
+        {
+            var query = CloneProcessQuery(template, page, size);
+            return _query.QueryProcessInstancesPaged(query);
+        });
+    }
+
+    List<sailflow.data.SailProcessCopytoEntity> LoadAllCopyto(string userId)
+    {
+        return LoadAllPages((page, size) => _copyto.QueryMyPage(userId, page, size));
+    }
+
+    static List<T> LoadAllPages<T>(
+        Func<int, int, (IList<T> Items, int Total)> fetch,
         int pageSize = 200,
         int maxRows = 5000)
     {
-        var all = new List<TaskViewEntity>();
+        var all = new List<T>();
         var page = 1;
         while (all.Count < maxRows)
         {
@@ -588,6 +790,17 @@ public class BizSailWorkbenchListController : ControllerBase
         UserName = src.UserName,
         EndedUserId = src.EndedUserId,
         EndedUserName = src.EndedUserName,
+        PageIndex = page,
+        PageSize = size
+    };
+
+    static ProcessInstanceQuery CloneProcessQuery(ProcessInstanceQuery src, int page, int size) => new()
+    {
+        ProcessId = src.ProcessId,
+        BizPK = src.BizPK,
+        BizChannel = src.BizChannel,
+        CreatedUserId = src.CreatedUserId,
+        ProcessState = src.ProcessState,
         PageIndex = page,
         PageSize = size
     };

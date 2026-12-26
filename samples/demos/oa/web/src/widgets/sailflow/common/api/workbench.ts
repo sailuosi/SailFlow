@@ -96,12 +96,27 @@ export function querySailDoneSummary(para?: SailWorkbenchQuery) {
   return request({ url: `${base}/done/summary`, method: 'post', data: para || { mine: true } });
 }
 
+/** 我的已办分类树 */
+export function querySailDoneTree(para?: SailWorkbenchQuery) {
+  return request({ url: `${base}/done/tree`, method: 'post', data: para || { mine: true } });
+}
+
 /** 流程实例 */
 export function querySailProcessList(para?: SailWorkbenchQuery) {
   return qlist('process', para);
 }
 
+/** 我的流程分类树 */
+export function querySailProcessTree(para?: SailWorkbenchQuery) {
+  return request({ url: `${base}/process/tree`, method: 'post', data: para || { mine: true } });
+}
+
 /** 抄送我的 */
 export function querySailCopytoList(para?: SailWorkbenchQuery) {
   return qlist('copyto', para);
+}
+
+/** 抄送我的分类树 */
+export function querySailCopytoTree(para?: SailWorkbenchQuery) {
+  return request({ url: `${base}/copyto/tree`, method: 'post', data: para || { mine: true } });
 }

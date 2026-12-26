@@ -31,7 +31,10 @@ public static class SailWorkbenchListEnricher
         var accounts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in rows)
         {
-            Collect(row, accounts, "SignId", "EndedUserId", "CreatedUserId", "ToUserId", "FromUserId");
+            if (string.IsNullOrWhiteSpace(GetStr(row, "CreatedUserId"))
+                && !string.IsNullOrWhiteSpace(GetStr(row, "StartUserId")))
+                row["CreatedUserId"] = GetStr(row, "StartUserId");
+            Collect(row, accounts, "SignId", "EndedUserId", "CreatedUserId", "ToUserId", "FromUserId", "StartUserId", "CreatorId");
         }
 
         Dictionary<string, string> names;
@@ -55,6 +58,11 @@ public static class SailWorkbenchListEnricher
             ApplyPerson(row, "EndedUserId", "EndedUserName", "EndedDisplayName", "EndedDeptName", names, depts);
             ApplyPerson(row, "ToUserId", "ToUserName", "ToDisplayName", "ToDeptName", names, depts);
             ApplyPerson(row, "FromUserId", "FromUserName", "FromDisplayName", "FromDeptName", names, depts);
+            ApplyPerson(row, "StartUserId", "StartUserName", "StartDisplayName", "StartDeptName", names, depts);
+            ApplyPerson(row, "CreatorId", "CreatorName", "CreatorDisplayName", "CreatorDeptName", names, depts);
+            if (string.IsNullOrWhiteSpace(GetStr(row, "StarterDisplayName"))
+                && !string.IsNullOrWhiteSpace(GetStr(row, "StartDisplayName")))
+                row["StarterDisplayName"] = GetStr(row, "StartDisplayName");
 
             if (TryGetInt(row, "ProcessState", out var st))
             {
