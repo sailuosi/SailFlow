@@ -25,6 +25,8 @@ using SleveenAdmin.System;
 using SleveenAdmin.System.Author;
 using SleveenAdmin.System.User.Controller;
 using SleveenAdmin.System.Online.Hubs;
+using SleveenAdmin.System.Notice.Hubs;
+using Microsoft.AspNetCore.SignalR;
 using SleveenAdmin.System.Tenant.Controller;
 using SleveenAdmin.Sailflow.Controller;
 using SleveenAdmin.Sailflow.Biz.Hosting;
@@ -60,6 +62,7 @@ builder.Services.AddSleveenAdminOfficeman();
 builder.Services.AddSleveenAdminOa();
 builder.Services.AddSleveenAdminHangfire(builder.Configuration);
 builder.Services.AddSignalR();
+builder.Services.AddSingleton<IUserIdProvider, NoticeUserIdProvider>();
 builder.Services.AddSleveenAdminWebApiServices();
 
 var jwt = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
@@ -256,6 +259,7 @@ app.UseSleveenAdminHangfire();
 //app.UseMiddleware<VisitLogMiddleware>();
 app.MapControllers();
 app.MapHub<OnlineUserHub>("/hubs/online");
+app.MapHub<MessageHub>("/hubs/message");
 app.MapSleveenAdminFrontend();
 
 await app.RunAsync();

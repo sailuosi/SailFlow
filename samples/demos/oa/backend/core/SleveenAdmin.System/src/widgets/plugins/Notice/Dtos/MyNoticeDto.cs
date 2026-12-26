@@ -15,4 +15,8 @@ public sealed class MyNoticeDto
     public DateTime? PublishTime { get; set; }
 
     public DateTime CreateTime { get; set; }
+
+    public string Category { get; set; } = "notice";
+
+    public string? Link { get; set; }
 }

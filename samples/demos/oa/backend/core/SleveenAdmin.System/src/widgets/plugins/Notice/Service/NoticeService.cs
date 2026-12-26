@@ -1,6 +1,7 @@
 using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Foundation.DI;
 using SleveenAdmin.Foundation.Models;
+using SleveenAdmin.Foundation.Notice;
 using SleveenAdmin.Foundation.Tenant;
 using SleveenAdmin.Foundation.Utils;
 using SleveenAdmin.System.Notice.Constants;
@@ -16,17 +17,20 @@ public sealed class NoticeService {
     private readonly MooRepository<SysNoticeUser> _noticeUsers;
     private readonly MooRepository<SysUser> _users;
     private readonly ITenantContext _tenant;
+    private readonly IInboxRealtimePush? _push;
 
     public NoticeService(
         MooRepository<SysNotice> notices,
         MooRepository<SysNoticeUser> noticeUsers,
         MooRepository<SysUser> users,
-        ITenantContext tenant)
+        ITenantContext tenant,
+        IInboxRealtimePush? push = null)
     {
         _notices = notices;
         _noticeUsers = noticeUsers;
         _users = users;
         _tenant = tenant;
+        _push = push;
     }
 
     public PagedResult<SysNoticeDto> GetPage(PageQuery query)
@@ -43,7 +47,7 @@ public sealed class NoticeService {
         return PageHelper.Apply(list.Select(n => ToDto(n, targetMap)).ToList(), query);
     }
 
-    public PagedResult<MyNoticeDto> GetMyPage(PageQuery query)
+    public PagedResult<MyNoticeDto> GetMyPage(MyNoticeQuery query)
     {
         var userId = _tenant.UserId ?? throw new InvalidOperationException("未登录");
         var noticeUsers = _noticeUsers.Repo.GetList(nu => nu.UserId == userId);
@@ -64,29 +68,36 @@ public sealed class NoticeService {
             .Select(n =>
             {
                 readMap.TryGetValue(n.Id, out var nu);
-                var isRead = n.Type == NoticeTypes.Announcement
-                    ? nu?.IsRead == true
-                    : nu?.IsRead == true;
-                return new MyNoticeDto
-                {
-                    Id = n.Id,
-                    Title = n.Title,
-                    Content = n.Content,
-                    Type = n.Type,
-                    IsRead = isRead,
-                    PublishTime = n.PublishTime,
-                    CreateTime = n.CreateTime
-                };
+                var isRead = nu?.IsRead == true;
+                return ToMyDto(n, isRead);
             }).ToList();
 
+        if (!string.IsNullOrWhiteSpace(query.Category))
+        {
+            var cat = query.Category.Trim();
+            dtos = dtos.Where(d => string.Equals(d.Category, cat, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+
+        if (query.UnreadOnly)
+            dtos = dtos.Where(d => !d.IsRead).ToList();
+
         return PageHelper.Apply(dtos, query);
+    }
+
+    public List<MyNoticeDto> GetMyRecent(int take)
+    {
+        var page = GetMyPage(new MyNoticeQuery { Page = 1, PageSize = Math.Clamp(take, 1, 20) });
+        return page.Records;
     }
 
     public int GetUnreadCount()
     {
         var userId = _tenant.UserId ?? throw new InvalidOperationException("未登录");
-        return _noticeUsers.Repo.Count(nu => nu.UserId == userId && !nu.IsRead);
+        return CountUnread(userId);
     }
+
+    public int CountUnread(Guid userId) =>
+        _noticeUsers.Repo.Count(nu => nu.UserId == userId && !nu.IsRead);
 
     public Guid Create(SysNoticeInput input)
     {
@@ -105,7 +116,8 @@ public sealed class NoticeService {
             Status = NoticeStatus.Draft,
             TenantId = _tenant.IsSuperAdmin ? null : _tenant.TenantId,
             CreateUserId = userId,
-            CreateTime = now
+            CreateTime = now,
+            Category = NoticeCategories.Notice
         };
         _notices.Repo.Insert(notice);
 
@@ -122,10 +134,36 @@ public sealed class NoticeService {
 
         notice.Status = NoticeStatus.Published;
         notice.PublishTime = DateTime.Now;
+        if (string.IsNullOrWhiteSpace(notice.Category))
+            notice.Category = NoticeCategories.Notice;
         _notices.Repo.Update(notice);
 
         if (notice.Type == NoticeTypes.Announcement)
             EnsureAnnouncementReceivers(notice);
+
+        NotifyPublished(notice);
+    }
+
+    public void NotifyPublished(SysNotice notice)
+    {
+        if (_push is null)
+            return;
+
+        var receivers = _noticeUsers.Repo.GetList(nu => nu.NoticeId == notice.Id)
+            .Select(nu => nu.UserId)
+            .Distinct()
+            .ToList();
+        if (receivers.Count == 0)
+            return;
+
+        _ = _push.NotifyUsersAsync(receivers, new InboxChangedNotice
+        {
+            Id = notice.Id,
+            Title = notice.Title,
+            Category = NoticeCategories.Resolve(notice.Category, notice.Type),
+            Link = notice.Link,
+            BatchCount = 1
+        });
     }
 
     public void MarkRead(Guid noticeId)
@@ -154,6 +192,20 @@ public sealed class NoticeService {
             IsRead = true,
             ReadTime = DateTime.Now
         });
+        _ = notice;
+    }
+
+    public void MarkAllRead()
+    {
+        var userId = _tenant.UserId ?? throw new InvalidOperationException("未登录");
+        var unread = _noticeUsers.Repo.GetList(nu => nu.UserId == userId && !nu.IsRead);
+        var now = DateTime.Now;
+        foreach (var row in unread)
+        {
+            row.IsRead = true;
+            row.ReadTime = now;
+            _noticeUsers.Repo.Update(row);
+        }
     }
 
     public void Delete(Guid id)
@@ -233,6 +285,19 @@ public sealed class NoticeService {
             .GroupBy(nu => nu.NoticeId)
             .ToDictionary(g => g.Key, g => g.Select(x => x.UserId).ToList());
     }
+
+    private static MyNoticeDto ToMyDto(SysNotice n, bool isRead) => new()
+    {
+        Id = n.Id,
+        Title = n.Title,
+        Content = n.Content,
+        Type = n.Type,
+        IsRead = isRead,
+        PublishTime = n.PublishTime,
+        CreateTime = n.CreateTime,
+        Category = NoticeCategories.Resolve(n.Category, n.Type),
+        Link = n.Link
+    };
 
     private static SysNoticeDto ToDto(SysNotice notice, Dictionary<Guid, List<Guid>> targetMap)
     {

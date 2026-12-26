@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SleveenAdmin.Foundation.AspNet;
-using SleveenAdmin.Foundation.Models;
+using SleveenAdmin.System.Notice.Dtos;
 using SleveenAdmin.System.Notice.Service;
 
 namespace SleveenAdmin.System.Notice.Controller;
@@ -17,7 +17,11 @@ public class NoticeController : ControllerBase
 
     [HttpGet("my/page")]
     [ApiResult]
-    public IActionResult MyPage([FromQuery] PageQuery query) => Ok(_service.GetMyPage(query));
+    public IActionResult MyPage([FromQuery] MyNoticeQuery query) => Ok(_service.GetMyPage(query));
+
+    [HttpGet("my/recent")]
+    [ApiResult]
+    public IActionResult Recent([FromQuery] int take = 8) => Ok(_service.GetMyRecent(take));
 
     [HttpGet("my/unread-count")]
     [ApiResult]
@@ -28,6 +32,14 @@ public class NoticeController : ControllerBase
     public IActionResult MarkRead(Guid id)
     {
         _service.MarkRead(id);
+        return Ok();
+    }
+
+    [HttpPost("my/read-all")]
+    [ApiResult]
+    public IActionResult MarkAllRead()
+    {
+        _service.MarkAllRead();
         return Ok();
     }
 }

@@ -62,11 +62,21 @@ export function fetchDeleteNotice(id: string) {
 }
 
 /** my notice inbox */
-export function fetchGetMyNoticePage(params: { page?: number; pageSize?: number; keyword?: string | null }) {
+export function fetchGetMyNoticePage(params: {
+  page?: number;
+  pageSize?: number;
+  keyword?: string | null;
+  category?: string | null;
+  unreadOnly?: boolean;
+}) {
   return request<Api.Common.PaginatingQueryRecord<Api.SystemP1.MyNotice>>({
     url: '/api/sysNotice/my/page',
     params
   });
+}
+
+export function fetchGetMyNoticeRecent(take = 8) {
+  return request<Api.SystemP1.MyNotice[]>({ url: '/api/sysNotice/my/recent', params: { take } });
 }
 
 export function fetchGetNoticeUnreadCount() {
@@ -75,6 +85,10 @@ export function fetchGetNoticeUnreadCount() {
 
 export function fetchMarkNoticeRead(id: string) {
   return request({ url: `/api/sysNotice/${id}/read`, method: 'post' });
+}
+
+export function fetchMarkNoticeReadAll() {
+  return request({ url: '/api/sysNotice/my/read-all', method: 'post' });
 }
 
 /** online user */

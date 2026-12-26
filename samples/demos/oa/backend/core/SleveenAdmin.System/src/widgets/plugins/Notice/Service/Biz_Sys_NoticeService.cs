@@ -3,13 +3,19 @@ using mooSQL.data;
 using SleveenAdmin.Foundation.Biz;
 using SleveenAdmin.Foundation.Tenant;
 using SleveenAdmin.System.Notice.Constants;
+using SleveenAdmin.System.Notice.DBLayer;
 namespace SleveenAdmin.System.Notice.Service;
 
 public sealed class BizSysNoticeService : BizServiceBase<BizSysNoticeRow>
 {
     private readonly ITenantContext _tenant;
+    private readonly NoticeService _notices;
 
-    public BizSysNoticeService(ITenantContext tenant) => _tenant = tenant;
+    public BizSysNoticeService(ITenantContext tenant, NoticeService notices)
+    {
+        _tenant = tenant;
+        _notices = notices;
+    }
 
     public override string BizName => "Biz_Sys_Notice";
 
@@ -52,6 +58,8 @@ public sealed class BizSysNoticeService : BizServiceBase<BizSysNoticeRow>
             row.CreateUserId = userId;
             row.Status = NoticeStatus.Draft;
             row.TenantId = _tenant.IsSuperAdmin ? row.TenantId : _tenant.TenantId;
+            if (string.IsNullOrWhiteSpace(row.Category))
+                row.Category = NoticeCategories.Notice;
         }
         else
         {
@@ -79,6 +87,10 @@ public sealed class BizSysNoticeService : BizServiceBase<BizSysNoticeRow>
 
         if (notice.Type == NoticeTypes.Announcement)
             EnsureAnnouncementReceivers(id, notice.TenantId);
+
+        var published = LoadRowById(id);
+        if (published is not null)
+            _notices.NotifyPublished(published);
     }
 
     private void EnsureTenantAccess(Guid? tenantId)

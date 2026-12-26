@@ -5,6 +5,7 @@ import { AdminLayout, LAYOUT_SCROLL_EL_ID } from '@sa/materials';
 import type { LayoutMode } from '@sa/materials';
 import { useAppStore } from '@/store/modules/app';
 import { useAuthStore } from '@/store/modules/auth';
+import { useInboxStore } from '@/store/modules/inbox';
 import { useThemeStore } from '@/store/modules/theme';
 import { ensureOnlineUserHub } from '@/utils/signalR/onlineUser';
 import GlobalHeader from '../modules/global-header/index.vue';
@@ -24,6 +25,7 @@ defineOptions({
 const route = useRoute();
 const appStore = useAppStore();
 const authStore = useAuthStore();
+const inboxStore = useInboxStore();
 const themeStore = useThemeStore();
 const { secondLevelMenus, childLevelMenus, isActiveFirstLevelMenuHasChildren } = provideMixMenuContext();
 
@@ -32,6 +34,7 @@ const GlobalMenu = defineAsyncComponent(() => import('../modules/global-menu/ind
 onMounted(() => {
   if (authStore.isLogin) {
     void ensureOnlineUserHub();
+    void inboxStore.start();
   }
 });
 
@@ -40,6 +43,9 @@ watch(
   loggedIn => {
     if (loggedIn) {
       void ensureOnlineUserHub();
+      void inboxStore.start();
+    } else {
+      void inboxStore.stop();
     }
   }
 );

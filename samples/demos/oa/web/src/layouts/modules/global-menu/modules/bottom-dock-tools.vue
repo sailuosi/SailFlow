@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import SiderSettingsPopover from '../../global-sider/components/sider-settings-popover.vue';
+import MessageBell from '../../global-header/components/message-bell.vue';
 
 defineOptions({
   name: 'BottomDockTools'
@@ -10,6 +11,7 @@ defineOptions({
   <Teleport to="body">
     <div class="bottom-dock-tools">
       <div class="bottom-dock-tools-glass">
+        <MessageBell />
         <SiderSettingsPopover />
       </div>
     </div>

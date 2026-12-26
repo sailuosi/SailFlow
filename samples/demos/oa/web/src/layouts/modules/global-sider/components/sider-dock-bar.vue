@@ -5,6 +5,7 @@ import { useTabStore } from '@/store/modules/tab';
 import { useThemeStore } from '@/store/modules/theme';
 import { $t } from '@/locales';
 import CardTabAnchorMenu from '../../global-tab/card-tab-anchor-menu.vue';
+import MessageBell from '../../global-header/components/message-bell.vue';
 
 defineOptions({
   name: 'SiderDockBar'
@@ -44,11 +45,7 @@ function toggleTabs() {
 
     <CardTabAnchorMenu />
 
-    <button type="button" class="dock-btn is-placeholder" title="消息" disabled>
-      <span class="dock-btn__icon-wrap">
-        <SvgIcon icon="mdi:bell-outline" class="text-18px" />
-      </span>
-    </button>
+    <MessageBell />
   </div>
 </template>
 
@@ -67,10 +64,6 @@ function toggleTabs() {
 
 .dock-btn.is-active {
   --uno: text-white bg-#1b3f78;
-}
-
-.dock-btn.is-placeholder {
-  --uno: opacity-45 cursor-not-allowed;
 }
 
 .dock-btn__icon-wrap {

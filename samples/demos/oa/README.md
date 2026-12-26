@@ -59,6 +59,7 @@ cd samples/demos/oa/web && npm install && npm run dev
 3. 回款：关联合同草稿 → 提交  
 4. 公海：客户投入公海 → 公海领取  
 5. ERP：主数据增删 → 采购订单草稿 → 提交审批 → 入库过账(库存+) → 付款回写  
+6. 消息中心：先在 `/dev/dbinit.html` 对 **system** 域做增量补列（`SysNotice` 的 `Sn_Category` / `Sn_Link` / `Sn_SourceKey`）。甲登录发起请假；乙保持登录无需刷新，顶栏铃铛出现未读角标并弹出右下角 Toast；点 Toast 或铃铛进入办理壳。抄送、批示 @提及、管理端发布公告/站内信同样进入 `/p1/notice-inbox`，并可「全部已读」。Hub 地址 `/hubs/message`；连不上时约 30 秒轮询未读数。
 
 
 ## 依赖

@@ -9,6 +9,7 @@ import { SetupStoreId } from '@/enum';
 import { $t } from '@/locales';
 import { useRouteStore } from '../route';
 import { useTabStore } from '../tab';
+import { useInboxStore } from '../inbox';
 import { clearAuthStorage, getToken } from './shared';
 import { applyServerRelease } from '@/utils/appReleaseCheck';
 import { normalizeLoginToken, normalizeUserInfo } from '@/utils/apiCase';
@@ -51,6 +52,8 @@ export const useAuthStore = defineStore(SetupStoreId.Auth, () => {
     recordUserId();
 
     clearAuthStorage();
+
+    void useInboxStore().stop();
 
     authStore.$reset();
 

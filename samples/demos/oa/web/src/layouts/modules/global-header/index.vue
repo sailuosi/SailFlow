@@ -8,6 +8,7 @@ import GlobalLogo from '../global-logo/index.vue';
 import GlobalBreadcrumb from '../global-breadcrumb/index.vue';
 import ThemeButton from './components/theme-button.vue';
 import UserAvatar from './components/user-avatar.vue';
+import MessageBell from './components/message-bell.vue';
 
 defineOptions({
   name: 'GlobalHeader'
@@ -68,6 +69,7 @@ const logoStyle = computed(() => {
         @switch="themeStore.toggleThemeScheme"
       />
       <ThemeButton />
+      <MessageBell />
       <UserAvatar />
     </div>
   </DarkModeContainer>

@@ -46,6 +46,8 @@ declare namespace Api {
       isRead: boolean;
       publishTime: string | null;
       createTime: string;
+      category?: string | null;
+      link?: string | null;
     };
 
     type OnlineUser = {

@@ -33,4 +33,16 @@ public class SysNotice
 
     [SooColumn("Sn_PublishTime", CanBeNull = true)]
     public DateTime? PublishTime { get; set; }
+
+    /// <summary>notice / todo / copyto / mention；空则按 Type 推断。</summary>
+    [SooColumn("Sn_Category", Length = 32, CanBeNull = true)]
+    public string? Category { get; set; }
+
+    /// <summary>应用内跳转路径，如 /sail/task/{pi}/{taskId}。</summary>
+    [SooColumn("Sn_Link", Length = 256, CanBeNull = true)]
+    public string? Link { get; set; }
+
+    /// <summary>系统投递去重键，如 todo:{taskId}:created。</summary>
+    [SooColumn("Sn_SourceKey", Length = 128, CanBeNull = true)]
+    public string? SourceKey { get; set; }
 }

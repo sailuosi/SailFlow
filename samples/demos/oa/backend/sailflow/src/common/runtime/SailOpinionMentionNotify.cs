@@ -1,7 +1,5 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using mooSQL.data;
-using SleveenAdmin.Foundation.Data;
 using SleveenAdmin.Sailflow.Dto;
 using SleveenAdmin.Sailflow.Hosting;
 using SleveenAdmin.Sailflow.Integration.UnifiedReport;
@@ -17,17 +15,20 @@ public sealed class SailOpinionMentionNotify
     private readonly IOptions<SailHostOptions> _hostOpts;
     private readonly IOptions<UnifiedReportOptions> _portalOpts;
     private readonly UnifiedReportClient _portal;
+    private readonly InboxNoticeWriter _inbox;
     private readonly ILogger<SailOpinionMentionNotify> _logger;
 
     public SailOpinionMentionNotify(
         IOptions<SailHostOptions> hostOpts,
         IOptions<UnifiedReportOptions> portalOpts,
         UnifiedReportClient portal,
+        InboxNoticeWriter inbox,
         ILogger<SailOpinionMentionNotify> logger)
     {
         _hostOpts = hostOpts;
         _portalOpts = portalOpts;
         _portal = portal;
+        _inbox = inbox;
         _logger = logger;
     }
 
@@ -65,7 +66,7 @@ public sealed class SailOpinionMentionNotify
                 2000);
 
             if (wantNotice)
-                TryInsertSysNotice(list, fromUserId, fromUserName, title, body);
+                TryInsertSysNotice(list, fromUserId, fromUserName, title, body, processInstanceId, trackId);
 
             _logger.LogInformation(
                 "Opinion @mention track={TrackId} users={Count} msgWay={MsgWay}",
@@ -87,68 +88,30 @@ public sealed class SailOpinionMentionNotify
         string? fromUserId,
         string? fromUserName,
         string title,
-        string body)
+        string body,
+        string? processInstanceId,
+        string? trackId)
     {
         try
         {
-            var kit = DBCash.useSQL(MooSqlSetup.DefaultPosition);
-            var noticeId = Guid.CreateVersion7();
-            var creatorId = ResolveUserGuid(kit, fromUserId) ?? Guid.Empty;
-            var now = DateTime.Now;
-
-            kit.clear()
-                .setTable("SysNotice")
-                .set("Sn_Id", noticeId)
-                .set("Sn_Title", title)
-                .set("Sn_Content", body)
-                .set("Sn_Type", 2) // Message
-                .set("Sn_Status", 2) // Published
-                .set("Sn_CreateUserId", creatorId)
-                .set("Sn_CreateTime", now)
-                .set("Sn_PublishTime", now)
-                .doInsert();
-
-            foreach (var m in list)
+            var link = string.IsNullOrWhiteSpace(processInstanceId)
+                ? null
+                : $"/sail/process-detail?processInstanceId={Uri.EscapeDataString(processInstanceId)}";
+            _inbox.Deliver(new InboxDeliverRequest
             {
-                var uid = ResolveUserGuid(kit, m.UserId);
-                if (uid == null) continue;
-                kit.clear()
-                    .setTable("SysNoticeUser")
-                    .set("Snu_Id", Guid.CreateVersion7())
-                    .set("Snu_NoticeId", noticeId)
-                    .set("Snu_UserId", uid.Value)
-                    .set("Snu_IsRead", false)
-                    .doInsert();
-            }
-
+                Title = title,
+                Content = body,
+                Category = InboxNoticeWriter.CategoryMention,
+                Link = link,
+                SourceKey = string.IsNullOrWhiteSpace(trackId) ? null : $"mention:{trackId}",
+                CreatorAccount = fromUserId,
+                ReceiverAccounts = list.Select(m => m.UserId!.Trim()).ToList()
+            });
             _ = fromUserName;
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Opinion @SysNotice insert failed");
-        }
-    }
-
-    static Guid? ResolveUserGuid(SQLBuilder kit, string? account)
-    {
-        if (string.IsNullOrWhiteSpace(account)) return null;
-        if (Guid.TryParse(account, out var g) && g != Guid.Empty) return g;
-        try
-        {
-            var row = kit.clear()
-                .setTable("SysUser")
-                .select("Su_Id")
-                .where("Su_Account", account.Trim())
-                .where("Su_Status", 1)
-                .queryRow();
-            if (row == null) return null;
-            var v = row["Su_Id"];
-            if (v is Guid id) return id;
-            return Guid.TryParse(Convert.ToString(v), out var parsed) ? parsed : null;
-        }
-        catch
-        {
-            return null;
         }
     }
 

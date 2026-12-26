@@ -61,6 +61,7 @@ function createProxyItem(item: App.Service.ServiceConfigItem, enableLog: boolean
   proxy[item.proxyPattern] = {
     target: item.baseURL,
     changeOrigin: true,
+    ws: true,
     // 大批量附件上传：避免 Vite 代理默认超时导致 Network Error
     timeout: 0,
     proxyTimeout: 0,

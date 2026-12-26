@@ -87,6 +87,8 @@ public static class SailflowHostSetup
         services.AddSailOperationHandlers();
 
         services.AddScoped<SailOpinionMentionNotify>();
+        services.AddSingleton<InboxNoticeWriter>();
+        services.AddSingleton<OaInboxTasksNotifier>();
         services.AddScoped<ISailOpinionAuthFactor, SailPasswordOpinionAuthFactor>();
         services.AddScoped<ISailOpinionAuthFactor, SailCaOpinionAuthFactor>();
         services.AddScoped<SailOpinionAuthService>();
@@ -150,15 +152,32 @@ public static class SailflowHostSetup
                     o.RegisterExecutor = true;
                     o.EnsureTables = false;
                 });
+                s.AddTasksNotifier(
+                    sp.GetRequiredService<OaInboxTasksNotifier>(),
+                    o =>
+                    {
+                        o.Match = HookMatch.All;
+                        o.TaskKinds =
+                        [
+                            TaskNotifyKind.Created,
+                            TaskNotifyKind.Reopened,
+                            TaskNotifyKind.Entrusted,
+                            TaskNotifyKind.Urged,
+                        ];
+                    });
                 s.AddCopytoNotifier(
                     "sail.oa.copyto",
                     (ctx, ct) =>
                     {
-                        _ = ctx;
                         _ = ct;
+                        DeliverCopyto(sp, ctx);
                         return Task.CompletedTask;
                     },
-                    o => o.Match = HookMatch.All);
+                    o =>
+                    {
+                        o.Match = HookMatch.All;
+                        o.CopytoKinds = [CopytoNotifyKind.Created];
+                    });
             })
             .Build();
 
@@ -192,5 +211,33 @@ public static class SailflowHostSetup
         client.useConfig(c => c.DualWriteTaskMsg = hostOpts.DualWriteTaskMsg);
 
         return client;
+    }
+
+    static void DeliverCopyto(IServiceProvider sp, CopytoNotifyContext ctx)
+    {
+        if (ctx == null || string.IsNullOrWhiteSpace(ctx.UserId))
+            return;
+
+        var sail = sp.GetService<SailClient>();
+        if (sail != null && sail.IsProcessDebugByInstance(ctx.ProcessInstanceId))
+            return;
+
+        var writer = sp.GetRequiredService<InboxNoticeWriter>();
+        var from = string.IsNullOrWhiteSpace(ctx.CreatorName) ? ctx.CreatorId : ctx.CreatorName;
+        var taskName = string.IsNullOrWhiteSpace(ctx.TaskName) ? ctx.ProcessName : ctx.TaskName;
+        var title = $"抄送 · {taskName ?? "流程"}";
+        writer.Deliver(new InboxDeliverRequest
+        {
+            Title = title,
+            Content = $"{from ?? "同事"}将「{taskName ?? ctx.ProcessCode ?? "流程"}」抄送给你"
+                + (string.IsNullOrWhiteSpace(ctx.Reason) ? "" : $"：{ctx.Reason}"),
+            Category = InboxNoticeWriter.CategoryCopyto,
+            Link = "/sail/task-copyto",
+            SourceKey = string.IsNullOrWhiteSpace(ctx.ProcessCopytoId)
+                ? null
+                : $"copyto:{ctx.ProcessCopytoId}:{ctx.UserId}",
+            CreatorAccount = ctx.CreatorId,
+            ReceiverAccounts = [ctx.UserId.Trim()]
+        });
     }
 }
