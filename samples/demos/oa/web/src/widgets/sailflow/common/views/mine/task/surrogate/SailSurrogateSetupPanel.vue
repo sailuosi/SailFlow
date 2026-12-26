@@ -1,81 +1,55 @@
 <template>
-  <div class="sf-surrogate-setup">
-    <div class="sf-formcard-toolbar">
-      <el-checkbox v-model="notifyOnReset">短消息通知</el-checkbox>
-      <el-select
-        v-model="filterEnabled"
-        clearable
-        placeholder="状态"
-        style="width: 110px"
-        @change="reload"
+  <div class="sf-surr-setup" v-loading="loading">
+    <header class="sf-surr-setup__head">
+      <h3>委托规则</h3>
+      <span>{{ filtered.length }} 条</span>
+    </header>
+    <div v-if="filtered.length" class="sf-surr-grid">
+      <article
+        v-for="row in filtered"
+        :key="rowId(row)"
+        class="sf-surr-card"
+        :class="{ 'is-off': !isEnabled(row) }"
       >
-        <el-option label="启用" :value="1" />
-        <el-option label="停用" :value="0" />
-      </el-select>
-      <el-button type="primary" :loading="resetting" @click="onReset">重置全部代理</el-button>
-      <el-button type="primary" @click="openEdit()">新增</el-button>
-      <el-button :loading="loading" @click="reload">刷新</el-button>
+        <div class="sf-surr-card__top">
+          <div class="sf-surr-card__icon" :class="deptLabel(row) === '不限部门' ? 'is-default' : 'is-dept'">
+            {{ glyphOf(agentName(row)) }}
+          </div>
+          <div>
+            <div class="sf-surr-card__name">{{ agentName(row) }}</div>
+            <div class="sf-surr-card__meta">{{ agentId(row) }} · {{ deptLabel(row) === '不限部门' ? '默认规则' : '部门规则' }}</div>
+          </div>
+          <el-switch
+            :model-value="isEnabled(row)"
+            @change="() => toggleEnabled(row)"
+          />
+        </div>
+        <div class="sf-surr-card__tags">
+          <span class="sf-surr-tag" :class="'is-' + statusOf(row)">{{ statusLabel(row) }}</span>
+          <span class="sf-surr-tag">{{ processLabel(processIdOf(row)) }}</span>
+          <span class="sf-surr-tag">{{ deptLabel(row) }}</span>
+        </div>
+        <div class="sf-surr-card__window">
+          <span>{{ timeText(row) }}</span>
+          <em>{{ remainText(row) }}</em>
+        </div>
+        <div class="sf-surr-card__meta">提醒：{{ notifyText(row) }}</div>
+        <div class="sf-surr-card__actions">
+          <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
+          <el-button link type="danger" @click="onDelete(row)">删除</el-button>
+        </div>
+      </article>
     </div>
+    <el-empty v-else :description="mlist.length ? '没有符合条件的委托规则' : '暂无委托规则'" :image-size="72" />
 
-    <flexpan :flex="true" height="100%">
-      <template #default="p">
-        <vclist
-          :list="mlist"
-          :total="total"
-          :para="queryParams"
-          :height="p.height"
-          :flex="true"
-          query
-          :orderCol="true"
-          :stripe="true"
-          empty-text="暂无数据"
-          v-loading="loading"
-          @query="getlist"
-        >
-          <vccol field="op" caption="操作" width="160px" type="text" disabled align="center" headerAlign="center">
-            <template #default="{ row }">
-              <el-link type="primary" @click="openEdit(row)">编辑</el-link>
-              <el-divider direction="vertical" />
-              <el-link type="primary" @click="toggleEnabled(row)">
-                {{ Number(row.enabled ?? row.Enabled) === 1 ? '停用' : '启用' }}
-              </el-link>
-              <el-divider direction="vertical" />
-              <el-link type="danger" @click="onDelete(row)">删除</el-link>
-            </template>
-          </vccol>
-          <vccol field="agentName" caption="代理人" min-width="100px" type="text">
-            <template #default="{ row }">
-              {{ row.agentName || row.AgentName || row.agentId || row.AgentId }}
-            </template>
-          </vccol>
-          <vccol field="starterDeptNames" caption="流程发起人所在部门" min-width="150px" type="text">
-            <template #default="{ row }">
-              {{ deptLabel(row) }}
-            </template>
-          </vccol>
-          <vccol field="processId" caption="流程类型" min-width="120px" type="text">
-            <template #default="{ row }">
-              {{ processLabel(row.processId ?? row.ProcessId) }}
-            </template>
-          </vccol>
-          <vccol field="startAt" caption="开始时间" width="168px" type="datetime" />
-          <vccol field="endAt" caption="结束时间" width="168px" type="datetime" />
-          <vccol field="notifyUserNames" caption="提醒相关人员" min-width="140px" type="text">
-            <template #default="{ row }">
-              {{ row.notifyUserNames || row.NotifyUserNames || '-' }}
-            </template>
-          </vccol>
-        </vclist>
-      </template>
-    </flexpan>
-
-    <el-dialog
+    <el-drawer
       v-model="editVisible"
-      :title="form.id ? '编辑代理' : '新增代理'"
-      width="560px"
+      :title="form.id ? '编辑委托' : '新增委托'"
+      size="440px"
       destroy-on-close
     >
-      <el-form label-width="120px">
+      <p class="sf-surr-drawer__lead">代理人、时间范围必填。部门留空即为默认规则。</p>
+      <el-form label-position="top">
         <el-form-item label="代理人" required>
           <SailScopePicker
             v-model="agentPerformers"
@@ -146,19 +120,17 @@
         <el-button @click="editVisible = false">取消</el-button>
         <el-button type="primary" :loading="saving" @click="onSave">保存</el-button>
       </template>
-    </el-dialog>
+    </el-drawer>
   </div>
 </template>
 
-<script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import flexpan from '@/ui/common/flexpan.vue';
-import vclist from '@/ui/common/vclist/vclist.vue';
-import vccol from '@/ui/common/vclist/vccol.vue';
 import SailScopePicker from '@sail/components/handle/SailScopePicker.vue';
 import { getProcessListSimple } from '@sail/api/process';
 import { getUnitScopeContext } from '@sail/api/unitScope';
+import request from '@/utils/requestAPI6.js';
 import {
   deleteSurrogate,
   queryMySurrogatePage,
@@ -166,36 +138,43 @@ import {
   saveSurrogate,
   setSurrogateEnabled
 } from '@sail/api/surrogate';
+import { formatTime } from '@sail/utils/formatTime';
+import { unpackSailResult, pickField } from '@sail/utils/sailResult';
+
+const props = defineProps<{
+  keyword: string;
+  statusFilter: string;
+  processFilter: string | null;
+}>();
+
+const emit = defineEmits<{
+  change: [payload: { rules: Record<string, unknown>[]; processes: Array<{ id: string; name: string }> }];
+}>();
 
 defineOptions({ name: 'SailSurrogateSetupPanel' });
 
 const loading = ref(false);
 const saving = ref(false);
-const resetting = ref(false);
-const notifyOnReset = ref(true);
-const mlist = ref([]);
-const total = ref(0);
-const filterEnabled = ref(null);
-const queryParams = ref({ pageSize: 20, pageNum: 1 });
+const mlist = ref<Record<string, unknown>[]>([]);
 const editVisible = ref(false);
-const agentPerformers = ref([]);
-const notifyPerformers = ref([]);
-const processOptions = ref([]);
-const processNameMap = ref({});
-const orgFlat = ref([]);
-const orgTree = ref([]);
-const orgById = ref({});
+const agentPerformers = ref<any[]>([]);
+const notifyPerformers = ref<any[]>([]);
+const processOptions = ref<Array<{ id: string; name: string }>>([]);
+const processNameMap = ref<Record<string, string>>({});
+const orgFlat = ref<Array<{ id: string; parentId?: string | null; name: string; orgNo: string }>>([]);
+const orgTree = ref<any[]>([]);
+const orgById = ref<Record<string, { id: string; name: string; orgNo: string }>>({});
 
 const form = reactive({
   id: '',
   agentId: '',
   agentName: '',
   processId: '',
-  deptIds: [],
+  deptIds: [] as string[],
   notifyUserIds: '',
   notifyUserNames: '',
   enabled: 1,
-  range: null
+  range: null as Date[] | null
 });
 
 const agentSeed = computed(() =>
@@ -214,7 +193,7 @@ const notifySeed = computed(() => {
   }));
 });
 
-function splitCsv(s) {
+function splitCsv(s: unknown) {
   if (!s) return [];
   return String(s)
     .split(/[,;，；]/)
@@ -222,48 +201,133 @@ function splitCsv(s) {
     .filter(Boolean);
 }
 
-function onAgentPerformers(list) {
+function rowId(row: Record<string, unknown>) {
+  return String(pickField(row, 'Id', 'id') || '');
+}
+function agentId(row: Record<string, unknown>) {
+  return String(pickField(row, 'AgentId', 'agentId') || '');
+}
+function agentName(row: Record<string, unknown>) {
+  return String(pickField(row, 'AgentName', 'agentName') || agentId(row) || '-');
+}
+function processIdOf(row: Record<string, unknown>) {
+  return String(pickField(row, 'ProcessId', 'processId') || '');
+}
+function isEnabled(row: Record<string, unknown>) {
+  return Number(pickField(row, 'Enabled', 'enabled') ?? 1) === 1;
+}
+
+function onAgentPerformers(list: any[]) {
   const p = Array.isArray(list) ? list[0] : null;
   form.agentId = p?.UserId || '';
   form.agentName = p?.UserName || form.agentId;
 }
 
-function onNotifyPerformers(list) {
+function onNotifyPerformers(list: any[]) {
   const arr = Array.isArray(list) ? list : [];
   form.notifyUserIds = arr.map(p => p.UserId).filter(Boolean).join(',');
   form.notifyUserNames = arr.map(p => p.UserName || p.UserId).filter(Boolean).join(',');
 }
 
-function processLabel(pid) {
-  if (!pid) return '全部';
+function processLabel(pid: string) {
+  if (!pid) return '全部流程';
   return processNameMap.value[pid] || pid;
 }
 
-function deptLabel(row) {
-  const names = row.starterDeptNames || row.StarterDeptNames;
-  if (names) return names;
-  const codes = row.starterDeptCodes || row.StarterDeptCodes;
-  return codes || '默认（不限部门）';
+function deptLabel(row: Record<string, unknown>) {
+  const names = pickField(row, 'StarterDeptNames', 'starterDeptNames');
+  if (names) return String(names);
+  const codes = pickField(row, 'StarterDeptCodes', 'starterDeptCodes');
+  return codes ? String(codes) : '不限部门';
 }
 
-function buildOrgTree(flat) {
-  const map = {};
-  flat.forEach(n => {
-    map[n.id] = {
-      id: n.id,
-      label: n.name || n.label || n.orgNo || n.id,
-      orgNo: n.orgNo || '',
-      children: []
-    };
+function notifyText(row: Record<string, unknown>) {
+  return String(pickField(row, 'NotifyUserNames', 'notifyUserNames') || pickField(row, 'NotifyUserIds', 'notifyUserIds') || '无');
+}
+
+function parseAt(raw: unknown) {
+  if (!raw) return null;
+  const d = new Date(String(raw));
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function statusOf(row: Record<string, unknown>) {
+  if (!isEnabled(row)) return 'off';
+  const now = Date.now();
+  const start = parseAt(pickField(row, 'StartAt', 'startAt'));
+  const end = parseAt(pickField(row, 'EndAt', 'endAt'));
+  if (start && now < start.getTime()) return 'soon';
+  if (end && now > end.getTime()) return 'expired';
+  if (end && (end.getTime() - now) / 86400000 <= 5) return 'ending';
+  return 'active';
+}
+
+function statusLabel(row: Record<string, unknown>) {
+  return ({ active: '生效中', ending: '即将到期', soon: '未开始', expired: '已过期', off: '已停用' } as Record<string, string>)[statusOf(row)];
+}
+
+function remainText(row: Record<string, unknown>) {
+  const s = statusOf(row);
+  if (s === 'off') return '已停用';
+  if (s === 'soon') return '尚未开始';
+  if (s === 'expired') return '已过期';
+  const end = parseAt(pickField(row, 'EndAt', 'endAt'));
+  if (!end) return '';
+  const days = Math.max(0, Math.ceil((end.getTime() - Date.now()) / 86400000));
+  return `还剩 ${days} 天`;
+}
+
+function timeText(row: Record<string, unknown>) {
+  const s = formatTime(pickField(row, 'StartAt', 'startAt'));
+  const e = formatTime(pickField(row, 'EndAt', 'endAt'));
+  const a = s === '-' ? '' : s.slice(5, 16);
+  const b = e === '-' ? '' : e.slice(5, 16);
+  if (!a && !b) return '未设时间窗';
+  return `${a || '—'} 至 ${b || '—'}`;
+}
+
+function glyphOf(name: string) {
+  const hit = String(name || '').match(/[\u4e00-\u9fff]/);
+  return hit ? hit[0] : (name || '?').slice(0, 1).toUpperCase();
+}
+
+const filtered = computed(() => {
+  const kw = (props.keyword || '').trim().toLowerCase();
+  return mlist.value.filter(row => {
+    if (kw) {
+      const blob = [agentName(row), agentId(row), processLabel(processIdOf(row)), deptLabel(row), notifyText(row)]
+        .join(' ')
+        .toLowerCase();
+      if (!blob.includes(kw)) return false;
+    }
+    if (props.statusFilter && props.statusFilter !== 'all') {
+      const s = statusOf(row);
+      if (props.statusFilter === 'active') {
+        if (s !== 'active' && s !== 'ending') return false;
+      } else if (s !== props.statusFilter) return false;
+    }
+    if (props.processFilter !== null && processIdOf(row) !== props.processFilter) return false;
+    return true;
   });
-  const roots = [];
+});
+
+function emitChange() {
+  emit('change', { rules: mlist.value, processes: processOptions.value });
+}
+
+function buildOrgTree(flat: Array<{ id: string; parentId?: string | null; name: string; orgNo: string }>) {
+  const map: Record<string, any> = {};
+  flat.forEach(n => {
+    map[n.id] = { id: n.id, label: n.name || n.orgNo || n.id, orgNo: n.orgNo || '', children: [] };
+  });
+  const roots: any[] = [];
   flat.forEach(n => {
     const node = map[n.id];
-    const parentId = n.parentId || n.ParentId;
+    const parentId = n.parentId;
     if (parentId && map[parentId]) map[parentId].children.push(node);
     else roots.push(node);
   });
-  const prune = nodes =>
+  const prune = (nodes: any[]): any[] =>
     nodes.map(n => {
       const children = n.children?.length ? prune(n.children) : undefined;
       return children?.length ? { ...n, children } : { id: n.id, label: n.label, orgNo: n.orgNo };
@@ -271,82 +335,105 @@ function buildOrgTree(flat) {
   return prune(roots);
 }
 
+function applyOrgs(list: Array<{ id: string; parentId?: string | null; name: string; orgNo: string }>) {
+  orgFlat.value = list;
+  const byId: Record<string, { id: string; name: string; orgNo: string }> = {};
+  list.forEach(o => {
+    byId[o.id] = o;
+  });
+  orgById.value = byId;
+  orgTree.value = buildOrgTree(list);
+}
+
+function flattenOrgs(nodes: any[], parentId: string | null = null, out: Array<{ id: string; parentId?: string | null; name: string; orgNo: string }> = []) {
+  for (const n of nodes || []) {
+    const id = String(n?.Id ?? n?.id ?? '').trim();
+    if (!id) continue;
+    out.push({
+      id,
+      parentId: (n?.Pid ?? n?.pid ?? n?.parentId ?? parentId) || null,
+      name: String(n?.Name ?? n?.name ?? n?.label ?? id),
+      orgNo: String(n?.Code ?? n?.code ?? n?.OrgNo ?? n?.orgNo ?? '').trim()
+    });
+    flattenOrgs(n?.Children ?? n?.children ?? [], id, out);
+  }
+  return out;
+}
+
 async function loadOrgs() {
   try {
     const res = await getUnitScopeContext();
-    const body = res?.Entity || res?.entity || res || {};
+    const body = (res as any)?.Entity || (res as any)?.entity || res || {};
     const orgs = body.orgs || body.units || [];
-    const list = (Array.isArray(orgs) ? orgs : []).map(o => ({
-      id: String(o.id || o.Id || '').trim(),
-      parentId: o.parentId || o.ParentId || null,
-      name: String(o.name || o.Name || o.label || '').trim(),
-      orgNo: String(o.orgNo || o.OrgNo || '').trim()
-    })).filter(o => o.id);
-    orgFlat.value = list;
-    const byId = {};
-    list.forEach(o => {
-      byId[o.id] = o;
-    });
-    orgById.value = byId;
-    orgTree.value = buildOrgTree(list);
+    const list = (Array.isArray(orgs) ? orgs : [])
+      .map((o: any) => ({
+        id: String(o.id || o.Id || '').trim(),
+        parentId: o.parentId || o.ParentId || null,
+        name: String(o.name || o.Name || o.label || '').trim(),
+        orgNo: String(o.orgNo || o.OrgNo || '').trim()
+      }))
+      .filter((o: { id: string }) => o.id);
+    if (list.length) {
+      applyOrgs(list);
+      return;
+    }
   } catch {
-    orgFlat.value = [];
-    orgTree.value = [];
+    /* 单位上下文无组织时回落 SysOrg 树 */
+  }
+  try {
+    const tree = await request({ url: '/biz/sysorglist/tree', method: 'post' });
+    const raw = Array.isArray(tree) ? tree : ((tree as any)?.Data ?? (tree as any)?.data ?? (tree as any)?.Entity ?? (tree as any)?.entity ?? []);
+    applyOrgs(flattenOrgs(Array.isArray(raw) ? raw : []));
+  } catch {
+    applyOrgs([]);
   }
 }
 
-const getlist = () => {
+async function getlist() {
   loading.value = true;
-  queryMySurrogatePage({
-    pageIndex: queryParams.value.pageNum,
-    pageSize: queryParams.value.pageSize,
-    enabled: filterEnabled.value == null ? null : filterEnabled.value
-  })
-    .then(res => {
-      mlist.value = res?.Entity || res?.entity || res?.records || res?.Records || res?.Items || [];
-      total.value = res?.TotalRowsCount ?? res?.total ?? res?.Total ?? 0;
-    })
-    .catch(err => {
-      mlist.value = [];
-      total.value = 0;
-      ElMessage.error(err?.message || String(err));
-    })
-    .finally(() => {
-      loading.value = false;
-    });
-};
+  try {
+    const res = await queryMySurrogatePage({ pageIndex: 1, pageSize: 200 });
+    const r = unpackSailResult<Record<string, unknown>[]>(res);
+    mlist.value = Array.isArray(r.entity) ? r.entity : [];
+  } catch (err: any) {
+    mlist.value = [];
+    ElMessage.error(err?.message || String(err));
+  } finally {
+    loading.value = false;
+    emitChange();
+  }
+}
 
-function reload() {
-  queryParams.value.pageNum = 1;
-  getlist();
+async function reload() {
+  await getlist();
 }
 
 async function loadProcesses() {
   try {
     const res = await getProcessListSimple();
-    const rows = res?.Entity || res?.entity || res?.Items || res || [];
-    const list = Array.isArray(rows) ? rows : [];
-    const map = {};
+    const r = unpackSailResult<Record<string, unknown>[]>(res);
+    const list = Array.isArray(r.entity) ? r.entity : Array.isArray(res) ? (res as any[]) : [];
+    const map: Record<string, string> = {};
     processOptions.value = list
-      .map(r => {
-        const id = String(r.processId ?? r.ProcessId ?? r.id ?? r.Id ?? '').trim();
-        const name = String(r.processName ?? r.ProcessName ?? r.name ?? r.Name ?? id).trim() || id;
+      .map((row: any) => {
+        const id = String(row.processId ?? row.ProcessId ?? row.id ?? row.Id ?? '').trim();
+        const name = String(row.processName ?? row.ProcessName ?? row.name ?? row.Name ?? id).trim() || id;
         if (!id) return null;
         map[id] = name;
         return { id, name };
       })
-      .filter(Boolean);
+      .filter(Boolean) as Array<{ id: string; name: string }>;
     processNameMap.value = map;
   } catch {
     processOptions.value = [];
   }
+  emitChange();
 }
 
-function codesFromDeptIds(ids) {
-  const list = Array.isArray(ids) ? ids : [];
-  const codes = [];
-  const names = [];
-  list.forEach(id => {
+function codesFromDeptIds(ids: string[]) {
+  const codes: string[] = [];
+  const names: string[] = [];
+  (ids || []).forEach(id => {
     const n = orgById.value[id];
     if (!n) return;
     codes.push(n.orgNo || n.id);
@@ -355,36 +442,27 @@ function codesFromDeptIds(ids) {
   return { codes: codes.join(','), names: names.join(',') };
 }
 
-function deptIdsFromCodes(codesCsv) {
+function deptIdsFromCodes(codesCsv: unknown) {
   const codes = splitCsv(codesCsv);
   if (!codes.length) return [];
-  const ids = [];
-  orgFlat.value.forEach(o => {
-    if (codes.includes(o.orgNo) || codes.includes(o.id)) ids.push(o.id);
-  });
-  return ids;
+  return orgFlat.value.filter(o => codes.includes(o.orgNo) || codes.includes(o.id)).map(o => o.id);
 }
 
-function openEdit(row) {
+function openEdit(row?: Record<string, unknown>) {
   if (row) {
-    form.id = row.id || row.Id || '';
-    form.agentId = row.agentId || row.AgentId || '';
-    form.agentName = row.agentName || row.AgentName || form.agentId;
-    form.processId = row.processId || row.ProcessId || '';
-    form.enabled = Number(row.enabled ?? row.Enabled ?? 1) === 1 ? 1 : 0;
-    form.notifyUserIds = row.notifyUserIds || row.NotifyUserIds || '';
-    form.notifyUserNames = row.notifyUserNames || row.NotifyUserNames || '';
-    form.deptIds = deptIdsFromCodes(row.starterDeptCodes || row.StarterDeptCodes);
-    const s = row.startAt || row.StartAt;
-    const e = row.endAt || row.EndAt;
-    form.range = s || e ? [s ? new Date(s) : null, e ? new Date(e) : null] : null;
-    agentPerformers.value = form.agentId
-      ? [{ UserId: form.agentId, UserName: form.agentName || form.agentId }]
-      : [];
-    notifyPerformers.value = notifySeed.value.map(u => ({
-      UserId: u.UserId,
-      UserName: u.UserName
-    }));
+    form.id = rowId(row);
+    form.agentId = agentId(row);
+    form.agentName = agentName(row);
+    form.processId = processIdOf(row);
+    form.enabled = isEnabled(row) ? 1 : 0;
+    form.notifyUserIds = String(pickField(row, 'NotifyUserIds', 'notifyUserIds') || '');
+    form.notifyUserNames = String(pickField(row, 'NotifyUserNames', 'notifyUserNames') || '');
+    form.deptIds = deptIdsFromCodes(pickField(row, 'StarterDeptCodes', 'starterDeptCodes'));
+    const s = pickField(row, 'StartAt', 'startAt');
+    const e = pickField(row, 'EndAt', 'endAt');
+    form.range = s || e ? [s ? new Date(String(s)) : (null as any), e ? new Date(String(e)) : (null as any)] : null;
+    agentPerformers.value = form.agentId ? [{ UserId: form.agentId, UserName: form.agentName || form.agentId }] : [];
+    notifyPerformers.value = notifySeed.value.map(u => ({ UserId: u.UserId, UserName: u.UserName }));
   } else {
     form.id = '';
     form.agentId = '';
@@ -430,28 +508,27 @@ async function onSave() {
     });
     ElMessage.success('已保存');
     editVisible.value = false;
-    getlist();
-  } catch (err) {
+    await getlist();
+  } catch (err: any) {
     ElMessage.error(err?.message || String(err));
   } finally {
     saving.value = false;
   }
 }
 
-async function toggleEnabled(row) {
-  const id = row.id || row.Id;
+async function toggleEnabled(row: Record<string, unknown>) {
+  const id = rowId(row);
   if (!id) return;
-  const next = Number(row.enabled ?? row.Enabled) !== 1;
   try {
-    await setSurrogateEnabled(id, next);
-    getlist();
-  } catch (err) {
+    await setSurrogateEnabled(id, !isEnabled(row));
+    await getlist();
+  } catch (err: any) {
     ElMessage.error(err?.message || String(err));
   }
 }
 
-async function onDelete(row) {
-  const id = row.id || row.Id;
+async function onDelete(row: Record<string, unknown>) {
+  const id = rowId(row);
   if (!id) return;
   try {
     await ElMessageBox.confirm('确认删除该代理？', '提示', { type: 'warning' });
@@ -461,13 +538,13 @@ async function onDelete(row) {
   try {
     await deleteSurrogate(id);
     ElMessage.success('已删除');
-    getlist();
-  } catch (err) {
+    await getlist();
+  } catch (err: any) {
     ElMessage.error(err?.message || String(err));
   }
 }
 
-async function onReset() {
+async function resetAll(notify: boolean) {
   try {
     await ElMessageBox.confirm(
       '将按当前生效规则同步您名下打开待办的代理人，是否继续？',
@@ -477,41 +554,129 @@ async function onReset() {
   } catch {
     return;
   }
-  resetting.value = true;
   try {
-    const res = await resetSurrogate(notifyOnReset.value);
-    const r = res?.Entity || res?.entity || res || {};
+    const res = await resetSurrogate(notify);
+    const r = (res as any)?.Entity || (res as any)?.entity || res || {};
     const added = r.added ?? r.Added ?? 0;
     const removed = r.removed ?? r.Removed ?? 0;
     ElMessage.success(`已重置：新增 ${added}，撤消 ${removed}`);
-    getlist();
-  } catch (err) {
+    await getlist();
+  } catch (err: any) {
     ElMessage.error(err?.message || String(err));
-  } finally {
-    resetting.value = false;
   }
 }
 
+watch(
+  () => [props.keyword, props.statusFilter, props.processFilter],
+  () => undefined
+);
+
 onMounted(async () => {
   await Promise.all([loadProcesses(), loadOrgs()]);
-  getlist();
+  await getlist();
 });
+
+defineExpose({ openEdit, reload, resetAll });
 </script>
 
 <style scoped>
-.sf-surrogate-setup {
+.sf-surr-setup {
+  min-height: 0;
+}
+.sf-surr-setup__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+.sf-surr-setup__head h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.sf-surr-setup__head span {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+.sf-surr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+.sf-surr-card {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  gap: 8px;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 12px;
+  background: var(--el-bg-color);
 }
-.sf-formcard-toolbar {
+.sf-surr-card.is-off { opacity: 0.72; }
+.sf-surr-card__top {
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  gap: 10px;
+  align-items: start;
+}
+.sf-surr-card__icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  color: #fff;
   display: flex;
-  gap: 8px;
   align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+.sf-surr-card__icon.is-default { background: #0f7a6c; }
+.sf-surr-card__icon.is-dept { background: #b86a12; }
+.sf-surr-card__name {
+  font-size: 15px;
+  font-weight: 600;
+}
+.sf-surr-card__meta {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.sf-surr-card__tags {
+  display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  gap: 6px;
+}
+.sf-surr-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--el-fill-color-light);
+  color: var(--el-text-color-regular);
+  font-size: 11px;
+}
+.sf-surr-tag.is-active { background: #e5f5f1; color: #0f7a6c; }
+.sf-surr-tag.is-ending { background: #fff3e2; color: #b86a12; }
+.sf-surr-tag.is-soon { background: #e8f0ff; color: #16325c; }
+.sf-surr-tag.is-expired,
+.sf-surr-tag.is-off { background: #eef1f5; color: #7b8798; }
+.sf-surr-card__window {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--el-text-color-regular);
+}
+.sf-surr-card__window em {
+  font-style: normal;
+  color: var(--el-text-color-secondary);
+}
+.sf-surr-card__actions {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px dashed var(--el-border-color-lighter);
+}
+.sf-surr-drawer__lead {
+  margin: 0 0 12px;
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
 }
 .sf-help {
   margin-top: 4px;

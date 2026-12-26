@@ -1,126 +1,115 @@
 <template>
-  <div class="sf-surrogate-todos">
-    <div class="sf-formcard-toolbar">
-      <el-button :loading="loading" @click="reload">刷新</el-button>
+  <div class="sf-surr-todos" v-loading="loading">
+    <header class="sf-surr-todos__head">
+      <h3>{{ mode === 'agent' ? '我作为代理人办理' : '他人代我办理' }}</h3>
+      <span>{{ mode === 'agent' ? '打开中的代办席' : '原待办仍挂在我名下' }}</span>
+    </header>
+    <div v-if="mlist.length" class="sf-surr-grid">
+      <article v-for="row in mlist" :key="taskId(row)" class="sf-surr-todo">
+        <div class="sf-surr-todo__top">
+          <div class="sf-surr-todo__icon">{{ glyphOf(processName(row)) }}</div>
+          <div>
+            <div class="sf-surr-todo__name">{{ titleOf(row) }}</div>
+            <div class="sf-surr-todo__meta">{{ processName(row) }} · {{ activityName(row) }}</div>
+          </div>
+        </div>
+        <div class="sf-surr-todo__tags">
+          <span>{{ peerCaption }} {{ peerName(row) }}</span>
+          <span>接收 {{ timeText(row) }}</span>
+        </div>
+        <div class="sf-surr-todo__go">
+          <span>打开流程详情</span>
+          <el-button link type="primary" @click="goDetail(row)">查看</el-button>
+        </div>
+      </article>
     </div>
-    <flexpan :flex="true" height="100%">
-      <template #default="p">
-        <vclist
-          :list="mlist"
-          :total="total"
-          :para="queryParams"
-          :height="p.height"
-          :flex="true"
-          query
-          :orderCol="true"
-          :stripe="true"
-          :empty-text="emptyText"
-          v-loading="loading"
-          @query="getlist"
-        >
-          <vccol field="op" caption="操作" width="80px" type="text" disabled align="center" headerAlign="center">
-            <template #default="{ row }">
-              <el-link type="primary" @click="goDetail(row)">查看</el-link>
-            </template>
-          </vccol>
-          <vccol field="Title" caption="标题" min-width="160px" type="text">
-            <template #default="{ row }">
-              {{ row?.Title || row?.title || row?.ProcessName || row?.processName || '-' }}
-            </template>
-          </vccol>
-          <vccol field="ProcessName" caption="流程" min-width="120px" type="text">
-            <template #default="{ row }">
-              {{ row?.ProcessName || row?.processName || '-' }}
-            </template>
-          </vccol>
-          <vccol field="ActivityName" caption="节点" min-width="120px" type="text">
-            <template #default="{ row }">
-              {{ row?.ActivityName || row?.activityName || '-' }}
-            </template>
-          </vccol>
-          <vccol field="peer" :caption="peerCaption" width="120px" type="text" disabled>
-            <template #default="{ row }">
-              {{ peerName(row) }}
-            </template>
-          </vccol>
-          <vccol field="ActiveAt" caption="接收时间" width="168px" type="datetime">
-            <template #default="{ row }">
-              {{ row?.ActiveAt || row?.activeAt || row?.CreatedDateTime || row?.createdDateTime || '' }}
-            </template>
-          </vccol>
-        </vclist>
-      </template>
-    </flexpan>
+    <el-empty v-else :description="emptyText" :image-size="72" />
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import flexpan from '@/ui/common/flexpan.vue';
-import vclist from '@/ui/common/vclist/vclist.vue';
-import vccol from '@/ui/common/vclist/vccol.vue';
 import { queryAgentTodoPage, queryProxiedTodoPage } from '@sail/api/surrogate';
+import { formatTime } from '@sail/utils/formatTime';
+import { unpackSailResult, pickField } from '@sail/utils/sailResult';
 
 const props = defineProps({
   /** 'agent' = 我的代理；'proxied' = 被代理的 */
   mode: { type: String, required: true }
 });
 
+const emit = defineEmits<{ total: [value: number] }>();
+
 defineOptions({ name: 'SailSurrogateTodoList' });
 
 const router = useRouter();
 const loading = ref(false);
-const mlist = ref([]);
-const total = ref(0);
-const queryParams = ref({ pageSize: 20, pageNum: 1 });
+const mlist = ref<Record<string, unknown>[]>([]);
 
 const emptyText = computed(() =>
   props.mode === 'agent' ? '暂无代理办理中的待办' : '暂无被他人代理的待办'
 );
 const peerCaption = computed(() => (props.mode === 'agent' ? '原处理者' : '代理人'));
 
-function peerName(row) {
+function taskId(row: Record<string, unknown>) {
+  return String(pickField(row, 'TaskId', 'taskId', 'Id', 'id') || '');
+}
+function titleOf(row: Record<string, unknown>) {
+  return String(pickField(row, 'Title', 'title', 'ProcessName', 'processName') || '-');
+}
+function processName(row: Record<string, unknown>) {
+  return String(pickField(row, 'ProcessName', 'processName') || '-');
+}
+function activityName(row: Record<string, unknown>) {
+  return String(pickField(row, 'ActivityName', 'activityName') || '-');
+}
+function timeText(row: Record<string, unknown>) {
+  const raw = pickField(row, 'ActiveAt', 'activeAt', 'CreatedDateTime', 'createdDateTime');
+  const s = formatTime(raw);
+  return s === '-' ? '—' : s.slice(5, 16);
+}
+function glyphOf(name: string) {
+  const hit = String(name || '').match(/[\u4e00-\u9fff]/);
+  return hit ? hit[0] : (name || '?').slice(0, 1).toUpperCase();
+}
+
+function peerName(row: Record<string, unknown>) {
   if (props.mode === 'agent') {
-    return row?.ProxySignId || row?.proxySignId || '-';
+    return String(pickField(row, 'ProxySignId', 'proxySignId') || '-');
   }
-  return row?.SignName || row?.signName || row?.SignId || row?.signId || '-';
+  return String(pickField(row, 'SignName', 'signName', 'SignId', 'signId') || '-');
 }
 
 const api = () => (props.mode === 'agent' ? queryAgentTodoPage : queryProxiedTodoPage);
 
-const getlist = () => {
+async function getlist() {
   loading.value = true;
-  api()({
-    pageIndex: queryParams.value.pageNum,
-    pageSize: queryParams.value.pageSize
-  })
-    .then(res => {
-      mlist.value = res?.Entity || res?.entity || res?.records || res?.Records || res?.Items || [];
-      total.value = res?.TotalRowsCount ?? res?.total ?? res?.Total ?? 0;
-    })
-    .catch(err => {
-      mlist.value = [];
-      total.value = 0;
-      ElMessage.error(err?.message || String(err));
-    })
-    .finally(() => {
-      loading.value = false;
-    });
-};
-
-function reload() {
-  queryParams.value.pageNum = 1;
-  getlist();
+  try {
+    const res = await api()({ pageIndex: 1, pageSize: 200 });
+    const r = unpackSailResult<Record<string, unknown>[]>(res);
+    mlist.value = Array.isArray(r.entity) ? r.entity : [];
+    emit('total', Number(r.total || mlist.value.length || 0));
+  } catch (err: any) {
+    mlist.value = [];
+    emit('total', 0);
+    ElMessage.error(err?.message || String(err));
+  } finally {
+    loading.value = false;
+  }
 }
 
-function goDetail(row) {
+async function reload() {
+  await getlist();
+}
+
+function goDetail(row: Record<string, unknown>) {
   router.push({
     path: '/sail/process-detail',
     query: {
-      taskId: String(row?.TaskId || row?.taskId || row?.Id || ''),
-      processInstanceId: row?.ProcessInstanceId || row?.processInstanceId || undefined
+      taskId: taskId(row),
+      processInstanceId: String(pickField(row, 'ProcessInstanceId', 'processInstanceId') || '') || undefined
     }
   });
 }
@@ -136,17 +125,79 @@ defineExpose({ reload });
 </script>
 
 <style scoped>
-.sf-surrogate-todos {
+.sf-surr-todos { min-height: 0; }
+.sf-surr-todos__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+.sf-surr-todos__head h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.sf-surr-todos__head span {
+  color: var(--el-text-color-secondary);
+  font-size: 12px;
+}
+.sf-surr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+.sf-surr-todo {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  gap: 8px;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 12px;
+  background: var(--el-bg-color);
 }
-.sf-formcard-toolbar {
+.sf-surr-todo__top {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.sf-surr-todo__icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #2f6fed;
+  color: #fff;
   display: flex;
-  gap: 8px;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
+  font-weight: 700;
+}
+.sf-surr-todo__name {
+  font-size: 15px;
+  font-weight: 600;
+}
+.sf-surr-todo__meta,
+.sf-surr-todo__go span {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.sf-surr-todo__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sf-surr-todo__tags span {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--el-fill-color-light);
+  color: var(--el-text-color-regular);
+  font-size: 11px;
+}
+.sf-surr-todo__go {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px dashed var(--el-border-color-lighter);
 }
 </style>
