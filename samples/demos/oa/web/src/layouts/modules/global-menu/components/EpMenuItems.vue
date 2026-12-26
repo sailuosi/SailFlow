@@ -3,7 +3,7 @@ import type { RouteKey } from '@elegant-router/types';
 import { useRouterPush } from '@/hooks/common/router';
 import { useMenuLabel } from '@/layouts/modules/global-menu/components/usemenulabel';
 import EpMenuItems from '@/layouts/modules/global-menu/components/EpMenuItems.vue';
-import { canNavigateMenu, collectLeafMenus } from '@/layouts/modules/global-menu/utils/megaMenuSections';
+import { canNavigateMenu } from '@/layouts/modules/global-menu/utils/megaMenuSections';
 
 defineOptions({
   name: 'EpMenuItems'
@@ -17,14 +17,9 @@ const { routerPushByKeyWithMetaQuery } = useRouterPush();
 const { menulabel: MenuLabel } = useMenuLabel();
 
 function onParentNavigate(menu: App.Global.Menu) {
-  // 目录（layout.base 等）本身没有路由名，点标题时落到第一个可跳转子页
-  if (canNavigateMenu(menu)) {
-    routerPushByKeyWithMetaQuery(menu.key as RouteKey, menu);
-    return;
-  }
-  const leaf = collectLeafMenus(menu)[0];
-  if (!leaf) return;
-  routerPushByKeyWithMetaQuery((leaf.routeKey || leaf.key) as RouteKey, leaf);
+  // 目录只展开/收起；仅上级本身配了页面或外链时才跳转
+  if (!canNavigateMenu(menu)) return;
+  routerPushByKeyWithMetaQuery(menu.key as RouteKey, menu);
 }
 </script>
 
@@ -36,7 +31,7 @@ function onParentNavigate(menu: App.Global.Menu) {
           <component :is="menu.icon" v-if="menu.icon" class="text-icon" />
           <MenuLabel
             :label="String(menu.label ?? '')"
-            clickable
+            :clickable="canNavigateMenu(menu)"
             :component-path="menu.componentPath"
             :menu-address="menu.menuAddress"
             @navigate="onParentNavigate(menu)"

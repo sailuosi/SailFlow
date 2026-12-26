@@ -334,6 +334,21 @@ onUnmounted(() => {
   color: #3d4d68;
 }
 
+.vc-menu-root.is-card :deep(.el-menu--inline > .el-menu-item),
+.vc-menu-root.is-card :deep(.el-menu--inline > .el-sub-menu > .el-sub-menu__title) {
+  padding-left: calc(12px + 1em) !important;
+}
+
+.vc-menu-root.is-card :deep(.el-menu--inline .el-menu--inline > .el-menu-item),
+.vc-menu-root.is-card :deep(.el-menu--inline .el-menu--inline > .el-sub-menu > .el-sub-menu__title) {
+  padding-left: calc(12px + 2em) !important;
+}
+
+.vc-menu-root.is-card :deep(.el-menu--inline .el-menu--inline .el-menu--inline > .el-menu-item),
+.vc-menu-root.is-card :deep(.el-menu--inline .el-menu--inline .el-menu--inline > .el-sub-menu > .el-sub-menu__title) {
+  padding-left: calc(12px + 3em) !important;
+}
+
 .vc-menu-root.is-card :deep(.el-sub-menu.is-active > .el-sub-menu__title),
 .vc-menu-root.is-card :deep(.el-sub-menu.is-active > .el-sub-menu__title:hover) {
   background-color: transparent !important;

@@ -15,7 +15,7 @@ interface Props {
 
 const props = defineProps<Props>();
 
-function handleClick() {
+function handleClick(event: MouseEvent) {
   if (props.disabled || !props.clickable) {
     return;
   }
@@ -25,6 +25,8 @@ function handleClick() {
 
   if (!componentPath && !menuAddress) return;
 
+  // 避免点可跳转上级时同时触发子菜单展开/收起
+  event.stopPropagation();
   props.onNavigate?.();
 }
 </script>
