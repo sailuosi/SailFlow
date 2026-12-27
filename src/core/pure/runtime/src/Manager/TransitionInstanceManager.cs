@@ -80,7 +80,7 @@ namespace sailflow.data
             return entity;
         }
 
-        static void StripRelayHopTrace(TrackEntity entity, ActivityInstanceEntity fromActivityInstance)
+        internal static void StripRelayHopTrace(TrackEntity entity, ActivityInstanceEntity fromActivityInstance)
         {
             if (entity == null || fromActivityInstance?.ActivityType == null)
                 return;
@@ -95,6 +95,7 @@ namespace sailflow.data
             entity.GroupKey = null;
             entity.GroupTitleSnapshot = null;
             entity.VerbId = null;
+            entity.TaskId = null;
         }
 
         /// <summary>

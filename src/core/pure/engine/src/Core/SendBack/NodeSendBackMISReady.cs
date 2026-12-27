@@ -27,6 +27,7 @@ namespace sailflow.run{
             var runningNode = base.SendBackOperation.BackwardFromActivityInstance;
             var runningMainNode = base.IActivityInstanceManager.GetById(Kit, runningNode.MainActInstanceId);
             var previousActivityInstance = base.IActivityInstanceManager.GetPreviousActivityInstanceSimple(Kit, runningNode, base.SendBackOperation.BackwardToTaskActivity.ActivityId);
+            base.InvalidateWithdrawnHandling(Kit, previousActivityInstance);
 
             //创建撤销到上一步的节点记录
             //Create a node record to sendback to the previous step

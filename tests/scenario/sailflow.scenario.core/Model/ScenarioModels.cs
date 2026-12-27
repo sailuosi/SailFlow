@@ -193,6 +193,10 @@ public sealed class TracksExpect
     public List<string> Verbs { get; init; } = [];
     /// <summary>无边办理痕迹，形如 kind:verbId（transition:signforward）。</summary>
     public List<string> CommandVerbs { get; init; } = [];
+    /// <summary>这些活动发出的 Forward/Loop 连线须已标撤回作废。</summary>
+    public List<string> InvalidForwardFrom { get; init; } = [];
+    /// <summary>这些活动上的无边 Run 须已标撤回作废。</summary>
+    public List<string> InvalidRunFrom { get; init; } = [];
 }
 
 public sealed class HooksExpect

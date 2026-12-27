@@ -30,8 +30,9 @@
       { "actor": "approver1", "activityId": "UserTask_1", "taskState": "completed" }
     ],
     "tracks": {
-      "match": "orderedSubtree",
-      "verbs": ["forward", "withdrawed"]
+      "match": "exact",
+      "verbs": ["forward", "forward", "withdrawed"],
+      "invalidForwardFrom": ["UserTask_1"]
     }
   },
   "options": { "keepOnFailure": true }

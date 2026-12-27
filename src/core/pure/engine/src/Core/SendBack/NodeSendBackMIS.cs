@@ -32,6 +32,7 @@ namespace sailflow.run{
                 runningNode.MainActInstanceId,
                 runningNode.ActivityInstanceId,
                 runningNode.CompleteOrder.Value);
+            base.InvalidateWithdrawnHandling(Kit, previousAdjacentBrotherNode);
 
             var rollbackTo = CreateBackwardActivityTaskOfInnerMultipleInstance(this.SendBackOperation.ProcessInstance,
                 previousAdjacentBrotherNode,

@@ -131,10 +131,7 @@ public class DefaultTransitionInstanceStorage : ITransitionInstanceStorage
         {
             var rows = ListByFromActivityInstance(kit, physicalTable, fromActivityInstanceId.Trim());
             var hits = rows
-                .Where(t => t != null
-                    && !string.IsNullOrWhiteSpace(t.GroupKey)
-                    && (t.RecordStatusInvalid == null || t.RecordStatusInvalid == 0)
-                    && !string.IsNullOrWhiteSpace(t.TrackId))
+                .Where(TrackKinds.ShouldInvalidateOnWithdraw)
                 .ToList();
             if (hits.Count == 0)
                 return 0;

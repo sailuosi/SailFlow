@@ -41,6 +41,10 @@
   "expect": {
     "processInstance": { "status": "completed" },
     "openTasks": { "count": 0 },
+    "tracks": {
+      "match": "orderedSubtree",
+      "commandVerbs": ["assignee:delegate", "transition:run"]
+    },
     "queries": [
       {
         "stepId": "q1",

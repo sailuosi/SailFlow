@@ -156,7 +156,9 @@ namespace sailflow.lanes
 
             HashSet<string> graphBefore = null;
             ProcessInstanceEntity piBefore = null;
-            if (Operation == FlowOperation.Run || Operation == FlowOperation.SignForward)
+            if (Operation == FlowOperation.Run
+                || Operation == FlowOperation.SignForward
+                || Operation == FlowOperation.Revise)
             {
                 var piId = ctx.ProcessInstanceId;
                 if (!string.IsNullOrWhiteSpace(piId))
@@ -189,7 +191,9 @@ namespace sailflow.lanes
             ProcessInstanceEntity piBefore,
             HashSet<string> graphBefore)
         {
-            if (Operation != FlowOperation.Run && Operation != FlowOperation.SignForward)
+            if (Operation != FlowOperation.Run
+                && Operation != FlowOperation.SignForward
+                && Operation != FlowOperation.Revise)
                 return;
             if (Operation == FlowOperation.Run
                 && Context?.CommandOperation is FlowOperation current
@@ -203,7 +207,7 @@ namespace sailflow.lanes
             if (pi == null)
                 return;
 
-            if (Operation == FlowOperation.Run
+            if ((Operation == FlowOperation.Run || Operation == FlowOperation.Revise)
                 && CommandTrackWriter.HasNewGraphTrack(Sail, Kit, pi, graphBefore))
                 return;
 

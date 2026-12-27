@@ -69,7 +69,7 @@ public interface ITransitionInstanceManager
     /// <summary>批示墙：带分组且未被盖替的痕迹（共用事务 kit）。</summary>
     IEnumerable<TrackEntity> GetOpinionWallTracks(SQLBuilder kit, string bizPK, string processId, string processInstanceId);
 
-    /// <summary>撤回：作废源活动实例上带 GroupKey 的批示轨（墙仍显示并标已撤回）。</summary>
+    /// <summary>撤回：作废源活动实例上被收回的办理（墙仍显示并标已撤回）。</summary>
     int InvalidateOpinionTracksByFromActivityInstance(SQLBuilder kit, string processId, string fromActivityInstanceId);
 
     /// <summary>

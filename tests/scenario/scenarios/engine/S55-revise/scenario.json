@@ -43,7 +43,11 @@
   ],
   "expect": {
     "processInstance": { "status": "completed" },
-    "openTasks": { "count": 0 }
+    "openTasks": { "count": 0 },
+    "tracks": {
+      "match": "orderedSubtree",
+      "commandVerbs": ["transition:revise", "transition:run"]
+    }
   },
   "options": { "keepOnFailure": true }
 }

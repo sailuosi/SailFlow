@@ -22,6 +22,7 @@
 
 ### sailflow.pure
 
+- **轨迹缺口**：撤回作废覆盖普通岗与会签 MIP / MIS 路径，命中落点席发出的 Forward / Loop、带 GroupKey 的 Transition / Opinion、无边 Run，不作废改席 / 加签 / 生命周期 / 抄送 / 修订。`Revise` 成功且未写出连线时补无边 `Transition`。网关 / 自动节点中继跳同时清掉 `TaskId`，办理人保留。串行会签席间撤回按 CompleteOrder 找下一打开席；同一主令牌下多条已办结同序子实例取最近一条，避免退回后再办后撤不回。
 - **轨迹时光机**：图读取统一 `IsGraphTrack`（Kind 空或 `Transition` 且 `TransitionType` 有值）。Assignee / Lifecycle 成功后写无边行；加签与未离岗 Run 在未写出新边时写无边 `Transition`。`VerbId` 空则取宿主 `sail.verbId`，再空则落 `CommandOperation`。串行会签内部退回补连线，会签撤回写 `Withdrawed`。返签写 `Reversed`；跳到历史已办岗或开始事件写 `BackwardFlying`。网关 / 自动节点连线不再复制本次办理的 Msg / Attitude / GroupKey / VerbId。`sf_track` 增加 `ti_targets` 接收人快照；存量库需执行 `doc/sail/sql/2026-12-27-sf_track-ti_targets.sql`。
 - **方言时钟**：`SailDialect` 增加 `Clock` 插槽，默认 `DateTime.UtcNow`；宿主可挂 `LocalSailClock` 或自定义 `ISailClock`。运转写入、定时到期、Outbox 与任务办结时间改走该时钟，场景与默认宿主仍按 UTC。
 - **时钟实现**：`UtcSailClock` / `LocalSailClock` 与 `UseLocalClock` 放到 `sailflow.runtime`。引擎骨架仍保证缺省 UTC；`UseSailRuntimeDefaults` 未另挂时钟时使用 runtime 的 UTC 实现。
@@ -36,6 +37,8 @@
 
 ### sailflow.ext
 
+- **撤回作废**：`InvalidateOpinionTracksByFromActivityInstance` 按被收回办理命中发送连线、墙上行与无边 Run，不再只改带 GroupKey 的行。
+- **会签上一席**：`GetCompletedMiChildByMainAndOrder` 在同序多条已办结子实例时取最近一条。
 - **网关轨迹计数**：`CountFromSplit` 与 `ListValidActivitiesAfterGateway` 只统计连线语义行，无边办理痕迹不再算作网关出边。
 
 ### sailflow.biz

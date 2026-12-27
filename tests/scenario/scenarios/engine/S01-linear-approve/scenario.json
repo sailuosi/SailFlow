@@ -24,8 +24,8 @@
     "processInstance": { "status": "completed" },
     "openTasks": { "count": 0 },
     "tracks": {
-      "match": "orderedSubtree",
-      "verbs": ["forward"]
+      "match": "exact",
+      "verbs": ["forward", "forward"]
     },
     "logContains": ["step:start", "step:approve"]
   },

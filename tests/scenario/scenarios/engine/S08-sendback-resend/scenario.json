@@ -31,8 +31,8 @@
       { "actor": "approver2", "taskState": "sendBacked", "activityState": "sendbacked" }
     ],
     "tracks": {
-      "match": "orderedSubtree",
-      "verbs": ["forward", "sendback", "forward"]
+      "match": "exact",
+      "verbs": ["forward", "forward", "sendback", "forward", "forward"]
     }
   },
   "options": { "keepOnFailure": true }

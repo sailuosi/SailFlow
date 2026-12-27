@@ -58,8 +58,8 @@
     "processInstance": { "status": "completed" },
     "openTasks": { "count": 0 },
     "tracks": {
-      "match": "orderedSubtree",
-      "verbs": ["forward", "reversed", "forward"]
+      "match": "exact",
+      "verbs": ["forward", "forward", "forward", "reversed", "forward"]
     },
     "stepOutcomes": [
       { "stepId": "s3", "success": false, "errorCode": "Reverse_NotInCompleted" },

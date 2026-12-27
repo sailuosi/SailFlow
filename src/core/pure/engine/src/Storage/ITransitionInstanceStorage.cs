@@ -46,7 +46,8 @@ namespace sailflow.storage
             string fromActivityInstanceId);
 
         /// <summary>
-        /// 撤回：将该源活动实例上带 GroupKey 的有效批示轨标作废（<c>ti_rec_invalid=1</c>）。
+        /// 撤回：将该源活动实例上被收回的办理标作废（<c>ti_rec_invalid=1</c>）。
+        /// 命中发送连线、带 GroupKey 的 Transition/Opinion、无边 Run；改席与加签保留。
         /// </summary>
         int InvalidateOpinionTracksByFromActivityInstance(
             SQLBuilder kit,

@@ -112,14 +112,7 @@ namespace sailflow.run{
                 throw new WorkflowException(Sail.Messages.GetEngineMessage("nodesendback.CreateBackwardActivityTaskTransitionInstance.error"));
             }
 
-            // 撤回：旧发送批示轨标作废，墙仍显示并标「已撤回」
-            if (backwardType == BackwardTypeEnum.Withdrawed)
-            {
-                this.ITransitionInstanceManager.InvalidateOpinionTracksByFromActivityInstance(
-                    kit,
-                    previousActivityInstance.ProcessId,
-                    previousActivityInstance.ActivityInstanceId);
-            }
+            InvalidateWithdrawnHandling(kit, previousActivityInstance);
 
             var toActivityInstance = this.IActivityInstanceManager.CreateBackwardActivityInstanceObject(
                processInstance.BizChannel,
@@ -150,6 +143,31 @@ namespace sailflow.run{
                 flyingType,
                 this.SendBackOperation.ActivityResource.Context,
                 kit);
+        }
+
+        /// <summary>撤回：作废落点席被收回的发送、墙上痕迹与无边投票。</summary>
+        protected void InvalidateWithdrawnHandling(SQLBuilder kit, ActivityInstanceEntity restored)
+        {
+            if (SendBackOperation.BackwardType != BackwardTypeEnum.Withdrawed)
+                return;
+            if (kit == null || restored == null || string.IsNullOrWhiteSpace(restored.ActivityInstanceId))
+                return;
+
+            var processId = !string.IsNullOrWhiteSpace(restored.ProcessId)
+                ? restored.ProcessId
+                : SendBackOperation.ProcessInstance?.ProcessId;
+            if (string.IsNullOrWhiteSpace(processId))
+                return;
+
+            ITransitionInstanceManager.InvalidateOpinionTracksByFromActivityInstance(
+                kit, processId, restored.ActivityInstanceId);
+
+            if (!string.IsNullOrWhiteSpace(restored.MainActInstanceId)
+                && !string.Equals(restored.MainActInstanceId, restored.ActivityInstanceId, StringComparison.OrdinalIgnoreCase))
+            {
+                ITransitionInstanceManager.InvalidateOpinionTracksByFromActivityInstance(
+                    kit, processId, restored.MainActInstanceId);
+            }
         }
     }
 }

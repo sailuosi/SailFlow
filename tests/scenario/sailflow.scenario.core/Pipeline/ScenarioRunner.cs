@@ -106,6 +106,8 @@ public sealed class ScenarioRunner
                 LeftSeats = snapshot.LeftSeats,
                 TrackVerbs = snapshot.TrackVerbs,
                 CommandTrackVerbs = snapshot.CommandTrackVerbs,
+                InvalidForwardFrom = snapshot.InvalidForwardFrom,
+                InvalidRunFrom = snapshot.InvalidRunFrom,
                 ActorUserIds = snapshot.ActorUserIds,
                 LogLines = snapshot.LogLines.Count > 0 ? snapshot.LogLines : ctx.LogLines.ToList(),
                 Traces = snapshot.Traces,

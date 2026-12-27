@@ -176,6 +176,48 @@ public sealed class EngineTableAssertor : IScenarioAssertor
             }
         }
 
+        if (expect.Tracks is { InvalidForwardFrom.Count: > 0 } invalidTracks)
+        {
+            var actual = snapshot.InvalidForwardFrom
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Select(x => x.Trim())
+                .ToList();
+            foreach (var activityId in invalidTracks.InvalidForwardFrom)
+            {
+                if (string.IsNullOrWhiteSpace(activityId))
+                    continue;
+                if (actual.Any(x => string.Equals(x, activityId.Trim(), StringComparison.OrdinalIgnoreCase)))
+                    continue;
+                failures.Add(new AssertFailure
+                {
+                    Path = "expect.tracks.invalidForwardFrom",
+                    Expected = activityId,
+                    Actual = actual.Count == 0 ? "(none)" : string.Join(",", actual)
+                });
+            }
+        }
+
+        if (expect.Tracks is { InvalidRunFrom.Count: > 0 } invalidRuns)
+        {
+            var actual = snapshot.InvalidRunFrom
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Select(x => x.Trim())
+                .ToList();
+            foreach (var activityId in invalidRuns.InvalidRunFrom)
+            {
+                if (string.IsNullOrWhiteSpace(activityId))
+                    continue;
+                if (actual.Any(x => string.Equals(x, activityId.Trim(), StringComparison.OrdinalIgnoreCase)))
+                    continue;
+                failures.Add(new AssertFailure
+                {
+                    Path = "expect.tracks.invalidRunFrom",
+                    Expected = activityId,
+                    Actual = actual.Count == 0 ? "(none)" : string.Join(",", actual)
+                });
+            }
+        }
+
         if (expect.LogContains is { Count: > 0 })
         {
             var logs = snapshot.LogLines ?? [];

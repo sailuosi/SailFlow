@@ -63,8 +63,8 @@
     "processInstance": { "status": "completed" },
     "openTasks": { "count": 0 },
     "tracks": {
-      "match": "orderedSubtree",
-      "verbs": ["forward"]
+      "match": "exact",
+      "verbs": ["forward", "forward", "forward", "forward", "forward", "forward"]
     },
     "queries": [
       {

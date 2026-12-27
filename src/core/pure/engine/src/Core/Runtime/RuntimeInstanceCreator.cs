@@ -1230,6 +1230,15 @@ namespace sailflow.run{
                     && (a.ActivityState == (short)ActivityStateEnum.Ready
                         || a.ActivityState == (short)ActivityStateEnum.Running))
                 .ToList();
+
+            // 串行会签席间推进不写连线，撤回改按 CompleteOrder 找下一席
+            var doneAi = kit != null
+                ? _sail.ManagerFactory.Activities.GetById(kit, taskDone.ActivityInstanceId)
+                : _sail.ManagerFactory.Activities.GetById(taskDone.ActivityInstanceId);
+            var sequenceNext = TryFindOpenSequenceSibling(kit, doneAi);
+            if (sequenceNext != null)
+                openTargets = [sequenceNext];
+
             if (openTargets.Count != 1)
             {
                 result.Status = WfExecutedStatus.Exception;
@@ -1240,7 +1249,8 @@ namespace sailflow.run{
 
             ActivityInstanceEntity runningNode = openTargets[0];
 
-            if (runningNode.ActivityType == (short)ActivityTypeEnum.MultiSignNode)
+            if (runningNode.ActivityType == (short)ActivityTypeEnum.MultiSignNode
+                && string.IsNullOrWhiteSpace(runningNode.MainActInstanceId))
             {
                 SQLBuilder sql = kit;
                 SQLBuilder ownKit = null;
@@ -2107,6 +2117,49 @@ namespace sailflow.run{
             rmins.ActivityResource = activityResource;
 
             return rmins;
+        }
+
+        /// <summary>串行会签已办席：下一 CompleteOrder 且仍打开的兄弟席。</summary>
+        ActivityInstanceEntity TryFindOpenSequenceSibling(SQLBuilder kit, ActivityInstanceEntity doneAi)
+        {
+            if (doneAi == null
+                || string.IsNullOrWhiteSpace(doneAi.MainActInstanceId)
+                || doneAi.CompleteOrder is not float order
+                || order <= 0
+                || IActivityInstanceManager.IsSignForwardContainer(doneAi))
+                return null;
+
+            var nextOrder = order + 1;
+            SQLBuilder sql = kit;
+            SQLBuilder ownKit = null;
+            if (sql == null)
+            {
+                ownKit = _sail.UseRunSQL();
+                sql = ownKit;
+            }
+
+            try
+            {
+                var aim = _sail.ManagerFactory.Activities;
+                var ready = aim.GetActivityMulitipleInstanceWithState(
+                    sql, doneAi.MainActInstanceId, doneAi.ProcessInstanceId, (short)ActivityStateEnum.Ready)
+                    ?? [];
+                var running = aim.GetActivityMulitipleInstanceWithState(
+                    sql, doneAi.MainActInstanceId, doneAi.ProcessInstanceId, (short)ActivityStateEnum.Running)
+                    ?? [];
+                var hits = ready.Concat(running)
+                    .Where(a => a != null
+                        && a.CompleteOrder is float o
+                        && Math.Abs(o - nextOrder) < 0.001f)
+                    .GroupBy(a => a.ActivityInstanceId)
+                    .Select(g => g.First())
+                    .ToList();
+                return hits.Count == 1 ? hits[0] : null;
+            }
+            finally
+            {
+                ownKit?.Dispose();
+            }
         }
         #endregion
 

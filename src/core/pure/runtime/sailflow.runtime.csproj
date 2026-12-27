@@ -19,4 +19,8 @@
     <ProjectReference Include="..\engine\sailflow.engine.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="sailflow.engine.tests" />
+  </ItemGroup>
+
 </Project>

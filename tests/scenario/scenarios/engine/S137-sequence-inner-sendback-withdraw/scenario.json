@@ -1,0 +1,91 @@
+{
+  "id": "S137-sequence-inner-sendback-withdraw",
+  "suite": "engine",
+  "title": "串行会签：乙退回上一席，甲再办后撤回，作废甲的中间票",
+  "mapsTo": "NodeSendBackMIS / Withdraw",
+  "tags": ["signtogether", "sequence", "sendback", "withdraw"],
+  "process": {
+    "ref": "../S50-sequence-signtogether/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000137",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "发起人" },
+      "memberA": { "userId": "u-a", "userName": "甲" },
+      "memberB": { "userId": "u-b", "userName": "乙" },
+      "nextApprover": { "userId": "u-next", "userName": "下一岗" }
+    },
+    "businessKey": "S137"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": { "toActors": ["memberA", "memberB"] }
+    },
+    { "id": "s2", "verb": "approve", "actor": "memberA" },
+    { "id": "q1", "verb": "queryReady", "actor": "memberB" },
+    {
+      "id": "s3",
+      "verb": "sendBack",
+      "actor": "memberB",
+      "args": { "targetActivityId": "UserTask_1", "toActor": "memberA" }
+    },
+    { "id": "q2", "verb": "queryReady", "actor": "memberA" },
+    { "id": "s4", "verb": "approve", "actor": "memberA" },
+    { "id": "q3", "verb": "queryReady", "actor": "memberB" },
+    { "id": "s5", "verb": "withdraw", "actor": "memberA" },
+    { "id": "q4", "verb": "queryReady", "actor": "memberA" },
+    { "id": "s6", "verb": "approve", "actor": "memberA" },
+    {
+      "id": "s7",
+      "verb": "approve",
+      "actor": "memberB",
+      "args": { "nextAssignee": "nextApprover" }
+    },
+    { "id": "s8", "verb": "approve", "actor": "nextApprover" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 },
+    "tracks": {
+      "match": "orderedSubtree",
+      "verbs": ["forward", "sendback", "withdrawed", "forward", "forward"],
+      "commandVerbs": ["transition:run"],
+      "invalidRunFrom": ["UserTask_1"]
+    },
+    "queries": [
+      {
+        "stepId": "q1",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["memberB"],
+        "activityIds": ["UserTask_1"]
+      },
+      {
+        "stepId": "q2",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["memberA"],
+        "activityIds": ["UserTask_1"]
+      },
+      {
+        "stepId": "q3",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["memberB"],
+        "activityIds": ["UserTask_1"]
+      },
+      {
+        "stepId": "q4",
+        "verb": "queryReady",
+        "count": 1,
+        "containsActors": ["memberA"],
+        "activityIds": ["UserTask_1"]
+      }
+    ]
+  },
+  "options": { "keepOnFailure": true }
+}

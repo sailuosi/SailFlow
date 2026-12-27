@@ -44,6 +44,10 @@
   "expect": {
     "processInstance": { "status": "completed" },
     "openTasks": { "count": 0 },
+    "tracks": {
+      "match": "orderedSubtree",
+      "commandVerbs": ["transition:run"]
+    },
     "queries": [
       {
         "stepId": "q1",

@@ -44,5 +44,33 @@ namespace sailflow.utils
             => tracks == null
                 ? Enumerable.Empty<TrackEntity>()
                 : tracks.Where(IsGraphTrack);
+
+        /// <summary>
+        /// 撤回时该席被收回的办理：发送连线、墙上 Transition/Opinion、无边 Run。
+        /// 转办、加签、生命周期、抄送不作废。
+        /// </summary>
+        public static bool ShouldInvalidateOnWithdraw(TrackEntity track)
+        {
+            if (track == null || string.IsNullOrWhiteSpace(track.TrackId))
+                return false;
+            if (track.RecordStatusInvalid == 1)
+                return false;
+
+            var kind = track.TrackKind;
+            var transitionFamily = string.IsNullOrWhiteSpace(kind)
+                || string.Equals(kind, Transition, StringComparison.OrdinalIgnoreCase);
+            var opinion = string.Equals(kind, Opinion, StringComparison.OrdinalIgnoreCase);
+
+            if (!string.IsNullOrWhiteSpace(track.GroupKey) && (transitionFamily || opinion))
+                return true;
+
+            if (transitionFamily && track.TransitionType is byte tt
+                && (tt == (byte)TransitionTypeEnum.Forward || tt == (byte)TransitionTypeEnum.Loop))
+                return true;
+
+            return transitionFamily
+                && !track.TransitionType.HasValue
+                && string.Equals(track.VerbId, "Run", StringComparison.OrdinalIgnoreCase);
+        }
     }
 }

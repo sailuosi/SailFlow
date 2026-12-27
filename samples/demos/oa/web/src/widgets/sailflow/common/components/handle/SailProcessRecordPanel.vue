@@ -173,7 +173,12 @@ function trackTitle(t: Record<string, unknown>) {
   return [kindLabel, verbLabel || hopLabel, route].filter(Boolean).join(' · ');
 }
 
+function isWithdrawnTrack(t: Record<string, unknown>) {
+  return Number(field(t, 'RecordStatusInvalid', 'recordStatusInvalid') || 0) === 1;
+}
+
 function trackTimelineType(t: Record<string, unknown>) {
+  if (isWithdrawnTrack(t)) return 'warning';
   const hop = hopOf(t).toLowerCase();
   if (hop === '2' || hop === '4' || hop === '8' || hop === '14' || hop === 'withdrawed' || hop === 'sendback' || hop === 'reversed' || hop === 'backward')
     return 'warning';
@@ -218,9 +223,10 @@ function targetsOf(t: Record<string, unknown>) {
         placement="top"
         :type="trackTimelineType(t)"
       >
-        <div class="sf-record-panel__tl-title">
+        <div class="sf-record-panel__tl-title" :class="{ 'is-withdrawn': isWithdrawnTrack(t) }">
           {{ trackTitle(t) }}
           <ElTag size="small" effect="plain">{{ KIND_LABEL[kindOf(t).toLowerCase()] || kindOf(t) }}</ElTag>
+          <ElTag v-if="isWithdrawnTrack(t)" size="small" type="warning" effect="plain">已撤回</ElTag>
         </div>
         <div class="sf-record-panel__tl-sub">
           <span v-if="field(t, 'CreatedUserName', 'createdUserName')">
@@ -294,6 +300,10 @@ function targetsOf(t: Record<string, unknown>) {
   align-items: center;
   gap: 8px;
   font-weight: 600;
+}
+.sf-record-panel__tl-title.is-withdrawn {
+  color: var(--el-text-color-secondary);
+  text-decoration: line-through;
 }
 .sf-record-panel__tl-sub {
   margin-top: 4px;

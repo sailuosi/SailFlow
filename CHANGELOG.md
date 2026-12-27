@@ -15,18 +15,22 @@
 
 ### samples/demos/oa
 
+- 办理页「流程记录」对 `RecordStatusInvalid=1` 标已撤回，时光机仍列出该行。
 - 办理页「流程记录」改读工作台下发的 Track 全表，按 Kind / VerbId 回放转办、加签、中间票、终止与抄送；批示墙仍按 GroupKey，流程图仍只高亮连线。抄送接口与痕迹同一事务提交。超时 / 策略代办写 `sail.trackSource` 前 ElevateAdminOps。
 
 ### tests/scenario
 
+- 收紧 **S01** / **S08** / **S45** / **S46** / **S54** 连线动词为 exact；**S45** 断言一审发出的 Forward 已作废。补 **S50** / **S78** / **S98** 中间票、**S55** 修订、**S32** 委派回转、**S41** 挂起恢复的 commandVerbs。新增 **S137** 串行会签内部退回后再撤上一席，并断言无边 Run 已作废。
 - `expect.tracks.verbs` 默认只收连线语义行，无边办理行不再打断既有 hop 断言。补 **S03** 加签、**S11** 转办、**S49** 终止、**S54** 返签 `reversed`、**S86** 驳回终止、**H30** 抄送的 commandVerbs；**S46** / **S102** 跳转仍断言连线 `forward`。
 
 ### tests/sailflow.engine.tests
 
+- 单测覆盖撤回作废命中发送轨 / 墙上行 / 无边 Run、改席与加签保留，以及中继跳清 `TaskId`、无边 Revise 不当边。
 - 单测覆盖 `IsGraphTrack`、Opinion / 无边行不进图跳，以及 `ApplyTraceFromContext` 宿主 `sail.verbId` 优先于 `FlowOperation`。
 
 ### doc
 
+- 修订 [theme/专题-轨迹.md](./doc/sail/theme/专题-轨迹.md)：Revise 不写边；中继跳清 TaskId；撤回作废口径与 OA 已撤回标记；去掉「未改引擎 / 现行未写」过期表述。
 - 新增并修订 [theme/专题-轨迹.md](./doc/sail/theme/专题-轨迹.md)：拍板时光机以 `sf_track` 为唯一权威；`TrackKind` 与 Lane 同口径（`Transition` / `Assignee` / `Lifecycle`，另 `Copyto` / `Opinion`），分类不加列。图读取只认带 `TransitionType` 的连线语义。P0–P3 已落地。
 - 首页 README 收成简介、安装、架构、办理特点与动词明细；修好转贴后断裂的链接、代码块与目录树，去掉前后两段重复介绍。原「核心能力一览」十项及分节表述保留。
 

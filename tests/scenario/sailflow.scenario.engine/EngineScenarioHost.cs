@@ -431,6 +431,8 @@ public partial class EngineScenarioHost : IScenarioHost
                 LeftSeats = [],
                 TrackVerbs = [],
                 CommandTrackVerbs = [],
+                InvalidForwardFrom = [],
+                InvalidRunFrom = [],
                 LogLines = emptyLogs,
                 Traces = Log.SnapshotTraces(),
                 Scene = new sailflow.scenario.core.Reporting.SceneView
@@ -475,6 +477,8 @@ public partial class EngineScenarioHost : IScenarioHost
             LeftSeats = ListLeftSeats(ctx.ProcessInstanceId!, ctx.BizPK),
             TrackVerbs = ListTrackVerbs(ctx),
             CommandTrackVerbs = ListCommandTrackVerbs(ctx),
+            InvalidForwardFrom = ListInvalidForwardFrom(ctx),
+            InvalidRunFrom = ListInvalidRunFrom(ctx),
             LogLines = logs,
             Traces = Log.SnapshotTraces(),
             Scene = scene,
@@ -1827,6 +1831,70 @@ public partial class EngineScenarioHost : IScenarioHost
             }
 
             return verbs;
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    List<string> ListInvalidForwardFrom(RunContext ctx)
+    {
+        if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId)
+            || string.IsNullOrWhiteSpace(ctx.ProcessId)
+            || string.IsNullOrWhiteSpace(ctx.BizPK))
+            return [];
+
+        try
+        {
+            var tracks = Client.ManagerFactory.Transitions
+                .GetTransitionInstanceListByProcessInstance(ctx.BizPK!, ctx.ProcessId!, ctx.ProcessInstanceId!)
+                ?? [];
+            var ids = new List<string>();
+            foreach (var t in tracks)
+            {
+                if (t == null || t.RecordStatusInvalid != 1 || !TrackKinds.IsGraphTrack(t))
+                    continue;
+                if (t.TransitionType is not byte tt)
+                    continue;
+                if (tt != (byte)TransitionTypeEnum.Forward && tt != (byte)TransitionTypeEnum.Loop)
+                    continue;
+                if (!string.IsNullOrWhiteSpace(t.FromActId))
+                    ids.Add(t.FromActId);
+            }
+
+            return ids;
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    List<string> ListInvalidRunFrom(RunContext ctx)
+    {
+        if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId)
+            || string.IsNullOrWhiteSpace(ctx.ProcessId)
+            || string.IsNullOrWhiteSpace(ctx.BizPK))
+            return [];
+
+        try
+        {
+            var tracks = Client.ManagerFactory.Transitions
+                .GetTransitionInstanceListByProcessInstance(ctx.BizPK!, ctx.ProcessId!, ctx.ProcessInstanceId!)
+                ?? [];
+            var ids = new List<string>();
+            foreach (var t in tracks)
+            {
+                if (t == null || t.RecordStatusInvalid != 1 || TrackKinds.IsGraphTrack(t))
+                    continue;
+                if (!string.Equals(t.VerbId, "Run", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (!string.IsNullOrWhiteSpace(t.FromActId))
+                    ids.Add(t.FromActId);
+            }
+
+            return ids;
         }
         catch
         {

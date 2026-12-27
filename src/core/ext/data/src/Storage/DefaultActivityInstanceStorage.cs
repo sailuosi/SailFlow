@@ -290,7 +290,7 @@ public class DefaultActivityInstanceStorage : IActivityInstanceStorage
             .where(() => a.CompleteOrder, completeOrder)
             .where(() => a.ActivityState, (short)ActivityStateEnum.Completed)
             .orderByDesc(() => a.CreatedDateTime);
-        return clip.select(a).queryUnique();
+        return clip.select(a).queryList().FirstOrDefault();
     }
 
     public virtual IList<ActivityInstanceEntity> ListCompletedByProcessInstanceActivityOrderByEndedDesc(

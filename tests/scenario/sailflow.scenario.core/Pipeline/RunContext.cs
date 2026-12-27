@@ -40,6 +40,10 @@ public sealed class ScenarioSnapshot
     public IReadOnlyList<LeftSeatInfo> LeftSeats { get; init; } = [];
     public IReadOnlyList<string> TrackVerbs { get; init; } = [];
     public IReadOnlyList<string> CommandTrackVerbs { get; init; } = [];
+    /// <summary>已作废的 Forward/Loop 连线的 from 活动定义 Id。</summary>
+    public IReadOnlyList<string> InvalidForwardFrom { get; init; } = [];
+    /// <summary>已作废的无边 Run 的 from 活动定义 Id。</summary>
+    public IReadOnlyList<string> InvalidRunFrom { get; init; } = [];
     public IReadOnlyList<string> LogLines { get; init; } = [];
     /// <summary>调试钩子 / 通知 / 日志的结构化轨迹。</summary>
     public IReadOnlyList<AssertFailure> Traces { get; init; } = [];
