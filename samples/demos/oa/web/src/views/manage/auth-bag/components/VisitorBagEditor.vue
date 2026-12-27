@@ -13,6 +13,7 @@ import {
   type AuthVisitorBag,
   type AuthVisitorItem
 } from '@/service/api';
+import { pickField, pickPagedRows } from '@/utils/apiCase';
 
 const props = defineProps<{
   model: AuthVisitorBag | null;
@@ -129,12 +130,17 @@ async function searchUsers() {
     keyword: userKeyword.value || null
   });
   if (error || !data) return;
-  userOptions.value = (data.records ?? []).map(u => ({
-    label: `${u.realName || u.account} (${u.account})`,
-    value: u.id,
-    account: u.account,
-    name: u.realName || u.account
-  }));
+  userOptions.value = pickPagedRows(data).map((u: Record<string, unknown>) => {
+    const id = String(pickField(u, 'id', 'Id') ?? '');
+    const account = String(pickField(u, 'account', 'Account') ?? '');
+    const realName = String(pickField(u, 'realName', 'RealName') ?? '');
+    return {
+      label: `${realName || account} (${account})`,
+      value: id,
+      account,
+      name: realName || account
+    };
+  });
 }
 
 watch(() => props.model, async () => {
@@ -172,6 +178,7 @@ async function removeMember(item: AuthVisitorItem) {
   if (error) return;
   ElMessage.success('已移除');
   await loadMembers();
+  emit('changed');
 }
 
 async function openUserPicker() {
@@ -212,6 +219,7 @@ async function confirmUsers() {
   userModal.value = false;
   ElMessage.success('人员已添加');
   await loadMembers();
+  emit('changed');
 }
 
 async function confirmOrgs() {
@@ -240,6 +248,7 @@ async function confirmOrgs() {
   orgModal.value = false;
   ElMessage.success('组织已添加');
   await loadMembers();
+  emit('changed');
 }
 </script>
 

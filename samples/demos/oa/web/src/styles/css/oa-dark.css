@@ -582,3 +582,97 @@ html.dark *::-webkit-scrollbar-corner {
 html.dark *::-webkit-scrollbar-thumb {
   border-color: #1c2230;
 }
+
+/* 权限配置：设计稿浅色面板在夜色里改抬升表面，日间规则不改 */
+html.dark .ab-page {
+  color: var(--oa-dark-text);
+}
+html.dark .ab-card,
+html.dark .ab-plain,
+html.dark .ab-bag,
+html.dark .ab-pane {
+  background: var(--oa-dark-surface);
+  border-color: var(--oa-dark-line);
+  color: var(--oa-dark-text);
+}
+html.dark .ab-head {
+  background:
+    var(--oa-head, linear-gradient(90deg, rgba(143, 176, 232, 0.16), rgba(30, 36, 52, 0.2) 48%, rgba(80, 120, 190, 0.16))),
+    var(--oa-pattern, none),
+    rgba(36, 40, 52, 0.35);
+  background-size: auto, var(--oa-pattern-size, 160px 64px), auto;
+  border-bottom-color: var(--oa-dark-line);
+}
+html.dark .ab-head h1 {
+  color: var(--oa-accent, var(--oa-dark-active-text));
+}
+html.dark .ab-head p,
+html.dark .ab-slot b,
+html.dark .ab-duty__item em,
+html.dark .ab-duty__title p,
+html.dark .ab-meta,
+html.dark .ab-hint,
+html.dark .ab-group h4,
+html.dark .ab-bag p,
+html.dark .ab-bag__foot,
+html.dark .ab-word-row span,
+html.dark .ab-empty p,
+html.dark .ab-step span,
+html.dark .ab-off {
+  color: var(--oa-dark-muted);
+}
+html.dark .ab-tabs {
+  border-bottom-color: var(--oa-dark-line);
+}
+html.dark .ab-tabs button {
+  color: var(--oa-dark-muted);
+}
+html.dark .ab-tabs button.is-on {
+  color: var(--oa-dark-active-text);
+  border-bottom-color: var(--oa-dark-active-text);
+}
+html.dark .ab-slot,
+html.dark .ab-pill,
+html.dark .ab-step,
+html.dark .ab-plain h3 {
+  background: var(--oa-dark-raised);
+  border-color: var(--oa-dark-line);
+  color: var(--oa-dark-text);
+}
+html.dark .ab-duty__list,
+html.dark .ab-pane header,
+html.dark .ab-word-row,
+html.dark .ab-plain h3 {
+  border-color: var(--oa-dark-line);
+}
+html.dark .ab-duty__item:hover,
+html.dark .ab-bag:hover {
+  background: var(--oa-dark-raised);
+}
+html.dark .ab-duty__item.is-on,
+html.dark .ab-bag.is-on {
+  background: var(--oa-dark-active);
+  border-color: var(--oa-dark-line);
+}
+html.dark .ab-tag.who,
+html.dark .ab-pane.who header {
+  background: #31425c;
+  color: var(--oa-dark-active-text);
+  border-color: var(--oa-dark-line);
+}
+html.dark .ab-tag.what,
+html.dark .ab-pane.what header {
+  background: #2a4540;
+  color: #9ad9cc;
+  border-color: var(--oa-dark-line);
+}
+html.dark .ab-tag.scope,
+html.dark .ab-pane.scope header {
+  background: #4a3b28;
+  color: #f0d0a4;
+  border-color: var(--oa-dark-line);
+}
+html.dark .ab-parser {
+  background: #1a2230;
+  color: #d7e3f4;
+}

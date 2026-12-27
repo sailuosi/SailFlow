@@ -1,5 +1,28 @@
 import { request } from '../request';
 
+/** 后端 PropertyNamingPolicy=null，分页与 DTO 字段是 PascalCase */
+function camelKey(key: string) {
+  return key ? key.charAt(0).toLowerCase() + key.slice(1) : key;
+}
+
+function camelizeAuth<T>(value: unknown): T {
+  if (Array.isArray(value)) return value.map(item => camelizeAuth(item)) as T;
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [key, val] of Object.entries(value as Record<string, unknown>)) {
+      out[camelKey(key)] = camelizeAuth(val);
+    }
+    return out as T;
+  }
+  return value as T;
+}
+
+async function camelizeRequest<T>(pending: ReturnType<typeof request<T>>) {
+  const res = await pending;
+  if (res.error || res.data == null) return res;
+  return { ...res, data: camelizeAuth<T>(res.data) };
+}
+
 export interface AuthBagPageParams {
   page?: number;
   pageSize?: number;
@@ -96,14 +119,14 @@ export interface AuthWordDefine {
 }
 
 export function fetchAuthDutyPage(params: AuthBagPageParams) {
-  return request<Api.Common.PaginatingQueryRecord<AuthDutyItem>>({
+  return camelizeRequest(request<Api.Common.PaginatingQueryRecord<AuthDutyItem>>({
     url: '/api/authBag/dutyItem/page',
     params
-  });
+  }));
 }
 
 export function fetchSaveAuthDuty(data: AuthDutyItem) {
-  return request<{ id: string }>({ url: '/api/authBag/dutyItem', method: 'post', data });
+  return camelizeRequest(request<{ id: string }>({ url: '/api/authBag/dutyItem', method: 'post', data }));
 }
 
 export function fetchDeleteAuthDuty(id: string) {
@@ -111,18 +134,18 @@ export function fetchDeleteAuthDuty(id: string) {
 }
 
 export function fetchCleanAuthCache(mode: string) {
-  return request<{ count: number }>({ url: '/api/authBag/dutyItem/cleanCache', method: 'post', data: { mode } });
+  return camelizeRequest(request<{ count: number }>({ url: '/api/authBag/dutyItem/cleanCache', method: 'post', data: { mode } }));
 }
 
 export function fetchAuthGoodsBagPage(params: AuthBagPageParams) {
-  return request<Api.Common.PaginatingQueryRecord<AuthGoodsBag>>({
+  return camelizeRequest(request<Api.Common.PaginatingQueryRecord<AuthGoodsBag>>({
     url: '/api/authBag/goodsBag/page',
     params
-  });
+  }));
 }
 
 export function fetchSaveAuthGoodsBag(data: AuthGoodsBag) {
-  return request<{ id: string }>({ url: '/api/authBag/goodsBag', method: 'post', data });
+  return camelizeRequest(request<{ id: string }>({ url: '/api/authBag/goodsBag', method: 'post', data }));
 }
 
 export function fetchDeleteAuthGoodsBag(id: string) {
@@ -130,14 +153,14 @@ export function fetchDeleteAuthGoodsBag(id: string) {
 }
 
 export function fetchAuthGoodsBagSelect() {
-  return request<AuthBagSelectItem[]>({ url: '/api/authBag/goodsBag/select' });
+  return camelizeRequest(request<AuthBagSelectItem[]>({ url: '/api/authBag/goodsBag/select' }));
 }
 
 export function fetchLoadMenuBindKeys(goodsBagId: string, type = '1') {
-  return request<Array<{ id: string; oid: string; name?: string }>>({
+  return camelizeRequest(request<Array<{ id: string; oid: string; name?: string }>>({
     url: '/api/authBag/goodsItem/bindKeys',
     params: { goodsBagId, type }
-  });
+  }));
 }
 
 export function fetchSaveMenuBindKeys(data: { goodsBagId: string; type: string; checkMenus: string[] }) {
@@ -145,14 +168,14 @@ export function fetchSaveMenuBindKeys(data: { goodsBagId: string; type: string; 
 }
 
 export function fetchAuthVisitorBagPage(params: AuthBagPageParams) {
-  return request<Api.Common.PaginatingQueryRecord<AuthVisitorBag>>({
+  return camelizeRequest(request<Api.Common.PaginatingQueryRecord<AuthVisitorBag>>({
     url: '/api/authBag/visitorBag/page',
     params
-  });
+  }));
 }
 
 export function fetchSaveAuthVisitorBag(data: AuthVisitorBag) {
-  return request<{ id: string }>({ url: '/api/authBag/visitorBag', method: 'post', data });
+  return camelizeRequest(request<{ id: string }>({ url: '/api/authBag/visitorBag', method: 'post', data }));
 }
 
 export function fetchDeleteAuthVisitorBag(id: string) {
@@ -160,22 +183,22 @@ export function fetchDeleteAuthVisitorBag(id: string) {
 }
 
 export function fetchAuthVisitorBagSelect() {
-  return request<AuthBagSelectItem[]>({ url: '/api/authBag/visitorBag/select' });
+  return camelizeRequest(request<AuthBagSelectItem[]>({ url: '/api/authBag/visitorBag/select' }));
 }
 
 export function fetchAuthVisitorItemPage(params: AuthBagPageParams) {
-  return request<Api.Common.PaginatingQueryRecord<AuthVisitorItem>>({
+  return camelizeRequest(request<Api.Common.PaginatingQueryRecord<AuthVisitorItem>>({
     url: '/api/authBag/visitorItem/page',
     params
-  });
+  }));
 }
 
 export function fetchSaveAuthVisitorItem(data: AuthVisitorItem) {
-  return request<{ id: string }>({ url: '/api/authBag/visitorItem', method: 'post', data });
+  return camelizeRequest(request<{ id: string }>({ url: '/api/authBag/visitorItem', method: 'post', data }));
 }
 
 export function fetchBatchAuthVisitorItems(data: { visitorBagId: string; items: AuthVisitorItem[] }) {
-  return request<{ count: number }>({ url: '/api/authBag/visitorItem/batch', method: 'post', data });
+  return camelizeRequest(request<{ count: number }>({ url: '/api/authBag/visitorItem/batch', method: 'post', data }));
 }
 
 export function fetchDeleteAuthVisitorItem(id: string) {
@@ -183,14 +206,14 @@ export function fetchDeleteAuthVisitorItem(id: string) {
 }
 
 export function fetchAuthWordBagPage(params: AuthBagPageParams) {
-  return request<Api.Common.PaginatingQueryRecord<AuthWordBag>>({
+  return camelizeRequest(request<Api.Common.PaginatingQueryRecord<AuthWordBag>>({
     url: '/api/authBag/wordBag/page',
     params
-  });
+  }));
 }
 
 export function fetchSaveAuthWordBag(data: AuthWordBag) {
-  return request<{ id: string }>({ url: '/api/authBag/wordBag', method: 'post', data });
+  return camelizeRequest(request<{ id: string }>({ url: '/api/authBag/wordBag', method: 'post', data }));
 }
 
 export function fetchDeleteAuthWordBag(id: string) {
@@ -198,18 +221,18 @@ export function fetchDeleteAuthWordBag(id: string) {
 }
 
 export function fetchAuthWordBagSelect() {
-  return request<AuthBagSelectItem[]>({ url: '/api/authBag/wordBag/select' });
+  return camelizeRequest(request<AuthBagSelectItem[]>({ url: '/api/authBag/wordBag/select' }));
 }
 
 export function fetchAuthWordItemPage(params: AuthBagPageParams) {
-  return request<Api.Common.PaginatingQueryRecord<AuthWordItem>>({
+  return camelizeRequest(request<Api.Common.PaginatingQueryRecord<AuthWordItem>>({
     url: '/api/authBag/wordItem/page',
     params
-  });
+  }));
 }
 
 export function fetchSaveAuthWordItem(data: AuthWordItem) {
-  return request<{ id: string }>({ url: '/api/authBag/wordItem', method: 'post', data });
+  return camelizeRequest(request<{ id: string }>({ url: '/api/authBag/wordItem', method: 'post', data }));
 }
 
 export function fetchDeleteAuthWordItem(id: string) {
@@ -217,14 +240,14 @@ export function fetchDeleteAuthWordItem(id: string) {
 }
 
 export function fetchAuthWordDefinePage(params: AuthBagPageParams) {
-  return request<Api.Common.PaginatingQueryRecord<AuthWordDefine>>({
+  return camelizeRequest(request<Api.Common.PaginatingQueryRecord<AuthWordDefine>>({
     url: '/api/authBag/wordDefine/page',
     params
-  });
+  }));
 }
 
 export function fetchSaveAuthWordDefine(data: AuthWordDefine) {
-  return request<{ id: string }>({ url: '/api/authBag/wordDefine', method: 'post', data });
+  return camelizeRequest(request<{ id: string }>({ url: '/api/authBag/wordDefine', method: 'post', data }));
 }
 
 export function fetchDeleteAuthWordDefine(id: string) {
@@ -232,7 +255,7 @@ export function fetchDeleteAuthWordDefine(id: string) {
 }
 
 export function fetchWordDefineSelect() {
-  return request<Array<{ id: string; name?: string; code?: string; type?: string }>>({
+  return camelizeRequest(request<Array<{ id: string; name?: string; code?: string; type?: string }>>({
     url: '/api/authBag/wordDefine/select'
-  });
+  }));
 }

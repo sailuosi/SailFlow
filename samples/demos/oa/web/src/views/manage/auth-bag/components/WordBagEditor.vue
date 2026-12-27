@@ -134,6 +134,7 @@ async function saveItem() {
   itemModal.value = false;
   ElMessage.success('词条项已保存');
   await loadItems();
+  emit('changed');
 }
 
 async function removeItem(id: string) {
@@ -141,6 +142,7 @@ async function removeItem(id: string) {
   if (error) return;
   ElMessage.success('已删除');
   await loadItems();
+  emit('changed');
 }
 
 const itemColumns = [
