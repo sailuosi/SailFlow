@@ -1,5 +1,5 @@
 <template>
-  <formcard title="单位流程配置" width="" flex stretch>
+  <formcard title="流程设计" width="" flex stretch>
     <template #toolbar>
       <div class="sf-proc-toolbar">
         <el-button :loading="loading" @click="reload">刷新</el-button>

@@ -990,7 +990,7 @@ public static class MenuSeedCatalog
                 Pid = Guid.Parse("01A1B18F-6420-7728-906B-B783297D06AF"),
                 Type = 2,
                 Name = "sail_processes",
-                Title = "单位流程配置",
+                Title = "流程设计",
                 Path = "/sail/processes",
                 Component = "widgets/sailflow/common/views/manager/process/Page/Biz_Sail_ProcessList.vue",
                 Icon = "mdi:sitemap-outline",
