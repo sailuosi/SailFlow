@@ -1,7 +1,7 @@
 ﻿# SailFlow 事件体系完整使用教程（Gate / Hook / Notifier / Outbox）
 
-> 状态：使用教程。钩子口径按 **2026-12-23 拍板** 已落地：`OnTaskReopened`、活动 Hook 真实动词、`ActivityCode` 定位不到留空、`FlowOperation.Copyto`。二次扫描 §1–§7 仍是扫描当时的源码事实。  
-> 设计全文：[特性设计-回调与事件.md](../sail/特性设计-回调与事件.md) · 能力基线：[特性说明-引擎能力基线.md](../sail/特性说明-引擎能力基线.md) · 生命周期：[特性说明-生命周期.md](../sail/特性说明-生命周期.md)  
+> 状态：使用教程。钩子口径按 **2026-12-23 拍板** 已落地：`OnTaskReopened`、活动 Hook 真实动词、`ActivityCode` 定位不到留空、`FlowOperation.Copyto`。  
+> 设计全文：[特性设计-回调与事件.md](../sail/特性设计-回调与事件.md) · 内部契约：[专题-钩子回调契约.md](../sail/theme/专题-钩子回调契约.md) · 能力基线：[特性说明-引擎能力基线.md](../sail/特性说明-引擎能力基线.md) · 生命周期：[特性说明-生命周期.md](../sail/特性说明-生命周期.md)  
 > 产品专题（待办推送）：[OA/专题-待办推送.md](../sail/OA/专题-待办推送.md)  
 > 批档通知 / 办理壳（高负荷）：[特性设计-回调与事件.md §9.1b](../sail/特性设计-回调与事件.md) · [特性说明-副作用可靠性.md §6.3](../sail/特性说明-副作用可靠性.md)（`AddNotifys` / `ExecuteAsync`；与本教程低延迟 `AddNotifier`+Outbox **分档**）  
 > 源码主目录：`src/core/pure/engine/src/Plugin/Hooks/` · Outbox 表实体：`HookOutboxEntity`（`sf_hook_outbox`）
@@ -699,4 +699,4 @@ o.Mode = HookMode.Sync;                  // 仅 Hook 有意义
 
 ---
 
-*钩子契约以本文与 `src/core/pure/engine/src/Plugin/Hooks`、`WorkflowService.ProcessExecution` 为准。二次扫描 §1–§7 保留扫描当时的源码事实。*
+*钩子契约以 [专题-钩子回调契约.md](../sail/theme/专题-钩子回调契约.md)、本文与 `src/core/pure/engine/src/Plugin/Hooks`、`WorkflowService.ProcessExecution` 为准。*

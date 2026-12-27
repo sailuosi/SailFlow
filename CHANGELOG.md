@@ -30,6 +30,8 @@
 
 ### doc
 
+- 钩子两轮审计迁入 [`doc/audit/done`](./doc/audit/done/)。现行内部契约写入 [theme/专题-钩子回调契约.md](./doc/sail/theme/专题-钩子回调契约.md)：Gate Kit、SignId 办理人、任务 Kind 分事件、到 End 先 Completed、活动真实动词、活动码留空、`FlowOperation.Copyto`。产品文档与技能包改指向该专题。
+- 流程 ID 对齐审计迁入 [`doc/audit/done`](./doc/audit/done/)。现行内部契约写入 [theme/专题-流程ID语义.md](./doc/sail/theme/专题-流程ID语义.md)：`ProcessDefId` 与 `ProcessId` 分层、运转只认实例主键、子流程 `subId` 钉定义行、业务挂接按 `Biz*`。发号专题改指向该契约。
 - 修订 [theme/专题-轨迹.md](./doc/sail/theme/专题-轨迹.md)：Revise 不写边；中继跳清 TaskId；撤回作废口径与 OA 已撤回标记；去掉「未改引擎 / 现行未写」过期表述。
 - 新增并修订 [theme/专题-轨迹.md](./doc/sail/theme/专题-轨迹.md)：拍板时光机以 `sf_track` 为唯一权威；`TrackKind` 与 Lane 同口径（`Transition` / `Assignee` / `Lifecycle`，另 `Copyto` / `Opinion`），分类不加列。图读取只认带 `TransitionType` 的连线语义。P0–P3 已落地。
 - 首页 README 收成简介、安装、架构、办理特点与动词明细；修好转贴后断裂的链接、代码块与目录树，去掉前后两段重复介绍。原「核心能力一览」十项及分节表述保留。
@@ -157,7 +159,7 @@
 
 ### 文档
 
-- 新增 [`doc/audit/审计-钩子事件体系二次扫描-2026-12-23.md`](./doc/audit/审计-钩子事件体系二次扫描-2026-12-23.md)：核对上次钩子拍板落地，bizhooks H01–H16 通过。§9 已拍板：拆 `OnTaskReopened`、活动 Hook 填真实动词、活动码定位不到留空、新增 `FlowOperation.Copyto`。
+- 新增 [`doc/audit/done/审计-钩子事件体系二次扫描-2026-12-23.md`](./doc/audit/done/审计-钩子事件体系二次扫描-2026-12-23.md)：核对上次钩子拍板落地，bizhooks H01–H16 通过。§9 已拍板：拆 `OnTaskReopened`、活动 Hook 填真实动词、活动码定位不到留空、新增 `FlowOperation.Copyto`。
 - 钩子 / 事件产品文档按 2026-12-23 拍板改写：生命周期、事件教程、回调设计、待办推送、抄送、办理动词解说、OA 命令手册、审批门面与回写、会签 VoteSubmit、限时盖章、技能包与能力包样例。扫描审计 §1–§8 仍保留当时源码事实。
 - 钩子拍板已落到代码与探针。产品专题、教程、技能包与 OA 样例说明状态改回已落地。二次扫描文首改为代码已按 §9 落地，§1–§8 仍保留扫描当时的源码事实。场景覆盖面计入 H17–H25。
 - 钩子回调审计 §8–§9 已按拍板落地。回写专题、事件教程、回调设计与 Completing 白名单已改到现行口径：Gate Kit、SignId 办理人、任务新事件、kit 重载不发 Tx、空转枚举、Close 到 End 走 Finish。

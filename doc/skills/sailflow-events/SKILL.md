@@ -8,7 +8,7 @@ description: >-
 
 # sailflow · Gate / Hook / Notifier / Outbox
 
-钩子口径按 2026-12-23 拍板已落地。二次扫描 §1–§7 保留扫描当时的源码事实。
+钩子口径按 2026-12-23 拍板已落地。现行内部契约见 `doc/sail/theme/专题-钩子回调契约.md`。
 
 ## 选型
 

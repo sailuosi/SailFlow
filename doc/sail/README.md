@@ -27,7 +27,7 @@ dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
 | [特性说明-副作用可靠性.md](./特性说明-副作用可靠性.md) | **旁路可靠性**：Outbox / Channel / 对账分档；批量推送削峰；产品细表见 [OA/专题-待办推送.md](./OA/专题-待办推送.md) |
 | [特性说明-中国式OA审批要素.md](./特性说明-中国式OA审批要素.md) | **OA 动词**：场景/名称、Sail 编码、执行含义；含候选未入码表项 |
 | [特性说明-业务接线.md](./特性说明-业务接线.md) | **业务预留字段**：实例 `biz*`、节点 `bizStage`/`bizState`/`bizCode`、任务组别/单位；引擎不解释字典 |
-| [特性说明-生命周期.md](./特性说明-生命周期.md) | **实例 / 节点 / 待办**：状态、流转、对应钩子与枚举。钩子口径含 2026-12-23 拍板，已落地 |
+| [特性说明-生命周期.md](./特性说明-生命周期.md) | **实例 / 节点 / 待办**：状态、流转、对应钩子与枚举。钩子口径含 2026-12-23 拍板，已落地。内部契约见 [theme/专题-钩子回调契约.md](./theme/专题-钩子回调契约.md) |
 
 ## OA 产品专题 · [OA/](./OA/)
 
@@ -76,6 +76,7 @@ dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
 | [专题-流转动作骨架.md](./theme/专题-流转动作骨架.md) | **已落地**：三族动作骨架（含沟通/委派）；Host 减签办理条 / Copyto 独立 |
 | [专题-对象生命周期与复用边界.md](./theme/专题-对象生命周期与复用边界.md) | **规范**：A/B/C/H、四槽、入参袋 vs 编排袋（D3 + D4-a/b 已落地） |
 | [专题-主键与设计键发号契约.md](./theme/专题-主键与设计键发号契约.md) | **P0+P1 已落地**：`ISailIdSource` / `SailId` AutoKey + BPMN codec |
+| [专题-流程ID语义.md](./theme/专题-流程ID语义.md) | **已落地**：`ProcessDefId` / `ProcessId` / 运转主键 / `Biz*` 分层 |
 | [专题-办理人权重与委托体系.md](./theme/专题-办理人权重与委托体系.md) | Weight / EffectiveWeight / 委托代批；与转办·委派划界 |
 | [专题-节点实例与任务.md](./theme/专题-节点实例与任务.md) | ActInstance ↔ Task 职责、基数、主/子与 OA 原语落库 |
 | [专题-轨迹.md](./theme/专题-轨迹.md) | **已落地**：时光机以 `sf_track` 为权威；Kind 与 Lane 同口径 |
@@ -87,6 +88,7 @@ dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
 | [专题-节点实例临时子规则.md](./theme/专题-节点实例临时子规则.md) | **已落地**：AI Leave 快照；加签改写子 Leave；TryCanLeave 统一判定 |
 | [专题测试.md](./theme/专题测试.md) | OA 办理真人点验（一文档）：通过/加签/沟通/驳回/退回/返送已过 |
 | [专题-流程实例标题与业务字段.md](./theme/专题-流程实例标题与业务字段.md) | 流程实例标题与业务字段契约 |
+| [专题-钩子回调契约.md](./theme/专题-钩子回调契约.md) | **已落地**：Gate / Hook / Notifier 上下文、点火、匹配与终态收口 |
 | [专题-钩子治理与同事务可观测.md](./theme/专题-钩子治理与同事务可观测.md) | **P0+P1 已落地**：Log 契约、Sync/CreateHook 软超时、Notifier/Outbox 日志；P2 可选 |
 | [专题-Bug治理-Sync钩子同事务自锁.md](./theme/专题-Bug治理-Sync钩子同事务自锁.md) | **案例库**：第二连接自锁指纹 / 评审检查单 |
 | [专题-对象解析器.md](./theme/专题-对象解析器.md) | **本切片已完成**（A0–A6 / B0–B3）；附录[范围注册清单](./theme/专题-对象解析器-范围注册清单.md) |
@@ -108,7 +110,7 @@ dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
 |------|------|
 | [架构设计-项目依赖与分层.md](./架构设计-项目依赖与分层.md) | 程序集依赖与分层哲学 |
 | [业务管道特性设计.md](./业务管道特性设计.md) | SailClient / Builder / UseXxx |
-| [特性设计-回调与事件.md](./特性设计-回调与事件.md) | Gate / Hook / Notifier / Outbox 设计 |
+| [特性设计-回调与事件.md](./特性设计-回调与事件.md) | Gate / Hook / Notifier / Outbox 设计。内部契约见 [theme/专题-钩子回调契约.md](./theme/专题-钩子回调契约.md) |
 | [最佳实践-宿主能力包UseXxx.md](./最佳实践-宿主能力包UseXxx.md) | 宿主能力包挂载约定 |
 | [规划-common与dialect目录隔离.md](./规划-common与dialect目录隔离.md) | 接线层目录约定（common/dialect；非引擎内核） |
 | [dev/开发手册-OA命令执行链路.md](./dev/开发手册-OA命令执行链路.md) | Host → WorkflowService → Factory → Runtime → Mediator/Manager → DB |
