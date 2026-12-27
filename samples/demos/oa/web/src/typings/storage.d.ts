@@ -39,5 +39,7 @@ declare namespace StorageType {
     };
     /** The last login user id */
     lastLoginUserId: string;
+    /** OA 氛围皮肤 */
+    oaSkin: 'navy' | 'mist' | 'sand' | 'celadon' | 'dusk';
   }
 }

@@ -184,7 +184,7 @@ function onStartDone(payload: { processInstanceId: string }) {
   margin-bottom: 14px;
   padding: 16px 18px;
   border-radius: 12px;
-  background: linear-gradient(120deg, #16325c, #1e4278 58%, #0f7a6c);
+  background: linear-gradient(120deg, var(--oa-accent), var(--oa-accent-2) 58%, var(--oa-accent-2));
   color: #fff;
 }
 .sf-toff-create-hero p {
@@ -228,14 +228,14 @@ function onStartDone(payload: { processInstanceId: string }) {
   align-items: center;
   justify-content: center;
   background: #e8f0ff;
-  color: #16325c;
+  color: var(--oa-accent);
 }
 .sf-toff-create-kind.is-active {
-  border-color: #16325c;
+  border-color: var(--oa-accent);
   background: #f4f7fb;
 }
 .sf-toff-create-kind.is-active b {
-  background: #16325c;
+  background: var(--oa-accent);
   color: #fff;
 }
 .sf-toff-create-grid {

@@ -377,7 +377,7 @@ async function reloadAll() {
   margin-bottom: 14px;
   padding: 16px 18px;
   border-radius: 12px;
-  background: linear-gradient(120deg, #16325c, #1e4278 58%, #0f7a6c);
+  background: linear-gradient(120deg, var(--oa-accent), var(--oa-accent-2) 58%, var(--oa-accent-2));
   color: #fff;
 }
 .sf-surr-hero p {
@@ -431,7 +431,7 @@ async function reloadAll() {
   cursor: pointer;
 }
 .sf-surr-tab.is-active {
-  background: #16325c;
+  background: var(--oa-accent);
   color: #fff;
   font-weight: 600;
 }

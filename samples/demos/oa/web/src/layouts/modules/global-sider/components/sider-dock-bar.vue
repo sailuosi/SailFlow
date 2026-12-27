@@ -6,6 +6,7 @@ import { useThemeStore } from '@/store/modules/theme';
 import { $t } from '@/locales';
 import CardTabAnchorMenu from '../../global-tab/card-tab-anchor-menu.vue';
 import MessageBell from '../../global-header/components/message-bell.vue';
+import { openOaSkinPicker } from '../../oa-skin/oa-skin-picker-state';
 
 defineOptions({
   name: 'SiderDockBar'
@@ -46,6 +47,10 @@ function toggleTabs() {
     <CardTabAnchorMenu />
 
     <MessageBell />
+
+    <button type="button" class="dock-skin" title="皮肤" @click="openOaSkinPicker">
+      <SvgIcon icon="mdi:tshirt-crew-outline" class="text-18px" />
+    </button>
   </div>
 </template>
 
@@ -63,7 +68,8 @@ function toggleTabs() {
 }
 
 .dock-btn.is-active {
-  --uno: text-white bg-#1b3f78;
+  color: #fff;
+  background: var(--oa-accent, #1b3f78);
 }
 
 .dock-btn__icon-wrap {
@@ -84,5 +90,9 @@ function toggleTabs() {
   line-height: 16px;
   text-align: center;
   pointer-events: none;
+}
+
+.dock-skin {
+  --uno: size-36px flex-center rd-10px border-none bg-transparent text-base-text cursor-pointer hover:bg-primary/10 transition-colors;
 }
 </style>

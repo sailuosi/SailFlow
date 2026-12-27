@@ -354,7 +354,7 @@ onMounted(load);
   margin-bottom: 14px;
   padding: 16px 18px;
   border-radius: 12px;
-  background: linear-gradient(120deg, #16325c, #1e4278 58%, #0f7a6c);
+  background: linear-gradient(120deg, var(--oa-accent), var(--oa-accent-2) 58%, var(--oa-accent-2));
   color: #fff;
 }
 .sf-toff-hero p {
@@ -448,7 +448,7 @@ onMounted(load);
 .sf-toff-tag.is-running { background: #fff3e2; color: #b86a12; }
 .sf-toff-tag.is-ok { background: #e5f5f1; color: #0f7a6c; }
 .sf-toff-tag.is-reject { background: #fdecef; color: #b4234a; }
-.sf-toff-tag.is-abort { background: #e8f0ff; color: #16325c; }
+.sf-toff-tag.is-abort { background: #e8f0ff; color: var(--oa-accent); }
 .sf-toff-card__ops {
   display: flex;
   flex-direction: column;

@@ -662,11 +662,11 @@ onMounted(() => {
 }
 .sf-proc-toolbar__primary {
   --el-button-text-color: #fff;
-  --el-button-bg-color: #16325c;
-  --el-button-border-color: #16325c;
+  --el-button-bg-color: var(--oa-accent);
+  --el-button-border-color: var(--oa-accent);
   --el-button-hover-text-color: #fff;
-  --el-button-hover-bg-color: #1e4278;
-  --el-button-hover-border-color: #1e4278;
+  --el-button-hover-bg-color: var(--oa-accent-2);
+  --el-button-hover-border-color: var(--oa-accent-2);
 }
 .sf-proc {
   display: grid;
@@ -709,7 +709,7 @@ onMounted(() => {
 }
 .sf-proc-side__item.is-active {
   background: #eef3fb;
-  color: #16325c;
+  color: var(--oa-accent);
   font-weight: 600;
 }
 .sf-proc-side__note {
@@ -753,7 +753,7 @@ onMounted(() => {
   cursor: pointer;
 }
 .sf-proc-chip.is-active {
-  background: #16325c;
+  background: var(--oa-accent);
   color: #fff;
   font-weight: 600;
 }
@@ -800,9 +800,9 @@ onMounted(() => {
 }
 .sf-proc-row:hover { border-color: #c9d7f5; }
 .sf-proc-row.is-active {
-  border-color: #16325c;
+  border-color: var(--oa-accent);
   background: #eef3fb;
-  box-shadow: inset 3px 0 0 #16325c;
+  box-shadow: inset 3px 0 0 var(--oa-accent);
 }
 .sf-proc-glyph {
   width: 36px;

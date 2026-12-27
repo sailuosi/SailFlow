@@ -757,11 +757,11 @@ onMounted(async () => {
 }
 .sf-tpl-toolbar__primary {
   --el-button-text-color: #fff;
-  --el-button-bg-color: #16325c;
-  --el-button-border-color: #16325c;
+  --el-button-bg-color: var(--oa-accent);
+  --el-button-border-color: var(--oa-accent);
   --el-button-hover-text-color: #fff;
-  --el-button-hover-bg-color: #1e4278;
-  --el-button-hover-border-color: #1e4278;
+  --el-button-hover-bg-color: var(--oa-accent-2);
+  --el-button-hover-border-color: var(--oa-accent-2);
 }
 .sf-tpl {
   display: grid;
@@ -804,7 +804,7 @@ onMounted(async () => {
 }
 .sf-tpl-side__item.is-active {
   background: #eef3fb;
-  color: #16325c;
+  color: var(--oa-accent);
   font-weight: 600;
 }
 .sf-tpl-side__note {
@@ -844,7 +844,7 @@ onMounted(async () => {
   cursor: pointer;
 }
 .sf-tpl-chip.is-active {
-  background: #16325c;
+  background: var(--oa-accent);
   color: #fff;
   font-weight: 600;
 }
@@ -898,9 +898,9 @@ onMounted(async () => {
 }
 .sf-tpl-row:hover { border-color: #c9d7f5; }
 .sf-tpl-row.is-active {
-  border-color: #16325c;
+  border-color: var(--oa-accent);
   background: #eef3fb;
-  box-shadow: inset 3px 0 0 #16325c;
+  box-shadow: inset 3px 0 0 var(--oa-accent);
 }
 .sf-tpl-card {
   display: flex;
@@ -917,9 +917,9 @@ onMounted(async () => {
 }
 .sf-tpl-card:hover:not(:disabled) { border-color: #c9d7f5; }
 .sf-tpl-card.is-active {
-  border-color: #16325c;
+  border-color: var(--oa-accent);
   background: #eef3fb;
-  box-shadow: inset 3px 0 0 #16325c;
+  box-shadow: inset 3px 0 0 var(--oa-accent);
 }
 .sf-tpl-card:disabled {
   opacity: 0.6;

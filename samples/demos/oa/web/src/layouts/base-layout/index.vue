@@ -15,6 +15,7 @@ import CardTabHost from '../modules/global-tab/card-tab-host.vue';
 import GlobalContent from '../modules/global-content/index.vue';
 import GlobalFooter from '../modules/global-footer/index.vue';
 import ThemeDrawer from '../modules/theme-drawer/index.vue';
+import OaSkinPicker from '../modules/oa-skin/oa-skin-picker.vue';
 import BottomDockTools from '../modules/global-menu/modules/bottom-dock-tools.vue';
 import { provideMixMenuContext } from '../modules/global-menu/context';
 
@@ -319,6 +320,7 @@ function getSiderAndCollapsedWidth(isCollapsed: boolean) {
     <CardTabHost v-if="isCardLayout || isBorderlessPage" variant="overlay" />
     <CardTabHost v-if="showFloatTabDock" variant="dock" force-float />
     <ThemeDrawer />
+    <OaSkinPicker />
     <template #footer>
       <CardTabHost v-if="showBottomEmbedTab" variant="dock" />
       <GlobalFooter v-else />
@@ -349,21 +351,11 @@ function getSiderAndCollapsedWidth(isCollapsed: boolean) {
   padding-bottom: calc(16px * 2 + var(--soy-header-height, 48px));
 }
 
-/* vertical-card / horizontal-card / bottom-card / 无界：纯 CSS 氛围底（无背景图） */
+/* vertical-card / horizontal-card / bottom-card / 无界：皮肤氛围底，纹样见 oa-skins.css */
 .glass-atmosphere {
-  background:
-    radial-gradient(ellipse 80% 60% at 15% 20%, rgba(200, 210, 255, 0.55), transparent 55%),
-    radial-gradient(ellipse 70% 50% at 85% 30%, rgba(180, 220, 255, 0.5), transparent 50%),
-    radial-gradient(ellipse 60% 40% at 70% 85%, rgba(230, 210, 255, 0.35), transparent 45%),
-    linear-gradient(135deg, #e8eefc 0%, #dceaf8 45%, #e4f0fb 100%);
-}
-
-html.dark .glass-atmosphere {
-  background:
-    radial-gradient(ellipse 80% 60% at 15% 20%, rgba(60, 80, 140, 0.45), transparent 55%),
-    radial-gradient(ellipse 70% 50% at 85% 30%, rgba(40, 90, 130, 0.4), transparent 50%),
-    radial-gradient(ellipse 60% 40% at 70% 85%, rgba(80, 60, 120, 0.3), transparent 45%),
-    linear-gradient(135deg, #1a1f2e 0%, #1c2433 45%, #1a2230 100%);
+  background: var(--oa-bg-art), var(--oa-page);
+  background-size: var(--oa-bg-art-size), auto;
+  background-attachment: fixed, fixed;
 }
 
 /* 无界页：内容铺满，去掉 mainpan 外边距与固定一屏外溢 */

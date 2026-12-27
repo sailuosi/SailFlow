@@ -44,7 +44,7 @@ const isCardSider = computed(() => themeStore.layout.mode === 'vertical-card');
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  background: #1b3f78;
+  background: var(--oa-accent, #1b3f78);
   color: #fff;
   display: grid;
   place-items: center;
@@ -55,6 +55,6 @@ const isCardSider = computed(() => themeStore.layout.mode === 'vertical-card');
 
 .brand-name {
   padding-left: 0;
-  color: #1b3f78;
+  color: var(--oa-accent, #1b3f78);
 }
 </style>

@@ -392,8 +392,8 @@ onUnmounted(() => {
   z-index: 0;
   pointer-events: none;
   border-radius: 12px;
-  background: #1b3f78;
-  box-shadow: 0 8px 18px rgba(27, 63, 120, 0.22);
+  background: var(--oa-accent, #1b3f78);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--oa-accent, #1b3f78) 22%, transparent);
   transition: opacity 0.18s ease;
   will-change: top, left, width, height;
 }

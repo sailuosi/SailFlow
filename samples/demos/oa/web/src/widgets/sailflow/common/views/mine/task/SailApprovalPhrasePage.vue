@@ -357,7 +357,7 @@ onMounted(() => {
   margin-bottom: 14px;
   padding: 16px 18px;
   border-radius: 12px;
-  background: linear-gradient(120deg, #16325c, #1e4278 58%, #0f7a6c);
+  background: linear-gradient(120deg, var(--oa-accent), var(--oa-accent-2) 58%, var(--oa-accent-2));
   color: #fff;
 }
 .sf-phrase-hero p {
@@ -416,7 +416,7 @@ onMounted(() => {
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: #16325c;
+  background: var(--oa-accent);
   color: #fff;
   display: flex;
   align-items: center;

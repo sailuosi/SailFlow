@@ -4,6 +4,7 @@ import zhCn from 'element-plus/es/locale/lang/zh-cn.mjs';
 import en from 'element-plus/es/locale/lang/en.mjs';
 import { useAppStore } from './store/modules/app';
 import { useThemeStore } from './store/modules/theme';
+import { setupOaSkin } from '@/theme/oa-skins';
 import AppWatermark from '@/components/common/AppWatermark.vue';
 
 defineOptions({
@@ -12,6 +13,7 @@ defineOptions({
 
 const appStore = useAppStore();
 const themeStore = useThemeStore();
+setupOaSkin();
 
 const elementLocale = computed(() => (appStore.locale === 'zh-CN' ? zhCn : en));
 

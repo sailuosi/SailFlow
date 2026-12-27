@@ -653,7 +653,7 @@ defineExpose({ openEdit, reload, resetAll });
 }
 .sf-surr-tag.is-active { background: #e5f5f1; color: #0f7a6c; }
 .sf-surr-tag.is-ending { background: #fff3e2; color: #b86a12; }
-.sf-surr-tag.is-soon { background: #e8f0ff; color: #16325c; }
+.sf-surr-tag.is-soon { background: #e8f0ff; color: var(--oa-accent); }
 .sf-surr-tag.is-expired,
 .sf-surr-tag.is-off { background: #eef1f5; color: #7b8798; }
 .sf-surr-card__window {

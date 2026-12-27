@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>流程委托 · 设计稿</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #16325c;
+      --navy-2: #1e4278;
+      --ink: #1b2433;
+      --ink-soft: #4d5b70;
+      --mute: #7b8798;
+      --line: #d9e1ec;
+      --line-soft: #e8eef5;
+      --paper: #eef2f7;
+      --card: #ffffff;
+      --wash: #f6f8fb;
+      --blue: #2f6fed;
+      --blue-soft: #e8f0ff;
+      --teal: #0f7a6c;
+      --teal-soft: #e5f5f1;
+      --amber: #b86a12;
+      --amber-soft: #fff3e2;
+      --rose: #b4234a;
+      --rose-soft: #fdecef;
+      --gold: #d08912;
+      --shadow: 0 10px 28px rgba(22, 50, 92, 0.08);
+      --radius: 14px;
+      --font: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: var(--font);
+      color: var(--ink);
+      background:
+        radial-gradient(900px 420px at 12% -8%, rgba(47, 111, 237, 0.12), transparent 58%),
+        radial-gradient(700px 380px at 100% 0%, rgba(15, 122, 108, 0.08), transparent 52%),
+        var(--paper);
+      letter-spacing: 0.01em;
+    }
+
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .app {
+      min-height: 100%;
+      display: grid;
+      grid-template-columns: 220px 1fr;
+    }
+
+    .nav {
+      background: #f8fafc;
+      border-right: 1px solid var(--line);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 8px 8px;
+    }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--navy);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+    }
+    .brand strong { display: block; font-size: 14px; }
+    .brand span { display: block; font-size: 11px; color: var(--mute); }
+    .nav-group { display: flex; flex-direction: column; gap: 4px; }
+    .nav-label {
+      margin: 0 8px 6px;
+      font-size: 11px;
+      color: var(--mute);
+      letter-spacing: 0.08em;
+    }
+    .nav a {
+      display: block;
+      padding: 8px 12px;
+      border-radius: 10px;
+      color: var(--ink-soft);
+      text-decoration: none;
+      font-size: 13px;
+    }
+    .nav a:hover { background: #eef3fa; color: var(--ink); }
+    .nav a.is-on {
+      background: var(--navy);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .shell {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 20px 24px;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .kicker {
+      margin: 0 0 4px;
+      font-size: 12px;
+      color: var(--teal);
+      font-weight: 600;
+      letter-spacing: 0.12em;
+    }
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+    .lead {
+      margin: 6px 0 0;
+      color: var(--ink-soft);
+      font-size: 13px;
+    }
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+    .btn:hover { border-color: #b7c6da; }
+    .btn-primary {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--navy-2); }
+    .btn-ghost { background: transparent; }
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+    .badge-draft {
+      align-self: center;
+      font-size: 11px;
+      color: var(--amber);
+      background: var(--amber-soft);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-weight: 600;
+    }
+
+    .stage {
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr);
+      gap: 14px;
+      min-height: 0;
+      flex: 1;
+    }
+
+    .rail, .board {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .rail {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 640px;
+    }
+    .rail h2, .lane h2 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .rail-search {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: var(--wash);
+      border-radius: 10px;
+      padding: 8px 10px;
+      outline: none;
+    }
+    .rail-search:focus {
+      border-color: var(--blue);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(47, 111, 237, 0.12);
+    }
+    .filter-item {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      text-align: left;
+      border-radius: 10px;
+      padding: 8px 10px;
+      color: var(--ink-soft);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .filter-item.is-on {
+      background: var(--blue-soft);
+      color: var(--navy);
+      font-weight: 600;
+    }
+    .filter-item em {
+      font-style: normal;
+      color: var(--mute);
+      font-size: 12px;
+    }
+    .rule-note {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--wash);
+      color: var(--ink-soft);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .rule-note b { color: var(--navy); }
+
+    .board {
+      min-width: 0;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      padding: 16px 18px;
+      border-radius: 12px;
+      background:
+        linear-gradient(120deg, rgba(22, 50, 92, 0.96), rgba(30, 66, 120, 0.92) 58%, rgba(15, 122, 108, 0.88));
+      color: #fff;
+    }
+    .hero p { margin: 6px 0 0; color: rgba(255,255,255,0.78); font-size: 13px; }
+    .hero-search {
+      width: min(320px, 40vw);
+      border: 1px solid rgba(255,255,255,0.18);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 8px 10px;
+      outline: none;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .stat {
+      border: 1px solid var(--line-soft);
+      background: var(--wash);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .stat span { display: block; color: var(--mute); font-size: 12px; }
+    .stat b { display: block; margin-top: 4px; font-size: 22px; letter-spacing: -0.03em; }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .tab {
+      border: 0;
+      background: var(--wash);
+      color: var(--ink-soft);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 13px;
+    }
+    .tab.is-on {
+      background: var(--navy);
+      color: #fff;
+      font-weight: 600;
+    }
+    .scope {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--mute);
+    }
+
+    .cover {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .cover-chip {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+    .cover-chip b { color: var(--ink); }
+
+    [hidden] { display: none !important; }
+    .lane { display: flex; flex-direction: column; gap: 10px; }
+    .lane-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .lane-head span { color: var(--mute); font-size: 12px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .rule, .todo {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+    .rule:hover, .todo:hover {
+      transform: translateY(-1px);
+      border-color: #b7c8e0;
+      box-shadow: 0 8px 18px rgba(22, 50, 92, 0.08);
+    }
+    .rule.is-off { opacity: 0.72; }
+    .rule-top, .todo-top {
+      display: grid;
+      grid-template-columns: 42px 1fr auto;
+      gap: 10px;
+      align-items: start;
+    }
+    .glyph {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      color: #fff;
+      background: var(--navy);
+    }
+    .glyph.teal { background: var(--teal); }
+    .glyph.blue { background: var(--blue); }
+    .glyph.amber { background: var(--amber); }
+    .rule h3, .todo h3 {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.35;
+    }
+    .meta {
+      margin-top: 4px;
+      color: var(--mute);
+      font-size: 12px;
+    }
+    .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tag {
+      font-size: 11px;
+      border-radius: 999px;
+      padding: 2px 7px;
+      background: var(--wash);
+      color: var(--ink-soft);
+    }
+    .tag.ok { background: var(--teal-soft); color: var(--teal); }
+    .tag.wait { background: var(--blue-soft); color: var(--navy); }
+    .tag.warn { background: var(--amber-soft); color: var(--amber); }
+    .tag.off { background: #eef1f5; color: var(--mute); }
+    .tag.dept { background: #f3eef8; color: #6b5b8c; }
+    .window {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+    .window time { color: var(--mute); }
+    .rule-actions, .todo-go {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--line-soft);
+    }
+    .link {
+      border: 0;
+      background: transparent;
+      color: var(--blue);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 0;
+    }
+    .link.danger { color: var(--rose); }
+    .switch {
+      width: 36px;
+      height: 20px;
+      border: 0;
+      border-radius: 999px;
+      background: #c5cedb;
+      position: relative;
+    }
+    .switch.is-on { background: var(--teal); }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.15s ease;
+    }
+    .switch.is-on::after { transform: translateX(16px); }
+
+    .empty {
+      padding: 36px 12px;
+      text-align: center;
+      color: var(--mute);
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      background: var(--wash);
+    }
+    .grid .empty { grid-column: 1 / -1; }
+
+    .drawer-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 28, 48, 0.38);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      z-index: 30;
+    }
+    .drawer-mask.is-on { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(440px, 100%);
+      height: 100%;
+      background: #fff;
+      box-shadow: -16px 0 40px rgba(16, 28, 48, 0.16);
+      transform: translateX(104%);
+      transition: transform 0.2s ease;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      z-index: 40;
+      pointer-events: none;
+      overflow: auto;
+      overflow-x: hidden;
+    }
+    .drawer.is-on { transform: none; pointer-events: auto; }
+    .drawer h2 { margin: 0; font-size: 22px; }
+    .drawer p { margin: 0; color: var(--ink-soft); font-size: 13px; }
+    .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+    .field span { color: var(--ink-soft); }
+    .field input, .field select, .people {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+      background: #fff;
+    }
+    .field small { color: var(--mute); line-height: 1.4; }
+    .people { display: flex; flex-wrap: wrap; gap: 6px; min-height: 42px; }
+    .person {
+      border: 1px solid var(--line);
+      background: var(--wash);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+    .person.is-on {
+      background: var(--blue-soft);
+      border-color: #b9cbe6;
+      color: var(--navy);
+      font-weight: 600;
+    }
+    .range {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+    }
+    .range input { min-width: 0; }
+    .drawer-actions { margin-top: auto; display: flex; gap: 8px; }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.18s ease;
+      z-index: 50;
+    }
+    .toast.is-on { opacity: 1; transform: translateX(-50%); }
+
+    @media (max-width: 1100px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+      .nav { display: none; }
+      .stage { grid-template-columns: 1fr; }
+      .rail { min-height: 0; }
+      .hero { grid-template-columns: 1fr; }
+      .hero-search { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="nav">
+      <div class="brand">
+        <div class="brand-mark">S</div>
+        <div>
+          <strong>Sleveen OA</strong>
+          <span>流程办理</span>
+        </div>
+      </div>
+      <div class="nav-group">
+        <p class="nav-label">我的工作</p>
+        <a href="#">我的待办</a>
+        <a href="#">我的已办</a>
+        <a href="#">抄送我的</a>
+        <a href="#">发起大厅</a>
+        <a href="#">发起流程</a>
+        <a href="#">我的流程</a>
+        <a class="is-on" href="#">流程委托</a>
+      </div>
+    </aside>
+
+    <main class="shell">
+      <div class="topbar">
+        <div>
+          <p class="kicker">流程办理</p>
+          <h1>流程委托</h1>
+          <p class="lead">出差或不在岗时，把待办交给指定同事。保存规则后可同步到当前打开待办。</p>
+        </div>
+        <div class="top-actions">
+          <span class="badge-draft">设计稿</span>
+          <label class="check"><input type="checkbox" id="notifyOnReset" checked /> 短消息通知</label>
+          <button class="btn" id="resetBtn">重置全部代理</button>
+          <button class="btn btn-primary" id="addBtn">新增委托</button>
+          <button class="btn" id="reloadBtn">刷新</button>
+        </div>
+      </div>
+
+      <div class="stage">
+        <aside class="rail">
+          <div>
+            <h2>规则状态</h2>
+            <div id="statusFilters" style="margin-top:8px"></div>
+          </div>
+          <div>
+            <h2>流程范围</h2>
+            <input class="rail-search" id="processSearch" placeholder="筛选流程" />
+            <div id="processFilters" style="margin-top:8px"></div>
+          </div>
+          <p class="rule-note">
+            <b>命中顺序</b><br />
+            指定流程优先于全部流程；部门规则优先于默认规则。同档取最近更新。不能委托给自己。
+          </p>
+        </aside>
+
+        <section class="board">
+          <div class="hero">
+            <div>
+              <strong>今天谁在替你批？</strong>
+              <p>部门规则只匹配发起人所在部门。空流程类型表示全部流程。</p>
+            </div>
+            <input class="hero-search" id="keyword" placeholder="搜索代理人、流程、部门" />
+          </div>
+
+          <div class="stats" id="stats"></div>
+
+          <div class="tabs">
+            <button class="tab is-on" data-tab="rules">设置代理</button>
+            <button class="tab" data-tab="agent">我的代理</button>
+            <button class="tab" data-tab="proxied">被代理的</button>
+            <span class="scope" id="scopeLabel"></span>
+          </div>
+
+          <section class="lane" id="coverLane">
+            <div class="lane-head">
+              <h2>当前覆盖</h2>
+              <span>按命中顺序算出此刻生效的代理人</span>
+            </div>
+            <div class="cover" id="coverRow"></div>
+          </section>
+
+          <section class="lane" id="rulesView">
+            <div class="lane-head">
+              <h2>委托规则</h2>
+              <span id="ruleCount"></span>
+            </div>
+            <div class="grid" id="ruleGrid"></div>
+          </section>
+
+          <section class="lane" id="agentView" hidden>
+            <div class="lane-head">
+              <h2>我作为代理人办理</h2>
+              <span>打开中的代办席</span>
+            </div>
+            <div class="grid" id="agentGrid"></div>
+          </section>
+
+          <section class="lane" id="proxiedView" hidden>
+            <div class="lane-head">
+              <h2>他人代我办理</h2>
+              <span>原待办仍挂在我名下</span>
+            </div>
+            <div class="grid" id="proxiedGrid"></div>
+          </section>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="drawer-mask" id="mask"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div>
+      <h2 id="drawerTitle">新增委托</h2>
+      <p>代理人、时间范围必填。部门留空即为默认规则。</p>
+    </div>
+    <label class="field">
+      <span>代理人</span>
+      <div class="people" id="agentPick"></div>
+    </label>
+    <label class="field">
+      <span>发起人所在部门</span>
+      <div class="people" id="deptPick"></div>
+      <small>有部门时优先于默认代理；按流程发起人所属部门匹配。</small>
+    </label>
+    <label class="field">
+      <span>流程类型</span>
+      <select id="processPick"></select>
+      <small>空=全部流程。指定流程优先于全部流程。</small>
+    </label>
+    <div class="field">
+      <span>时间范围</span>
+      <div class="range">
+        <input type="datetime-local" id="startAt" />
+        <input type="datetime-local" id="endAt" />
+      </div>
+    </div>
+    <label class="field">
+      <span>提醒相关人员</span>
+      <div class="people" id="notifyPick"></div>
+      <small>可选，重置或变更时通知。</small>
+    </label>
+    <label class="check"><input type="checkbox" id="enabledPick" checked /> 启用</label>
+    <div class="drawer-actions">
+      <button class="btn" id="drawerClose">取消</button>
+      <button class="btn btn-primary" id="drawerSave">保存</button>
+    </div>
+  </aside>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const NOW = new Date("2026-12-26T23:35:00");
+    const PEOPLE = [
+      { id: "zhangsan", name: "张三", dept: "XX开发部" },
+      { id: "lisi", name: "李四", dept: "XX开发部" },
+      { id: "wangwu", name: "王五", dept: "XX开发部" },
+      { id: "zhaoliu", name: "赵六", dept: "XX客服部" },
+      { id: "qianqi", name: "钱七", dept: "XX客服部" }
+    ];
+    const DEPTS = ["XX开发部", "XX客服部"];
+    const PROCESSES = [
+      { id: "", name: "全部流程" },
+      { id: "timeoff", name: "请假审批" },
+      { id: "deal", name: "合同审批" },
+      { id: "receipt", name: "回款审批" },
+      { id: "erp", name: "ERP单据审批" },
+      { id: "perm", name: "授权申请审批" },
+      { id: "demo", name: "演示流程" }
+    ];
+
+    const AGENT_TODOS = [
+      { id: "a1", title: "演示流程 · 主管审批", process: "演示流程", node: "主管审批", peer: "张三", at: "12-23 14:04" },
+      { id: "a2", title: "请假：年假 3 天", process: "请假审批", node: "主管审批", peer: "李四", at: "12-26 09:18" }
+    ];
+    const PROXIED_TODOS = [
+      { id: "p1", title: "合同审批 · 采购框架", process: "合同审批", node: "部门审核", peer: "赵六", at: "12-26 11:02" }
+    ];
+
+    const state = {
+      tab: "rules",
+      status: "all",
+      processId: null,
+      processKeyword: "",
+      keyword: "",
+      editingId: null,
+      form: emptyForm(),
+      rules: [
+        {
+          id: "r1",
+          agentId: "zhangsan",
+          processId: "",
+          depts: [],
+          startAt: "2026-12-20T09:00",
+          endAt: "2026-12-31T18:00",
+          notify: ["lisi"],
+          enabled: true,
+          updatedAt: 3
+        },
+        {
+          id: "r2",
+          agentId: "zhaoliu",
+          processId: "deal",
+          depts: ["XX客服部"],
+          startAt: "2026-12-26T00:00",
+          endAt: "2027-01-05T18:00",
+          notify: ["qianqi"],
+          enabled: true,
+          updatedAt: 4
+        },
+        {
+          id: "r3",
+          agentId: "lisi",
+          processId: "timeoff",
+          depts: [],
+          startAt: "2026-12-28T09:00",
+          endAt: "2027-01-03T18:00",
+          notify: [],
+          enabled: true,
+          updatedAt: 2
+        },
+        {
+          id: "r4",
+          agentId: "wangwu",
+          processId: "erp",
+          depts: ["XX开发部"],
+          startAt: "2026-11-01T09:00",
+          endAt: "2026-12-15T18:00",
+          notify: [],
+          enabled: false,
+          updatedAt: 1
+        }
+      ]
+    };
+
+    function emptyForm() {
+      return {
+        agentId: "",
+        processId: "",
+        depts: [],
+        startAt: "2026-12-27T09:00",
+        endAt: "2026-12-31T18:00",
+        notify: [],
+        enabled: true
+      };
+    }
+
+    const $ = (id) => document.getElementById(id);
+    const personName = (id) => PEOPLE.find((p) => p.id === id)?.name || id;
+    const processName = (id) => PROCESSES.find((p) => p.id === id)?.name || "全部流程";
+
+    function parseAt(s) { return s ? new Date(s) : null; }
+    function fmt(s) { return String(s || "").replace("T", " ").slice(5, 16); }
+    function glyphOf(name) {
+      const hit = String(name || "").match(/[\u4e00-\u9fff]/);
+      return hit ? hit[0] : (name || "?").slice(0, 1).toUpperCase();
+    }
+
+    function statusOf(rule) {
+      if (!rule.enabled) return "off";
+      const start = parseAt(rule.startAt);
+      const end = parseAt(rule.endAt);
+      if (start && NOW < start) return "soon";
+      if (end && NOW > end) return "expired";
+      if (end && (end - NOW) / 86400000 <= 5) return "ending";
+      return "active";
+    }
+
+    function statusLabel(code) {
+      return { active: "生效中", ending: "即将到期", soon: "未开始", expired: "已过期", off: "已停用" }[code] || code;
+    }
+    function statusClass(code) {
+      return { active: "ok", ending: "warn", soon: "wait", expired: "off", off: "off" }[code] || "";
+    }
+
+    function remainText(rule) {
+      const code = statusOf(rule);
+      if (code === "off") return "已停用";
+      if (code === "soon") return "尚未开始";
+      if (code === "expired") return "已过期";
+      const end = parseAt(rule.endAt);
+      const days = Math.max(0, Math.ceil((end - NOW) / 86400000));
+      return `还剩 ${days} 天`;
+    }
+
+    function matchesKeyword(rule) {
+      const kw = state.keyword.trim().toLowerCase();
+      if (!kw) return true;
+      const blob = [
+        personName(rule.agentId),
+        processName(rule.processId),
+        rule.depts.join(" "),
+        (rule.notify || []).map(personName).join(" ")
+      ].join(" ").toLowerCase();
+      return blob.includes(kw);
+    }
+
+    function filteredRules() {
+      return state.rules.filter((rule) => {
+        if (!matchesKeyword(rule)) return false;
+        if (state.status !== "all") {
+          const s = statusOf(rule);
+          if (state.status === "active" && !(s === "active" || s === "ending")) return false;
+          if (state.status !== "active" && s !== state.status) return false;
+        }
+        if (state.processId !== null && (rule.processId || "") !== state.processId) return false;
+        return true;
+      });
+    }
+
+    function coverNow() {
+      const live = state.rules.filter((r) => {
+        const s = statusOf(r);
+        return s === "active" || s === "ending";
+      });
+      const names = ["全部流程", "请假审批", "合同审批", "回款审批", "ERP单据审批"];
+      return names.map((name) => {
+        const pid = PROCESSES.find((p) => p.name === name)?.id || "";
+        const candidates = live.filter((r) => !r.processId || r.processId === pid || name === "全部流程");
+        const scoped = name === "全部流程"
+          ? live.filter((r) => !r.processId)
+          : live.filter((r) => r.processId === pid).concat(live.filter((r) => !r.processId));
+        const deptFirst = scoped.slice().sort((a, b) => {
+          const ap = a.processId ? 1 : 0;
+          const bp = b.processId ? 1 : 0;
+          if (bp !== ap) return bp - ap;
+          const ad = a.depts.length ? 1 : 0;
+          const bd = b.depts.length ? 1 : 0;
+          if (bd !== ad) return bd - ad;
+          return b.updatedAt - a.updatedAt;
+        })[0];
+        return { name, rule: deptFirst };
+      }).filter((x) => x.rule);
+    }
+
+    function toast(text) {
+      const el = $("toast");
+      el.textContent = text;
+      el.classList.add("is-on");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("is-on"), 1800);
+    }
+
+    function renderStatus() {
+      const counts = { all: state.rules.length, active: 0, soon: 0, expired: 0, off: 0 };
+      state.rules.forEach((r) => {
+        const s = statusOf(r);
+        if (s === "active" || s === "ending") counts.active += 1;
+        else counts[s] += 1;
+      });
+      const rows = [
+        ["all", "全部规则"],
+        ["active", "生效中"],
+        ["soon", "未开始"],
+        ["expired", "已过期"],
+        ["off", "已停用"]
+      ];
+      $("statusFilters").innerHTML = rows.map(([code, name]) => `
+        <button class="filter-item ${state.status === code ? "is-on" : ""}" data-status="${code}">
+          <span>${name}</span><em>${counts[code]}</em>
+        </button>`).join("");
+    }
+
+    function renderProcessFilters() {
+      const kw = state.processKeyword.trim();
+      const counts = { "": state.rules.length };
+      PROCESSES.forEach((p) => {
+        if (!p.id) return;
+        counts[p.id] = state.rules.filter((r) => r.processId === p.id).length;
+      });
+      const rows = [{ id: null, name: "不限流程", count: state.rules.length }].concat(
+        PROCESSES.filter((p) => !kw || p.name.includes(kw)).map((p) => ({
+          id: p.id,
+          name: p.name,
+          count: p.id ? counts[p.id] : state.rules.filter((r) => !r.processId).length
+        }))
+      );
+      $("processFilters").innerHTML = rows.map((p) => `
+        <button class="filter-item ${(state.processId === p.id) ? "is-on" : ""}" data-process="${p.id === null ? "__all__" : p.id}">
+          <span>${p.name}</span><em>${p.count}</em>
+        </button>`).join("");
+    }
+
+    function renderStats() {
+      const live = state.rules.filter((r) => ["active", "ending"].includes(statusOf(r))).length;
+      const ending = state.rules.filter((r) => statusOf(r) === "ending").length;
+      $("stats").innerHTML = `
+        <div class="stat"><span>生效规则</span><b>${live}</b></div>
+        <div class="stat"><span>即将到期</span><b>${ending}</b></div>
+        <div class="stat"><span>我代别人办</span><b>${AGENT_TODOS.length}</b></div>
+        <div class="stat"><span>别人代我办</span><b>${PROXIED_TODOS.length}</b></div>`;
+    }
+
+    function renderCover() {
+      const rows = coverNow();
+      $("coverRow").innerHTML = rows.length
+        ? rows.map((x) => `<span class="cover-chip"><b>${x.name}</b> → ${personName(x.rule.agentId)}${x.rule.depts.length ? " · " + x.rule.depts.join("、") : ""}</span>`).join("")
+        : `<div class="empty">当前没有生效中的委托</div>`;
+    }
+
+    function ruleHtml(rule) {
+      const s = statusOf(rule);
+      return `
+        <article class="rule ${rule.enabled ? "" : "is-off"}">
+          <div class="rule-top">
+            <div class="glyph ${rule.depts.length ? "amber" : "teal"}">${glyphOf(personName(rule.agentId))}</div>
+            <div>
+              <h3>${personName(rule.agentId)}</h3>
+              <div class="meta">${rule.agentId} · ${rule.depts.length ? "部门规则" : "默认规则"}</div>
+            </div>
+            <button class="switch ${rule.enabled ? "is-on" : ""}" data-toggle="${rule.id}" title="${rule.enabled ? "停用" : "启用"}"></button>
+          </div>
+          <div class="tags">
+            <span class="tag ${statusClass(s)}">${statusLabel(s)}</span>
+            <span class="tag">${processName(rule.processId)}</span>
+            <span class="tag ${rule.depts.length ? "dept" : ""}">${rule.depts.length ? rule.depts.join("、") : "不限部门"}</span>
+          </div>
+          <div class="window">
+            <time>${fmt(rule.startAt)} 至 ${fmt(rule.endAt)}</time>
+            <span>${remainText(rule)}</span>
+          </div>
+          <div class="meta">提醒：${rule.notify.length ? rule.notify.map(personName).join("、") : "无"}</div>
+          <div class="rule-actions">
+            <button class="link" data-edit="${rule.id}">编辑</button>
+            <button class="link danger" data-del="${rule.id}">删除</button>
+          </div>
+        </article>`;
+    }
+
+    function todoHtml(item, peerLabel) {
+      return `
+        <article class="todo">
+          <div class="todo-top">
+            <div class="glyph blue">${glyphOf(item.process)}</div>
+            <div>
+              <h3>${item.title}</h3>
+              <div class="meta">${item.process} · ${item.node}</div>
+            </div>
+          </div>
+          <div class="tags">
+            <span class="tag">${peerLabel} ${item.peer}</span>
+            <span class="tag">接收 ${item.at}</span>
+          </div>
+          <div class="todo-go">
+            <span class="meta">打开流程详情</span>
+            <button class="link" data-view="${item.id}">查看</button>
+          </div>
+        </article>`;
+    }
+
+    function renderLists() {
+      const rules = filteredRules();
+      $("ruleCount").textContent = `${rules.length} 条`;
+      $("ruleGrid").innerHTML = rules.length ? rules.map(ruleHtml).join("") : `<div class="empty">没有符合条件的委托规则</div>`;
+      $("agentGrid").innerHTML = AGENT_TODOS.length ? AGENT_TODOS.map((x) => todoHtml(x, "原处理者")).join("") : `<div class="empty">暂无代理办理中的待办</div>`;
+      $("proxiedGrid").innerHTML = PROXIED_TODOS.length ? PROXIED_TODOS.map((x) => todoHtml(x, "代理人")).join("") : `<div class="empty">暂无被他人代理的待办</div>`;
+    }
+
+    function render() {
+      const tabName = { rules: "设置代理", agent: "我的代理", proxied: "被代理的" }[state.tab];
+      $("scopeLabel").textContent = tabName;
+      $("coverLane").hidden = state.tab !== "rules";
+      $("rulesView").hidden = state.tab !== "rules";
+      $("agentView").hidden = state.tab !== "agent";
+      $("proxiedView").hidden = state.tab !== "proxied";
+      document.querySelectorAll(".tab").forEach((el) => el.classList.toggle("is-on", el.dataset.tab === state.tab));
+      renderStatus();
+      renderProcessFilters();
+      renderStats();
+      renderCover();
+      renderLists();
+    }
+
+    function fillPeople(boxId, selected, single) {
+      $(boxId).innerHTML = PEOPLE.map((p) => `
+        <button type="button" class="person ${selected.includes(p.id) ? "is-on" : ""}" data-box="${boxId}" data-id="${p.id}" data-single="${single ? "1" : "0"}">
+          ${p.name}
+        </button>`).join("");
+    }
+
+    function fillDepts() {
+      $("deptPick").innerHTML = DEPTS.map((d) => `
+        <button type="button" class="person ${state.form.depts.includes(d) ? "is-on" : ""}" data-dept="${d}">${d}</button>`).join("");
+    }
+
+    function openDrawer(rule) {
+      state.editingId = rule ? rule.id : null;
+      state.form = rule ? {
+        agentId: rule.agentId,
+        processId: rule.processId,
+        depts: rule.depts.slice(),
+        startAt: rule.startAt,
+        endAt: rule.endAt,
+        notify: rule.notify.slice(),
+        enabled: rule.enabled
+      } : emptyForm();
+      $("drawerTitle").textContent = rule ? "编辑委托" : "新增委托";
+      $("processPick").innerHTML = PROCESSES.map((p) => `<option value="${p.id}">${p.name}</option>`).join("");
+      $("processPick").value = state.form.processId;
+      $("startAt").value = state.form.startAt;
+      $("endAt").value = state.form.endAt;
+      $("enabledPick").checked = state.form.enabled;
+      fillPeople("agentPick", state.form.agentId ? [state.form.agentId] : [], true);
+      fillPeople("notifyPick", state.form.notify, false);
+      fillDepts();
+      $("mask").classList.add("is-on");
+      $("drawer").classList.add("is-on");
+      $("drawer").setAttribute("aria-hidden", "false");
+    }
+
+    function closeDrawer() {
+      $("mask").classList.remove("is-on");
+      $("drawer").classList.remove("is-on");
+      $("drawer").setAttribute("aria-hidden", "true");
+    }
+
+    function saveDrawer() {
+      if (!state.form.agentId) return toast("请选择代理人");
+      if (!state.form.startAt || !state.form.endAt) return toast("请选择时间范围");
+      if (state.form.startAt > state.form.endAt) return toast("开始时间不能晚于结束时间");
+      const next = {
+        id: state.editingId || ("r" + Date.now()),
+        agentId: state.form.agentId,
+        processId: $("processPick").value,
+        depts: state.form.depts.slice(),
+        startAt: $("startAt").value,
+        endAt: $("endAt").value,
+        notify: state.form.notify.slice(),
+        enabled: $("enabledPick").checked,
+        updatedAt: Date.now()
+      };
+      if (state.editingId) {
+        state.rules = state.rules.map((r) => r.id === state.editingId ? next : r);
+      } else {
+        state.rules.unshift(next);
+      }
+      closeDrawer();
+      toast("已保存");
+      render();
+    }
+
+    document.body.addEventListener("click", (e) => {
+      const tab = e.target.closest("[data-tab]");
+      if (tab) { state.tab = tab.dataset.tab; render(); return; }
+      const st = e.target.closest("[data-status]");
+      if (st) { state.status = st.dataset.status; render(); return; }
+      const proc = e.target.closest("[data-process]");
+      if (proc) {
+        state.processId = proc.dataset.process === "__all__" ? null : proc.dataset.process;
+        render();
+        return;
+      }
+      const toggle = e.target.closest("[data-toggle]");
+      if (toggle) {
+        const rule = state.rules.find((r) => r.id === toggle.dataset.toggle);
+        if (rule) {
+          rule.enabled = !rule.enabled;
+          toast(rule.enabled ? "已启用" : "已停用");
+          render();
+        }
+        return;
+      }
+      const edit = e.target.closest("[data-edit]");
+      if (edit) {
+        openDrawer(state.rules.find((r) => r.id === edit.dataset.edit));
+        return;
+      }
+      const del = e.target.closest("[data-del]");
+      if (del) {
+        state.rules = state.rules.filter((r) => r.id !== del.dataset.del);
+        toast("已删除");
+        render();
+        return;
+      }
+      const view = e.target.closest("[data-view]");
+      if (view) { toast("设计稿：将打开 /sail/process-detail"); return; }
+      const person = e.target.closest("[data-box]");
+      if (person) {
+        const id = person.dataset.id;
+        if (person.dataset.box === "agentPick") {
+          state.form.agentId = id;
+          fillPeople("agentPick", [id], true);
+        } else {
+          const set = new Set(state.form.notify);
+          if (set.has(id)) set.delete(id); else set.add(id);
+          state.form.notify = [...set];
+          fillPeople("notifyPick", state.form.notify, false);
+        }
+        return;
+      }
+      const dept = e.target.closest("[data-dept]");
+      if (dept) {
+        const name = dept.dataset.dept;
+        const set = new Set(state.form.depts);
+        if (set.has(name)) set.delete(name); else set.add(name);
+        state.form.depts = [...set];
+        fillDepts();
+      }
+    });
+
+    $("keyword").addEventListener("input", (e) => { state.keyword = e.target.value; render(); });
+    $("processSearch").addEventListener("input", (e) => { state.processKeyword = e.target.value; renderProcessFilters(); });
+    $("addBtn").addEventListener("click", () => openDrawer(null));
+    $("reloadBtn").addEventListener("click", () => { toast("已刷新委托规则"); render(); });
+    $("resetBtn").addEventListener("click", () => {
+      const notify = $("notifyOnReset").checked ? "，并通知相关人员" : "";
+      toast("已重置：新增 2，撤消 0" + notify);
+    });
+    $("mask").addEventListener("click", closeDrawer);
+    $("drawerClose").addEventListener("click", closeDrawer);
+    $("drawerSave").addEventListener("click", saveDrawer);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+
+    render();
+  </script>
+</body>
+</html>

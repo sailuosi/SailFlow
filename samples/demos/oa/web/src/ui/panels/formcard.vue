@@ -302,13 +302,12 @@ div.lazycard-header{
     flex-shrink: 0;
 }
 
-/* 白卡片内顶栏：对齐 VC_PS_*MonthPlan 等页的 .sum-card-toolbar */
+/* 白卡片内顶栏：方案 A 通栏分割，洗色与底纹由皮肤 token 提供 */
 .formcard.card.sim > .fc-head {
-    margin: 0 18px 12px;
-    padding: 10px 12px;
-    /*background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-    border: 1px solid var(--el-border-color-lighter);*/
-    border-radius: 12px;
+    margin: 0;
+    padding: 12px 18px;
+    min-height: 64px;
+    border-radius: 16px 16px 0 0;
 }
 
 .formcard.card .lazycard-header {
@@ -337,7 +336,7 @@ div.lazycard-header{
     height: 22px;
     font-size: 18px;
     font-weight: 700;
-    color: #303133;
+    color: var(--oa-accent, #303133);
     letter-spacing: 0.02em;
     padding-left: 0;
     margin: 0;
@@ -348,8 +347,9 @@ div.lazycard-header{
     content: "";
     width: 4px;
     height: 22px;
-    border-radius: 2px;
-    background: var(--el-color-primary);
+    border-radius: 3px;
+    background: linear-gradient(180deg, var(--oa-accent-2, var(--el-color-primary)), var(--oa-accent, var(--el-color-primary)));
+    box-shadow: 0 0 0 4px var(--oa-accent-soft, transparent);
     flex-shrink: 0;
 }
 

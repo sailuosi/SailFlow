@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>流程模板中心 · 细化稿</title>
+  <style>
+    :root {
+      --navy: #16325c;
+      --navy-2: #1e4278;
+      --ink: #1f2430;
+      --ink-soft: #4d5b70;
+      --mute: #8a93a6;
+      --label: #b0b6c2;
+      --value: #666666;
+      --line: #e6e9f2;
+      --line-soft: #eef1f6;
+      --layout: #f7fafc;
+      --card: #ffffff;
+      --wash: #f3f5f9;
+      --select: #eef3fb;
+      --blue: #2f6fed;
+      --blue-soft: #e8f0ff;
+      --teal: #0f7a6c;
+      --teal-soft: #e7f6f2;
+      --amber: #b86a12;
+      --amber-soft: #fff4e5;
+      --rose: #b4234a;
+      --rose-soft: #fdecef;
+      --crm: #6b4cc2;
+      --crm-soft: #efe8ff;
+      --shadow: 0 8px 24px rgba(22, 50, 92, 0.06);
+      --radius: 10px;
+      --font: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    html.dark {
+      --navy: #8fb0e8;
+      --navy-2: #b7c9ee;
+      --ink: #e6e8ee;
+      --ink-soft: #b7c0d0;
+      --mute: #8b95a8;
+      --label: #7d8698;
+      --value: #c5cddb;
+      --line: #2c3140;
+      --line-soft: #252a36;
+      --layout: #12141a;
+      --card: #1c1f27;
+      --wash: #232833;
+      --select: #243044;
+      --blue: #7aa2ff;
+      --blue-soft: #1d2c4d;
+      --teal: #5dccb8;
+      --teal-soft: #16332e;
+      --amber: #e0b15a;
+      --amber-soft: #3a2d16;
+      --rose: #f0a0b4;
+      --rose-soft: #3a1d27;
+      --crm: #c2b0ff;
+      --crm-soft: #2b2444;
+      --shadow: none;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: var(--font);
+      color: var(--ink);
+      background: var(--layout);
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+      outline: 2px solid #16325c;
+      outline-offset: 1px;
+    }
+    html.dark button:focus-visible,
+    html.dark input:focus-visible,
+    html.dark select:focus-visible {
+      outline-color: #8fb0e8;
+    }
+
+    .app {
+      height: 100%;
+      display: grid;
+      grid-template-columns: 220px 1fr;
+    }
+    .sider {
+      background: var(--card);
+      border-right: 1px solid var(--line);
+      padding: 16px 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 8px 16px;
+    }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: #16325c;
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+    }
+    html.dark .brand-mark { background: #2a4a7a; }
+    .brand strong { display: block; font-size: 14px; }
+    .brand span { display: block; font-size: 11px; color: var(--mute); }
+    .sider a {
+      display: block;
+      padding: 8px 12px;
+      border-radius: 8px;
+      color: var(--ink-soft);
+      text-decoration: none;
+      font-size: 13px;
+    }
+    .sider a.is-on {
+      background: #16325c;
+      color: #fff;
+      font-weight: 600;
+    }
+    html.dark .sider a.is-on { background: #2a4a7a; }
+
+    .workspace {
+      min-width: 0;
+      height: 100%;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .draft-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--mute);
+    }
+    .ghost, .chip, .btn, .side-item {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 6px;
+    }
+    .ghost {
+      padding: 5px 10px;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+    .ghost.is-on {
+      background: var(--select);
+      border-color: #c5d4ee;
+      color: var(--navy);
+      font-weight: 600;
+    }
+
+    .formcard {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .formcard-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 52px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .formcard-head h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .formcard-head h1::before {
+      content: "";
+      width: 3px;
+      height: 16px;
+      border-radius: 2px;
+      background: #16325c;
+    }
+    html.dark .formcard-head h1::before { background: #8fb0e8; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      height: 32px;
+      padding: 0 12px;
+      font-size: 13px;
+    }
+    .btn:hover { border-color: #c5d0e0; }
+    .btn-primary {
+      background: #16325c;
+      border-color: #16325c;
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: #1e4278; border-color: #1e4278; }
+    html.dark .btn-primary {
+      background: #3d6cb3;
+      border-color: #3d6cb3;
+    }
+    .btn-block { width: 100%; height: 36px; }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .body {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr) 332px;
+    }
+    .rail, .list, .inspector {
+      min-height: 0;
+      overflow: auto;
+    }
+    .rail {
+      padding: 12px;
+      border-right: 1px solid var(--line);
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .rail h2, .block {
+      margin: 0 0 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+    .search, .field {
+      width: 100%;
+      height: 32px;
+      border: 1px solid var(--line);
+      background: var(--wash);
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 0 10px;
+      outline: none;
+    }
+    .search:focus, .field:focus {
+      border-color: #16325c;
+      background: var(--card);
+    }
+    .side-item {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      margin-top: 4px;
+      border-radius: 8px;
+      color: var(--ink-soft);
+      font-size: 13px;
+      text-align: left;
+    }
+    .side-item em {
+      font-style: normal;
+      color: var(--mute);
+      font-size: 12px;
+      min-width: 1.5em;
+      text-align: right;
+    }
+    .side-item.is-on {
+      background: var(--select);
+      color: #16325c;
+      font-weight: 600;
+    }
+    html.dark .side-item.is-on { color: var(--navy); }
+    .rail-note {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--wash);
+      color: var(--mute);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      background: var(--layout);
+    }
+    .list-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      background: var(--card);
+    }
+    .search { max-width: 220px; flex: 1 1 180px; }
+    .chip {
+      border: 0;
+      background: var(--wash);
+      color: var(--ink-soft);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .chip.is-on {
+      background: #16325c;
+      color: #fff;
+      font-weight: 600;
+    }
+    html.dark .chip.is-on { background: #3d6cb3; }
+    .scope {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--mute);
+      white-space: nowrap;
+    }
+    .list-body { padding: 10px 12px 16px; }
+    .group { margin-bottom: 14px; }
+    .group-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 2px;
+      margin-bottom: 8px;
+    }
+    .group-title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+    .group-head span { font-size: 12px; color: var(--mute); }
+    .row, .tile {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      border-radius: var(--radius);
+      text-align: left;
+      color: inherit;
+    }
+    .row:hover, .tile:hover { border-color: #c9d7f5; }
+    .row.is-on, .tile.is-on {
+      border-color: #16325c;
+      background: var(--select);
+      box-shadow: inset 3px 0 0 #16325c;
+    }
+    html.dark .row.is-on, html.dark .tile.is-on {
+      border-color: #8fb0e8;
+      box-shadow: inset 3px 0 0 #8fb0e8;
+    }
+    .glyph {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 700;
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+    .glyph.is-oa { background: var(--teal-soft); color: var(--teal); }
+    .glyph.is-crm { background: var(--crm-soft); color: var(--crm); }
+    .glyph.is-erp { background: var(--amber-soft); color: var(--amber); }
+    .glyph.is-lab { background: var(--wash); color: var(--ink-soft); }
+    .glyph.is-std { background: var(--teal-soft); color: var(--teal); }
+    .glyph.is-biz { background: var(--rose-soft); color: var(--rose); }
+    .row strong, .tile strong { display: block; font-size: 14px; }
+    .row small, .tile small {
+      display: block;
+      margin-top: 3px;
+      color: var(--mute);
+      font-size: 12px;
+    }
+    .code {
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+    }
+    .pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      flex-shrink: 0;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--wash);
+      color: var(--ink-soft);
+    }
+    .tag.is-on { background: var(--teal-soft); color: var(--teal); }
+    .tag.is-off { background: var(--wash); color: var(--mute); }
+    .tag.is-hold { background: var(--amber-soft); color: var(--amber); }
+    .tag.is-tpl { background: var(--blue-soft); color: var(--blue); }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));
+      gap: 10px;
+    }
+    .tile {
+      grid-template-columns: 36px minmax(0, 1fr);
+      margin: 0;
+      min-height: 82px;
+      align-items: start;
+    }
+
+    .inspector {
+      padding: 14px;
+      border-left: 1px solid var(--line);
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .id {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+    }
+    .id .glyph { width: 40px; height: 40px; }
+    .id strong { display: block; font-size: 16px; }
+    .id span { display: block; margin-top: 3px; font-size: 12px; color: var(--mute); word-break: break-all; }
+    .hint {
+      margin: 0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--amber-soft);
+      color: var(--amber);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .hint.is-mute {
+      background: var(--wash);
+      color: var(--ink-soft);
+    }
+    .kv {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr);
+      gap: 7px 8px;
+      margin: 0;
+      font-size: 13px;
+    }
+    .kv dt { color: var(--label); }
+    .kv dd { margin: 0; color: var(--value); }
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .pair .is-span { grid-column: 1 / -1; }
+    .empty {
+      padding: 48px 16px;
+      text-align: center;
+      color: var(--mute);
+      font-size: 13px;
+    }
+
+    .mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 24, 40, 0.32);
+      display: none;
+      justify-content: flex-end;
+    }
+    .mask.is-on { display: flex; }
+    .drawer {
+      width: min(420px, 100%);
+      height: 100%;
+      background: var(--card);
+      border-left: 1px solid var(--line);
+      padding: 18px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: -12px 0 32px rgba(22, 50, 92, 0.08);
+    }
+    .drawer h2 { margin: 0; font-size: 16px; }
+    .drawer .src {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--wash);
+      color: var(--ink-soft);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .drawer p { margin: 0; color: var(--mute); font-size: 12px; line-height: 1.55; }
+    .label { display: block; margin-bottom: 6px; font-size: 12px; color: var(--ink-soft); }
+    .drawer-foot {
+      margin-top: auto;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: #16325c;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: none;
+    }
+    .toast.is-on { display: block; }
+
+    @media (max-width: 1180px) {
+      .app { grid-template-columns: 1fr; }
+      .sider { display: none; }
+      .body { grid-template-columns: 220px minmax(0, 1fr); }
+      .inspector { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sider">
+      <div class="brand">
+        <div class="brand-mark">S</div>
+        <div>
+          <strong>Sleveen OA</strong>
+          <span>流程管理</span>
+        </div>
+      </div>
+      <a href="#">任务管理</a>
+      <a href="#">流程实例管理</a>
+      <a href="#" class="is-on">流程模板中心</a>
+      <a href="#">流程设计</a>
+      <a href="#">流程分类</a>
+      <a href="#">发起绑定</a>
+    </aside>
+
+    <div class="workspace">
+      <div class="draft-bar">
+        <span>细化稿 · 主色 #16325c，列表只负责挑选，创建与维护放到右侧。</span>
+        <button class="ghost is-on" type="button" id="themeBtn">浅色</button>
+        <button class="ghost" type="button" id="roleBtn">平台管理员</button>
+      </div>
+
+      <section class="formcard">
+        <header class="formcard-head">
+          <h1>流程模板中心</h1>
+          <div class="toolbar">
+            <button class="btn" type="button" data-toast="已跳转流程设计（稿面示意）">流程设计</button>
+            <button class="btn" type="button" data-toast="目录已刷新">刷新目录</button>
+            <button class="btn" type="button" data-toast="已打开设计器（稿面示意）">打开设计器</button>
+          </div>
+        </header>
+
+        <div class="body">
+          <aside class="rail">
+            <div>
+              <h2>来源</h2>
+              <button class="side-item is-on" type="button" data-src="catalog">已发布目录 <em>16</em></button>
+              <button class="side-item" type="button" data-src="std">标准图种 <em>12</em></button>
+              <button class="side-item" type="button" data-src="biz">业务样例 <em>6</em></button>
+            </div>
+            <div id="catalogFilters">
+              <div>
+                <h2>流程分类</h2>
+                <button class="side-item is-on" type="button" data-cat="">全部流程 <em>16</em></button>
+                <button class="side-item" type="button" data-cat="none">未分类 <em>5</em></button>
+                <button class="side-item" type="button" data-cat="demo">演示分类 <em>11</em></button>
+              </div>
+              <div>
+                <h2>归属</h2>
+                <button class="side-item is-on" type="button" data-auth="">全部 <em>16</em></button>
+                <button class="side-item" type="button" data-auth="tpl">模板 <em>0</em></button>
+                <button class="side-item" type="button" data-auth="pub">公共 <em>0</em></button>
+                <button class="side-item" type="button" data-auth="hold">待分配 <em>16</em></button>
+              </div>
+              <div>
+                <h2>状态</h2>
+                <button class="side-item is-on" type="button" data-stat="">全部 <em>16</em></button>
+                <button class="side-item" type="button" data-stat="on">启用 <em>16</em></button>
+                <button class="side-item" type="button" data-stat="off">停用 <em>0</em></button>
+              </div>
+            </div>
+            <p class="rail-note">目录只收 TEMPLATE / PUBLIC。现网 16 条归属仍空，按「待分配」标出。创建单位草稿写入 UNIT，不改源流程。</p>
+          </aside>
+
+          <div class="list">
+            <div class="list-bar">
+              <input class="search" id="search" placeholder="搜索名称或编码" />
+              <button class="chip is-on" type="button" data-quick="">全部</button>
+              <button class="chip" type="button" data-quick="biz">业务审批</button>
+              <button class="chip" type="button" data-quick="seed">联调种子</button>
+              <span class="scope" id="scope">已发布目录 · 16 条</span>
+            </div>
+            <div class="list-body" id="listBody"></div>
+          </div>
+
+          <aside class="inspector" id="inspector"></aside>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="mask" id="mask">
+    <aside class="drawer">
+      <h2>创建单位流程草稿</h2>
+      <p class="src" id="copySrc">源流程保持原样。</p>
+      <p>复制后写入 UNIT。草稿进入流程设计，再改办理人与归属。</p>
+      <div>
+        <label class="label" for="unit">目标单位</label>
+        <select class="field" id="unit">
+          <option value="">选择单位</option>
+          <option value="root">XX科技公司</option>
+          <option value="dev">XX开发部</option>
+          <option value="cs">XX客服部</option>
+        </select>
+      </div>
+      <div>
+        <label class="label" for="draftName">流程名称</label>
+        <input class="field" id="draftName" />
+      </div>
+      <div class="drawer-foot">
+        <button class="btn" type="button" id="cancelCopy">取消</button>
+        <button class="btn btn-primary" type="button" id="confirmCopy">创建草稿</button>
+      </div>
+    </aside>
+  </div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const catalog = [
+      { id: "perm", name: "授权申请审批", code: "PERM_REQUEST", cat: "none", group: "biz", domain: "oa", auth: "hold", on: true, ver: 1 },
+      { id: "erp", name: "ERP单据审批", code: "ERP_BILL", cat: "none", group: "biz", domain: "erp", auth: "hold", on: true, ver: 1 },
+      { id: "receipt", name: "回款审批", code: "CRM_RECEIPT", cat: "none", group: "biz", domain: "crm", auth: "hold", on: true, ver: 1 },
+      { id: "deal", name: "合同审批", code: "CRM_DEAL", cat: "none", group: "biz", domain: "crm", auth: "hold", on: true, ver: 1 },
+      { id: "leave", name: "请假审批", code: "TIMEOFF", cat: "none", group: "biz", domain: "oa", auth: "hold", on: true, ver: 1 },
+      { id: "demo", name: "演示流程", code: "demoflow", cat: "demo", group: "seed", domain: "lab", auth: "hold", on: true, ver: 1 },
+      { id: "cond", name: "复杂条件网关", code: "SEED_COMPLEX_COND", cat: "demo", group: "seed", domain: "lab", auth: "hold", on: true, ver: 1 },
+      { id: "nested", name: "嵌套子流程", code: "SEED_NESTED_SUB", cat: "demo", group: "seed", domain: "lab", auth: "hold", on: true, ver: 1 },
+      { id: "child", name: "引用子流程-子件", code: "SEED_REF_CHILD", cat: "demo", group: "seed", domain: "lab", auth: "hold", on: true, ver: 1 },
+      { id: "parent", name: "引用子流程-父流程", code: "SEED_REF_PARENT", cat: "demo", group: "seed", domain: "lab", auth: "hold", on: true, ver: 1 },
+      { id: "route", name: "综合复杂路由", code: "SEED_COMPLEX_ROUTE", cat: "demo", group: "seed", domain: "lab", auth: "hold", on: true, ver: 1 },
+      { id: "hello", name: "Sail Seed Hello", code: "SEED_HELLO", cat: "demo", group: "seed", domain: "lab", auth: "hold", on: true, ver: 1 },
+      { id: "uatg", name: "UAT G 双节点退回", code: "SEED_UAT_G", cat: "demo", group: "seed", domain: "lab", auth: "hold", on: true, ver: 1 },
+      { id: "uata", name: "UAT A 空人同人超时", code: "SEED_UAT_A", cat: "demo", group: "seed", domain: "lab", auth: "hold", on: true, ver: 1 },
+      { id: "uatb", name: "UAT B 终止作废", code: "SEED_UAT_B", cat: "demo", group: "seed", domain: "lab", auth: "hold", on: true, ver: 1 },
+      { id: "uatc", name: "UAT C 字段权限", code: "SEED_UAT_C", cat: "demo", group: "seed", domain: "lab", auth: "hold", on: true, ver: 1 }
+    ];
+    const std = [
+      { id: "Blank", name: "空白", code: "Blank", hint: "开始到结束，自行补节点" },
+      { id: "Sequence", name: "顺序", code: "Sequence", hint: "单线审批，适合先跑通" },
+      { id: "Gateway", name: "网关", code: "Gateway", hint: "条件分支后再汇合" },
+      { id: "MultipleInstance", name: "会签", code: "MultipleInstance", hint: "同一岗多人会签" },
+      { id: "AndSplitMI", name: "并行会签", code: "AndSplitMI", hint: "并行拆分后再会签" },
+      { id: "SubProcess", name: "子流程", code: "SubProcess", hint: "嵌入一段子流程" },
+      { id: "Complex", name: "综合", code: "Complex", hint: "网关、会签混排样例" },
+      { id: "ComplexCond", name: "复杂条件", code: "ComplexCond", hint: "多条件出口对照" },
+      { id: "NestedSub", name: "嵌套子流程", code: "NestedSub", hint: "子流程再套一层" },
+      { id: "RefSubChild", name: "引用子件", code: "RefSubChild", hint: "被父流程引用的子件" },
+      { id: "RefSubParent", name: "引用父流程", code: "RefSubParent", hint: "引用已有子件的父流程" },
+      { id: "ComplexRoute", name: "综合复杂路由", code: "ComplexRoute", hint: "复杂路由与回跳" }
+    ];
+    const biz = [
+      { id: "AskforLeave", name: "请假", code: "AskforLeave", hint: "请假申请样例图" },
+      { id: "EOrder", name: "订单", code: "EOrder", hint: "订单审批样例图" },
+      { id: "Reimbursement", name: "报销", code: "Reimbursement", hint: "费用报销样例图" },
+      { id: "Warehousing", name: "入库", code: "Warehousing", hint: "入库确认样例图" },
+      { id: "OfficeIn", name: "入职", code: "OfficeIn", hint: "入职办理样例图" },
+      { id: "Contract", name: "合同", code: "Contract", hint: "合同审批样例图" }
+    ];
+
+    const state = { src: "catalog", cat: "", auth: "", stat: "", quick: "", q: "", selected: "leave", unitAdmin: false };
+
+    const listBody = document.getElementById("listBody");
+    const inspector = document.getElementById("inspector");
+    const scope = document.getElementById("scope");
+    const search = document.getElementById("search");
+    const catalogFilters = document.getElementById("catalogFilters");
+    const mask = document.getElementById("mask");
+    const toastEl = document.getElementById("toast");
+
+    function toast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("is-on");
+      clearTimeout(toast.tid);
+      toast.tid = setTimeout(() => toastEl.classList.remove("is-on"), 1800);
+    }
+
+    function catLabel(cat) { return cat === "demo" ? "演示分类" : "未分类"; }
+    function authLabel(auth) { return auth === "tpl" ? "模板" : auth === "pub" ? "公共" : "待分配"; }
+    function glyphOf(name) { return (name || "?").slice(0, 1); }
+    function glyphClass(row) { return row.domain ? `is-${row.domain}` : ""; }
+
+    function filteredCatalog() {
+      const q = state.q.trim().toLowerCase();
+      return catalog.filter((row) => {
+        if (state.cat && row.cat !== state.cat) return false;
+        if (state.auth && row.auth !== state.auth) return false;
+        if (state.stat === "on" && !row.on) return false;
+        if (state.stat === "off" && row.on) return false;
+        if (state.quick && row.group !== state.quick) return false;
+        if (q && !(row.name.toLowerCase().includes(q) || row.code.toLowerCase().includes(q))) return false;
+        return true;
+      });
+    }
+
+    function currentPack() {
+      if (state.src === "std") return std;
+      if (state.src === "biz") return biz;
+      return filteredCatalog();
+    }
+
+    function renderList() {
+      catalogFilters.style.display = state.src === "catalog" ? "" : "none";
+      document.querySelectorAll("[data-quick]").forEach((el) => {
+        el.style.display = state.src === "catalog" ? "" : "none";
+      });
+      search.placeholder = state.src === "catalog" ? "搜索名称或编码" : "搜索模板名称或编码";
+
+      if (state.src === "catalog") {
+        const rows = filteredCatalog();
+        scope.textContent = `已发布目录 · ${rows.length} 条`;
+        if (!rows.length) {
+          listBody.innerHTML = `<div class="empty">当前筛选下没有目录项。换一个分类、归属，或清空搜索。</div>`;
+          return;
+        }
+        const groups = [
+          { key: "none", name: "未分类", items: rows.filter((r) => r.cat === "none") },
+          { key: "demo", name: "演示分类", items: rows.filter((r) => r.cat === "demo") }
+        ].filter((g) => g.items.length);
+        listBody.innerHTML = groups.map((g) => `
+          <section class="group">
+            <div class="group-head"><h2 class="group-title">${g.name}</h2><span>${g.items.length}</span></div>
+            ${g.items.map((row) => `
+              <button class="row ${state.selected === row.id ? "is-on" : ""}" type="button" data-pick="${row.id}">
+                <span class="glyph ${glyphClass(row)}">${glyphOf(row.name)}</span>
+                <span>
+                  <strong>${row.name}</strong>
+                  <small><span class="code">${row.code}</span> · v${row.ver} · ${catLabel(row.cat)}</small>
+                </span>
+                <span class="pills">
+                  <span class="tag ${row.on ? "is-on" : "is-off"}">${row.on ? "启用" : "停用"}</span>
+                  <span class="tag is-hold">${authLabel(row.auth)}</span>
+                </span>
+              </button>
+            `).join("")}
+          </section>
+        `).join("");
+        return;
+      }
+
+      const q = state.q.trim().toLowerCase();
+      const pack = (state.src === "std" ? std : biz).filter((row) =>
+        !q || row.name.toLowerCase().includes(q) || row.code.toLowerCase().includes(q)
+      );
+      scope.textContent = `${state.src === "std" ? "标准图种" : "业务样例"} · ${pack.length} 条`;
+      if (!pack.length) {
+        listBody.innerHTML = `<div class="empty">没有匹配的模板。</div>`;
+        return;
+      }
+      listBody.innerHTML = `<div class="gallery">${pack.map((row) => `
+        <button class="tile ${state.selected === row.id ? "is-on" : ""}" type="button" data-pick="${row.id}">
+          <span class="glyph ${state.src === "std" ? "is-std" : "is-biz"}">${glyphOf(row.name)}</span>
+          <span>
+            <strong>${row.name}</strong>
+            <small><span class="code">${row.code}</span></small>
+            <small>${row.hint}</small>
+          </span>
+        </button>
+      `).join("")}</div>`;
+    }
+
+    function selectedItem() {
+      return currentPack().find((row) => row.id === state.selected) || currentPack()[0] || null;
+    }
+
+    function renderInspector() {
+      const item = selectedItem();
+      if (!item) {
+        inspector.innerHTML = `<div class="empty">先在中间选一条。</div>`;
+        return;
+      }
+      state.selected = item.id;
+      if (state.src === "catalog") {
+        const canWrite = !state.unitAdmin;
+        inspector.innerHTML = `
+          <div class="id">
+            <span class="glyph ${glyphClass(item)}">${glyphOf(item.name)}</span>
+            <div>
+              <strong>${item.name}</strong>
+              <span>${item.code} · v${item.ver}</span>
+            </div>
+          </div>
+          <div class="pills" style="justify-content:flex-start">
+            <span class="tag ${item.on ? "is-on" : "is-off"}">${item.on ? "启用" : "停用"}</span>
+            <span class="tag is-hold">${authLabel(item.auth)}</span>
+          </div>
+          <p class="hint">${state.unitAdmin
+            ? "目录流程对单位管理员只读。可查看设计，或创建本单位草稿。"
+            : "当前归属仍是「待分配」。可先创建单位草稿，或回编辑页补 TEMPLATE / PUBLIC。"}</p>
+          <dl class="kv">
+            <dt>分类</dt><dd>${catLabel(item.cat)}</dd>
+            <dt>归属</dt><dd>${authLabel(item.auth)}</dd>
+            <dt>状态</dt><dd>${item.on ? "启用" : "停用"}</dd>
+            <dt>用途</dt><dd>给单位复制草稿，不直接发起</dd>
+          </dl>
+          <p class="block">落到单位</p>
+          <button class="btn btn-primary btn-block" type="button" id="openCopy" ${item.on ? "" : "disabled"}>创建单位草稿</button>
+          <p class="block">源流程</p>
+          <div class="pair">
+            ${canWrite
+              ? `<button class="btn" type="button" data-toast="进入编辑页（稿面示意）">编辑</button>
+                 <button class="btn" type="button" data-toast="打开设计（稿面示意）">打开设计</button>`
+              : `<button class="btn is-span" type="button" data-toast="只读查看设计（稿面示意）">查看设计</button>`}
+          </div>
+        `;
+        return;
+      }
+      inspector.innerHTML = `
+        <div class="id">
+          <span class="glyph ${state.src === "std" ? "is-std" : "is-biz"}">${glyphOf(item.name)}</span>
+          <div>
+            <strong>${item.name}</strong>
+            <span>${item.code}</span>
+          </div>
+        </div>
+        <p class="hint is-mute">${item.hint}。创建后请到编辑页补归属与业务标识。</p>
+        <dl class="kv">
+          <dt>来源</dt><dd>${state.src === "std" ? "标准图种" : "业务样例"}</dd>
+          <dt>编码</dt><dd>${item.code}</dd>
+          <dt>下一步</dt><dd>生成流程后进入编辑页</dd>
+        </dl>
+        <p class="block">创建</p>
+        <button class="btn btn-primary btn-block" type="button" data-toast="已从「${item.name}」创建，进入编辑页（稿面示意）">用此模板创建</button>
+      `;
+    }
+
+    function render() {
+      renderList();
+      renderInspector();
+    }
+
+    document.querySelectorAll("[data-src]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.src = btn.dataset.src;
+        state.selected = state.src === "catalog" ? "leave" : (state.src === "std" ? "Blank" : "AskforLeave");
+        document.querySelectorAll("[data-src]").forEach((el) => el.classList.toggle("is-on", el === btn));
+        render();
+      });
+    });
+    document.querySelectorAll("[data-cat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.cat = btn.dataset.cat;
+        document.querySelectorAll("[data-cat]").forEach((el) => el.classList.toggle("is-on", el === btn));
+        render();
+      });
+    });
+    document.querySelectorAll("[data-auth]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.auth = btn.dataset.auth;
+        document.querySelectorAll("[data-auth]").forEach((el) => el.classList.toggle("is-on", el === btn));
+        render();
+      });
+    });
+    document.querySelectorAll("[data-stat]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.stat = btn.dataset.stat;
+        document.querySelectorAll("[data-stat]").forEach((el) => el.classList.toggle("is-on", el === btn));
+        render();
+      });
+    });
+    document.querySelectorAll("[data-quick]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.quick = btn.dataset.quick;
+        document.querySelectorAll("[data-quick]").forEach((el) => el.classList.toggle("is-on", el === btn));
+        render();
+      });
+    });
+    search.addEventListener("input", () => { state.q = search.value; render(); });
+    listBody.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-pick]");
+      if (!btn) return;
+      state.selected = btn.dataset.pick;
+      render();
+    });
+    inspector.addEventListener("click", (e) => {
+      if (e.target.id === "openCopy") {
+        const item = selectedItem();
+        document.getElementById("copySrc").textContent = `源流程：${item.name} · ${item.code} · v${item.ver}`;
+        document.getElementById("draftName").value = `${item.name}-单位草稿`;
+        document.getElementById("unit").value = "";
+        mask.classList.add("is-on");
+      }
+    });
+    document.body.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-toast]");
+      if (t) toast(t.dataset.toast);
+    });
+    document.getElementById("cancelCopy").addEventListener("click", () => mask.classList.remove("is-on"));
+    mask.addEventListener("click", (e) => { if (e.target === mask) mask.classList.remove("is-on"); });
+    document.getElementById("confirmCopy").addEventListener("click", () => {
+      const unit = document.getElementById("unit").value;
+      if (!unit) { toast("请选择目标单位"); return; }
+      mask.classList.remove("is-on");
+      toast("已创建单位草稿，进入编辑页（稿面示意）");
+    });
+    document.getElementById("themeBtn").addEventListener("click", (e) => {
+      const dark = document.documentElement.classList.toggle("dark");
+      e.currentTarget.textContent = dark ? "深色" : "浅色";
+      e.currentTarget.classList.toggle("is-on", !dark);
+    });
+    document.getElementById("roleBtn").addEventListener("click", (e) => {
+      state.unitAdmin = !state.unitAdmin;
+      e.currentTarget.textContent = state.unitAdmin ? "单位管理员" : "平台管理员";
+      e.currentTarget.classList.toggle("is-on", state.unitAdmin);
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
