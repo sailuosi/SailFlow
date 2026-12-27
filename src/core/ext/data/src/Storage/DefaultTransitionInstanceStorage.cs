@@ -229,7 +229,8 @@ public class DefaultTransitionInstanceStorage : ITransitionInstanceStorage
             .where(() => ti.ProcessInstanceId, processInstanceId)
             .where(() => ti.FromActId, splitActivityId)
             .where(() => ti.FromActInstanceId, splitActivityInstanceId);
-        return clip.select(ti).queryList()?.Count() ?? 0;
+        var rows = clip.select(ti).queryList()?.ToList() ?? new List<TrackEntity>();
+        return rows.Count(TrackKinds.IsGraphTrack);
     }
 
     public virtual IList<ActivityInstanceEntity> ListValidActivitiesAfterGateway(
@@ -238,11 +239,22 @@ public class DefaultTransitionInstanceStorage : ITransitionInstanceStorage
     {
         if (kit == null)
             throw new ArgumentNullException(nameof(kit));
+        var clipTracks = kit.useClip();
+        clipTracks.from<TrackEntity>(out var ti)
+            .where(() => ti.FromActInstanceId, splitGatewayInstanceId);
+        var targetIds = (clipTracks.select(ti).queryList()?.ToList() ?? new List<TrackEntity>())
+            .Where(TrackKinds.IsGraphTrack)
+            .Select(t => t.ToActInstanceId)
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (targetIds.Count == 0)
+            return new List<ActivityInstanceEntity>();
+
         var clip = kit.useClip();
         clip.from<ActivityInstanceEntity>(out var ai)
-            .InnerJoin<TrackEntity>(out var ti).on(() => ai.ActivityInstanceId == ti.ToActInstanceId)
-            .whereIn(() => ai.ActivityState, ValidAfterGatewayStates)
-            .where(() => ti.FromActInstanceId, splitGatewayInstanceId);
+            .whereIn(() => ai.ActivityInstanceId, targetIds)
+            .whereIn(() => ai.ActivityState, ValidAfterGatewayStates);
         return clip.select(ai).queryList()?.ToList() ?? new List<ActivityInstanceEntity>();
     }
 }

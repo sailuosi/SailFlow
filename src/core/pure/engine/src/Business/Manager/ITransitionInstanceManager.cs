@@ -83,6 +83,18 @@ public interface ITransitionInstanceManager
         string groupKey,
         string groupTitle = null);
 
+    /// <summary>
+    /// 无连线办理痕迹：from/to 挂同一活动，TransitionType 空。Kind 为 Assignee / Lifecycle / Copyto，或流转族未离岗的 Transition。
+    /// </summary>
+    string InsertCommandTrack(
+        SQLBuilder kit,
+        ProcessInstanceEntity processInstance,
+        ActivityInstanceEntity activityInstance,
+        FlowCommandContext context,
+        string trackKind,
+        string verbId = null,
+        string targetsJson = null);
+
     /// <summary>取从该节点令牌转出后到达的目标节点令牌（自开连接）。</summary>
     IList<ActivityInstanceEntity> GetTargetActivityInstanceList(string fromActivityInstanceId);
 

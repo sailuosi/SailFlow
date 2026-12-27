@@ -174,7 +174,7 @@ internal static class JoinTokenGatewayHelper
         {
             foreach (var t in tracks)
             {
-                if (t == null || string.IsNullOrWhiteSpace(t.TransitionId))
+                if (t == null || !TrackKinds.IsGraphTrack(t) || string.IsNullOrWhiteSpace(t.TransitionId))
                     continue;
                 if (!string.Equals(t.ToActInstanceId, joinActivityInstanceId, StringComparison.OrdinalIgnoreCase))
                     continue;

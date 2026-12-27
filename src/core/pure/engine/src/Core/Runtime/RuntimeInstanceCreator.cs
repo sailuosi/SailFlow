@@ -1765,8 +1765,8 @@ namespace sailflow.run{
                     kit, processInstance.BizPK, processInstance.ProcessId, processInstance.ProcessInstanceId)
                 : tim.GetTransitionInstanceListByProcessInstance(
                     processInstance.BizPK, processInstance.ProcessId, processInstance.ProcessInstanceId);
-            var endTransitionInstance = endTracks?
-                .Where(t => t != null && t.ToActType == (short)ActivityTypeEnum.EndNode)
+            var endTransitionInstance = TrackKinds.GraphTracks(endTracks)
+                .Where(t => t.ToActType == (short)ActivityTypeEnum.EndNode)
                 .OrderByDescending(t => t.CreatedDateTime)
                 .FirstOrDefault();
             if (endTransitionInstance == null

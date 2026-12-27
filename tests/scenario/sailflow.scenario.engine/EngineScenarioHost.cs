@@ -430,6 +430,7 @@ public partial class EngineScenarioHost : IScenarioHost
                 OpenTasks = [],
                 LeftSeats = [],
                 TrackVerbs = [],
+                CommandTrackVerbs = [],
                 LogLines = emptyLogs,
                 Traces = Log.SnapshotTraces(),
                 Scene = new sailflow.scenario.core.Reporting.SceneView
@@ -473,6 +474,7 @@ public partial class EngineScenarioHost : IScenarioHost
             OpenTasks = open,
             LeftSeats = ListLeftSeats(ctx.ProcessInstanceId!, ctx.BizPK),
             TrackVerbs = ListTrackVerbs(ctx),
+            CommandTrackVerbs = ListCommandTrackVerbs(ctx),
             LogLines = logs,
             Traces = Log.SnapshotTraces(),
             Scene = scene,
@@ -903,7 +905,28 @@ public partial class EngineScenarioHost : IScenarioHost
             Reason = TryGetArg(step, "reason") ?? "",
             CreateTime = now
         });
-        var n = new SailCopytoService(Client).CreateMany(rows);
+        int n;
+        using (var kit = Client.UseRunSQL())
+        {
+            kit.beginTransaction();
+            try
+            {
+                n = new SailCopytoService(Client).CreateMany(kit, rows);
+                kit.commit();
+            }
+            catch
+            {
+                try
+                {
+                    if (kit.InTransaction)
+                        kit.rollback();
+                }
+                catch
+                {
+                }
+                throw;
+            }
+        }
         if (n <= 0)
             throw new InvalidOperationException("copyto wrote 0 rows.");
         ctx.LogLines.Add($"copyto rows={n}");
@@ -1764,14 +1787,43 @@ public partial class EngineScenarioHost : IScenarioHost
             var verbs = new List<string>();
             foreach (var t in tracks)
             {
-                if (t.TransitionType is byte tt)
-                {
-                    verbs.Add(((TransitionTypeEnum)tt).ToString().ToLowerInvariant());
+                if (!TrackKinds.IsGraphTrack(t) || t.TransitionType is not byte tt)
                     continue;
-                }
+                verbs.Add(((TransitionTypeEnum)tt).ToString().ToLowerInvariant());
+            }
 
-                if (!string.IsNullOrWhiteSpace(t.VerbId))
-                    verbs.Add(t.VerbId.Trim().ToLowerInvariant());
+            return verbs;
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    List<string> ListCommandTrackVerbs(RunContext ctx)
+    {
+        if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId)
+            || string.IsNullOrWhiteSpace(ctx.ProcessId)
+            || string.IsNullOrWhiteSpace(ctx.BizPK))
+            return [];
+
+        try
+        {
+            var tracks = Client.ManagerFactory.Transitions
+                .GetTransitionInstanceListByProcessInstance(ctx.BizPK!, ctx.ProcessId!, ctx.ProcessInstanceId!)
+                ?.OrderBy(t => t.CreatedDateTime)
+                .ThenBy(t => t.TrackId)
+                .ToList()
+                ?? [];
+
+            var verbs = new List<string>();
+            foreach (var t in tracks)
+            {
+                if (t == null || TrackKinds.IsGraphTrack(t))
+                    continue;
+                var kind = string.IsNullOrWhiteSpace(t.TrackKind) ? "transition" : t.TrackKind.Trim().ToLowerInvariant();
+                var verb = string.IsNullOrWhiteSpace(t.VerbId) ? "" : t.VerbId.Trim().ToLowerInvariant();
+                verbs.Add(string.IsNullOrEmpty(verb) ? kind : kind + ":" + verb);
             }
 
             return verbs;

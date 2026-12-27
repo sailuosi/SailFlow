@@ -6,6 +6,7 @@ using sailflow.result;
 using sailflow.run;
 
 using sailflow.factory;
+using sailflow.xml;
 namespace sailflow.run{
     /// <summary>
     /// 跳转方式的处理
@@ -42,12 +43,13 @@ namespace sailflow.run{
             mediator.LinkContext.FromActivityInstance = base.RunningActivityInstance;
             mediator.LinkContext.CurrentActivity = jumpforwardActivity;
 
+            var flyingType = ResolveJumpFlyingType(kit, processInstance, jumpforwardActivity, jumpActivityId);
             mediator.CreateActivityTaskTransitionInstance(jumpforwardActivity,
                 processInstance,
                 base.RunningActivityInstance,
                 WfDefine.WF_XPDL_JUMP_BYPASS_GUID,
                 TransitionTypeEnum.Forward,
-                TransitionFlyingTypeEnum.ForwardFlying,
+                flyingType,
                 base.ActivityResource,
                 kit);
 
@@ -56,6 +58,27 @@ namespace sailflow.run{
 
             result.Status = WfExecutedStatus.Success;
             result.Message = mediator.GetNodeMediatedMessage();
+        }
+
+        TransitionFlyingTypeEnum ResolveJumpFlyingType(
+            SQLBuilder kit,
+            ProcessInstanceEntity processInstance,
+            Activity jumpforwardActivity,
+            string jumpActivityId)
+        {
+            if (jumpforwardActivity != null
+                && jumpforwardActivity.ActivityType == ActivityTypeEnum.StartNode)
+                return TransitionFlyingTypeEnum.BackwardFlying;
+
+            if (processInstance == null || string.IsNullOrWhiteSpace(jumpActivityId))
+                return TransitionFlyingTypeEnum.ForwardFlying;
+
+            var latest = Sail.ManagerFactory.Activities.GetActivityInstanceLatest(
+                kit, processInstance.ProcessInstanceId, jumpActivityId);
+            if (latest != null && latest.ActivityState == (short)ActivityStateEnum.Completed)
+                return TransitionFlyingTypeEnum.BackwardFlying;
+
+            return TransitionFlyingTypeEnum.ForwardFlying;
         }
     }
 }

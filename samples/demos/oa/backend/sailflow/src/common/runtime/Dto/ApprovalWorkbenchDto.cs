@@ -18,6 +18,8 @@ public class ApprovalWorkbenchDto
     /// <summary>可退回节点（S3）。下发 RolePickSlots 供退回分席选人。</summary>
     public List<NextActivityNodeDto> PreviousNodes { get; set; } = new();
     public List<ActivityInstanceEntity> ActivityInstances { get; set; } = new();
+    /// <summary>流程痕迹全表（时光机回放；含无边行）。</summary>
+    public List<TrackEntity> Tracks { get; set; } = new();
     public List<ActivityInstanceEntity> ReadyActivities { get; set; } = new();
     /// <summary>表单 conf（S2 form-create）。</summary>
     public object? FormConf { get; set; }

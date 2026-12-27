@@ -16,6 +16,7 @@ public static class SailOpinionTrackHelper
     {
         if (context == null)
             return;
+        context.ElevateAdminOps();
         context.DynamicVariables ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         context.DynamicVariables[TrackContextKeys.TrackSource] = source;
         context.Conditions ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

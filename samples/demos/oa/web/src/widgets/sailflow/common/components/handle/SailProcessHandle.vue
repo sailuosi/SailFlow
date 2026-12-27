@@ -68,6 +68,7 @@ const {
   isDebugMode,
   activityInstances,
   activityOpinions,
+  tracks,
   processXml,
   formConf,
   formFieldsJson,
@@ -692,6 +693,7 @@ defineExpose({ load, formHost });
               <SailProcessRecordPanel
                 :activity-instances="activityInstances"
                 :activity-opinions="activityOpinions"
+                :tracks="tracks"
                 :opinion-wall="opinionWall"
                 :next-node-hint="nextNodeHint"
                 :sign-fields="opinionPolicySignFields"

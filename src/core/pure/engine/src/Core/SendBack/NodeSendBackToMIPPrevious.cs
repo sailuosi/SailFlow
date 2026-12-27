@@ -27,11 +27,14 @@ namespace sailflow.run{
 
             //只退回到最后一个实例子节点的办理位置
             //Only return to the processing location of the last example node
+            var transitionType = base.SendBackOperation.BackwardType == BackwardTypeEnum.Withdrawed
+                ? TransitionTypeEnum.Withdrawed
+                : TransitionTypeEnum.Sendback;
             CreateBackwardActivityTaskTransitionOfLastMultipleInstance(base.SendBackOperation.ProcessInstance,
                 base.SendBackOperation.BackwardFromActivityInstance,
                 previousActivityInstance,
                 base.SendBackOperation.BackwardType,
-                TransitionTypeEnum.Sendback,
+                transitionType,
                 TransitionFlyingTypeEnum.NotFlying,
                 base.SendBackOperation.ActivityResource,
                 base.Kit);

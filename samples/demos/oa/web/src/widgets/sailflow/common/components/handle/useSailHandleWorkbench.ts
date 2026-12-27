@@ -91,6 +91,7 @@ export function useSailHandleWorkbench(query: MaybeRefOrGetter<SailHandleWorkben
   const instructionHtml = ref('');
   const signEnable = ref(false);
   const reasonRequire = ref(false);
+  const tracks = ref<Record<string, unknown>[]>([]);
   const opinionWall = ref<Record<string, unknown> | null>(null);
   const opinionPolicy = ref<Record<string, unknown> | null>(null);
   const removableAssignees = ref<
@@ -421,6 +422,8 @@ export function useSailHandleWorkbench(query: MaybeRefOrGetter<SailHandleWorkben
         string,
         unknown
       >[]) || [];
+    tracks.value =
+      (pickField<Record<string, unknown>[]>(entity, 'Tracks', 'tracks') as Record<string, unknown>[]) || [];
     activityOpinions.value = parseActivityOpinions(pickField(entity, 'ActivityOpinions', 'activityOpinions'));
     applyFormMeta(entity);
     applyExtraAndOpinion(entity);
@@ -515,6 +518,7 @@ export function useSailHandleWorkbench(query: MaybeRefOrGetter<SailHandleWorkben
     instructionHtml,
     signEnable,
     reasonRequire,
+    tracks,
     opinionWall,
     opinionPolicy,
     removableAssignees,

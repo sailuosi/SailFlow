@@ -22,6 +22,7 @@
 
 ### sailflow.pure
 
+- **轨迹时光机**：图读取统一 `IsGraphTrack`（Kind 空或 `Transition` 且 `TransitionType` 有值）。Assignee / Lifecycle 成功后写无边行；加签与未离岗 Run 在未写出新边时写无边 `Transition`。`VerbId` 空则取宿主 `sail.verbId`，再空则落 `CommandOperation`。串行会签内部退回补连线，会签撤回写 `Withdrawed`。返签写 `Reversed`；跳到历史已办岗或开始事件写 `BackwardFlying`。网关 / 自动节点连线不再复制本次办理的 Msg / Attitude / GroupKey / VerbId。`sf_track` 增加 `ti_targets` 接收人快照；存量库需执行 `doc/sail/sql/2026-12-27-sf_track-ti_targets.sql`。
 - **方言时钟**：`SailDialect` 增加 `Clock` 插槽，默认 `DateTime.UtcNow`；宿主可挂 `LocalSailClock` 或自定义 `ISailClock`。运转写入、定时到期、Outbox 与任务办结时间改走该时钟，场景与默认宿主仍按 UTC。
 - **时钟实现**：`UtcSailClock` / `LocalSailClock` 与 `UseLocalClock` 放到 `sailflow.runtime`。引擎骨架仍保证缺省 UTC；`UseSailRuntimeDefaults` 未另挂时钟时使用 runtime 的 UTC 实现。
 - **AutoApprove 代办前进**：消费 `AssigneeAutoApprove` 锚点时 `RunProcess` 带上 `ProcessInstanceId`，并写入设计期下一跳活动键（空名单交给 Resolve）。系统代办才能按引擎 `ContainsKey` 过滤走出本岗，不再因缺实例键或下一跳键停在 ContinueForward。
@@ -32,6 +33,14 @@
 - **取消兄弟支**：`cancelBrothers` 取消相邻并行兄弟活动后关闭打开主办待办，并按 roleLeave 处理协办/知会。驳回取消范围与退回相同，只动落点相邻兄弟。
 - **指定退回历史岗**：SendBack 目标若是本实例已办结工作项且不是开始事件，允许越过紧邻上一岗。默认不传目标仍落 Prev。撤回仍只撤到紧邻待办岗。
 - **退回撤回轨迹**：普通任务退回轨迹写 `Sendback`，撤回写 `Withdrawed`。驳回仍写 `Backward`。
+
+### sailflow.ext
+
+- **网关轨迹计数**：`CountFromSplit` 与 `ListValidActivitiesAfterGateway` 只统计连线语义行，无边办理痕迹不再算作网关出边。
+
+### sailflow.biz
+
+- **抄送落轨**：`SailCopytoService.CreateMany(kit)` 在同一事务写一条 `Copyto` 无边行，并快照接收人。流程图查询仍只返回连线语义行。
 
 ## [1.0.6] - 2026-12-23
 

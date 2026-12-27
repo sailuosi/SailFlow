@@ -109,6 +109,16 @@ namespace sailflow.lanes
                 }
             }
 
+            // 痕迹 VerbId 记发起动词 Reject；TerminateLane 会把 CommandOperation 改成 Terminate
+            if (Context != null)
+            {
+                Context.Conditions ??= new System.Collections.Generic.Dictionary<string, string>(
+                    StringComparer.OrdinalIgnoreCase);
+                if (!Context.Conditions.ContainsKey(TrackContextKeys.VerbId)
+                    || string.IsNullOrWhiteSpace(Context.Conditions[TrackContextKeys.VerbId]))
+                    Context.Conditions[TrackContextKeys.VerbId] = "Reject";
+            }
+
             // Terminate 模式发 Terminate 成功事件；Message/Reason 标明来自驳回配置
             var term = new TerminateLane(Sail, Kit, Context);
             result = term.Execute();

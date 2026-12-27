@@ -603,7 +603,8 @@ namespace sailflow.biz.query
         {
             IList<TransitionImage> imageList = new List<TransitionImage>();
             var tm = Sail.ManagerFactory.Transitions;
-            var list = tm.GetTransitionInstanceList(query.BizPK, query.ProcessId, query.Version).ToList();
+            var list = TrackKinds.GraphTracks(
+                tm.GetTransitionInstanceList(query.BizPK, query.ProcessId, query.Version)).ToList();
 
             foreach (TrackEntity t in list)
             {

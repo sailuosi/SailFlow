@@ -30,11 +30,14 @@ namespace sailflow.run{
 
             //创建撤销到上一步的节点记录
             //Create a node record to sendback to the previous step
+            var transitionType = base.SendBackOperation.BackwardType == BackwardTypeEnum.Withdrawed
+                ? TransitionTypeEnum.Withdrawed
+                : TransitionTypeEnum.Sendback;
             CreateBackwardActivityTaskTransitionOfLastMultipleInstance(base.SendBackOperation.ProcessInstance,
                 runningMainNode,
                 previousActivityInstance,
                 base.SendBackOperation.BackwardType,
-                TransitionTypeEnum.Sendback,
+                transitionType,
                 TransitionFlyingTypeEnum.NotFlying,
                 base.SendBackOperation.ActivityResource,
                 base.Kit);

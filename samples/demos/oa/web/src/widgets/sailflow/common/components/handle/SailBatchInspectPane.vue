@@ -47,6 +47,7 @@
           <SailProcessRecordPanel
             :activity-instances="snap.activityInstances"
             :activity-opinions="snap.activityOpinions"
+            :tracks="snap.tracks"
             :opinion-wall="snap.opinionWall"
           />
         </div>

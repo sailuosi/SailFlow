@@ -29,7 +29,12 @@
   ],
   "expect": {
     "processInstance": { "status": "completed" },
-    "openTasks": { "count": 0 }
+    "openTasks": { "count": 0 },
+    "tracks": {
+      "match": "orderedSubtree",
+      "verbs": ["forward"],
+      "commandVerbs": ["assignee:transfer"]
+    }
   },
   "options": { "keepOnFailure": true }
 }

@@ -242,5 +242,12 @@ namespace sailflow.data
         /// </summary>
         [SooColumn(Name = "ti_mentions", Length = 2000, Caption = "@提及")]
         public string MentionsJson { get; set; }
+
+        /// <summary>
+        /// 办理接收人快照 JSON（列 <c>ti_targets</c>），形如 [{"userId":"…","userName":"…"}]。
+        /// 转办、委派、加签、沟通、加减人、抄送写入；连线轨可空。
+        /// </summary>
+        [SooColumn(Name = "ti_targets", Length = 2000, Caption = "接收人快照")]
+        public string TargetsJson { get; set; }
     }
 }

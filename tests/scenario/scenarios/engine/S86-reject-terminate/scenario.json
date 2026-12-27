@@ -24,7 +24,12 @@
   ],
   "expect": {
     "processInstance": { "status": "terminated" },
-    "openTasks": { "count": 0 }
+    "openTasks": { "count": 0 },
+    "tracks": {
+      "match": "orderedSubtree",
+      "verbs": ["forward"],
+      "commandVerbs": ["lifecycle:reject"]
+    }
   },
   "options": { "keepOnFailure": true }
 }

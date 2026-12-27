@@ -191,6 +191,8 @@ public sealed class TracksExpect
     public string Match { get; init; } = "orderedSubtree";
     /// <summary>期望轨迹动词序列，如 forward / sendback / approve。</summary>
     public List<string> Verbs { get; init; } = [];
+    /// <summary>无边办理痕迹，形如 kind:verbId（transition:signforward）。</summary>
+    public List<string> CommandVerbs { get; init; } = [];
 }
 
 public sealed class HooksExpect

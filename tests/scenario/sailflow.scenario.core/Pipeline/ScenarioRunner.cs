@@ -105,6 +105,7 @@ public sealed class ScenarioRunner
                 OpenTasks = snapshot.OpenTasks,
                 LeftSeats = snapshot.LeftSeats,
                 TrackVerbs = snapshot.TrackVerbs,
+                CommandTrackVerbs = snapshot.CommandTrackVerbs,
                 ActorUserIds = snapshot.ActorUserIds,
                 LogLines = snapshot.LogLines.Count > 0 ? snapshot.LogLines : ctx.LogLines.ToList(),
                 Traces = snapshot.Traces,

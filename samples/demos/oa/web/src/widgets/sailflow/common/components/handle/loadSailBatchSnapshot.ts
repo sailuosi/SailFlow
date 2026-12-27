@@ -25,6 +25,7 @@ export type SailBatchSnapshot = {
   previousNodes: Record<string, unknown>[];
   isLastTask: boolean;
   activityInstances: Record<string, unknown>[];
+  tracks: Record<string, unknown>[];
   activityOpinions: Record<string, { comment?: string; signPicUrl?: string }>;
   processXml: string;
   formConf: string;
@@ -159,6 +160,7 @@ export async function loadSailBatchSnapshot(
     previousNodes: [],
     isLastTask: true,
     activityInstances: [],
+    tracks: [],
     activityOpinions: {},
     processXml: '',
     formConf: '',
@@ -269,6 +271,8 @@ export async function loadSailBatchSnapshot(
           string,
           unknown
         >[]) || [],
+      tracks:
+        (pickField<Record<string, unknown>[]>(entity, 'Tracks', 'tracks') as Record<string, unknown>[]) || [],
       activityOpinions: parseOpinions(pickField(entity, 'ActivityOpinions', 'activityOpinions')),
       formConf: formMeta ? String(pickField(formMeta, 'conf', 'Conf') || '') : '',
       formFieldsJson,

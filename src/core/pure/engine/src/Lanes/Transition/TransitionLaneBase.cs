@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using mooSQL.data;
 using sailflow.hosting;
 using sailflow.utils;
@@ -153,12 +154,26 @@ namespace sailflow.lanes
                 }
             }
 
+            HashSet<string> graphBefore = null;
+            ProcessInstanceEntity piBefore = null;
+            if (Operation == FlowOperation.Run || Operation == FlowOperation.SignForward)
+            {
+                var piId = ctx.ProcessInstanceId;
+                if (!string.IsNullOrWhiteSpace(piId))
+                {
+                    piBefore = Sail.ManagerFactory.ProcessInstances.GetById(Kit, piId);
+                    graphBefore = CommandTrackWriter.SnapshotGraphTrackIds(Sail, Kit, piBefore);
+                }
+            }
+
             ExecuteCore(ctx, result);
             if (result.Status != WfExecutedStatus.Success)
             {
                 SailFailLog.ResultNotSuccess(Sail, SailLogCategories.Transition, action, result);
                 return result;
             }
+
+            TryWriteNoEdgeTransitionTrack(ctx, piBefore, graphBefore);
 
             var hookCtx = BuildHookContext(
                 ResolveHookProcessInstanceId(ctx, result),
@@ -167,6 +182,39 @@ namespace sailflow.lanes
                 SuccessEvent);
             OnFireFlowHook(hookCtx, SuccessEvent);
             return result;
+        }
+
+        void TryWriteNoEdgeTransitionTrack(
+            TransitionLaneContext ctx,
+            ProcessInstanceEntity piBefore,
+            HashSet<string> graphBefore)
+        {
+            if (Operation != FlowOperation.Run && Operation != FlowOperation.SignForward)
+                return;
+            if (Operation == FlowOperation.Run
+                && Context?.CommandOperation is FlowOperation current
+                && current != FlowOperation.Run)
+                return;
+
+            var pi = piBefore;
+            var piId = ctx?.ProcessInstanceId;
+            if (pi == null && !string.IsNullOrWhiteSpace(piId))
+                pi = Sail.ManagerFactory.ProcessInstances.GetById(Kit, piId);
+            if (pi == null)
+                return;
+
+            if (Operation == FlowOperation.Run
+                && CommandTrackWriter.HasNewGraphTrack(Sail, Kit, pi, graphBefore))
+                return;
+
+            CommandTrackWriter.Write(
+                Sail,
+                Kit,
+                Context,
+                pi.ProcessInstanceId,
+                ctx?.RunningActivityInstance,
+                TrackKinds.Transition,
+                Operation.ToString());
         }
 
         /// <summary>Start 等可补 ActivityId/Code；默认无操作。</summary>

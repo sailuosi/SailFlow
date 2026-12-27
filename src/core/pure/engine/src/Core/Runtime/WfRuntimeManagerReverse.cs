@@ -26,7 +26,7 @@ namespace sailflow.run{
                 base.BackwardContext.BackwardFromActivityInstance,
                 BackwardTypeEnum.Reversed,
                 base.BackwardContext.BackwardToTargetTransitionId,
-                TransitionTypeEnum.Backward,
+                TransitionTypeEnum.Reversed,
                 TransitionFlyingTypeEnum.NotFlying,
                 base.ActivityResource,
                 kit);

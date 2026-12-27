@@ -5,6 +5,7 @@ using mooSQL.data;
 using sailflow.data;
 using sailflow.hub.Localize;
 using sailflow.utils;
+using sailflow.hooks;
 using sailflow.hosting;
 using sailflow.data.HotShard;
 using sailflow.log;
@@ -75,7 +76,25 @@ namespace sailflow.data
             ApplyTraceFromContext(entity, context);
             // 节点配了 groupKey（且墙有效开启）时，一切办理动词落轨均带分组；墙上显隐由前端 wallVerbs 判定
             ApplyOpinionFromProcessModel(entity, processInstance, fromActivityInstance);
+            StripRelayHopTrace(entity, fromActivityInstance);
             return entity;
+        }
+
+        static void StripRelayHopTrace(TrackEntity entity, ActivityInstanceEntity fromActivityInstance)
+        {
+            if (entity == null || fromActivityInstance?.ActivityType == null)
+                return;
+            var t = fromActivityInstance.ActivityType.Value;
+            if (t != (short)ActivityTypeEnum.GatewayNode
+                && t != (short)ActivityTypeEnum.ServiceNode
+                && t != (short)ActivityTypeEnum.AIServiceNode
+                && t != (short)ActivityTypeEnum.ScriptNode)
+                return;
+            entity.Msg = null;
+            entity.Attitude = null;
+            entity.GroupKey = null;
+            entity.GroupTitleSnapshot = null;
+            entity.VerbId = null;
         }
 
         /// <summary>
@@ -125,6 +144,8 @@ namespace sailflow.data
 
             if (string.IsNullOrWhiteSpace(entity.VerbId))
                 entity.VerbId = Pick(context, TrackContextKeys.VerbId);
+            if (string.IsNullOrWhiteSpace(entity.VerbId) && context.CommandOperation is FlowOperation op)
+                entity.VerbId = op.ToString();
 
             if (string.IsNullOrWhiteSpace(entity.SignPicUrl))
             {
@@ -337,9 +358,9 @@ namespace sailflow.data
         public IEnumerable<TrackEntity> GetWorkItemTransitonInstance(
             SQLBuilder kit, string bizPK, string processId)
         {
-            return QueryWithFallback(kit, processId,
+            return TrackKinds.GraphTracks(QueryWithFallback(kit, processId,
                 table => Storage.ListWorkItemByBiz(kit, table, bizPK, processId)?.ToList()
-                         ?? new List<TrackEntity>());
+                         ?? new List<TrackEntity>())).ToList();
         }
 
         public IEnumerable<TrackEntity> GetTransitonInstance(
@@ -352,10 +373,10 @@ namespace sailflow.data
         public IEnumerable<TrackEntity> GetTransitonInstance(
             SQLBuilder kit, string bizPK, string processId, ActivityTypeEnum toActivityType)
         {
-            return QueryWithFallback(kit, processId,
+            return TrackKinds.GraphTracks(QueryWithFallback(kit, processId,
                 table => Storage.ListByBizAndToActType(
                              kit, table, bizPK, processId, (short)toActivityType)?.ToList()
-                         ?? new List<TrackEntity>());
+                         ?? new List<TrackEntity>())).ToList();
         }
 
         public IEnumerable<TrackEntity> GetTransitionInstanceList(
@@ -365,7 +386,8 @@ namespace sailflow.data
             var pim = Sail.ProcessInstances;
             var pi = pim.GetProcessInstanceCurrent(bizPK, processId, version);
             if (pi != null)
-                list = GetTransitionInstanceListByProcessInstance(bizPK, processId, pi.ProcessInstanceId);
+                list = TrackKinds.GraphTracks(
+                    GetTransitionInstanceListByProcessInstance(bizPK, processId, pi.ProcessInstanceId));
             return list;
         }
 
@@ -497,6 +519,62 @@ namespace sailflow.data
             return Insert(kit, entity);
         }
 
+        public string InsertCommandTrack(
+            SQLBuilder kit,
+            ProcessInstanceEntity processInstance,
+            ActivityInstanceEntity activityInstance,
+            FlowCommandContext context,
+            string trackKind,
+            string verbId = null,
+            string targetsJson = null)
+        {
+            if (kit == null)
+                throw new ArgumentNullException(nameof(kit));
+            if (processInstance == null)
+                throw new ArgumentNullException(nameof(processInstance));
+            if (activityInstance == null)
+                throw new ArgumentNullException(nameof(activityInstance));
+            if (string.IsNullOrWhiteSpace(trackKind))
+                throw new ArgumentException("TrackKind required for command track.", nameof(trackKind));
+
+            var entity = new TrackEntity
+            {
+                BizChannel = processInstance.BizChannel,
+                BizPK = processInstance.BizPK,
+                ProcessId = processInstance.ProcessId,
+                ProcessInstanceId = processInstance.ProcessInstanceId,
+                TransitionId = null,
+                TransitionType = null,
+                FlyingType = (byte)TransitionFlyingTypeEnum.NotFlying,
+                FromActId = activityInstance.ActivityId,
+                FromActInstanceId = activityInstance.ActivityInstanceId,
+                FromActType = activityInstance.ActivityType,
+                FromActName = activityInstance.ActivityName,
+                ToActId = activityInstance.ActivityId,
+                ToActInstanceId = activityInstance.ActivityInstanceId,
+                ToActType = activityInstance.ActivityType,
+                ToActName = activityInstance.ActivityName,
+                ConditionParsedResult = null,
+                CreatedUserId = context?.UserId,
+                CreatedUserName = context?.UserName,
+                CreatedDateTime = Sail.Clock.Now,
+                TrackKind = trackKind.Trim(),
+                TaskId = context?.TaskId,
+                RecordStatusInvalid = 0
+            };
+            ApplyTraceFromContext(entity, context);
+            ApplyOpinionFromProcessModel(entity, processInstance, activityInstance);
+            // 宿主 sail.verbId 已由 ApplyTraceFromContext 写入；此处只作空值回落
+            if (string.IsNullOrWhiteSpace(entity.VerbId) && !string.IsNullOrWhiteSpace(verbId))
+                entity.VerbId = verbId.Trim();
+            if (!string.IsNullOrWhiteSpace(targetsJson))
+                entity.TargetsJson = targetsJson.Trim();
+            entity.TrackKind = trackKind.Trim();
+            entity.TransitionType = null;
+            entity.TransitionId = null;
+            return Insert(kit, entity);
+        }
+
         public IList<ActivityInstanceEntity> GetTargetActivityInstanceList(string fromActivityInstanceId)
         {
             var kit = Sail.UseRunSQL();
@@ -524,9 +602,9 @@ namespace sailflow.data
         private IList<dynamic> GetTargetActivityInstanceIDs(SQLBuilder kit, string fromActivityInstanceId)
         {
             var processId = ResolveProcessIdFromActivity(kit, fromActivityInstanceId);
-            var transitions = QueryWithFallback(kit, processId,
+            var transitions = TrackKinds.GraphTracks(QueryWithFallback(kit, processId,
                 table => Storage.ListByFromActivityInstance(kit, table, fromActivityInstanceId)?.ToList()
-                         ?? new List<TrackEntity>());
+                         ?? new List<TrackEntity>()));
 
             var targetIDs = new List<dynamic>();
             foreach (var trans in transitions)

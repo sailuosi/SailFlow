@@ -5,6 +5,7 @@ using mooSQL.data;
 using sailflow.data;
 using sailflow.hosting;
 using sailflow.hooks;
+using sailflow.utils;
 
 namespace sailflow.biz.query
 {
@@ -53,17 +54,73 @@ namespace sailflow.biz.query
 
             var n = 0;
             var repo = kit.useRepo<SailProcessCopytoEntity>();
+            var inserted = new List<SailProcessCopytoEntity>();
             foreach (var row in rows)
             {
                 if (row == null || string.IsNullOrWhiteSpace(row.UserId)) continue;
                 if (string.IsNullOrWhiteSpace(row.ProcessCopytoId))
-                    row.ProcessCopytoId = null;
+                    row.ProcessCopytoId = null!;
                 row.CreateTime ??= DateTime.Now;
                 repo.Insert(row);
                 n++;
+                inserted.Add(row);
                 FireCopytoCreated(kit, row);
             }
+            WriteCopytoTracks(kit, inserted);
             return n;
+        }
+
+        void WriteCopytoTracks(SQLBuilder kit, IList<SailProcessCopytoEntity> rows)
+        {
+            if (rows == null || rows.Count == 0)
+                return;
+
+            foreach (var group in rows.GroupBy(r => r.ProcessInstanceId ?? "", StringComparer.OrdinalIgnoreCase))
+            {
+                var first = group.FirstOrDefault();
+                if (first == null || string.IsNullOrWhiteSpace(first.ProcessInstanceId))
+                    continue;
+
+                var pi = Sail.ManagerFactory.ProcessInstances.GetById(kit, first.ProcessInstanceId);
+                if (pi == null)
+                    continue;
+
+                var ai = ResolveCopytoHang(kit, first);
+                if (ai == null)
+                    continue;
+
+                var ctx = new FlowCommandContext
+                {
+                    UserId = first.CreatorId,
+                    UserName = first.CreatorName,
+                    TaskId = first.TaskId,
+                    BizPK = first.BizPK,
+                    ProcessId = first.ProcessId,
+                    ProcessInstanceId = first.ProcessInstanceId
+                };
+                var targets = TrackTargets.FromUsers(group.Select(r => (r.UserId, r.UserName)));
+                Sail.ManagerFactory.Transitions.InsertCommandTrack(
+                    kit, pi, ai, ctx, TrackKinds.Copyto, "Copyto", targets);
+            }
+        }
+
+        ActivityInstanceEntity? ResolveCopytoHang(SQLBuilder kit, SailProcessCopytoEntity row)
+        {
+            if (!string.IsNullOrWhiteSpace(row.TaskId))
+            {
+                var view = Sail.ManagerFactory.Tasks.GetTaskView(kit, row.TaskId);
+                if (view != null && !string.IsNullOrWhiteSpace(view.ActivityInstanceId))
+                {
+                    var fromTask = Sail.ManagerFactory.Activities.GetById(kit, view.ActivityInstanceId);
+                    if (fromTask != null)
+                        return fromTask;
+                }
+            }
+
+            var list = Sail.ManagerFactory.Activities.GetActivityInstanceList(kit, row.ProcessInstanceId);
+            if (list == null || list.Count == 0)
+                return null;
+            return list.OrderByDescending(a => a.CreatedDateTime).FirstOrDefault();
         }
 
         /// <summary>写入后触发抄送专用钩子（FlowHook OnCopytoCreated + CopytoNotifier Outbox）。</summary>

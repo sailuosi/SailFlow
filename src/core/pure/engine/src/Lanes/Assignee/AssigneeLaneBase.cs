@@ -107,6 +107,15 @@ namespace sailflow.lanes
                     SuccessEvent);
                 OnFireFlowHook(hookCtx, SuccessEvent);
 
+                CommandTrackWriter.Write(
+                    Sail,
+                    Kit,
+                    Context,
+                    ctx.ProcessInstanceId,
+                    ctx.ActivityInstance,
+                    TrackKinds.Assignee,
+                    Operation.ToString());
+
                 if (FireTaskLifecycleAfterCore)
                     OnFireTaskLifecycleAfterCore(ctx);
                 }

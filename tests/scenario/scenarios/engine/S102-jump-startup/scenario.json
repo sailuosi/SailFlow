@@ -29,7 +29,11 @@
   ],
   "expect": {
     "processInstance": { "status": "running" },
-    "openTasks": { "count": 1, "containsActors": ["applicant"], "containsActivityIds": ["UserTask_1"] }
+    "openTasks": { "count": 1, "containsActors": ["applicant"], "containsActivityIds": ["UserTask_1"] },
+    "tracks": {
+      "match": "orderedSubtree",
+      "verbs": ["forward"]
+    }
   },
   "options": { "keepOnFailure": true }
 }

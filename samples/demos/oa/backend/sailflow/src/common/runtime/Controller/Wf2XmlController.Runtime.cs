@@ -1144,6 +1144,17 @@ public partial class Wf2XmlController
                 dto.ProcessInstance = _workflowService.GetProcessInstance(processInstanceId);
                 dto.ActivityInstances = _workflowService.GetActivityInstanceList(processInstanceId)?.ToList()
                                         ?? new List<ActivityInstanceEntity>();
+                if (dto.ProcessInstance != null)
+                {
+                    dto.Tracks = _sail.ManagerFactory.Transitions.GetTransitionInstanceListByProcessInstance(
+                            dto.ProcessInstance.BizPK ?? "",
+                            dto.ProcessInstance.ProcessId ?? "",
+                            processInstanceId)
+                        ?.OrderBy(t => t.CreatedDateTime)
+                        .ThenBy(t => t.TrackId)
+                        .ToList()
+                        ?? new List<TrackEntity>();
+                }
             }
 
             if (task != null)

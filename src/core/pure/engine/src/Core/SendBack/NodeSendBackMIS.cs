@@ -33,11 +33,23 @@ namespace sailflow.run{
                 runningNode.ActivityInstanceId,
                 runningNode.CompleteOrder.Value);
 
-            CreateBackwardActivityTaskOfInnerMultipleInstance(this.SendBackOperation.ProcessInstance,
+            var rollbackTo = CreateBackwardActivityTaskOfInnerMultipleInstance(this.SendBackOperation.ProcessInstance,
                 previousAdjacentBrotherNode,
                 base.SendBackOperation.BackwardType,
                 base.SendBackOperation.BackwardFromActivityInstance.ActivityInstanceId,
                 base.SendBackOperation.ActivityResource,
+                base.Kit);
+
+            var transitionType = base.SendBackOperation.BackwardType == BackwardTypeEnum.Withdrawed
+                ? TransitionTypeEnum.Withdrawed
+                : TransitionTypeEnum.Sendback;
+            InsertTransitionInstance(
+                this.SendBackOperation.ProcessInstance,
+                runningNode,
+                rollbackTo,
+                transitionType,
+                TransitionFlyingTypeEnum.NotFlying,
+                base.SendBackOperation.ActivityResource.Context,
                 base.Kit);
 
             // 克隆 Suspended 前按命令收口当前席，避免双待办；离开态与共享尾步一致
@@ -91,7 +103,7 @@ namespace sailflow.run{
         /// <summary>
         /// 创建多实例节点之间回滚时的活动实例，任务数据
         /// </summary>
-        internal void CreateBackwardActivityTaskOfInnerMultipleInstance(ProcessInstanceEntity processInstance,
+        internal ActivityInstanceEntity CreateBackwardActivityTaskOfInnerMultipleInstance(ProcessInstanceEntity processInstance,
             ActivityInstanceEntity originalBackwardToActivityInstance,
             BackwardTypeEnum backwardType,
             string backSrcActivityInstanceId,
@@ -117,6 +129,7 @@ namespace sailflow.run{
             base.IActivityInstanceManager.Insert(kit, rollbackPreviousActivityInstance);
 
             base.ITaskManager.Insert(Kit, rollbackPreviousActivityInstance, base.SendBackOperation.BackwardToTaskPerformer, activityResource.Context);
+            return rollbackPreviousActivityInstance;
         }
     }
 }

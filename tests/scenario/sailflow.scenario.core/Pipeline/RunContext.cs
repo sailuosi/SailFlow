@@ -39,6 +39,7 @@ public sealed class ScenarioSnapshot
     /// <summary>本实例全部待办席（含已离开），供 leftSeats 断言。</summary>
     public IReadOnlyList<LeftSeatInfo> LeftSeats { get; init; } = [];
     public IReadOnlyList<string> TrackVerbs { get; init; } = [];
+    public IReadOnlyList<string> CommandTrackVerbs { get; init; } = [];
     public IReadOnlyList<string> LogLines { get; init; } = [];
     /// <summary>调试钩子 / 通知 / 日志的结构化轨迹。</summary>
     public IReadOnlyList<AssertFailure> Traces { get; init; } = [];

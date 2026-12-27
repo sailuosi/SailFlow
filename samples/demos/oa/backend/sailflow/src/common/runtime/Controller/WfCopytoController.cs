@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using mooSQL.data;
 using sailflow.biz.query;
 using sailflow.data;
 using sailflow.hosting;
@@ -15,11 +16,13 @@ namespace SleveenAdmin.Sailflow.Controller;
 [ApiController]
 public class WfCopytoController : ControllerBase
 {
+    private readonly SailClient _sail;
     private readonly SailCopytoService _copyto;
     private readonly SailCopytoReadService _read;
 
     public WfCopytoController(SailClient sail, SailCopytoReadService read)
     {
+        _sail = sail;
         _copyto = new SailCopytoService(sail);
         _read = read;
     }
@@ -87,7 +90,26 @@ public class WfCopytoController : ControllerBase
                     Reason = req.Reason ?? "",
                     CreateTime = now
                 });
-            var n = _copyto.CreateMany(rows);
+            using var kit = _sail.UseRunSQL();
+            kit.beginTransaction();
+            int n;
+            try
+            {
+                n = _copyto.CreateMany(kit, rows);
+                kit.commit();
+            }
+            catch
+            {
+                try
+                {
+                    if (kit.InTransaction)
+                        kit.rollback();
+                }
+                catch
+                {
+                }
+                throw;
+            }
             return ResponseResult.Success($"created {n}");
         }
         catch (Exception ex)

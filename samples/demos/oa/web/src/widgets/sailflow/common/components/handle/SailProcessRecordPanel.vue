@@ -12,11 +12,67 @@ import {
 
 defineOptions({ name: 'SailProcessRecordPanel' });
 
+const KIND_LABEL: Record<string, string> = {
+  transition: '流转',
+  assignee: '改人',
+  lifecycle: '状态',
+  copyto: '抄送',
+  opinion: '批示'
+};
+
+const VERB_LABEL: Record<string, string> = {
+  run: '通过',
+  approve: '通过',
+  start: '发起',
+  withdraw: '撤回',
+  sendback: '退回',
+  reject: '驳回',
+  reverse: '返签',
+  jump: '跳转',
+  close: '关闭',
+  signforward: '加签',
+  transfer: '转办',
+  delegate: '委派',
+  consult: '沟通',
+  acknowledge: '阅办',
+  recallconsult: '收回沟通',
+  takeon: '认领',
+  changeassignee: '改派',
+  addassignee: '加人',
+  removeassignee: '减签',
+  addassist: '协办',
+  addinform: '知会',
+  urge: '催办',
+  suspend: '挂起',
+  resume: '恢复',
+  cancel: '取消',
+  discard: '作废',
+  terminate: '终止',
+  copyto: '抄送',
+  resend: '返送',
+  revise: '修订'
+};
+
+const HOP_LABEL: Record<string, string> = {
+  '1': '前行',
+  '2': '撤回',
+  '4': '退回',
+  '8': '返签',
+  '14': '后退',
+  '16': '循环',
+  forward: '前行',
+  withdrawed: '撤回',
+  sendback: '退回',
+  reversed: '返签',
+  backward: '后退',
+  loop: '循环'
+};
+
 const props = withDefaults(
   defineProps<{
-    /** 传入则不自拉；未传且有 processInstanceId / taskId 时内部拉工作台 */
     activityInstances?: Record<string, unknown>[] | null;
     activityOpinions?: Record<string, SailActivityOpinion> | null;
+    tracks?: Record<string, unknown>[] | null;
     opinionWall?: Record<string, unknown> | null;
     nextNodeHint?: string | null;
     signFields?: string | null;
@@ -26,6 +82,7 @@ const props = withDefaults(
   {
     activityInstances: undefined,
     activityOpinions: undefined,
+    tracks: undefined,
     opinionWall: undefined,
     nextNodeHint: undefined,
     signFields: undefined,
@@ -54,12 +111,17 @@ const selfErr = computed(() => (selfLoad.value ? wb.err.value : ''));
 
 const resolvedInstances = computed(() => (selfLoad.value ? wb.activityInstances.value : props.activityInstances || []));
 const resolvedOpinions = computed(() => (selfLoad.value ? wb.activityOpinions.value : props.activityOpinions || {}));
+const resolvedTracks = computed(() => {
+  const raw = selfLoad.value ? wb.tracks.value : props.tracks;
+  return Array.isArray(raw) ? raw : [];
+});
 const resolvedWall = computed(() => (selfLoad.value ? wb.opinionWall.value : props.opinionWall || null));
 const resolvedHint = computed(() => (selfLoad.value ? wb.nextNodeHint.value : String(props.nextNodeHint || '')));
 const resolvedSignFields = computed(() =>
   selfLoad.value ? wb.opinionPolicySignFields.value : String(props.signFields || 'name,date,time')
 );
 const wallEnabled = computed(() => Boolean(resolvedWall.value?.enabled || resolvedWall.value?.Enabled));
+const replayTracks = computed(() => resolvedTracks.value.length > 0);
 
 function opinionOf(a: Record<string, unknown>) {
   const id = String(field(a, 'ActivityInstanceId', 'activityInstanceId', 'Id', 'id') || '').trim();
@@ -83,6 +145,57 @@ function activityTimelineType(a: Record<string, unknown>) {
   if (st === 6 || st === 7) return 'warning';
   return 'info';
 }
+
+function kindOf(t: Record<string, unknown>) {
+  return String(field(t, 'TrackKind', 'trackKind') || 'Transition').trim() || 'Transition';
+}
+
+function verbOf(t: Record<string, unknown>) {
+  return String(field(t, 'VerbId', 'verbId') || '').trim();
+}
+
+function hopOf(t: Record<string, unknown>) {
+  const raw = field(t, 'TransitionType', 'transitionType');
+  if (raw === null || raw === undefined || raw === '') return '';
+  return String(raw);
+}
+
+function trackTitle(t: Record<string, unknown>) {
+  const kind = kindOf(t);
+  const verb = verbOf(t);
+  const hop = hopOf(t);
+  const kindLabel = KIND_LABEL[kind.toLowerCase()] || kind;
+  const verbLabel = verb ? VERB_LABEL[verb.toLowerCase()] || verb : '';
+  const hopLabel = hop ? HOP_LABEL[hop.toLowerCase()] || HOP_LABEL[hop] || hop : '';
+  const fromName = String(field(t, 'FromActName', 'fromActName') || field(t, 'FromActId', 'fromActId') || '');
+  const toName = String(field(t, 'ToActName', 'toActName') || field(t, 'ToActId', 'toActId') || '');
+  const route = hop && fromName && toName && fromName !== toName ? `${fromName} → ${toName}` : fromName || toName;
+  return [kindLabel, verbLabel || hopLabel, route].filter(Boolean).join(' · ');
+}
+
+function trackTimelineType(t: Record<string, unknown>) {
+  const hop = hopOf(t).toLowerCase();
+  if (hop === '2' || hop === '4' || hop === '8' || hop === '14' || hop === 'withdrawed' || hop === 'sendback' || hop === 'reversed' || hop === 'backward')
+    return 'warning';
+  if (kindOf(t).toLowerCase() === 'lifecycle') return 'danger';
+  if (kindOf(t).toLowerCase() === 'assignee' || kindOf(t).toLowerCase() === 'copyto') return 'primary';
+  return 'success';
+}
+
+function targetsOf(t: Record<string, unknown>) {
+  const raw = String(field(t, 'TargetsJson', 'targetsJson') || '').trim();
+  if (!raw) return '';
+  try {
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return '';
+    return arr
+      .map((x) => String(x?.userName || x?.UserName || x?.userId || x?.UserId || '').trim())
+      .filter(Boolean)
+      .join('、');
+  } catch {
+    return '';
+  }
+}
 </script>
 
 <template>
@@ -97,7 +210,40 @@ function activityTimelineType(a: Record<string, unknown>) {
       class="sf-record-panel__next-hint"
       :title="resolvedHint"
     />
-    <ElTimeline v-if="resolvedInstances.length">
+    <ElTimeline v-if="replayTracks">
+      <ElTimelineItem
+        v-for="t in resolvedTracks"
+        :key="String(field(t, 'TrackId', 'trackId', 'Id', 'id'))"
+        :timestamp="formatTime(field(t, 'CreatedDateTime', 'createdDateTime'))"
+        placement="top"
+        :type="trackTimelineType(t)"
+      >
+        <div class="sf-record-panel__tl-title">
+          {{ trackTitle(t) }}
+          <ElTag size="small" effect="plain">{{ KIND_LABEL[kindOf(t).toLowerCase()] || kindOf(t) }}</ElTag>
+        </div>
+        <div class="sf-record-panel__tl-sub">
+          <span v-if="field(t, 'CreatedUserName', 'createdUserName')">
+            {{ field(t, 'CreatedUserName', 'createdUserName') }}
+          </span>
+          <span v-if="targetsOf(t)"> · 接收 {{ targetsOf(t) }}</span>
+          <span v-if="field(t, 'Source', 'source')"> · {{ field(t, 'Source', 'source') }}</span>
+        </div>
+        <div v-if="field(t, 'Msg', 'msg')" class="sf-record-panel__tl-opinion">
+          {{ field(t, 'Msg', 'msg') }}
+        </div>
+        <div v-if="field(t, 'SignPicUrl', 'signPicUrl')" class="sf-record-panel__tl-sign">
+          签名：
+          <ElImage
+            class="sf-record-panel__tl-sign-img"
+            :src="signDisplayUrl(String(field(t, 'SignPicUrl', 'signPicUrl') || ''))"
+            :preview-src-list="[signDisplayUrl(String(field(t, 'SignPicUrl', 'signPicUrl') || ''))]"
+            fit="contain"
+          />
+        </div>
+      </ElTimelineItem>
+    </ElTimeline>
+    <ElTimeline v-else-if="resolvedInstances.length">
       <ElTimelineItem
         v-for="a in resolvedInstances"
         :key="String(field(a, 'ActivityInstanceId', 'activityInstanceId', 'Id', 'id'))"
@@ -132,7 +278,7 @@ function activityTimelineType(a: Record<string, unknown>) {
         </div>
       </ElTimelineItem>
     </ElTimeline>
-    <ElEmpty v-else-if="!selfLoading" description="暂无活动记录" :image-size="72" />
+    <ElEmpty v-else-if="!selfLoading" description="暂无办理痕迹" :image-size="72" />
   </div>
 </template>
 

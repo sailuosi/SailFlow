@@ -95,6 +95,25 @@ namespace sailflow.lanes
                     ctx.TaskId,
                     SuccessEvent);
                 OnFireFlowHook(hookCtx, SuccessEvent);
+
+                var verbId = Operation.ToString();
+                if (Context?.Conditions != null
+                    && Context.Conditions.TryGetValue(TrackContextKeys.VerbId, out var hostVerb)
+                    && !string.IsNullOrWhiteSpace(hostVerb))
+                    verbId = hostVerb.Trim();
+                else if (Context?.DynamicVariables != null
+                    && Context.DynamicVariables.TryGetValue(TrackContextKeys.VerbId, out var dynVerb)
+                    && !string.IsNullOrWhiteSpace(dynVerb))
+                    verbId = dynVerb.Trim();
+
+                CommandTrackWriter.Write(
+                    Sail,
+                    Kit,
+                    Context,
+                    ctx.ProcessInstanceId,
+                    ctx.ActivityInstance,
+                    TrackKinds.Lifecycle,
+                    verbId);
                 }
             }
             catch (Exception e)

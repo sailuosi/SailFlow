@@ -158,6 +158,24 @@ public sealed class EngineTableAssertor : IScenarioAssertor
             }
         }
 
+        if (expect.Tracks is { CommandVerbs.Count: > 0 } commandTracks)
+        {
+            var actual = snapshot.CommandTrackVerbs.Select(NormalizeVerb).ToList();
+            var expected = commandTracks.CommandVerbs.Select(NormalizeVerb).ToList();
+            var match = string.Equals(commandTracks.Match, "exact", StringComparison.OrdinalIgnoreCase)
+                ? actual.SequenceEqual(expected, StringComparer.OrdinalIgnoreCase)
+                : IsOrderedSubtree(actual, expected);
+            if (!match)
+            {
+                failures.Add(new AssertFailure
+                {
+                    Path = "expect.tracks.commandVerbs",
+                    Expected = string.Join(",", expected) + $" ({commandTracks.Match})",
+                    Actual = string.Join(",", actual)
+                });
+            }
+        }
+
         if (expect.LogContains is { Count: > 0 })
         {
             var logs = snapshot.LogLines ?? [];

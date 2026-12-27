@@ -59,6 +59,11 @@
   "expect": {
     "processInstance": { "status": "completed" },
     "openTasks": { "count": 0 },
+    "tracks": {
+      "match": "orderedSubtree",
+      "verbs": ["forward", "reversed"],
+      "commandVerbs": ["lifecycle:terminate"]
+    },
     "stepOutcomes": [
       { "stepId": "s4", "success": false }
     ],

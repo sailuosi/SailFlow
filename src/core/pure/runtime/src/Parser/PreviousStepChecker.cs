@@ -295,11 +295,11 @@ namespace sailflow.runtime.Parser
         {
             hasPassedGatewayNode = false;
             var tim = Sail.ManagerFactory.Transitions;
-            var transitionList = kit != null
+            var transitionList = TrackKinds.GraphTracks(kit != null
                 ? tim.GetTransitionInstanceListByProcessInstance(
-                    kit, runningNode.BizPK, runningNode.ProcessId, runningNode.ProcessInstanceId).ToList()
+                    kit, runningNode.BizPK, runningNode.ProcessId, runningNode.ProcessInstanceId)
                 : tim.GetTransitionInstanceListByProcessInstance(
-                    runningNode.BizPK, runningNode.ProcessId, runningNode.ProcessInstanceId).ToList();
+                    runningNode.BizPK, runningNode.ProcessId, runningNode.ProcessInstanceId)).ToList();
 
             string backSrcActivityInstanceId = null;
             if (isLookUpBackSource == true)
