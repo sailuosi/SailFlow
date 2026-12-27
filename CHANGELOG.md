@@ -15,6 +15,7 @@
 
 ### doc
 
+- 新增并修订 [theme/专题-轨迹.md](./doc/sail/theme/专题-轨迹.md)：拍板时光机以 `sf_track` 为唯一权威；`TrackKind` 与 Lane 同口径（`Transition` / `Assignee` / `Lifecycle`，另 `Copyto` / `Opinion`），分类不加列。图读取只认带 `TransitionType` 的连线语义，加签等流转族无边行不当边。引擎尚未按本稿改。
 - 首页 README 收成简介、安装、架构、办理特点与动词明细；修好转贴后断裂的链接、代码块与目录树，去掉前后两段重复介绍。原「核心能力一览」十项及分节表述保留。
 
 ### tests/scenario

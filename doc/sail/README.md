@@ -78,6 +78,7 @@ dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
 | [专题-主键与设计键发号契约.md](./theme/专题-主键与设计键发号契约.md) | **P0+P1 已落地**：`ISailIdSource` / `SailId` AutoKey + BPMN codec |
 | [专题-办理人权重与委托体系.md](./theme/专题-办理人权重与委托体系.md) | Weight / EffectiveWeight / 委托代批；与转办·委派划界 |
 | [专题-节点实例与任务.md](./theme/专题-节点实例与任务.md) | ActInstance ↔ Task 职责、基数、主/子与 OA 原语落库 |
+| [专题-轨迹.md](./theme/专题-轨迹.md) | **口径已拍板，引擎未改**：时光机以 `sf_track` 为权威；Kind 与 Lane 同口径 |
 | [专题-并行汇聚.md](./theme/专题-并行汇聚.md) | **P2 已接线**：指定支 branches；设计器双相位 UI；JoinPolicy / cancelRemaining / EOr |
 | [专题-汇聚离开后迟到令牌.md](./theme/专题-汇聚离开后迟到令牌.md) | **已落地**：三策略 + ContinueForward 静默；DB/真人 E2E 属测试 backlog |
 | [专题-Task办理主体.md](./theme/专题-Task办理主体.md) | Task 多维办理主体：SignKind+SignId；精确人 vs 模糊部门/角色/池 |
