@@ -1,3 +1,5 @@
+import { formatTimeMinute } from './formatTime';
+
 export type SailWorkbenchTreeProcess = {
   processId: string;
   processName: string;
@@ -76,5 +78,5 @@ export function workbenchField(row: Record<string, unknown> | null | undefined, 
 export function workbenchTime(row: Record<string, unknown> | null | undefined, ...keys: string[]) {
   const raw = workbenchField(row, ...keys);
   if (!raw) return '-';
-  return raw.replace('T', ' ').slice(0, 16);
+  return formatTimeMinute(raw);
 }

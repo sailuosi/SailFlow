@@ -56,7 +56,7 @@ public class SailSurrogateResetService
 
         grantorId = grantorId.Trim();
         var result = new ResetResult();
-        var now = DateTime.UtcNow;
+        var now = _sail.Clock.Now;
         var rows = _surrogates.ListMineAll(grantorId);
         var notifyTargets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 

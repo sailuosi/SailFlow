@@ -233,7 +233,7 @@ namespace sailflow.data
 
             if (existProcessVariable != null)
             {
-                var now = DateTime.UtcNow;
+                var now = Sail.Clock.Now;
                 existProcessVariable.Value = entity.Value;
                 existProcessVariable.UpdatedDateTime = now;
                 if (string.IsNullOrWhiteSpace(existProcessVariable.ProcessId))
@@ -250,7 +250,7 @@ namespace sailflow.data
 
             // 新建：清空 Id，由 AutoKey=SailId 发号
             entity.ProcessVariableId = null;
-            entity.UpdatedDateTime = DateTime.UtcNow;
+            entity.UpdatedDateTime = Sail.Clock.Now;
             return Insert(kit, entity);
         }
 

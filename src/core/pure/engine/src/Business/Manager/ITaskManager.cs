@@ -132,17 +132,19 @@ public interface ITaskManager
     /// <param name="context">办理命令上下文；可空。</param>
     /// <param name="endType">结束类型短码；可空。</param>
     /// <param name="dualWriteTaskMsg">是否双写 Task.Msg；默认 true。批示权威以 Track 为准。</param>
+    /// <param name="completedAt">办结时间，取自方言时钟。</param>
     static void ApplyTaskEnd(
         TaskEntity task,
         TaskStateEnum taskState,
         FlowCommandContext context,
         string endType = null,
-        bool dualWriteTaskMsg = true)
+        bool dualWriteTaskMsg = true,
+        DateTime completedAt = default)
     {
         if (task == null)
             return;
         task.TaskState = (byte)taskState;
-        task.CompletedAt = DateTime.UtcNow;
+        task.CompletedAt = completedAt == default ? DateTime.UtcNow : completedAt;
         if (context != null)
         {
             task.EndedUserId = context.UserId;

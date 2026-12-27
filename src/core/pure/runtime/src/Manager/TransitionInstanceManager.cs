@@ -68,7 +68,7 @@ namespace sailflow.data
                 ConditionParsedResult = conditionParseResult,
                 CreatedUserId = context?.UserId,
                 CreatedUserName = context?.UserName,
-                CreatedDateTime = DateTime.UtcNow,
+                CreatedDateTime = Sail.Clock.Now,
                 TrackKind = TrackKinds.Transition,
                 TaskId = context?.TaskId
             };
@@ -481,7 +481,7 @@ namespace sailflow.data
                 ConditionParsedResult = null,
                 CreatedUserId = context?.UserId,
                 CreatedUserName = context?.UserName,
-                CreatedDateTime = DateTime.UtcNow,
+                CreatedDateTime = Sail.Clock.Now,
                 TrackKind = TrackKinds.Opinion,
                 TaskId = context?.TaskId,
                 GroupKey = groupKey.Trim(),

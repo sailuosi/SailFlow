@@ -67,7 +67,7 @@ public static class SailLegacyAssigneeXmlRepair
             if (row == null || !TryRepair(row.XmlContent, out var repaired))
                 continue;
             row.XmlContent = repaired;
-            row.UpdatedDateTime = DateTime.UtcNow;
+            row.UpdatedDateTime = DateTime.Now;
             repo.Update(row);
             n++;
         }

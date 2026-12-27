@@ -70,8 +70,8 @@ public sealed class SailNodePolicyTimeoutStampHook(SailClient sail) : FlowHookBa
             return;
 
         var activated = ctx.EventType == EventFireTypeEnum.OnActivityReady
-            ? DateTime.UtcNow
-            : (inst.CreatedDateTime ?? DateTime.UtcNow);
+            ? sail.Clock.Now
+            : (inst.CreatedDateTime ?? sail.Clock.Now);
         var due = SailNodePolicyTimeout.ComputeOverdue(activated, policy);
         if (due == null) return;
 
@@ -99,7 +99,7 @@ public sealed class SailNodePolicyTimeoutStampHook(SailClient sail) : FlowHookBa
             return;
 
         // 转办/委托新人、重开席：从可办时刻起算。普通创建仍与已有截止取更严。
-        var activated = DateTime.UtcNow;
+        var activated = sail.Clock.Now;
         var due = SailNodePolicyTimeout.ComputeOverdue(activated, policy);
         if (due == null) return;
 

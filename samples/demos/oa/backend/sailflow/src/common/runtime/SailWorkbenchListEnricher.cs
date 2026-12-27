@@ -106,6 +106,7 @@ public static class SailWorkbenchListEnricher
 
             var processMap = LoadProcessMap(kit);
             var categoryMap = LoadCategoryMap(kit);
+            var lastTrackAt = LoadLastTrackAt(kit, piIds);
 
             foreach (var row in rows)
             {
@@ -126,8 +127,16 @@ public static class SailWorkbenchListEnricher
                         row["StartUnitName"] = pi.StartUnitName;
                     if (pi.CreatedDateTime != null)
                         row["ProcessStartedAt"] = pi.CreatedDateTime;
-                    if (pi.UpdatedDateTime != null)
-                        row["LastHandledAt"] = pi.UpdatedDateTime;
+                    var lastAt = LatestTime(
+                        pi.UpdatedDateTime,
+                        GetTime(row, "ActiveAt"),
+                        GetTime(row, "SendAt"),
+                        GetTime(row, "CompletedAt"),
+                        !string.IsNullOrWhiteSpace(piId) && lastTrackAt.TryGetValue(piId!, out var trackAt)
+                            ? trackAt
+                            : null);
+                    if (lastAt != null)
+                        row["LastHandledAt"] = lastAt;
                     if (string.IsNullOrWhiteSpace(GetStr(row, "ProcessId"))
                         && !string.IsNullOrWhiteSpace(pi.ProcessId))
                         row["ProcessId"] = pi.ProcessId;
@@ -207,6 +216,48 @@ public static class SailWorkbenchListEnricher
         var ver = string.IsNullOrWhiteSpace(version) ? "1" : version.Trim();
         if (map.TryGetValue($"{id}|{ver}", out var hit)) return hit;
         return map.TryGetValue($"{id}|*", out var any) ? any : null;
+    }
+
+    static Dictionary<string, DateTime> LoadLastTrackAt(SQLBuilder kit, HashSet<string> piIds)
+    {
+        var map = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var clip = kit.useClip();
+            clip.from<TrackEntity>(out var t);
+            foreach (var track in clip.select(t).queryList() ?? [])
+            {
+                if (track == null || string.IsNullOrWhiteSpace(track.ProcessInstanceId) || track.CreatedDateTime == null)
+                    continue;
+                var piId = track.ProcessInstanceId.Trim();
+                if (!piIds.Contains(piId)) continue;
+                if (!map.TryGetValue(piId, out var prev) || track.CreatedDateTime.Value > prev)
+                    map[piId] = track.CreatedDateTime.Value;
+            }
+        }
+        catch
+        {
+            /* 轨迹缺失时列表仍可用 */
+        }
+        return map;
+    }
+
+    static DateTime? GetTime(Dictionary<string, object?> row, string key)
+    {
+        if (!row.TryGetValue(key, out var v) || v == null || v is DBNull) return null;
+        if (v is DateTime dt) return dt;
+        return DateTime.TryParse(Convert.ToString(v), out var parsed) ? parsed : null;
+    }
+
+    static DateTime? LatestTime(params DateTime?[] values)
+    {
+        DateTime? max = null;
+        foreach (var v in values)
+        {
+            if (v == null) continue;
+            if (max == null || v.Value > max.Value) max = v;
+        }
+        return max;
     }
 
     static string? GetStr(Dictionary<string, object?> row, string key)

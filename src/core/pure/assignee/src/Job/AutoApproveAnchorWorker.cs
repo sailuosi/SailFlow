@@ -45,7 +45,7 @@ public sealed class AutoApproveAnchorWorker
         using (var claimKit = Sail.UseRunSQL())
         {
             claimKit.beginTransaction();
-            var now = DateTime.UtcNow;
+            var now = Sail.Clock.Now;
             om.ReclaimStaleProcessing(claimKit, now.AddSeconds(-Math.Max(Options.LeaseSeconds, 30)), now);
             claimed = om.TryClaimPending(
                 claimKit,

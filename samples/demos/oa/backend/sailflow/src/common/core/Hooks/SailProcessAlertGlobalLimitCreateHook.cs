@@ -23,7 +23,7 @@ public sealed class SailProcessAlertGlobalLimitCreateHook(SailClient sail) : Pro
         if (alert is not { HasGlobalLimit: true })
             return;
 
-        var started = ctx.Instance.CreatedDateTime ?? DateTime.UtcNow;
+        var started = ctx.Instance.CreatedDateTime ?? sail.Clock.Now;
         var due = SailWorkdayCalculator.AddLimitDays(
             started,
             alert.GlobalLimitDays!.Value,

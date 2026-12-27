@@ -83,7 +83,7 @@ public class SailSurrogateService
         if (row.StartAt.HasValue && row.EndAt.HasValue && row.StartAt.Value > row.EndAt.Value)
             throw new ArgumentException("开始时间不能晚于结束时间");
 
-        var now = DateTime.UtcNow;
+        var now = _sail.Clock.Now;
         row.GrantorId = grantorId;
         row.GrantorName = grantorName ?? row.GrantorName;
         if (!SailId.HasValue(row.ProcessId))
@@ -123,7 +123,7 @@ public class SailSurrogateService
         if (!string.Equals(row.GrantorId, grantorId, StringComparison.OrdinalIgnoreCase))
             throw new UnauthorizedAccessException("not your surrogate");
         row.Enabled = enabled ? 1 : 0;
-        row.UpdatedAt = DateTime.UtcNow;
+        row.UpdatedAt = _sail.Clock.Now;
         _sail.UseRunSQL().useRepo<SailSurrogateEntity>().Update(row);
         return true;
     }

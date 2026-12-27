@@ -186,14 +186,14 @@ public sealed class SailNodePolicyJobRunner
         List<TaskEntity> dueTasks;
         try
         {
-            var now = DateTime.UtcNow;
+            var now = sail.Clock.Now;
             var clip = sail.UseRunSQL().useClip();
             clip.from<TaskEntity>(out var t);
             clip.where(() => t.TaskState, (short)TaskStateEnum.Waiting);
             var waiting = clip.select(t).queryList() ?? new List<TaskEntity>();
             dueTasks = waiting
                 .Where(x => !string.IsNullOrWhiteSpace(x.TaskId))
-                .Where(x => x.DueAt.HasValue && ToUtc(x.DueAt.Value) <= now)
+                .Where(x => x.DueAt.HasValue && x.DueAt.Value <= now)
                 .Take(20)
                 .ToList();
 
@@ -250,10 +250,10 @@ public sealed class SailNodePolicyJobRunner
         if (!task.DueAt.HasValue)
         {
             var span = SailNodePolicyTimeout.ToTimeSpan(policy.TimeDuration, policy.TimeUnit);
-            if (span == null || !IsLegacyTaskDue(task, act, span.Value))
+            if (span == null || !IsLegacyTaskDue(task, act, span.Value, sail.Clock.Now))
                 return;
         }
-        else if (ToUtc(task.DueAt.Value) > DateTime.UtcNow)
+        else if (task.DueAt.Value > sail.Clock.Now)
         {
             return;
         }
@@ -375,17 +375,12 @@ public sealed class SailNodePolicyJobRunner
         return false;
     }
 
-    static bool IsLegacyTaskDue(TaskEntity task, ActivityInstanceEntity act, TimeSpan span)
+    static bool IsLegacyTaskDue(TaskEntity task, ActivityInstanceEntity act, TimeSpan span, DateTime now)
     {
-        var created = task.ActiveAt ?? task.CreatedDateTime ?? act.CreatedDateTime ?? DateTime.UtcNow;
-        var dueAt = ToUtc(created).Add(span);
-        return dueAt <= DateTime.UtcNow;
+        var created = task.ActiveAt ?? task.CreatedDateTime ?? act.CreatedDateTime ?? now;
+        var dueAt = created.Add(span);
+        return dueAt <= now;
     }
-
-    static DateTime ToUtc(DateTime value) =>
-        value.Kind == DateTimeKind.Unspecified
-            ? DateTime.SpecifyKind(value, DateTimeKind.Utc)
-            : value.ToUniversalTime();
 
     void Remind(
         SailClient sail,

@@ -76,7 +76,7 @@ public sealed class SailProcessAlertJobWorker(
         var rows = clip.select(pi).queryList()?.ToList() ?? new List<ProcessInstanceEntity>();
         if (rows.Count == 0) return;
 
-        var now = DateTime.UtcNow;
+        var now = sail.Clock.Now;
         foreach (var ins in rows)
         {
             if (ct.IsCancellationRequested) break;
@@ -108,7 +108,7 @@ public sealed class SailProcessAlertJobWorker(
         SailProcessAlertDto alert,
         DateTime nowUtc)
     {
-        var started = ToUtc(ins.CreatedDateTime) ?? nowUtc;
+        var started = ins.CreatedDateTime ?? nowUtc;
         var age = nowUtc - started;
 
         if (string.Equals(alert.RemindMode, "fixed", StringComparison.OrdinalIgnoreCase)
@@ -142,7 +142,7 @@ public sealed class SailProcessAlertJobWorker(
         // 全局时限：实例 DueAt 到期 → 超期通知（与小时超期共用 overdue 去重；不终止流程）
         if (alert.HasGlobalLimit)
         {
-            var dueUtc = ToUtc(ins.DueAt)
+            var dueUtc = ins.DueAt
                          ?? SailWorkdayCalculator.AddLimitDays(
                              started,
                              alert.GlobalLimitDays!.Value,
@@ -237,11 +237,11 @@ public sealed class SailProcessAlertJobWorker(
         DateTime? max = null;
         foreach (var row in done)
         {
-            var at = ToUtc(row.CompletedAt) ?? ToUtc(row.UpdatedDateTime);
+            var at = row.CompletedAt ?? row.UpdatedDateTime;
             if (at == null) continue;
             if (max == null || at > max) max = at;
         }
-        return max ?? ToUtc(ins.UpdatedDateTime);
+        return max ?? ins.UpdatedDateTime;
     }
 
     void TryFire(SQLBuilder kit, string processInstanceId, string kind, Func<string> action)
@@ -271,18 +271,9 @@ public sealed class SailProcessAlertJobWorker(
             ProcessInstanceId = SailId.Parse(processInstanceId),
             Kind = kind,
             FireKey = kind,
-            FiredAt = DateTime.UtcNow,
+            FiredAt = DateTime.Now,
             Remark = remark
         });
-    }
-
-    static DateTime? ToUtc(DateTime? value)
-    {
-        if (value == null) return null;
-        var v = value.Value;
-        return v.Kind == DateTimeKind.Unspecified
-            ? DateTime.SpecifyKind(v, DateTimeKind.Utc)
-            : v.ToUniversalTime();
     }
 
     sealed class ConcurrentXmlCache

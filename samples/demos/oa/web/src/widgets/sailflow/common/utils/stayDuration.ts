@@ -1,9 +1,9 @@
 /** 停留时长友好文案：只升到当前量级，满月后不再带小时。 */
 
+import { parseApiTime } from './formatTime';
+
 export function parseStayTime(value: unknown): Date | null {
-  if (value == null || value === '') return null;
-  const d = value instanceof Date ? value : new Date(String(value));
-  return Number.isNaN(d.getTime()) ? null : d;
+  return parseApiTime(value);
 }
 
 export function formatStayDuration(from: unknown, now: Date = new Date()): string {

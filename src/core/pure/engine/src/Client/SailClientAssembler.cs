@@ -65,6 +65,7 @@ public static class SailClientAssembler
         Require(client.Config != null, nameof(client.Config));
         Require(client.Dialect.DbFactory != null, "Dialect.DbFactory");
         Require(client.Dialect.Event != null, "Dialect.Event");
+        Require(client.Dialect.Clock != null, "Dialect.Clock");
     }
 
     private static void Require(bool condition, string name)

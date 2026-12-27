@@ -51,7 +51,7 @@ namespace sailflow.data.Lifecycle
         {
             var opts = Options;
             var limit = batchSize ?? opts.ArchiveBatchSize;
-            var now = nowUtc ?? DateTime.UtcNow;
+            var now = nowUtc ?? Sail.Clock.Now;
             var cutoff = now.AddDays(-Math.Max(0, opts.ArchiveRetentionDays));
 
             List<ProcessInstanceEntity> candidates;

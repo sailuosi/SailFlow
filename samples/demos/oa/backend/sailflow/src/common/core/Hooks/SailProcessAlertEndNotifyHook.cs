@@ -127,7 +127,7 @@ public sealed class SailProcessAlertEndNotifyHook : BestEffortFlowHookBase<SailP
                 ProcessInstanceId = SailId.Parse(payload.ProcessInstanceId),
                 Kind = SailProcessAlertKinds.NotifyStarter,
                 FireKey = SailProcessAlertKinds.NotifyStarter,
-                FiredAt = DateTime.UtcNow,
+                FiredAt = _sail.Clock.Now,
                 Remark = "notify_starter"
             });
         }

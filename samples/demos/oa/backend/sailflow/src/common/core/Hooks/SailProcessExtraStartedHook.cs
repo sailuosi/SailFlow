@@ -95,7 +95,7 @@ public sealed class SailProcessExtraStartedHook(SailClient sail) : FlowHookBase
         if (exist != null && !string.IsNullOrWhiteSpace(exist.ProcessVariableId))
         {
             exist.Value = value;
-            exist.UpdatedDateTime = DateTime.UtcNow;
+            exist.UpdatedDateTime = DateTime.Now;
             wf.SaveProcessVariable(kit, exist);
             return;
         }
@@ -108,7 +108,7 @@ public sealed class SailProcessExtraStartedHook(SailClient sail) : FlowHookBase
             ProcessInstanceId = ctx.ProcessInstanceId,
             Name = name,
             Value = value,
-            UpdatedDateTime = DateTime.UtcNow
+            UpdatedDateTime = DateTime.Now
         });
     }
 }

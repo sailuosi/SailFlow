@@ -127,7 +127,7 @@ public sealed class SailProcessExtraCreateHook(SailClient sail) : ProcessInstanc
         clip.where(() => s.ProcessId, SailId.Parse(processId));
         clip.where(() => s.Bucket, bucket);
         var row = clip.select(s).queryList().FirstOrDefault();
-        var now = DateTime.UtcNow;
+        var now = DateTime.Now;
         int seq;
         if (row == null)
         {

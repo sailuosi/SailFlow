@@ -33,6 +33,7 @@
 
 ### tests/sailflow.engine.tests
 
+- 方言时钟单测：默认仍是 UTC；挂 runtime 的 `LocalSailClock` 后新任务 `ActiveAt` 的小时与本地一致；重挂时钟后仓储包装跟新实现。
 - Leave 单测覆盖同活动先 Refused 再 Agreed、先 Agreed 再 Refused；`LeaveSeatProjector` 优先读任务席位。
 - 补 Pick 按 `AssigneeRole` 分席、无戳旧袋全进主办、未知值不收录；以及 AndSplitMI 主办过滤：混合打戳袋只留主办，无戳旧袋原样保留。
 
@@ -47,6 +48,7 @@
 
 ### samples/demos/oa
 
+- OA 宿主挂 `UseLocalClock()`，运转写入、超时扫描、委托窗与办理台比较改走 `DateTime.Now`。待办卡片时间与停留时长按本地墙钟解析；接口若带 `Z` 或偏移则先换成绝对时刻。最近办理时间取实例更新、当前待办激活/发送与最近轨迹中的最晚值。存量 UTC 运转时间需按 [`samples/demos/oa/doc/clock-local.md`](./samples/demos/oa/doc/clock-local.md) 手工加 8 小时，不在启动或请求路径自动改库。
 - OA 增加五套氛围皮肤（海军雾、晨雾蓝、暖沙金、青瓷、暮紫）：左栏底部工具栏在消息图标后放衣服皮肤按钮，打开配色稿预览，点应用后整站换氛围底、背景纹样和主色；各页 formcard 标题改为方案 A 通栏，带洗色与底纹。选择写入本地，刷新后仍在。
 - 新增页面主标题栏 HTML 对照稿：现行 formcard 与通栏分割、模块徽章、路径眉题、状态同行、工具分层五套方案，可切换流程模板中心、流程设计、我的待办、回调死信和浅色/深色，便于选定后再改各页标题。
 - 主标题栏选定方案 A 后补配色妆点稿：按现页微透玻璃卡，给出海军雾、晨雾蓝、暖沙金、青瓷、暮紫五套；整页铺氛围色和背景纹样，标题栏带洗色与底纹，可切换样页与深色。

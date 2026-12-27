@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using mooSQL.data;
 using sailflow.data;
+using sailflow.hosting;
 using sailflow.storage;
 using sailflow.utils;
 
@@ -15,6 +16,19 @@ namespace sailflow.data.Storage;
 /// </summary>
 public class DefaultProcessInstanceStorage : IProcessInstanceStorage
 {
+    readonly ISailClock _clock;
+
+    /// <summary>使用默认 UTC 时钟。</summary>
+    public DefaultProcessInstanceStorage() : this(StorageUtcSailClock.Instance)
+    {
+    }
+
+    /// <summary>使用指定时钟。</summary>
+    public DefaultProcessInstanceStorage(ISailClock clock)
+    {
+        _clock = clock ?? StorageUtcSailClock.Instance;
+    }
+
     public virtual ProcessInstanceEntity GetById(SQLBuilder kit, string processInstanceId)
     {
         if (kit == null)
@@ -75,7 +89,7 @@ public class DefaultProcessInstanceStorage : IProcessInstanceStorage
         var clip = kit.useClip();
         clip.setTable<ProcessInstanceEntity>(out var pi)
             .set(() => pi.ProcessState, newState)
-            .set(() => pi.UpdatedDateTime, DateTime.UtcNow)
+            .set(() => pi.UpdatedDateTime, _clock.Now)
             .where(() => pi.ProcessInstanceId, processInstanceId.Trim());
 
         if (expectedCurrentStates != null && expectedCurrentStates.Count > 0)
@@ -131,7 +145,7 @@ public class DefaultProcessInstanceStorage : IProcessInstanceStorage
         clip.setTable<ProcessInstanceEntity>(out var pi)
             .set(() => pi.ProcessState, (short)ProcessStateEnum.Discarded)
             .set(() => pi.RecordStatusInvalid, (byte)1)
-            .set(() => pi.UpdatedDateTime, DateTime.UtcNow)
+            .set(() => pi.UpdatedDateTime, _clock.Now)
             .set(() => pi.UpdatedUserId, updatedUserId)
             .set(() => pi.UpdatedUserName, updatedUserName)
             .where(() => pi.BizPK, bizPK)

@@ -28,7 +28,7 @@ public sealed class HookOutboxAutoApproveAnchorStore : IAutoApproveAnchorStore
                 kit.beginTransaction();
 
             var mgr = sail.ManagerFactory.HookOutbox;
-            var now = DateTime.UtcNow;
+            var now = sail.Clock.Now;
             foreach (var a in anchors)
             {
                 mgr.InsertPending(kit, new HookOutboxEntity

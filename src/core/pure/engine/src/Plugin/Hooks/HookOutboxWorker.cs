@@ -54,7 +54,7 @@ namespace sailflow.hooks
                 claimKit.beginTransaction();
                 try
                 {
-                    var now = DateTime.UtcNow;
+                    var now = Sail.Clock.Now;
                     var staleBefore = now.AddSeconds(-Options.ProcessingStaleSeconds);
                     om.ReclaimStaleProcessing(claimKit, staleBefore, now);
                     claimed = om.TryClaimPending(
@@ -114,7 +114,7 @@ namespace sailflow.hooks
             using (var claimKit = Sail.UseRunSQL())
             {
                 claimKit.beginTransaction();
-                var now = DateTime.UtcNow;
+                var now = Sail.Clock.Now;
                 om.ReclaimStaleProcessing(
                     claimKit,
                     now.AddSeconds(-Options.ProcessingStaleSeconds),

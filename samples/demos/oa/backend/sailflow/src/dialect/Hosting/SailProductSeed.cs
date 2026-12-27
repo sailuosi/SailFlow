@@ -167,7 +167,7 @@ public static class SailProductSeed
             Tip = tip,
             Description = $"种子边：{bizKey} → {processKey}；可在「发起绑定」管理页调整。",
             Remark = "seed",
-            UpdatedAt = DateTime.UtcNow
+            UpdatedAt = DateTime.Now
         });
         return 1;
     }
@@ -203,7 +203,7 @@ public static class SailProductSeed
             Tip = "合同草稿提交审批",
             Description = "种子边：CrmDeal → CRM_DEAL；可在「发起绑定」管理页调整。",
             Remark = "seed",
-            UpdatedAt = DateTime.UtcNow
+            UpdatedAt = DateTime.Now
         });
         return 1;
     }
@@ -239,7 +239,7 @@ public static class SailProductSeed
             Tip = "回款草稿提交审批",
             Description = "种子边：CrmReceipt → CRM_RECEIPT；可在「发起绑定」管理页调整。",
             Remark = "seed",
-            UpdatedAt = DateTime.UtcNow
+            UpdatedAt = DateTime.Now
         });
         return 1;
     }
@@ -282,7 +282,7 @@ public static class SailProductSeed
                 if (!string.IsNullOrWhiteSpace(repaired))
                 {
                     existing.XmlContent = repaired;
-                    existing.UpdatedDateTime = DateTime.UtcNow;
+                    existing.UpdatedDateTime = DateTime.Now;
                     repo.Update(existing);
                     return 1;
                 }
@@ -307,8 +307,8 @@ public static class SailProductSeed
             StartType = 0,
             EndType = 0,
             Description = "复杂流程联调种子（可删）",
-            CreatedDateTime = DateTime.UtcNow,
-            UpdatedDateTime = DateTime.UtcNow
+            CreatedDateTime = DateTime.Now,
+            UpdatedDateTime = DateTime.Now
         };
         if (!string.IsNullOrWhiteSpace(processDefId))
             entity.ProcessDefId = processDefId;
@@ -327,7 +327,7 @@ public static class SailProductSeed
             if (NeedsDiagramRepair(existing.XmlContent))
             {
                 existing.XmlContent = xml;
-                existing.UpdatedDateTime = DateTime.UtcNow;
+                existing.UpdatedDateTime = DateTime.Now;
                 repo.Update(existing);
                 return 1;
             }
@@ -349,7 +349,7 @@ public static class SailProductSeed
                 StartType = 0,
                 EndType = 0,
                 Description = "联调验收专用（可删）",
-                CreatedDateTime = DateTime.UtcNow
+                CreatedDateTime = DateTime.Now
             }
         });
     }
@@ -405,7 +405,7 @@ public static class SailProductSeed
             Name = "演示分类",
             SortOrder = 1,
             Remark = "种子：来自 sailflow.sqlite",
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.Now
         });
         return 1;
     }
@@ -430,7 +430,7 @@ public static class SailProductSeed
         form.FormId = string.IsNullOrWhiteSpace(form.FormId) ? FormId : form.FormId;
         form.FormCode = string.IsNullOrWhiteSpace(form.FormCode) ? FormCode : form.FormCode;
         form.Version ??= "1";
-        form.CreatedDate ??= DateTime.UtcNow;
+        form.CreatedDate ??= DateTime.Now;
         form.LastUpdatedDate ??= form.CreatedDate;
         kit.useRepo<FormEntity>().Insert(form);
         return 1;
@@ -456,7 +456,7 @@ public static class SailProductSeed
                 StartType = 0,
                 EndType = 0,
                 Description = "最小种子流程（可删）",
-                CreatedDateTime = DateTime.UtcNow
+                CreatedDateTime = DateTime.Now
             }
         });
     }
@@ -485,8 +485,8 @@ public static class SailProductSeed
                 XmlContent = xml,
                 Icon = "",
                 Description = "演示",
-                CreatedDateTime = DateTime.UtcNow,
-                UpdatedDateTime = DateTime.UtcNow
+                CreatedDateTime = DateTime.Now,
+                UpdatedDateTime = DateTime.Now
             }
         });
     }
@@ -518,7 +518,7 @@ public static class SailProductSeed
             StartDeptIds = "[]",
             ManagerUserIds = "[]",
             ExtraJson = DefaultExtraJson,
-            UpdatedAt = DateTime.UtcNow
+            UpdatedAt = DateTime.Now
         });
         return 1;
     }
@@ -557,8 +557,8 @@ public static class SailProductSeed
             TemplateContent = GetStr(root, "ff_template") ?? "{}",
             HTMLContent = GetStr(root, "ff_html") ?? "[]",
             Description = GetStr(root, "ff_description") ?? "",
-            CreatedDate = DateTime.UtcNow,
-            LastUpdatedDate = DateTime.UtcNow
+            CreatedDate = DateTime.Now,
+            LastUpdatedDate = DateTime.Now
         };
     }
 
@@ -574,8 +574,8 @@ public static class SailProductSeed
         HTMLContent =
             "[\"{\\\"type\\\":\\\"input\\\",\\\"field\\\":\\\"F9aqmwg7hka8abc\\\",\\\"title\\\":\\\"姓名\\\",\\\"info\\\":\\\"\\\",\\\"$required\\\":false,\\\"_fc_id\\\":\\\"id_F320mwg7hka8acc\\\",\\\"name\\\":\\\"ref_Fiebmwg7hka8adc\\\",\\\"display\\\":true,\\\"hidden\\\":false,\\\"_fc_drag_tag\\\":\\\"input\\\"}\",\"{\\\"type\\\":\\\"input\\\",\\\"field\\\":\\\"F4vqmwg7hlfwaec\\\",\\\"title\\\":\\\"简介\\\",\\\"info\\\":\\\"\\\",\\\"$required\\\":false,\\\"props\\\":{\\\"type\\\":\\\"textarea\\\"},\\\"_fc_id\\\":\\\"id_Fxuumwg7hlfwafc\\\",\\\"name\\\":\\\"ref_Fx88mwg7hlfwagc\\\",\\\"display\\\":true,\\\"hidden\\\":false,\\\"_fc_drag_tag\\\":\\\"textarea\\\"}\",\"{\\\"type\\\":\\\"input\\\",\\\"field\\\":\\\"Flbimwg7hmm9ahc\\\",\\\"title\\\":\\\"意向\\\",\\\"info\\\":\\\"\\\",\\\"$required\\\":false,\\\"_fc_id\\\":\\\"id_F9s0mwg7hmm9aic\\\",\\\"name\\\":\\\"ref_F4bomwg7hmm9ajc\\\",\\\"display\\\":true,\\\"hidden\\\":false,\\\"_fc_drag_tag\\\":\\\"input\\\"}\"]",
         Description = "",
-        CreatedDate = DateTime.UtcNow,
-        LastUpdatedDate = DateTime.UtcNow
+        CreatedDate = DateTime.Now,
+        LastUpdatedDate = DateTime.Now
     };
 
     static string? GetStr(JsonElement root, string name) =>

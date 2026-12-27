@@ -577,7 +577,7 @@ namespace sailflow.service
                 kit =>
                 {
                     var n = Sail.Storages.GetRequired<IProcessInstanceStorage>()
-                        .CompleteJobTimerIfReady(kit, id, DateTime.UtcNow);
+                        .CompleteJobTimerIfReady(kit, id, Sail.Clock.Now);
                     if (n <= 0)
                     {
                         return new WfExecutedResult
@@ -622,7 +622,7 @@ namespace sailflow.service
                 kit =>
                 {
                     var n = Sail.Storages.GetRequired<IActivityInstanceStorage>()
-                        .CompleteJobTimerIfReady(kit, aiId, DateTime.UtcNow);
+                        .CompleteJobTimerIfReady(kit, aiId, Sail.Clock.Now);
                     if (n <= 0)
                     {
                         return new WfExecutedResult

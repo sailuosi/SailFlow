@@ -57,7 +57,7 @@ namespace sailflow.run{
                     Name = workflowVarName,
                     Value = value,
                     MediaType = MultiMediaTypeEnum.Text.ToString(),
-                    UpdatedDateTime = DateTime.UtcNow
+                    UpdatedDateTime = client.Clock.Now
                 };
                 pvm.SaveVariable(kit, processVariable);
             }

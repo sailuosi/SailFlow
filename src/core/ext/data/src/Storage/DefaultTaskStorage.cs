@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using mooSQL.data;
 using sailflow.data;
+using sailflow.hosting;
 using sailflow.storage;
 using sailflow.utils;
 
@@ -13,6 +14,19 @@ namespace sailflow.data.Storage;
 /// <summary>默认 <see cref="ITaskStorage"/>。</summary>
 public class DefaultTaskStorage : ITaskStorage
 {
+    readonly ISailClock _clock;
+
+    /// <summary>使用默认 UTC 时钟。</summary>
+    public DefaultTaskStorage() : this(StorageUtcSailClock.Instance)
+    {
+    }
+
+    /// <summary>使用指定时钟。</summary>
+    public DefaultTaskStorage(ISailClock clock)
+    {
+        _clock = clock ?? StorageUtcSailClock.Instance;
+    }
+
     static readonly short?[] OpenStates =
     {
         (short)TaskStateEnum.Waiting,
@@ -97,7 +111,7 @@ public class DefaultTaskStorage : ITaskStorage
         var clip = kit.useClip();
         clip.setTable<TaskEntity>(out var t)
             .set(() => t.TaskState, newState)
-            .set(() => t.UpdatedDateTime, DateTime.UtcNow)
+            .set(() => t.UpdatedDateTime, _clock.Now)
             .where(() => t.TaskId, taskId.Trim());
 
         if (!string.IsNullOrWhiteSpace(updatedUserId))
@@ -124,7 +138,7 @@ public class DefaultTaskStorage : ITaskStorage
         var clip = kit.useClip();
         clip.setTable<TaskEntity>(out var t)
             .set(() => t.TaskState, newState)
-            .set(() => t.UpdatedDateTime, DateTime.UtcNow)
+            .set(() => t.UpdatedDateTime, _clock.Now)
             .where(() => t.TaskId, taskId.Trim());
         if (expectedCurrentState != null)
             clip.where(() => t.TaskState, expectedCurrentState.Value);
@@ -152,7 +166,7 @@ public class DefaultTaskStorage : ITaskStorage
         var clip = kit.useClip();
         clip.setTable<TaskEntity>(out var t)
             .set(() => t.TaskState, (short)TaskStateEnum.Reading)
-            .set(() => t.UpdatedDateTime, DateTime.UtcNow)
+            .set(() => t.UpdatedDateTime, _clock.Now)
             .where(() => t.TaskId, taskId.Trim())
             .whereIn(() => t.TaskState, OpenStates);
 
@@ -185,7 +199,7 @@ public class DefaultTaskStorage : ITaskStorage
             .set(() => t.IsRead, (byte)0)
             .set(() => t.SendAt, sendAt)
             .set(() => t.ActiveAt, activeAt)
-            .set(() => t.UpdatedDateTime, DateTime.UtcNow)
+            .set(() => t.UpdatedDateTime, _clock.Now)
             .setToNull(() => t.CompletedAt)
             .setToNull(() => t.EndType)
             .setToNull(() => t.EndedUserId)
@@ -225,7 +239,7 @@ public class DefaultTaskStorage : ITaskStorage
         clip.setTable<TaskEntity>(out var t)
             .set(() => t.TaskState, newState)
             .set(() => t.CompletedAt, completedAt)
-            .set(() => t.UpdatedDateTime, DateTime.UtcNow)
+            .set(() => t.UpdatedDateTime, _clock.Now)
             .where(() => t.TaskId, taskId.Trim())
             .whereIn(() => t.TaskState, OpenStates);
 

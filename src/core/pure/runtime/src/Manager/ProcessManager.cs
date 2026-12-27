@@ -300,7 +300,7 @@ namespace sailflow.data
                 var originProcessId = entity.ProcessDefId;
 
                 entity.Version = newVersion;
-                entity.CreatedDateTime = System.DateTime.UtcNow;
+                entity.CreatedDateTime = Sail.Clock.Now;
                 // 新建版本：清空 Id，由 AutoKey=SailId 重新发号（勿沿用旧版 Id）
                 entity.ProcessDefId = null;
                 //升级主流程版本
@@ -415,7 +415,7 @@ namespace sailflow.data
                     entity.Version = "1";     //default version value;
                 }
                 entity.Status = 1;
-                entity.CreatedDateTime = DateTime.UtcNow;
+                entity.CreatedDateTime = Sail.Clock.Now;
                 processId = Insert(kit, entity);
                 kit.commit();
 
@@ -471,8 +471,8 @@ namespace sailflow.data
                     processEntity.Version = process.Version;
                     processEntity.Status = process.Status;
                     processEntity.XmlContent = process.XmlContent;
-                    processEntity.CreatedDateTime = DateTime.UtcNow;
-                    processEntity.UpdatedDateTime = DateTime.UtcNow;
+                    processEntity.CreatedDateTime = Sail.Clock.Now;
+                    processEntity.UpdatedDateTime = Sail.Clock.Now;
 
                     //数据库存储
                     //Insert into database
@@ -552,7 +552,7 @@ namespace sailflow.data
 
                         //数据库存储
                         //Update to database
-                        processEntity.UpdatedDateTime = DateTime.UtcNow;
+                        processEntity.UpdatedDateTime = Sail.Clock.Now;
                         Storage.Update(kit, processEntity);
                     }
                     else
@@ -566,8 +566,8 @@ namespace sailflow.data
                         processEntity.Version = entity.Version;
                         processEntity.Status = entity.Status;
                         processEntity.XmlContent = entity.XmlContent;
-                        processEntity.CreatedDateTime = DateTime.UtcNow;
-                        processEntity.UpdatedDateTime = DateTime.UtcNow;
+                        processEntity.CreatedDateTime = Sail.Clock.Now;
+                        processEntity.UpdatedDateTime = Sail.Clock.Now;
 
                         //数据库存储
                         processEntity.ProcessDefId = Storage.Insert(kit, processEntity);
@@ -613,7 +613,7 @@ namespace sailflow.data
                         processCollaboration.Version = "1";         //default version
                         processCollaboration.Status = 1;
                         processCollaboration.XmlContent = entity.XmlContent;
-                        processCollaboration.CreatedDateTime = DateTime.UtcNow;
+                        processCollaboration.CreatedDateTime = Sail.Clock.Now;
 
                         //插入Package流程
                         //Insert package process
@@ -636,7 +636,7 @@ namespace sailflow.data
                                 processParticipant.Version = "1";
                                 processParticipant.Status = 1;
                                 processParticipant.XmlContent = entity.XmlContent;
-                                processParticipant.CreatedDateTime = DateTime.UtcNow;
+                                processParticipant.CreatedDateTime = Sail.Clock.Now;
                                 Insert(kit, processParticipant);
                             }
                             else
@@ -653,7 +653,7 @@ namespace sailflow.data
                                 child.ProcessName = childName;
                                 child.ProcessCode = pool.Code;
                                 child.XmlContent = entity.XmlContent;
-                                child.UpdatedDateTime = DateTime.UtcNow;
+                                child.UpdatedDateTime = Sail.Clock.Now;
                                 Update(kit, child);
                             }
                         }
@@ -698,7 +698,7 @@ namespace sailflow.data
                         packageDB.PackageType = (byte)PackageTypeEnum.Package;
                         packageDB.ProcessName = entity.ProcessName;
                         packageDB.XmlContent = entity.XmlContent;
-                        packageDB.UpdatedDateTime = DateTime.UtcNow;
+                        packageDB.UpdatedDateTime = Sail.Clock.Now;
                         Update(kit, packageDB);
 
                         foreach (var pool in poolProcessListClient)
@@ -717,7 +717,7 @@ namespace sailflow.data
                                 processChild.PackageId = packageDB.ProcessDefId;
                                 processChild.Version = packageDB.Version;
                                 processChild.XmlContent = entity.XmlContent;
-                                processChild.CreatedDateTime = DateTime.UtcNow;
+                                processChild.CreatedDateTime = Sail.Clock.Now;
                                 Insert(kit, processChild);
                             }
                             else
@@ -728,7 +728,7 @@ namespace sailflow.data
                                 child.ProcessName = pool.Name;
                                 child.ProcessCode = pool.Code;
                                 child.XmlContent = entity.XmlContent;
-                                child.UpdatedDateTime = DateTime.UtcNow;
+                                child.UpdatedDateTime = Sail.Clock.Now;
                                 Update(kit, child);
                             }
                         }

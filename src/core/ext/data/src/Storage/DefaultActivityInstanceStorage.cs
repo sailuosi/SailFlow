@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using mooSQL.data;
 using sailflow.data;
+using sailflow.hosting;
 using sailflow.storage;
 using sailflow.utils;
 
@@ -13,6 +14,19 @@ namespace sailflow.data.Storage;
 /// <summary>默认 <see cref="IActivityInstanceStorage"/>。</summary>
 public class DefaultActivityInstanceStorage : IActivityInstanceStorage
 {
+    readonly ISailClock _clock;
+
+    /// <summary>使用默认 UTC 时钟。</summary>
+    public DefaultActivityInstanceStorage() : this(StorageUtcSailClock.Instance)
+    {
+    }
+
+    /// <summary>使用指定时钟。</summary>
+    public DefaultActivityInstanceStorage(ISailClock clock)
+    {
+        _clock = clock ?? StorageUtcSailClock.Instance;
+    }
+
     static readonly short[] DefaultOpenStates =
     {
         (short)ActivityStateEnum.Ready,
@@ -385,7 +399,7 @@ public class DefaultActivityInstanceStorage : IActivityInstanceStorage
         var clip = kit.useClip();
         clip.setTable<ActivityInstanceEntity>(out var ai)
             .set(() => ai.ActivityState, newState)
-            .set(() => ai.UpdatedDateTime, DateTime.UtcNow)
+            .set(() => ai.UpdatedDateTime, _clock.Now)
             .where(() => ai.ActivityInstanceId, activityInstanceId.Trim());
 
         if (expectedCurrentState.HasValue)
@@ -417,7 +431,7 @@ public class DefaultActivityInstanceStorage : IActivityInstanceStorage
         clip.setTable<ActivityInstanceEntity>(out var ai)
             .set(() => ai.ActivityState, newState)
             .set(() => ai.EndedDateTime, endedDateTime)
-            .set(() => ai.UpdatedDateTime, DateTime.UtcNow)
+            .set(() => ai.UpdatedDateTime, _clock.Now)
             .where(() => ai.ActivityInstanceId, activityInstanceId.Trim())
             .whereIn(() => ai.ActivityState, EndableOpenStates.Cast<short?>().ToArray());
 
@@ -450,7 +464,7 @@ public class DefaultActivityInstanceStorage : IActivityInstanceStorage
         var clip = kit.useClip();
         clip.setTable<ActivityInstanceEntity>(out var ai)
             .set(() => ai.ActivityState, (short)ActivityStateEnum.Cancelled)
-            .set(() => ai.UpdatedDateTime, DateTime.UtcNow)
+            .set(() => ai.UpdatedDateTime, _clock.Now)
             .where(() => ai.ActivityInstanceId, activityInstanceId.Trim())
             .whereIn(() => ai.ActivityState, DefaultOpenStates.Cast<short?>().ToArray());
 
@@ -482,7 +496,7 @@ public class DefaultActivityInstanceStorage : IActivityInstanceStorage
         var clip = kit.useClip();
         clip.setTable<ActivityInstanceEntity>(out var ai)
             .set(() => ai.ActivityState, newState)
-            .set(() => ai.UpdatedDateTime, DateTime.UtcNow)
+            .set(() => ai.UpdatedDateTime, _clock.Now)
             .where(() => ai.MainActInstanceId, mainActivityInstanceId.Trim())
             .whereIn(() => ai.ActivityState, states.Select(s => (short?)s).ToArray());
 
@@ -508,7 +522,7 @@ public class DefaultActivityInstanceStorage : IActivityInstanceStorage
         var clip = kit.useClip();
         clip.setTable<ActivityInstanceEntity>(out var ai)
             .set(() => ai.TokensHad, nextTokensHad)
-            .set(() => ai.UpdatedDateTime, DateTime.UtcNow)
+            .set(() => ai.UpdatedDateTime, _clock.Now)
             .where(() => ai.ActivityInstanceId, activityInstanceId.Trim());
         if (previousTokensHad == null)
             clip.where(() => ai.TokensHad == null);

@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\src\core\pure\assignee\sailflow.assignee.csproj" />
     <ProjectReference Include="..\..\src\core\pure\join\sailflow.join.csproj" />
     <ProjectReference Include="..\..\src\core\pure\runtime\sailflow.runtime.csproj" />
+    <ProjectReference Include="..\..\src\core\ext\data\sailflow.data.csproj" />
     <ProjectReference Include="..\..\src\biz\host\sailflow.biz.csproj" />
   </ItemGroup>
 

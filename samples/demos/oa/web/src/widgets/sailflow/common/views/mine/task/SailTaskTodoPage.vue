@@ -154,6 +154,7 @@ import { querySailTodoList, querySailTodoTree } from '@sail/api/workbench';
 import { openSailTask } from '@sail/form-bind/openSailTask';
 import { personName } from '@sail/utils/personDisplay';
 import { hurryLabel } from '@sail/utils/rowPara';
+import { formatTimeMinute } from '@sail/utils/formatTime';
 
 defineOptions({ name: 'SailTaskTodoPage' });
 
@@ -202,7 +203,7 @@ function stayAt(row) {
 function formatTime(row, ...keys) {
   const raw = field(row, ...keys);
   if (!raw) return '-';
-  return raw.replace('T', ' ').slice(0, 16);
+  return formatTimeMinute(raw);
 }
 function pickNum(obj, ...keys) {
   for (const k of keys) {

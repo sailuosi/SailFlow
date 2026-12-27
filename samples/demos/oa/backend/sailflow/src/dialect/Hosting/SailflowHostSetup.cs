@@ -114,6 +114,7 @@ public static class SailflowHostSetup
         _ = sp.GetRequiredService<DBInsCash>();
         SailflowDefaults.DbPosition = dbPosition;
         var client = SailConfigBizExtensions.CreateBuilder(configuration)
+            .UseLocalClock()
             .UseBizJson()
             .UseBizRules()
             .UseBizAction()

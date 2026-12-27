@@ -42,6 +42,8 @@ cd samples/demos/oa/web && npm install && npm run dev
 
 域字段：`Incremental`（缺列补齐） / `Seed` / `SeedUpdate`（默认 false：仅插缺失行）。`Sa_Erp*` 只建在 master（erp 域），不进 sailflow 库。sail 域 `Seed=true` 时含产品种子 + OA BPMN fixture。
 
+宿主运转时间走本地时钟。旧库从 UTC 切过来时，按 [clock-local.md](./doc/clock-local.md) 手工平移，不要在启动或请求路径自动改库。
+
 ## 菜单与路由
 
 | 域 | 路径 | 能力 |

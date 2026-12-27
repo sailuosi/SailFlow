@@ -113,7 +113,7 @@ namespace sailflow.events
                     ActivityInstanceId = this.EventContext.ActivityInstanceId,
                     Name = name,
                     Value = value,
-                    UpdatedDateTime = System.DateTime.UtcNow
+                    UpdatedDateTime = Sail.Clock.Now
                 };
             }
             else if (variableType == ProcessVariableScopeEnum.Activity)
@@ -129,7 +129,7 @@ namespace sailflow.events
                     ActivityName = this.EventContext.ActivityName,
                     Name = name,
                     Value = value,
-                    UpdatedDateTime = System.DateTime.UtcNow
+                    UpdatedDateTime = Sail.Clock.Now
                 };
             }
             var kit = Kit;

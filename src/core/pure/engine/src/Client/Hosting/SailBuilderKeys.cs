@@ -12,6 +12,8 @@ public static class SailBuilderKeys
     /// Cache。
     /// </summary>
     public static readonly object Cache = new();
+    /// <summary>引擎当前时间源 <see cref="ISailClock"/>。</summary>
+    public static readonly object Clock = new();
     /// <summary>
     /// Config。
     /// </summary>

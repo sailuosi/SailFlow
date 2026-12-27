@@ -65,6 +65,10 @@ public partial class SailClient
     public ISailEventHub Event => Dialect?.Event
         ?? throw new InvalidOperationException("SailClient.Dialect.Event is not mounted.");
 
+    /// <summary>时钟插槽便捷访问（与 <see cref="SailDialect.Clock"/> 同源；默认 UTC）。</summary>
+    public ISailClock Clock => Dialect?.Clock
+        ?? throw new InvalidOperationException("SailClient.Dialect.Clock is not mounted.");
+
     private ISailIdSource _ids;
     private ISailBpmnIdCodec _bpmnIds;
 
@@ -506,6 +510,8 @@ public partial class SailClient
         Dialect.MountDbFactory(DBFactory);
         if (Dialect.Event == null)
             Dialect.MountEvent(new SailEventHubStub(this));
+        if (Dialect.Clock == null)
+            Dialect.MountClock(EngineDefaultSailClock.Instance);
         if (_cache == null)
             _cache = CreateDefaultCache();
         if (_ruleEngines == null)

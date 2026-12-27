@@ -16,16 +16,15 @@ public static class SailWorkdayCalculator
         if (days <= 0)
             return startUtc;
 
-        var utc = EnsureUtc(startUtc);
         if (string.Equals(dayType, DayTypeWorkday, StringComparison.OrdinalIgnoreCase))
-            return AddWorkdays(utc, days);
+            return AddWorkdays(startUtc, days);
 
-        return utc.AddDays(days);
+        return startUtc.AddDays(days);
     }
 
-    static DateTime AddWorkdays(DateTime startUtc, int days)
+    static DateTime AddWorkdays(DateTime start, int days)
     {
-        var cursor = startUtc;
+        var cursor = start;
         var left = days;
         while (left > 0)
         {
@@ -36,12 +35,4 @@ public static class SailWorkdayCalculator
         }
         return cursor;
     }
-
-    static DateTime EnsureUtc(DateTime value) =>
-        value.Kind switch
-        {
-            DateTimeKind.Utc => value,
-            DateTimeKind.Local => value.ToUniversalTime(),
-            _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
-        };
 }

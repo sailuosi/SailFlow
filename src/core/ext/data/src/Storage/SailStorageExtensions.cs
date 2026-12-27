@@ -16,9 +16,10 @@ public static class SailStorageExtensions
     {
         if (client == null)
             throw new ArgumentNullException(nameof(client));
-        client.useStorage<IProcessInstanceStorage>(new DefaultProcessInstanceStorage());
-        client.useStorage<ITaskStorage>(new DefaultTaskStorage());
-        client.useStorage<IActivityInstanceStorage>(new DefaultActivityInstanceStorage());
+        var clock = new DialectBoundSailClock(client);
+        client.useStorage<IProcessInstanceStorage>(new DefaultProcessInstanceStorage(clock));
+        client.useStorage<ITaskStorage>(new DefaultTaskStorage(clock));
+        client.useStorage<IActivityInstanceStorage>(new DefaultActivityInstanceStorage(clock));
         client.useStorage<ITransitionInstanceStorage>(new DefaultTransitionInstanceStorage());
         client.useStorage<IHookOutboxStorage>(new DefaultHookOutboxStorage());
         client.useStorage<IProcessVariableStorage>(new DefaultProcessVariableStorage());

@@ -56,7 +56,7 @@ public class BizSailWorkbenchListController : ControllerBase
         {
             var ready = LoadAllReady(query, mine: input.Mine);
             var enriched = SailWorkbenchListEnricher.EnrichEntities(ready, _sail);
-            var filtered = FilterTodoRows(enriched, input, dueFilter, DateTime.Now);
+            var filtered = FilterTodoRows(enriched, input, dueFilter, _sail.Clock.Now);
             var slice = filtered.Skip((page - 1) * size).Take(size).ToList();
             return Ok(PagedResult<Dictionary<string, object?>>.Create(slice, page, size, filtered.Count));
         }
@@ -835,7 +835,7 @@ public class BizSailWorkbenchListController : ControllerBase
     static DateTime? NormalizeTime(DateTime? value)
     {
         if (value == null) return null;
-        return value.Value.Kind == DateTimeKind.Utc ? value.Value.ToLocalTime() : value.Value;
+        return value.Value;
     }
 
     static string? FirstNonEmpty(params string?[] values)

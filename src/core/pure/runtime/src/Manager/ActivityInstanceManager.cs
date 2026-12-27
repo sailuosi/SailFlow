@@ -806,7 +806,7 @@ namespace sailflow.data
             instance.TokensHad = 1;
             instance.CreatedUserId = context.UserId;
             instance.CreatedUserName = context.UserName;
-            instance.CreatedDateTime = System.DateTime.UtcNow;
+            instance.CreatedDateTime = Sail.Clock.Now;
             instance.DueAt = CalculateActivityOverdueDateTime(activity.BoundaryList, instance.CreatedDateTime.Value);
             instance.ActivityState = (short)ActivityStateEnum.Ready;
             instance.CanNotRenewInstance = 0;
@@ -860,7 +860,7 @@ namespace sailflow.data
             instance.TokensHad = 1;
             instance.CreatedUserId = main.CreatedUserId;
             instance.CreatedUserName = main.CreatedUserName;
-            instance.CreatedDateTime = System.DateTime.UtcNow;
+            instance.CreatedDateTime = Sail.Clock.Now;
             instance.ActivityState = (short)ActivityStateEnum.Ready;
             instance.CanNotRenewInstance = 0;
             instance.ApprovalStatus = (short)ApprovalStatusEnum.Null;
@@ -901,7 +901,7 @@ namespace sailflow.data
             instance.TokensHad = 1;
             instance.CreatedUserId = context.UserId;
             instance.CreatedUserName = context.UserName;
-            instance.CreatedDateTime = System.DateTime.UtcNow;
+            instance.CreatedDateTime = Sail.Clock.Now;
             instance.ActivityState = (short)ActivityStateEnum.Ready;
             instance.CanNotRenewInstance = 0;
             instance.ApprovalStatus = (short)ApprovalStatusEnum.Null;
@@ -989,7 +989,7 @@ namespace sailflow.data
             activityInstance.ActivityState = (short)ActivityStateEnum.Running;
             activityInstance.UpdatedUserId = context.UserId;
             activityInstance.UpdatedUserName = context.UserName;
-            activityInstance.UpdatedDateTime = DateTime.UtcNow;
+            activityInstance.UpdatedDateTime = Sail.Clock.Now;
             if (Storage.UpdateState(
                     kit,
                     activityInstanceId,
@@ -1017,7 +1017,7 @@ namespace sailflow.data
             activityInstance.ActivityState = (short)activityState;
             activityInstance.UpdatedUserId = context.UserId;
             activityInstance.UpdatedUserName = context.UserName;
-            activityInstance.UpdatedDateTime = System.DateTime.UtcNow;
+            activityInstance.UpdatedDateTime = Sail.Clock.Now;
             var n = Storage.UpdateState(
                 kit,
                 activityInstanceId,
@@ -1060,7 +1060,7 @@ namespace sailflow.data
                     "Activity instance not found for EndState. ActivityInstanceId=" + activityInstanceId),
                     "EndActivityState");
 
-            var endedAt = System.DateTime.UtcNow;
+            var endedAt = Sail.Clock.Now;
             var rows = Storage.EndState(
                 kit,
                 activityInstanceId,
@@ -1100,7 +1100,7 @@ namespace sailflow.data
             if (activityInstance == null || string.IsNullOrWhiteSpace(activityInstance.ActivityInstanceId))
                 throw FailThrow(new WorkflowException("Activity instance required for Complete."), "Complete");
 
-            var endedAt = System.DateTime.UtcNow;
+            var endedAt = Sail.Clock.Now;
             var rows = Storage.EndState(
                 kit,
                 activityInstance.ActivityInstanceId,
@@ -1400,7 +1400,7 @@ namespace sailflow.data
                         child.ActivityState = (short)ActivityStateEnum.Cancelled;
                         child.UpdatedUserId = context?.UserId;
                         child.UpdatedUserName = context?.UserName;
-                        child.UpdatedDateTime = System.DateTime.UtcNow;
+                        child.UpdatedDateTime = Sail.Clock.Now;
                         Sail.ManagerFactory.Tasks.CloseOpenApproverTasksOnActivityIds(
                             kit,
                             root.ProcessInstanceId,

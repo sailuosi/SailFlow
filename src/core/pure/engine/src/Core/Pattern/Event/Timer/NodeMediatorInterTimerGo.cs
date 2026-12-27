@@ -64,7 +64,7 @@ namespace sailflow.run{
         {
             // DueAt = 到期时刻；未到期或缺失则拒绝执行
             var due = LinkContext.FromActivityInstance?.DueAt;
-            if (due == null || due.Value > DateTime.UtcNow)
+            if (due == null || due.Value > Sail.Clock.Now)
             {
                 throw new WfRuntimeException(Sail.Messages.GetEngineMessage("nodemediatorintertimergo.CheckBeingExecutedInfo.exception"));
             }

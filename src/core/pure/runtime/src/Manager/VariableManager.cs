@@ -42,7 +42,7 @@ namespace sailflow.data
 
         public string Insert(SQLBuilder kit, VariableEntity entity)
         {
-            entity.CreatedDateTime = DateTime.UtcNow;
+            entity.CreatedDateTime = Sail.Clock.Now;
             return Storage.Insert(kit, entity);
         }
 
@@ -54,7 +54,7 @@ namespace sailflow.data
 
         public void Update(SQLBuilder kit, VariableEntity entity)
         {
-            entity.UpdatedDateTime = DateTime.UtcNow;
+            entity.UpdatedDateTime = Sail.Clock.Now;
             Storage.Update(kit, entity);
         }
 

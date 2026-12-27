@@ -38,7 +38,7 @@ public sealed class SurrogateAssigneeFilter : IAssigneeResolveFilter
             return;
 
         var processId = ctx.Request?.ProcessId?.Trim() ?? "";
-        var now = DateTime.UtcNow;
+        var now = _sail.Clock.Now;
         var existing = new HashSet<string>(
             ctx.Performers
                 .Where(p => !string.IsNullOrWhiteSpace(p?.UserId))

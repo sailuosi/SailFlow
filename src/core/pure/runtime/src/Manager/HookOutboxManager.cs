@@ -31,7 +31,7 @@ namespace sailflow.data
         {
             entity.Status = HookOutboxStatus.Pending;
             entity.Attempt = 0;
-            entity.CreatedAt = DateTime.UtcNow;
+            entity.CreatedAt = Sail.Clock.Now;
             Storage.Insert(kit, entity);
         }
 
@@ -43,7 +43,7 @@ namespace sailflow.data
         /// 为空时取 Hook/Notify 等，<b>排除</b> <see cref="HookOutboxKinds.AssigneeAutoApprove"/>（由 Assignee Job 单独认领）。
         /// </param>
         public IList<HookOutboxEntity> GetPending(SQLBuilder kit, int limit, string kind)
-            => Storage.ListPendingDue(kit, Math.Max(1, limit), DateTime.UtcNow, kind);
+            => Storage.ListPendingDue(kit, Math.Max(1, limit), Sail.Clock.Now, kind);
 
         /// <summary>CAS Pending→Processing，返回成功认领的行（due 且未死信）。</summary>
         public IList<HookOutboxEntity> TryClaimPending(
@@ -62,7 +62,7 @@ namespace sailflow.data
             string kind)
         {
             _ = maxAttempts;
-            var now = DateTime.UtcNow;
+            var now = Sail.Clock.Now;
             var candidates = GetPending(kit, Math.Max(limit * 3, limit), kind);
             var claimed = new List<HookOutboxEntity>(limit);
 
@@ -90,7 +90,7 @@ namespace sailflow.data
         /// </summary>
         public int ReclaimStaleProcessing(SQLBuilder kit, DateTime staleBeforeUtc, DateTime? nowUtc = null)
         {
-            var now = nowUtc ?? DateTime.UtcNow;
+            var now = nowUtc ?? Sail.Clock.Now;
             // 单次回收上限，避免极端积压时一次事务过大
             var rows = Storage.ListStaleProcessing(kit, now, staleBeforeUtc, 200)
                        ?? new List<HookOutboxEntity>();
@@ -117,7 +117,7 @@ namespace sailflow.data
             if (row == null || row.Status != HookOutboxStatus.Processing)
                 return;
 
-            var now = DateTime.UtcNow;
+            var now = Sail.Clock.Now;
             var lease = row.LeasedUntil;
             if (Storage.CasResetProcessingByLease(kit, row.HookOutboxId, now, lease) <= 0)
                 return;
@@ -129,7 +129,7 @@ namespace sailflow.data
 
         public bool MarkSucceeded(SQLBuilder kit, HookOutboxEntity row)
         {
-            var now = DateTime.UtcNow;
+            var now = Sail.Clock.Now;
             var lease = row.LeasedUntil;
             var n = Storage.CasMarkSucceeded(kit, row.HookOutboxId, now, lease);
             if (n <= 0)
@@ -145,7 +145,7 @@ namespace sailflow.data
         /// </summary>
         public void MarkSkipped(SQLBuilder kit, HookOutboxEntity row, string note = null)
         {
-            var now = DateTime.UtcNow;
+            var now = Sail.Clock.Now;
             var lease = row.LeasedUntil;
             var n = Storage.CasMarkSkipped(kit, row.HookOutboxId, now, lease, note);
             if (n <= 0)
@@ -179,7 +179,7 @@ namespace sailflow.data
                 if (!PayloadActivityIdMatches(row.PayloadJson, activityId))
                     continue;
 
-                var now = DateTime.UtcNow;
+                var now = Sail.Clock.Now;
                 if (Storage.BindActivityInstanceIfUnbound(kit, row.HookOutboxId, activityInstanceId, now) <= 0)
                     continue;
                 row.ActivityInstanceId = activityInstanceId;
@@ -193,7 +193,7 @@ namespace sailflow.data
         /// <summary>退回 Pending 并推迟（不增加 Attempt；用于任务尚未可见等软等待）。</summary>
         public void Postpone(SQLBuilder kit, HookOutboxEntity row, TimeSpan delay, string note = null)
         {
-            var now = DateTime.UtcNow;
+            var now = Sail.Clock.Now;
             var lease = row.LeasedUntil;
             var nextRetry = now.Add(delay);
             var n = Storage.CasPostpone(kit, row.HookOutboxId, now, lease, nextRetry, note);
@@ -209,7 +209,7 @@ namespace sailflow.data
 
         public void MarkFailed(SQLBuilder kit, HookOutboxEntity row, string error, int maxAttempts = HookOutboxOptions.DefaultMaxAttempts)
         {
-            var now = DateTime.UtcNow;
+            var now = Sail.Clock.Now;
             var lease = row.LeasedUntil;
             var attempt = row.Attempt.GetValueOrDefault() + 1;
             var lastError = Truncate(error, 2000);
@@ -248,7 +248,7 @@ namespace sailflow.data
 
         public void ResetDead(SQLBuilder kit, string id)
         {
-            Storage.CasResetDead(kit, id, DateTime.UtcNow);
+            Storage.CasResetDead(kit, id, Sail.Clock.Now);
         }
 
         public IList<HookOutboxEntity> QueryByStatus(SQLBuilder kit, string status, int limit = 100)
@@ -305,7 +305,7 @@ namespace sailflow.data
             int batchSize = HookOutboxOptions.DefaultPurgeBatchSize,
             DateTime? nowUtc = null)
         {
-            var now = nowUtc ?? DateTime.UtcNow;
+            var now = nowUtc ?? Sail.Clock.Now;
             var limit = Math.Max(1, batchSize);
             var deleted = 0;
 
@@ -359,12 +359,12 @@ namespace sailflow.data
         }
 
         private bool ResetDeadIfDead(SQLBuilder kit, string id)
-            => Storage.CasResetDead(kit, id, DateTime.UtcNow) > 0;
+            => Storage.CasResetDead(kit, id, Sail.Clock.Now) > 0;
 
         private bool TryClaimOne(SQLBuilder kit, string id, int leaseSeconds, out HookOutboxEntity row)
         {
             row = null;
-            var now = DateTime.UtcNow;
+            var now = Sail.Clock.Now;
             var leasedUntil = now.AddSeconds(Math.Max(1, leaseSeconds));
             if (Storage.CasClaimPending(kit, id, now, leasedUntil) <= 0)
                 return false;

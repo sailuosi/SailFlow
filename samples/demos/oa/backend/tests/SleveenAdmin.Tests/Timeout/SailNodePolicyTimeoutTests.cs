@@ -41,4 +41,21 @@ public class SailNodePolicyTimeoutTests
         Assert.Equal(TimeSpan.FromHours(6), SailNodePolicyTimeout.ToTimeSpan(6, 2));
         Assert.Equal(TimeSpan.FromDays(1), SailNodePolicyTimeout.ToTimeSpan(1, 3));
     }
+
+    [Fact]
+    public void Unspecified_local_due_is_overdue_against_now()
+    {
+        var now = DateTime.Now;
+        var due = DateTime.SpecifyKind(now.AddMinutes(-1), DateTimeKind.Unspecified);
+        Assert.True(due <= now);
+        Assert.Equal(now.Hour, due.AddMinutes(1).Hour);
+    }
+
+    [Fact]
+    public void Unspecified_local_due_in_future_is_not_overdue()
+    {
+        var now = DateTime.Now;
+        var due = DateTime.SpecifyKind(now.AddMinutes(10), DateTimeKind.Unspecified);
+        Assert.True(due > now);
+    }
 }

@@ -41,7 +41,7 @@ namespace sailflow.data
 
         public string Insert(SQLBuilder kit, RuleSetEntity entity)
         {
-            entity.CreatedDateTime = DateTime.UtcNow;
+            entity.CreatedDateTime = Sail.Clock.Now;
             if (entity.IsEnabled == 0) { /* keep */ }
             else if (entity.IsEnabled != 1) entity.IsEnabled = 1;
             return Storage.Insert(kit, entity);
@@ -55,7 +55,7 @@ namespace sailflow.data
 
         public void Update(SQLBuilder kit, RuleSetEntity entity)
         {
-            entity.UpdatedDateTime = DateTime.UtcNow;
+            entity.UpdatedDateTime = Sail.Clock.Now;
             Storage.Update(kit, entity);
         }
 

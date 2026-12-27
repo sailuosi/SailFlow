@@ -114,7 +114,7 @@ namespace sailflow.run{
                 try
                 {
                     var timeSpan = System.Xml.XmlConvert.ToTimeSpan(expression);
-                    var overdueDateTime = DateTime.UtcNow.Add(timeSpan);
+                    var overdueDateTime = Sail.Clock.Now.Add(timeSpan);
                     return overdueDateTime;
                 }
                 catch (Exception ex)

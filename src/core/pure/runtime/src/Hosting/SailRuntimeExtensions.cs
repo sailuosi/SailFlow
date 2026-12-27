@@ -52,6 +52,8 @@ public static class SailRuntimeExtensions
         // 内置 Guid 发号注册（实现位于 runtime.Ids）
         services.UseSailIdDefaults();
 
+        services.UseUtcClockDefault();
+
         // 内置 Action/Script/Service（原 engine EnsurePorts 自动挂载）
         BuiltinActionMethods.RegisterAll(services);
 

@@ -380,11 +380,11 @@ namespace sailflow.data
                 IsRead = 0,
                 CreatedUserId = runnerId,
                 CreatedUserName = runnerName,
-                CreatedDateTime = DateTime.UtcNow,
+                CreatedDateTime = Sail.Clock.Now,
                 RecordStatusInvalid = 0
             };
             ApplyRunnerTaskMeta(entity, context, copyMetaFrom);
-            StampNewTaskClocks(entity, activateNow: true);
+            StampNewTaskClocks(entity, activateNow: true, Sail.Clock.Now);
             if (!string.IsNullOrWhiteSpace(entrustedTaskId))
                 entity.EntrustedTaskId = entrustedTaskId;
 
@@ -442,9 +442,8 @@ namespace sailflow.data
         /// <summary>
         /// 新待办时钟：发送/首次下达；可立即办理时写 ActiveAt。
         /// </summary>
-        static void StampNewTaskClocks(TaskEntity entity, bool activateNow)
+        static void StampNewTaskClocks(TaskEntity entity, bool activateNow, DateTime now)
         {
-            var now = DateTime.UtcNow;
             entity.SendAt = now;
             if (entity.GotAt == null)
                 entity.GotAt = now;
@@ -502,14 +501,14 @@ namespace sailflow.data
         /// <summary>
         /// 幂等标记已阅：首次写入 IsRead=1 与 ReadAt（不单独落库，由调用方 Update）。
         /// </summary>
-        public static void ApplyMarkRead(TaskEntity task)
+        public static void ApplyMarkRead(TaskEntity task, DateTime now)
         {
             if (task == null)
                 return;
             if (task.IsRead == 1 && task.ReadAt != null)
                 return;
             task.IsRead = 1;
-            task.ReadAt = DateTime.UtcNow;
+            task.ReadAt = now;
         }
 
         /// <summary>
@@ -564,7 +563,7 @@ namespace sailflow.data
             }
 
             var needPersistRead = task.IsRead != 1 || task.ReadAt == null;
-            ApplyMarkRead(task);
+            ApplyMarkRead(task, Sail.Clock.Now);
             if (needPersistRead)
             {
                 Update(kit, new TaskEntity
@@ -586,7 +585,7 @@ namespace sailflow.data
             task.TaskState = (short)TaskStateEnum.Reading;
             task.UpdatedUserId = context.UserId;
             task.UpdatedUserName = context.UserName;
-            task.UpdatedDateTime = DateTime.UtcNow;
+            task.UpdatedDateTime = Sail.Clock.Now;
 
             Sail.ManagerFactory.Activities.Read(kit, task.ActivityInstanceId, context);
         }
@@ -598,7 +597,7 @@ namespace sailflow.data
         {
             var task = GetTask(kit, taskId);
             var dualWrite = Sail?.Config?.DualWriteTaskMsg != false;
-            ApplyTaskEnd(task, taskState, context, endType, dualWrite);
+            ApplyTaskEnd(task, taskState, context, endType, dualWrite, Sail.Clock.Now);
             if (CasEndOpenTask(kit, task) <= 0)
             {
                 throw FailThrow(new WorkflowException(
@@ -626,7 +625,7 @@ namespace sailflow.data
                     "ReopenParkedTask");
             }
 
-            var now = DateTime.UtcNow;
+            var now = Sail.Clock.Now;
             if (Storage.ReopenParkedState(
                     kit,
                     task.TaskId,
@@ -658,7 +657,7 @@ namespace sailflow.data
                 kit,
                 task.TaskId,
                 task.TaskState ?? (short)TaskStateEnum.Closed,
-                task.CompletedAt ?? DateTime.UtcNow,
+                task.CompletedAt ?? Sail.Clock.Now,
                 task.EndedUserId,
                 task.EndedUserName,
                 task.EndType,
@@ -687,9 +686,10 @@ namespace sailflow.data
             TaskStateEnum taskState,
             FlowCommandContext context,
             string endType = null,
-            bool dualWriteTaskMsg = true)
+            bool dualWriteTaskMsg = true,
+            DateTime completedAt = default)
         {
-            ITaskManager.ApplyTaskEnd(task, taskState, context, endType, dualWriteTaskMsg);
+            ITaskManager.ApplyTaskEnd(task, taskState, context, endType, dualWriteTaskMsg, completedAt);
         }
 
         public void Complete(SQLBuilder kit, string taskId, FlowCommandContext context)
@@ -737,7 +737,7 @@ namespace sailflow.data
                 if (!sameChain)
                     continue;
 
-                ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.ProxyTaken);
+                ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.ProxyTaken, true, Sail.Clock.Now);
                 if (!TryCasEndSideClose(kit, t, nameof(CloseProxyChainOpenTasks)))
                     continue;
                 var ai = Sail.ManagerFactory.Activities.GetById(kit, t.ActivityInstanceId);
@@ -838,7 +838,7 @@ namespace sailflow.data
                     "taskmanager.delegate.targetHasOpen.warn", target.UserId);
             }
 
-            ApplyTaskEnd(task, TaskStateEnum.Closed, context, TaskEndTypes.DelegatedOut);
+            ApplyTaskEnd(task, TaskStateEnum.Closed, context, TaskEndTypes.DelegatedOut, true, Sail.Clock.Now);
             if (CasEndOpenTask(kit, task) <= 0)
                 return Sail.DataManageErrorAt("taskmanager.delegate.notTodo.warn");
             Sail.CapabilityDispatcher.FireTaskLifecycle(
@@ -953,7 +953,7 @@ namespace sailflow.data
                 return Sail.DataManageErrorAt("taskmanager.transfer.noneTargets.warn");
 
             // 关闭原人待办：Closed（勿用 Completed，避免被会签计为已办）；CAS 未命中则勿插目标人
-            ApplyTaskEnd(task, TaskStateEnum.Closed, context, TaskEndTypes.TransferredOut);
+            ApplyTaskEnd(task, TaskStateEnum.Closed, context, TaskEndTypes.TransferredOut, true, Sail.Clock.Now);
             if (CasEndOpenTask(kit, task) <= 0)
                 return Sail.DataManageErrorAt("taskmanager.transfer.notTodo.warn");
             Sail.CapabilityDispatcher.FireTaskLifecycle(
@@ -1073,7 +1073,7 @@ namespace sailflow.data
             {
                 if (desired.ContainsKey(t.SignId))
                     continue;
-                ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.Removed);
+                ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.Removed, true, Sail.Clock.Now);
                 if (!TryCasEndSideClose(kit, t, "ChangeAssignees"))
                     continue;
                 if (!string.IsNullOrWhiteSpace(t.SignId))
@@ -1385,7 +1385,7 @@ namespace sailflow.data
 
             foreach (var t in toClose)
             {
-                ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.Removed);
+                ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.Removed, true, Sail.Clock.Now);
                 if (!TryCasEndSideClose(kit, t, "RemoveAssignee"))
                     continue;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
@@ -1498,7 +1498,7 @@ namespace sailflow.data
                     ? activityInstance
                     : am.GetById(kit, t.ActivityInstanceId);
 
-                ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.TakeOnTaken);
+                ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.TakeOnTaken, true, Sail.Clock.Now);
                 if (!TryCasEndSideClose(kit, t, "TakeOn"))
                     continue;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
@@ -1522,7 +1522,7 @@ namespace sailflow.data
                         peerAi.ActivityState = (short)ActivityStateEnum.Cancelled;
                         peerAi.UpdatedUserId = context?.UserId;
                         peerAi.UpdatedUserName = context?.UserName;
-                        peerAi.UpdatedDateTime = DateTime.UtcNow;
+                        peerAi.UpdatedDateTime = Sail.Clock.Now;
                     }
                 }
             }
@@ -1737,11 +1737,11 @@ namespace sailflow.data
                     IsRead = 0,
                     CreatedUserId = context?.UserId,
                     CreatedUserName = context?.UserName,
-                    CreatedDateTime = DateTime.UtcNow,
+                    CreatedDateTime = Sail.Clock.Now,
                     RecordStatusInvalid = 0
                 };
                 ApplyRunnerTaskMeta(entity, context);
-                StampNewTaskClocks(entity, activateNow: true);
+                StampNewTaskClocks(entity, activateNow: true, Sail.Clock.Now);
                 var newId = Insert(kit, entity);
                 entity.TaskId = newId;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
@@ -1802,7 +1802,7 @@ namespace sailflow.data
             var activityInstance = am.GetById(kit, srcTask.ActivityInstanceId);
             foreach (var t in open)
             {
-                ApplyTaskEnd(t, TaskStateEnum.Canceled, context, TaskEndTypes.ConsultRecalled);
+                ApplyTaskEnd(t, TaskStateEnum.Canceled, context, TaskEndTypes.ConsultRecalled, true, Sail.Clock.Now);
                 if (!TryCasEndSideClose(kit, t, nameof(RecallConsult)))
                     continue;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
@@ -1850,7 +1850,7 @@ namespace sailflow.data
 
                 if (action == RoleLeaveAction.Complete)
                 {
-                    ApplyTaskEnd(t, TaskStateEnum.Completed, context, TaskEndTypes.ActivityAutoCompleted);
+                    ApplyTaskEnd(t, TaskStateEnum.Completed, context, TaskEndTypes.ActivityAutoCompleted, true, Sail.Clock.Now);
                     if (!TryCasEndSideClose(kit, t, nameof(CancelOpenParticipantsOnActivity)))
                         continue;
                     Sail.CapabilityDispatcher.FireTaskLifecycle(
@@ -1858,7 +1858,7 @@ namespace sailflow.data
                     continue;
                 }
 
-                ApplyTaskEnd(t, TaskStateEnum.Canceled, context, TaskEndTypes.ActivityCancelled);
+                ApplyTaskEnd(t, TaskStateEnum.Canceled, context, TaskEndTypes.ActivityCancelled, true, Sail.Clock.Now);
                 if (!TryCasEndSideClose(kit, t, nameof(CancelOpenParticipantsOnActivity)))
                     continue;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
@@ -1907,7 +1907,7 @@ namespace sailflow.data
                         endType = TaskEndTypes.ProxyTaken;
                 }
 
-                ApplyTaskEnd(t, TaskStateEnum.Closed, context, endType);
+                ApplyTaskEnd(t, TaskStateEnum.Closed, context, endType, true, Sail.Clock.Now);
                 if (!TryCasEndSideClose(kit, t, nameof(CloseOpenApproverTasksOnActivity)))
                     continue;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
@@ -1937,7 +1937,7 @@ namespace sailflow.data
                     && t.TaskState != (short)TaskStateEnum.Reading)
                     continue;
 
-                ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.RaceTaken);
+                ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.RaceTaken, true, Sail.Clock.Now);
                 if (!TryCasEndSideClose(kit, t, nameof(CloseAllOpenTasksOnActivity)))
                     continue;
                 Sail.CapabilityDispatcher.FireTaskLifecycle(
@@ -1977,7 +1977,7 @@ namespace sailflow.data
                 if (!AssigneeRoleHelper.EntersLeaveSeats(t.AssigneeRole))
                     continue;
 
-                ApplyTaskEnd(t, TaskStateEnum.Closed, context, end);
+                ApplyTaskEnd(t, TaskStateEnum.Closed, context, end, true, Sail.Clock.Now);
                 if (!TryCasEndSideClose(kit, t, nameof(CloseOpenApproverTasksOnActivityIds)))
                     continue;
                 var ai = Sail.ManagerFactory.Activities.GetById(kit, t.ActivityInstanceId);

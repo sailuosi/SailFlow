@@ -104,7 +104,7 @@ public static class SailProcessVariableHelper
                 exist.Value = value;
                 exist.BizPK = context.BizPK ?? exist.BizPK;
                 exist.ProcessId = context.ProcessId ?? exist.ProcessId;
-                exist.UpdatedDateTime = DateTime.UtcNow;
+                exist.UpdatedDateTime = DateTime.Now;
                 wf.SaveProcessVariable(exist);
             }
             else
@@ -117,7 +117,7 @@ public static class SailProcessVariableHelper
                     ProcessInstanceId = processInstanceId,
                     Name = name,
                     Value = value,
-                    UpdatedDateTime = DateTime.UtcNow
+                    UpdatedDateTime = DateTime.Now
                 });
             }
         }

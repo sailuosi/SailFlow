@@ -64,6 +64,14 @@ public sealed class SailClientBuilder
         return this;
     }
 
+    /// <summary>注册引擎当前时间源；未调用时默认 UTC。</summary>
+    public SailClientBuilder UseClock(ISailClock clock)
+    {
+        ArgumentNullException.ThrowIfNull(clock);
+        Services.UseClock(clock);
+        return this;
+    }
+
     /// <summary>
     /// 注册运行参数形状（类比 mooSQL <c>useDataBase(List&lt;DBPosition&gt;)</c>）。
     /// 不解析 IConfiguration / AppSettings；业务侧可先装载再传入。
@@ -228,6 +236,12 @@ public sealed class SailClientBuilder
 
         if (cache != null)
             client.useCache(cache);
+
+        if (Services.Properties.TryGetValue(SailBuilderKeys.Clock, out var clockBox)
+            && clockBox is ISailClock clock)
+        {
+            client.useClock(clock);
+        }
 
         if (Services.Properties.TryGetValue(SailBuilderKeys.RuleEngines, out var enginesBox)
             && enginesBox is List<IRuleEngine> engines)

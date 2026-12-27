@@ -271,10 +271,10 @@ namespace sailflow.data
                 StartUnitName = context?.StartUnitName,
                 CreatedUserId = context?.UserId,
                 CreatedUserName = context?.UserName,
-                CreatedDateTime = DateTime.UtcNow,
+                CreatedDateTime = Sail.Clock.Now,
                 UpdatedUserId = context?.UserId,
                 UpdatedUserName = context?.UserName,
-                UpdatedDateTime = DateTime.UtcNow,
+                UpdatedDateTime = Sail.Clock.Now,
                 RecordStatusInvalid = 0
             };
 
@@ -443,7 +443,7 @@ namespace sailflow.data
             // 枚举是互斥状态值，禁止用按位或（Completed|Suspended==Suspended 会误放行）
             if (processState == ProcessStateEnum.Running)
             {
-                var endedAt = DateTime.UtcNow;
+                var endedAt = Sail.Clock.Now;
                 var n = Storage.UpdateState(
                     kit,
                     processInstanceId,
@@ -496,7 +496,7 @@ namespace sailflow.data
                 if (n <= 0)
                     throw FailThrow(new ProcessInstanceException(Sail.Messages.GetEngineMessage("processinstancemanager.suspend.error")), "Suspend");
                 bEntity.ProcessState = (short)ProcessStateEnum.Suspended;
-                bEntity.UpdatedDateTime = DateTime.UtcNow;
+                bEntity.UpdatedDateTime = Sail.Clock.Now;
                 bEntity.UpdatedUserId = context.UserId;
                 bEntity.UpdatedUserName = context.UserName;
             }
@@ -528,7 +528,7 @@ namespace sailflow.data
                 if (n <= 0)
                     throw FailThrow(new ProcessInstanceException(Sail.Messages.GetEngineMessage("processinstancemanager.resume.error")), "Resume");
                 bEntity.ProcessState = (short)ProcessStateEnum.Running;
-                bEntity.UpdatedDateTime = DateTime.UtcNow;
+                bEntity.UpdatedDateTime = Sail.Clock.Now;
                 bEntity.UpdatedUserId = context.UserId;
                 bEntity.UpdatedUserName = context.UserName;
             }
@@ -556,7 +556,7 @@ namespace sailflow.data
                 if (n <= 0)
                     throw FailThrow(new ProcessInstanceException(Sail.Messages.GetEngineMessage("processinstancemanager.recallsubprocess.error")), "RecallSubProcess");
                 bEntity.ProcessState = (short)ProcessStateEnum.Running;
-                bEntity.UpdatedDateTime = DateTime.UtcNow;
+                bEntity.UpdatedDateTime = Sail.Clock.Now;
                 bEntity.UpdatedUserId = context.UserId;
                 bEntity.UpdatedUserName = context.UserName;
             }
@@ -597,7 +597,7 @@ namespace sailflow.data
                 bEntity.EndedUserName = null;
                 bEntity.UpdatedUserId = currentUser.UserId;
                 bEntity.UpdatedUserName = currentUser.UserName;
-                bEntity.UpdatedDateTime = DateTime.UtcNow;
+                bEntity.UpdatedDateTime = Sail.Clock.Now;
             }
             else
             {
@@ -644,8 +644,8 @@ namespace sailflow.data
                 entity.RecordStatusInvalid = 1;
                 entity.UpdatedUserId = context.UserId;
                 entity.UpdatedUserName = context.UserName;
-                entity.UpdatedDateTime = DateTime.UtcNow;
-                CascadeCloseOpenWork(kit, entity.ProcessInstanceId, context, DateTime.UtcNow);
+                entity.UpdatedDateTime = Sail.Clock.Now;
+                CascadeCloseOpenWork(kit, entity.ProcessInstanceId, context, Sail.Clock.Now);
                 return true;
             }
             catch (System.Exception e)
@@ -690,7 +690,7 @@ namespace sailflow.data
             if (entity.ProcessState == null || Array.IndexOf(allowed, entity.ProcessState.Value) < 0)
                 throw FailThrow(new WorkflowException(Sail.Messages.GetEngineMessage("processinstancemanager.discard.error")), "Discard");
 
-            var endedAt = DateTime.UtcNow;
+            var endedAt = Sail.Clock.Now;
             var n = Storage.UpdateState(
                 kit,
                 entity.ProcessInstanceId,
@@ -746,7 +746,7 @@ namespace sailflow.data
                 || entity.ProcessState == (int)ProcessStateEnum.Ready
                 || entity.ProcessState == (int)ProcessStateEnum.Suspended)
             {
-                var endedAt = DateTime.UtcNow;
+                var endedAt = Sail.Clock.Now;
                 var n = Storage.UpdateState(
                     kit,
                     entity.ProcessInstanceId,
@@ -799,7 +799,7 @@ namespace sailflow.data
             {
                 task.TaskState = (short)TaskStateEnum.Canceled;
                 task.RecordStatusInvalid = 1;
-                task.CompletedAt = DateTime.UtcNow;
+                task.CompletedAt = Sail.Clock.Now;
                 task.EndedUserId = userId;
                 task.EndedUserName = userName;
                 ActivityInstanceEntity ai = null;
@@ -823,7 +823,7 @@ namespace sailflow.data
                 || entity.ProcessState == (int)ProcessStateEnum.Ready
                 || entity.ProcessState == (int)ProcessStateEnum.Suspended)
             {
-                var now = DateTime.UtcNow;
+                var now = Sail.Clock.Now;
                 Update(kit, new ProcessInstanceEntity
                 {
                     ProcessInstanceId = entity.ProcessInstanceId,
