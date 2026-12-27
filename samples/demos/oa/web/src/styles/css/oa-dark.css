@@ -1,4 +1,4 @@
-/* 夜色主题：流程办理 / 管理页适配。全部选择器挂在 html.dark 下，日间外观不改。 */
+/* 夜色主题：流程办理 / 管理 / 设置页适配。全部选择器挂在 html.dark 下，日间外观不改。 */
 
 html.dark {
   --oa-dark-surface: #2c3342;
@@ -410,4 +410,175 @@ html.dark .vb-context-pad-entry.is-active {
 html.dark .sf-process-design__vue {
   background: #16181f;
   border-color: var(--oa-dark-line);
+}
+
+/* ---------- 设置页：页面壳被写成白底，卡片和表格却走夜色 ---------- */
+html.dark div.mainpan-lv2 {
+  background-color: transparent;
+}
+html.dark .mainpan-lv2 > div {
+  background-color: #232936;
+}
+html.dark .mainpan-lv2 > .nflow-bpo-page {
+  background-color: transparent;
+}
+html.dark .el-card,
+html.dark .el-card__header,
+html.dark .el-card__body {
+  background: var(--oa-dark-surface);
+  border-color: var(--oa-dark-line);
+  color: var(--oa-dark-text);
+}
+html.dark .el-card__header {
+  background: var(--oa-dark-raised);
+}
+html.dark .biz-page {
+  background: #232936;
+  color: var(--oa-dark-text);
+}
+html.dark .biz-page__bar {
+  background: var(--oa-dark-surface);
+  border-bottom-color: var(--oa-dark-line);
+  color: var(--oa-dark-text);
+}
+html.dark .el-table {
+  --el-table-bg-color: var(--oa-dark-surface);
+  --el-table-tr-bg-color: var(--oa-dark-surface);
+  --el-table-header-bg-color: var(--oa-dark-raised);
+  --el-table-row-hover-bg-color: #323a4a;
+  --el-table-border-color: var(--oa-dark-line);
+  --el-table-text-color: var(--oa-dark-text);
+  --el-table-header-text-color: var(--oa-dark-muted);
+  background: var(--oa-dark-surface);
+  color: var(--oa-dark-text);
+}
+html.dark .el-table th.el-table__cell,
+html.dark .el-table td.el-table__cell {
+  background: var(--oa-dark-surface);
+  color: var(--oa-dark-text);
+  border-color: var(--oa-dark-line);
+}
+html.dark .el-table th.el-table__cell {
+  background: var(--oa-dark-raised);
+  color: var(--oa-dark-muted);
+}
+html.dark .el-table--striped .el-table__body tr.el-table__row--striped td.el-table__cell {
+  background: #262d3a;
+}
+html.dark .el-table__body tr:hover > td.el-table__cell {
+  background: #323a4a;
+}
+html.dark .el-table__empty-block {
+  background: transparent;
+}
+html.dark div.vclist.el-table .el-table__header-wrapper th.el-table__cell,
+html.dark div.vclist.el-table .el-table__fixed-header-wrapper th.el-table__cell,
+html.dark .qhead,
+html.dark div.vchead--hasquery .vccap,
+html.dark .vcthead.nqy,
+html.dark th.vccolgroup.vcthead.nqy,
+html.dark th.vccolgroup .vchead--group,
+html.dark div.vchead.noquery {
+  background: var(--oa-dark-raised);
+  background-color: var(--oa-dark-raised);
+}
+html.dark .el-pagination .el-select__wrapper,
+html.dark .el-pagination .el-input__wrapper,
+html.dark .el-pagination button,
+html.dark .el-pagination .el-button,
+html.dark .el-date-editor.el-input__wrapper,
+html.dark .el-range-editor.el-input__wrapper,
+html.dark .shinput .el-range-editor.el-input__wrapper {
+  background: var(--oa-dark-raised) !important;
+  box-shadow: 0 0 0 1px var(--oa-dark-line) inset;
+}
+html.dark .el-descriptions,
+html.dark .el-descriptions__body,
+html.dark .el-descriptions__table,
+html.dark .el-descriptions__cell,
+html.dark .el-descriptions__label,
+html.dark .el-descriptions__content {
+  background: var(--oa-dark-surface) !important;
+  color: var(--oa-dark-text);
+  border-color: var(--oa-dark-line) !important;
+}
+html.dark .el-descriptions__label {
+  background: var(--oa-dark-raised) !important;
+  color: var(--oa-dark-muted);
+}
+html.dark .el-drawer,
+html.dark .el-drawer__header,
+html.dark .el-drawer__body {
+  background: var(--oa-dark-surface);
+  color: var(--oa-dark-text);
+}
+html.dark .el-alert {
+  background: var(--oa-dark-raised) !important;
+  color: var(--oa-dark-text);
+  border-color: var(--oa-dark-line);
+}
+html.dark .el-alert .el-alert__title,
+html.dark .el-alert .el-alert__description {
+  color: var(--oa-dark-text);
+}
+html.dark .el-input__wrapper,
+html.dark .el-select__wrapper,
+html.dark .el-textarea__inner {
+  background-color: var(--oa-dark-raised);
+}
+html.dark .el-tree {
+  background: transparent;
+  color: var(--oa-dark-text);
+}
+html.dark .el-tree-node__content:hover,
+html.dark .el-tree-node:focus > .el-tree-node__content {
+  background: var(--oa-dark-raised);
+}
+html.dark .tabbar,
+html.dark .portal-view-root,
+html.dark .portal-page {
+  background: transparent;
+  color: var(--oa-dark-text);
+}
+html.dark .el-dialog.normal,
+html.dark .el-dialog.sum-dialog,
+html.dark .el-dialog.dialog-theme-blue,
+html.dark .normal .el-dialog,
+html.dark .sum-dialog .el-dialog,
+html.dark .dialog-theme-blue .el-dialog,
+html.dark .el-dialog.normal .el-dialog__header,
+html.dark .el-dialog.normal .el-dialog__body,
+html.dark .el-dialog.normal .el-dialog__footer,
+html.dark .el-message-box {
+  background: var(--oa-dark-surface) !important;
+  color: var(--oa-dark-text) !important;
+  border-color: var(--oa-dark-line) !important;
+}
+html.dark .el-dialog.normal .el-dialog__title,
+html.dark .el-message-box__title,
+html.dark .el-message-box__content {
+  color: var(--oa-dark-text) !important;
+}
+html.dark .swal-overlay {
+  background-color: rgba(8, 12, 20, 0.62);
+}
+html.dark .swal-modal {
+  background: var(--oa-dark-surface);
+  color: var(--oa-dark-text);
+  border: 1px solid var(--oa-dark-line);
+}
+html.dark .swal-title,
+html.dark .swal-text {
+  color: var(--oa-dark-text);
+}
+html.dark .swal-button {
+  background: var(--oa-dark-raised);
+  color: var(--oa-dark-text);
+}
+html.dark *::-webkit-scrollbar-track,
+html.dark *::-webkit-scrollbar-corner {
+  background: #1c2230;
+}
+html.dark *::-webkit-scrollbar-thumb {
+  border-color: #1c2230;
 }
