@@ -2,27 +2,17 @@
 <formcard title="流程表单" width="" flex stretch>
     <template #toolbar>
         <div class="sf-form-toolbar">
-            <template v-if="face === 'card'">
-                <el-button :loading="loading" @click="reload">刷新</el-button>
-                <el-button
-                    v-if="isPlatformAdmin"
-                    class="sf-form-toolbar__add"
-                    @click="onCreatePublic"
-                >新建公共表单</el-button>
-                <el-button class="sf-form-toolbar__add" @click="onCreateUnit">新建单位表单</el-button>
-            </template>
-            <div v-else ref="VC_Sail_FormListHead"></div>
-            <mfaceToggle
-                v-model="face"
-                cache-key="SailFormList"
-                show-label
-                switch-to-list-title="切换为原列表"
-                switch-to-card-title="切换为卡片"
-            />
+            <el-button :loading="loading" @click="reload">刷新</el-button>
+            <el-button
+                v-if="isPlatformAdmin"
+                class="sf-form-toolbar__add"
+                @click="onCreatePublic"
+            >新建公共表单</el-button>
+            <el-button class="sf-form-toolbar__add" @click="onCreateUnit">新建单位表单</el-button>
         </div>
     </template>
 
-    <div v-if="face === 'card'" class="sf-todo-layout">
+    <div class="sf-todo-layout">
         <OrgTreeSidePane
             storage-key="form-card"
             title="筛选"
@@ -81,83 +71,88 @@
                 <el-button :loading="loading" @click="reloadList">查询</el-button>
             </div>
 
-            <div v-loading="loading" class="sf-todo-list">
-                <div v-if="!mlist.length" class="sf-todo-empty">暂无表单</div>
-                <article
-                    v-for="(row, idx) in mlist"
-                    :key="rowKey(row, idx)"
-                    class="sf-todo-card"
-                >
-                    <span class="sf-todo-card__check">
-                        <el-checkbox
-                            :model-value="isChecked(row)"
-                            @change="(val) => toggleOne(row, Boolean(val))"
-                        />
-                    </span>
-                    <div class="sf-todo-card__body">
-                        <div class="sf-todo-card__title">
-                            <span class="sf-todo-card__title-text">{{ formNameOf(row) }}</span>
-                            <span class="sf-todo-card__status" :class="authClass(row)">{{ authLabel(row) }}</span>
-                        </div>
-                        <div class="sf-todo-card__sub">
-                            <span class="sf-todo-card__meta">
-                                <span class="sf-todo-card__label">编码：</span>
-                                <span class="sf-todo-card__value">{{ field(row, 'FormCode', 'formCode') || '-' }}</span>
-                            </span>
-                            <span class="sf-todo-card__meta">
-                                <span class="sf-todo-card__label">创建人：</span>
-                                <span class="sf-todo-card__value">{{ field(row, 'CreatorName', 'creatorName', 'Creator', 'creator') || '—' }}</span>
-                            </span>
-                            <span class="sf-todo-card__meta">
-                                <span class="sf-todo-card__label">版本：</span>
-                                <span class="sf-todo-card__value">{{ field(row, 'Version', 'version') || '1' }}</span>
-                            </span>
-                        </div>
-                    </div>
-                    <div class="sf-todo-card__ops">
-                        <el-button type="primary" class="sf-todo-card__main" @click="openEditor(field(row, 'FormId', 'formId'))">编辑</el-button>
-                        <div class="sf-todo-card__links">
-                            <button type="button" class="sf-todo-card__link is-danger" @click="removeRow(row)">删除</button>
-                        </div>
-                    </div>
-                </article>
-            </div>
-
-            <div class="sf-todo-pager">
-                <el-pagination
-                    background
-                    layout="total, prev, pager, next, sizes"
-                    :total="total"
-                    :page-size="queryParams.pageSize"
-                    :current-page="queryParams.pageNum"
-                    :page-sizes="[10, 12, 20, 50]"
-                    @current-change="onPageChange"
-                    @size-change="onSizeChange"
-                />
-            </div>
+            <flexpan :flex="true" height="100%" class="sf-todo-vclist">
+                <template #default="p">
+                    <vclist
+                        :list="mlist"
+                        :total="total"
+                        :para="queryParams"
+                        :height="listFace === 'card' ? null : p.height"
+                        :flex="true"
+                        query
+                        :orderCol="listFace === 'table'"
+                        :stripe="true"
+                        empty-text="暂无表单"
+                        v-loading="loading"
+                        v-model:face="listFace"
+                        faceKey="SailFormList"
+                        @query="onListQuery"
+                    >
+                        <template #card="{ list }">
+                            <div v-if="!list.length" class="sf-todo-empty">暂无表单</div>
+                            <div v-for="(row, idx) in list" :key="rowKey(row, idx)" class="vc-li">
+                                <article class="sf-todo-card">
+                                    <span class="sf-todo-card__check">
+                                        <el-checkbox
+                                            :model-value="isChecked(row)"
+                                            @change="(val) => toggleOne(row, Boolean(val))"
+                                        />
+                                    </span>
+                                    <div class="sf-todo-card__body">
+                                        <div class="sf-todo-card__title">
+                                            <span class="sf-todo-card__title-text">{{ formNameOf(row) }}</span>
+                                            <span class="sf-todo-card__status" :class="authClass(row)">{{ authLabel(row) }}</span>
+                                        </div>
+                                        <div class="sf-todo-card__sub">
+                                            <span class="sf-todo-card__meta">
+                                                <span class="sf-todo-card__label">编码：</span>
+                                                <span class="sf-todo-card__value">{{ field(row, 'FormCode', 'formCode') || '-' }}</span>
+                                            </span>
+                                            <span class="sf-todo-card__meta">
+                                                <span class="sf-todo-card__label">创建人：</span>
+                                                <span class="sf-todo-card__value">{{ field(row, 'CreatorName', 'creatorName', 'Creator', 'creator') || '—' }}</span>
+                                            </span>
+                                            <span class="sf-todo-card__meta">
+                                                <span class="sf-todo-card__label">版本：</span>
+                                                <span class="sf-todo-card__value">{{ field(row, 'Version', 'version') || '1' }}</span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="sf-todo-card__ops">
+                                        <el-button type="primary" class="sf-todo-card__main" @click="openEditor(field(row, 'FormId', 'formId'))">编辑</el-button>
+                                        <div class="sf-todo-card__links">
+                                            <button type="button" class="sf-todo-card__link is-danger" @click="removeRow(row)">删除</button>
+                                        </div>
+                                    </div>
+                                </article>
+                            </div>
+                        </template>
+                        <vccol field="op" caption="操作" width="120px" type="text" disabled align="center" headerAlign="center">
+                            <template #default="{ row }">
+                                <el-link type="primary" style="margin-right: 12px;" @click="openEditor(field(row, 'FormId', 'formId'))">编辑</el-link>
+                                <el-link type="danger" @click="removeRow(row)">删除</el-link>
+                            </template>
+                        </vccol>
+                        <vccol field="FormName" caption="名称" min-width="160px" type="text" align="left" headerAlign="left">
+                            <template #default="{ row }">{{ formNameOf(row) }}</template>
+                        </vccol>
+                        <vccol field="FormCode" caption="编码" min-width="120px" type="text" align="left" headerAlign="left">
+                            <template #default="{ row }">{{ field(row, 'FormCode', 'formCode') || '-' }}</template>
+                        </vccol>
+                        <vccol field="AuthType" caption="归属" width="100px" type="text" align="center" headerAlign="center">
+                            <template #default="{ row }">{{ authLabel(row) }}</template>
+                        </vccol>
+                        <vccol field="CreatorName" caption="创建人" width="110px" type="text" align="left" headerAlign="left">
+                            <template #default="{ row }">{{ field(row, 'CreatorName', 'creatorName', 'Creator', 'creator') || '—' }}</template>
+                        </vccol>
+                        <vccol field="Version" caption="版本" width="80px" type="text" align="center" headerAlign="center">
+                            <template #default="{ row }">{{ field(row, 'Version', 'version') || '1' }}</template>
+                        </vccol>
+                    </vclist>
+                </template>
+            </flexpan>
         </div>
         <SailFormEditDialog ref="editDialogRef" @saved="reload" />
-    </div>
-
-    <div v-else class="sf-form-layout">
-        <OrgTreeSidePane storage-key="form">
-            <SailOrgFilterTree :orgs="orgFlat" @select="onUnitSelect" />
-        </OrgTreeSidePane>
-        <div class="sf-form-layout__main">
-            <VC_Sail_FormList
-                :api="api" :bus="bus" :page="pageData"
-                :showTitle="false"
-                title="流程表单"
-                :pageSize="30"
-                :flex="true"
-                height="100%"
-                :position="VC_Sail_FormListHead"
-                :unit-id="filterUnitId"
-                :is-platform-admin="isPlatformAdmin"
-                @create-public="onCreatePublic"
-                @create-unit="onCreateUnit"
-            />
-        </div>
     </div>
 </formcard>
 </template>
@@ -165,9 +160,10 @@
 <script setup>
 import { computed, ref, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import useDataBus from "@/uiext/gene/hook/pageDataBus.js"
 import formcard from "@/ui/panels/formcard.vue"
-import mfaceToggle from '@/ui/common/listCardView/mfaceToggle.vue'
+import flexpan from "@/ui/common/flexpan.vue"
+import vclist from "@/ui/common/vclist/vclist.vue"
+import vccol from "@/ui/common/vclist/vccol.vue"
 import OrgTreeSidePane from '@sail/components/shared/OrgTreeSidePane.vue'
 import SailOrgFilterTree from '@sail/components/shared/SailOrgFilterTree.vue'
 import SailFormEditDialog from '@sail/components/designer/SailFormEditDialog.vue'
@@ -175,17 +171,11 @@ import { getUnitScopeContext } from '@sail/api/unitScope'
 import { unpackSailResult, pickField } from '@sail/utils/sailResult'
 import request from '@/utils/requestAPI6.js'
 import * as pageAPI from "./Biz_Sail_FormListapi.js"
-import VC_Sail_FormList from "../VC/ListVC/VC_Sail_FormList.vue"
 
-const BizName = "Biz_Sail_FormList"
-const api = Object.assign({}, pageAPI)
-const bus = useDataBus(BizName)
-const pageData = ref({})
-const VC_Sail_FormListHead = ref(null)
+const loading = ref(false)
 const filterUnitId = ref(null)
 const unitContext = ref(null)
-const face = ref('card')
-const loading = ref(false)
+const listFace = ref('card')
 const keyword = ref('')
 const authFilter = ref('')
 const allForms = ref([])
@@ -355,34 +345,20 @@ function reloadList() {
   queryParams.value.pageNum = 1
 }
 function reload() {
-  if (face.value === 'card') void loadForms()
+  void loadForms()
+}
+function onListQuery() {
+  checkedIds.value = []
 }
 function onUnitSelect(unitId) {
   filterUnitId.value = unitId
 }
-function onPageChange(page) {
-  queryParams.value.pageNum = page
-  checkedIds.value = []
-}
-function onSizeChange(size) {
-  queryParams.value.pageSize = size
-  queryParams.value.pageNum = 1
-  checkedIds.value = []
-}
 
 function onCreatePublic() {
-  if (face.value === 'card') {
-    editDialogRef.value?.open({ authType: 'PUBLIC' })
-    return
-  }
-  bus?.emit?.('sail-form-create', { authType: 'PUBLIC' })
+  editDialogRef.value?.open({ authType: 'PUBLIC' })
 }
 function onCreateUnit() {
-  if (face.value === 'card') {
-    editDialogRef.value?.open({ authType: 'UNIT', authId: filterUnitId.value || '' })
-    return
-  }
-  bus?.emit?.('sail-form-create', { authType: 'UNIT', authId: filterUnitId.value || '' })
+  editDialogRef.value?.open({ authType: 'UNIT', authId: filterUnitId.value || '' })
 }
 function openEditor(id) {
   editDialogRef.value?.open(id ? { formId: String(id) } : undefined)
@@ -413,26 +389,17 @@ async function removeRow(row) {
 }
 
 watch(filterUnitId, () => {
-  if (face.value === 'card') {
-    queryParams.value.pageNum = 1
-    checkedIds.value = []
-  }
+  queryParams.value.pageNum = 1
+  checkedIds.value = []
 })
 watch([keyword, authFilter], () => {
   queryParams.value.pageNum = 1
   checkedIds.value = []
 })
-watch(face, (next) => {
-  queryParams.value.pageNum = 1
-  if (next === 'card') void loadForms()
-})
 
 onMounted(() => {
-  pageAPI.loadPageInit({}).then((res) => {
-    pageData.value = { ...(res || {}), codeTable: res?.codeTable || res?.dicts || {} }
-  })
   void loadOrgs()
-  if (face.value === 'card') void loadForms()
+  void loadForms()
 })
 </script>
 
@@ -448,20 +415,6 @@ onMounted(() => {
   --el-button-text-color: #fff;
   --el-button-bg-color: #FEB75B;
   --el-button-border-color: #FEB75B;
-}
-.sf-form-layout {
-  display: flex;
-  flex-direction: row;
-  height: 100%;
-  min-height: 0;
-  gap: 8px;
-  padding: 0 8px 8px;
-  box-sizing: border-box;
-}
-.sf-form-layout__main {
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
 }
 .sf-form-side {
   display: flex;
