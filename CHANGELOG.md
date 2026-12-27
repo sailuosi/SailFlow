@@ -32,6 +32,7 @@
 
 - 钩子两轮审计迁入 [`doc/audit/done`](./doc/audit/done/)。现行内部契约写入 [theme/专题-钩子回调契约.md](./doc/sail/theme/专题-钩子回调契约.md)：Gate Kit、SignId 办理人、任务 Kind 分事件、到 End 先 Completed、活动真实动词、活动码留空、`FlowOperation.Copyto`。产品文档与技能包改指向该专题。
 - 流程 ID 对齐审计迁入 [`doc/audit/done`](./doc/audit/done/)。现行内部契约写入 [theme/专题-流程ID语义.md](./doc/sail/theme/专题-流程ID语义.md)：`ProcessDefId` 与 `ProcessId` 分层、运转只认实例主键、子流程 `subId` 钉定义行、业务挂接按 `Biz*`。发号专题改指向该契约。
+- 2026-12-06 全量专题对齐快照迁入 [`doc/audit/done`](./doc/audit/done/)。P0/P1 文档订正与当日实现债仍成立；现行对齐以 1.0.6 能力成熟度、全功能地图与各专题正文为准。测试与宿主 backlog 仍开，已写在全功能地图核对纪要。
 - 修订 [theme/专题-轨迹.md](./doc/sail/theme/专题-轨迹.md)：Revise 不写边；中继跳清 TaskId；撤回作废口径与 OA 已撤回标记；去掉「未改引擎 / 现行未写」过期表述。
 - 新增并修订 [theme/专题-轨迹.md](./doc/sail/theme/专题-轨迹.md)：拍板时光机以 `sf_track` 为唯一权威；`TrackKind` 与 Lane 同口径（`Transition` / `Assignee` / `Lifecycle`，另 `Copyto` / `Opinion`），分类不加列。图读取只认带 `TransitionType` 的连线语义。P0–P3 已落地。
 - 首页 README 收成简介、安装、架构、办理特点与动词明细；修好转贴后断裂的链接、代码块与目录树，去掉前后两段重复介绍。原「核心能力一览」十项及分节表述保留。
