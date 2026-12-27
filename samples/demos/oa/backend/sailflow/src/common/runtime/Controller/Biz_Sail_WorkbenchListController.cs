@@ -52,9 +52,9 @@ public class BizSailWorkbenchListController : ControllerBase
         var dueFilter = NormalizeDueFilter(input.DueFilter);
         var query = BuildReadyQuery(input);
 
-        if (input.Mine && NeedsTodoMemoryFilter(input, dueFilter))
+        if (NeedsTodoMemoryFilter(input, dueFilter))
         {
-            var ready = LoadAllReady(query, mine: true);
+            var ready = LoadAllReady(query, mine: input.Mine);
             var enriched = SailWorkbenchListEnricher.EnrichEntities(ready, _sail);
             var filtered = FilterTodoRows(enriched, input, dueFilter, DateTime.Now);
             var slice = filtered.Skip((page - 1) * size).Take(size).ToList();
@@ -70,13 +70,14 @@ public class BizSailWorkbenchListController : ControllerBase
         return Ok(PagedResult<Dictionary<string, object?>>.Create(rows, page, size, total));
     }
 
-    /// <summary>我的待办分类树：分类 + 流程，仅含当前有待办的节点。</summary>
+    /// <summary>待办分类树：mine=true 为我的待办；mine=false 为任务管理全量（仅平台管理员）。</summary>
     [HttpPost("todo/tree")]
     public IActionResult TodoTree([FromBody] SailWorkbenchQueryInput? input)
     {
         input ??= new SailWorkbenchQueryInput();
-        input.Mine = true;
-        var ready = LoadAllReady(BuildReadyQuery(input), mine: true);
+        if (!input.Mine)
+            _instanceOps.RequireOpsList(User);
+        var ready = LoadAllReady(BuildReadyQuery(input), mine: input.Mine);
         var rows = SailWorkbenchListEnricher.EnrichEntities(ready, _sail);
         return Ok(BuildCategoryTree(rows));
     }
@@ -213,7 +214,7 @@ public class BizSailWorkbenchListController : ControllerBase
         var page = input.ResolvePage();
         var size = input.ResolvePageSize();
 
-        if (input.Mine && NeedsProcessMemoryFilter(input))
+        if (NeedsProcessMemoryFilter(input))
         {
             var filtered = FilterProcessRows(LoadProcessRows(input), input);
             var slice = filtered.Skip((page - 1) * size).Take(size).ToList();
@@ -228,15 +229,16 @@ public class BizSailWorkbenchListController : ControllerBase
         return Ok(PagedResult<Dictionary<string, object?>>.Create(rows, page, size, total));
     }
 
-    /// <summary>我的流程分类树：分类 + 流程，仅含当前有实例的节点。</summary>
+    /// <summary>流程分类树：mine=true 为我的流程；mine=false 为实例管理全量（仅平台管理员）。</summary>
     [HttpPost("process/tree")]
     public IActionResult ProcessTree([FromBody] SailWorkbenchQueryInput? input)
     {
         input ??= new SailWorkbenchQueryInput();
-        input.Mine = true;
+        if (!input.Mine)
+            _instanceOps.RequireOpsList(User);
         var rows = FilterProcessRows(LoadProcessRows(input), new SailWorkbenchQueryInput
         {
-            Mine = true,
+            Mine = input.Mine,
             ProcessState = input.ProcessState
         });
         return Ok(BuildCategoryTree(rows));
@@ -277,7 +279,7 @@ public class BizSailWorkbenchListController : ControllerBase
     TaskQuery BuildReadyQuery(SailWorkbenchQueryInput input)
     {
         var dueFilter = NormalizeDueFilter(input.DueFilter);
-        var memory = input.Mine && NeedsTodoMemoryFilter(input, dueFilter);
+        var memory = NeedsTodoMemoryFilter(input, dueFilter);
         var query = new TaskQuery
         {
             BizChannel = memory || string.IsNullOrWhiteSpace(input.Keyword) ? null : input.Keyword.Trim(),

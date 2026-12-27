@@ -81,7 +81,7 @@ export function querySailTodoSummary(para?: SailWorkbenchQuery) {
   return request({ url: `${base}/todo/summary`, method: 'post', data: para || { mine: true } });
 }
 
-/** 我的待办分类树 */
+/** 待办分类树：mine=true 我的待办；mine=false 任务管理全量 */
 export function querySailTodoTree(para?: SailWorkbenchQuery) {
   return request({ url: `${base}/todo/tree`, method: 'post', data: para || { mine: true } });
 }
@@ -106,7 +106,7 @@ export function querySailProcessList(para?: SailWorkbenchQuery) {
   return qlist('process', para);
 }
 
-/** 我的流程分类树 */
+/** 流程分类树：mine=true 我的流程；mine=false 实例管理全量 */
 export function querySailProcessTree(para?: SailWorkbenchQuery) {
   return request({ url: `${base}/process/tree`, method: 'post', data: para || { mine: true } });
 }
