@@ -735,6 +735,12 @@ export const routes: AutoRouterRoute[] = [
     component: '_widgets_sailflow_common_views_mine_task_SailSurrogatePage',
   },
   {
+    name: '_widgets_sailflow_common_views_mine_task_SailTaskBatchPage',
+    path: '/widgets/sailflow/common/views/mine/task/SailTaskBatchPage',
+    layout: 'base',
+    component: '_widgets_sailflow_common_views_mine_task_SailTaskBatchPage',
+  },
+  {
     name: '_widgets_sailflow_common_views_mine_task_SailTaskCopytoPage',
     path: '/widgets/sailflow/common/views/mine/task/SailTaskCopytoPage',
     layout: 'base',

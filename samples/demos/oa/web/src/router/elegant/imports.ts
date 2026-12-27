@@ -134,6 +134,7 @@ export const views: Record<RouteFileKey, RawRouteComponent> = {
   _widgets_sailflow_common_views_mine_process_SailProcessStartHubPage: () => import("@/widgets/sailflow/common/views/mine/process/SailProcessStartHubPage.vue"),
   _widgets_sailflow_common_views_mine_task_SailApprovalPhrasePage: () => import("@/widgets/sailflow/common/views/mine/task/SailApprovalPhrasePage.vue"),
   _widgets_sailflow_common_views_mine_task_SailSurrogatePage: () => import("@/widgets/sailflow/common/views/mine/task/SailSurrogatePage.vue"),
+  _widgets_sailflow_common_views_mine_task_SailTaskBatchPage: () => import("@/widgets/sailflow/common/views/mine/task/SailTaskBatchPage.vue"),
   _widgets_sailflow_common_views_mine_task_SailTaskCopytoPage: () => import("@/widgets/sailflow/common/views/mine/task/SailTaskCopytoPage.vue"),
   _widgets_sailflow_common_views_mine_task_SailTaskDonePage: () => import("@/widgets/sailflow/common/views/mine/task/SailTaskDonePage.vue"),
   _widgets_sailflow_common_views_mine_task_SailTaskTodoPage: () => import("@/widgets/sailflow/common/views/mine/task/SailTaskTodoPage.vue"),

@@ -131,6 +131,7 @@ const routePathMap: RoutePathMap = {
   "_widgets_sailflow_common_views_mine_process_SailProcessStartHubPage": "/widgets/sailflow/common/views/mine/process/SailProcessStartHubPage",
   "_widgets_sailflow_common_views_mine_task_SailApprovalPhrasePage": "/widgets/sailflow/common/views/mine/task/SailApprovalPhrasePage",
   "_widgets_sailflow_common_views_mine_task_SailSurrogatePage": "/widgets/sailflow/common/views/mine/task/SailSurrogatePage",
+  "_widgets_sailflow_common_views_mine_task_SailTaskBatchPage": "/widgets/sailflow/common/views/mine/task/SailTaskBatchPage",
   "_widgets_sailflow_common_views_mine_task_SailTaskCopytoPage": "/widgets/sailflow/common/views/mine/task/SailTaskCopytoPage",
   "_widgets_sailflow_common_views_mine_task_SailTaskDonePage": "/widgets/sailflow/common/views/mine/task/SailTaskDonePage",
   "_widgets_sailflow_common_views_mine_task_SailTaskTodoPage": "/widgets/sailflow/common/views/mine/task/SailTaskTodoPage",

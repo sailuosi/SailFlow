@@ -169,6 +169,13 @@ const builtinRoutes: CustomRoute[] = [
     '流程详情',
     () => import('@sail/views/mine/process/SailProcessDetailPage.vue')
   ),
+  sailJumpLayout(
+    'sail-task-batch-layout',
+    '/sail/task-batch',
+    'SailTaskBatch',
+    '批量办理',
+    () => import('@sail/views/mine/task/SailTaskBatchPage.vue')
+  ),
   /** 门户深链：业务 id 放 path */
   sailJumpLayout(
     'sail-task-deeplink-layout',

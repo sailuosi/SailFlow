@@ -1360,7 +1360,6 @@ import type { HostCandidateUser } from '@sail-dialect/adapters/hostUsers';
 import { useSailCurrentUser } from '@sail-dialect/adapters/currentUser';
 import { apiSysUserBaseInfoGet } from '@/widgets/sysext/api/system/sysuserapi.js';
 import { unpackSailResult, pickField } from '@sail/utils/sailResult';
-import { formValuesToConditionsForSubmit } from '@sail/utils/formCreate';
 import {
   SAIL_BUTTON_OUTER_PRIORITY_MAX,
   buttonDisplayName,
@@ -1401,6 +1400,8 @@ import {
   validateRolePickBag
 } from '@sail/utils/rolePickSlots';
 import { normalizePickerScopeType } from '@sail/utils/nextNodeScope';
+import { isHandleVerbVisible } from '@sail/components/handle/sailHandleVerbRules';
+import { buildHandleCommandContext } from '@sail/components/handle/sailHandleVerbSubmit';
 import SailPhrasePicker from '@sail/components/handle/SailPhrasePicker.vue';
 import SailMentionAtPicker from '@sail/components/handle/SailMentionAtPicker.vue';
 import SailMentionTextarea from '@sail/components/handle/SailMentionTextarea.vue';
@@ -1874,57 +1875,20 @@ function moreLabel(id: string) {
 }
 
 function isVerbVisibleForPage(id: string): boolean {
-  if (id === 'Acknowledge') return !!(props.canHandle && isAssistOrInform.value && btnOn(id));
-  if (id === 'Approve' || id === 'VoteSubmit')
-    return !!(
-      props.canHandle &&
-      isHostSeat.value &&
-      props.showApprove &&
-      btnOn(id) &&
-      !consultPending.value &&
-      (id !== 'VoteSubmit' || isVoteAttitudeModel.value)
-    );
-  if (id === 'Reject')
-    return !!(
-      props.canHandle &&
-      isHostSeat.value &&
-      btnOn(id) &&
-      !consultPending.value &&
-      !isVoteAttitudeModel.value
-    );
-  if (id === 'SendBack')
-    return !!(props.canHandle && isHostSeat.value && btnOn(id) && !consultPending.value);
-  if (
-    id === 'SignForward' ||
-    id === 'ChangeAssignee' ||
-    id === 'AddAssignee' ||
-    id === 'AddAssist' ||
-    id === 'AddInform' ||
-    id === 'Urge' ||
-    id === 'TakeOn' ||
-    id === 'Transfer' ||
-    id === 'Delegate' ||
-    id === 'Revise'
-  )
-    return !!(props.canHandle && isHostSeat.value && btnOn(id) && !consultPending.value);
-  if (id === 'RemoveAssignee')
-    return !!(
-      props.canHandle &&
-      isHostSeat.value &&
-      btnOn(id) &&
-      !consultPending.value &&
-      removableAssignees.value.length
-    );
-  if (id === 'Consult' || id === 'Copyto')
-    return !!(props.canHandle && isHostSeat.value && btnOn(id));
-  if (id === 'RecallConsult')
-    return !!(props.canHandle && isHostSeat.value && btnOn(id) && consultPending.value);
-  if (id === 'Jump') return !!(props.showJump && btnOn(id));
-  if (id === 'Withdraw') return !!(props.showWithdraw && btnOn(id));
-  if (id === 'Resend') return !!(props.showResend && btnOn(id));
-  if (id === 'Close' || id === 'Terminate' || id === 'Discard' || id === 'Reverse')
-    return !!(props.showClose && btnOn(id));
-  return btnOn(id);
+  return isHandleVerbVisible(id, {
+    canHandle: !!props.canHandle,
+    showApprove: !!props.showApprove,
+    showWithdraw: !!props.showWithdraw,
+    showResend: !!props.showResend,
+    showClose: !!props.showClose,
+    showJump: !!props.showJump,
+    assigneeRole: assigneeRoleNum.value,
+    consultPending: consultPending.value,
+    buttonsSetting: props.buttonsSetting,
+    opinionPolicy: props.opinionPolicy,
+    removableAssigneeCount: removableAssignees.value.length,
+    previousNodeCount: previousNodes.value.length
+  });
 }
 
 function onCustomClick(b: SailButtonSetting) {
@@ -2299,31 +2263,22 @@ function userLabel(u: Record<string, unknown>) {
 }
 
 function buildContext(extra?: Partial<FlowCommandContextPayload>): FlowCommandContextPayload {
-  const t = props.task;
-  // 对齐 szkfpt：有字段权限时仅合并 editable；无配置则全量
-  const conditions: Record<string, string> = {
-    ...formValuesToConditionsForSubmit(props.formValues, props.fieldModes),
-    ...(comment.value ? { comment: comment.value } : {})
-  };
-  // GroupKey 由引擎落轨按流程定义写入，前端不必再注入 sail.groupKey
-  if (attitude.value) {
-    const varKey = selectedAttitude.value?.varKey || 'opinionAttitude';
-    conditions[varKey] = attitude.value;
-    conditions['sail.attitude'] = attitude.value;
-    conditions['opinionAttitude'] = attitude.value;
-  }
-  return {
-    BizChannel: String(pickField(t, 'BizChannel', 'bizChannel') || ''),
-    BizPK: String(pickField(t, 'BizPK', 'bizPK') || ''),
-    ProcessId: String(pickField(t, 'ProcessId', 'processId') || ''),
-    Version: String(pickField(t, 'Version', 'version') || '1'),
-    ProcessInstanceId: approveProcessInstanceId.value || null,
-    TaskId: String(pickField(t, 'TaskId', 'taskId', 'Id', 'id') || '').trim() || null,
-    ActivityInstanceId:
-      String(pickField(t, 'ActivityInstanceId', 'activityInstanceId') || '').trim() || null,
-    Conditions: conditions,
-    ...extra
-  };
+  return buildHandleCommandContext(
+    {
+      task: props.task,
+      processInstance: props.processInstance,
+      formValues: props.formValues,
+      fieldModes: props.fieldModes,
+      opinionPolicy: props.opinionPolicy,
+      buttonsSetting: props.buttonsSetting,
+      isLastTask: props.isLastTask
+    },
+    {
+      ...(extra || {}),
+      comment: comment.value || undefined,
+      attitude: attitude.value || undefined
+    }
+  );
 }
 
 type NextPerformerPayload = {

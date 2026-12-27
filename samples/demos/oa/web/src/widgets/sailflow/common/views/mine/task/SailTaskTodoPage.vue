@@ -263,7 +263,19 @@ function onBatch() {
     window.$message?.warning?.('请先选择待办');
     return;
   }
-  window.$message?.info?.('批量办理尚未开通');
+  const tasks = mlist.value
+    .map((row, idx) => {
+      const id = rowKey(row, idx);
+      if (!checkedIds.value.includes(id)) return '';
+      const pi = field(row, 'ProcessInstanceId', 'processInstanceId');
+      return pi ? `${id}:${pi}` : id;
+    })
+    .filter(Boolean);
+  if (!tasks.length) {
+    window.$message?.warning?.('请先选择待办');
+    return;
+  }
+  void router.push({ path: '/sail/task-batch', query: { tasks: tasks.join(',') } });
 }
 
 function normalizeTree(res) {

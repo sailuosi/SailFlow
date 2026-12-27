@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>待办批处理 · 分场景设计稿</title>
+  <style>
+    :root {
+      --navy: #16325c;
+      --ink: #1b2433;
+      --ink-soft: #4d5b70;
+      --mute: #7b8798;
+      --line: #d9e1ec;
+      --line-soft: #e8eef5;
+      --paper: #eef2f7;
+      --card: #ffffff;
+      --wash: #f6f8fb;
+      --blue: #2f6fed;
+      --blue-soft: #e8f0ff;
+      --teal: #0f7a6c;
+      --teal-soft: #e5f5f1;
+      --amber: #b86a12;
+      --amber-soft: #fff3e2;
+      --rose: #b4234a;
+      --rose-soft: #fdecef;
+      --shadow: 0 10px 28px rgba(22, 50, 92, 0.08);
+      --radius: 14px;
+      --font: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: var(--font);
+      color: var(--ink);
+      background:
+        radial-gradient(900px 420px at 12% -8%, rgba(47, 111, 237, 0.12), transparent 58%),
+        radial-gradient(700px 380px at 100% 0%, rgba(15, 122, 108, 0.08), transparent 52%),
+        var(--paper);
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 1px;
+    }
+
+    .app {
+      min-height: 100%;
+      min-width: 1200px;
+      display: grid;
+      grid-template-columns: 188px 1fr;
+    }
+    .nav { background: #f8fafc; border-right: 1px solid var(--line); padding: 18px 14px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--navy); margin-bottom: 18px; }
+    .brand i {
+      width: 28px; height: 28px; border-radius: 8px; background: var(--navy); color: #fff;
+      display: grid; place-items: center; font-style: normal; font-size: 13px;
+    }
+    .nav a { display: block; padding: 8px 10px; border-radius: 8px; color: var(--ink-soft); text-decoration: none; font-size: 13px; }
+    .nav a.is-on { background: var(--blue-soft); color: var(--navy); font-weight: 600; }
+
+    .main { padding: 16px 18px 20px; min-width: 0; }
+    .draft-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .draft-bar strong { color: var(--navy); margin-right: 4px; }
+    .chip { border: 1px solid var(--line); background: #fff; color: var(--ink-soft); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+    .chip.is-on { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .note { margin: 0 0 12px; color: var(--ink-soft); font-size: 13px; line-height: 1.55; }
+
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .head {
+      display: flex; justify-content: space-between; gap: 12px; align-items: center;
+      padding: 14px 16px; border-bottom: 1px solid var(--line-soft);
+      background: linear-gradient(90deg, rgba(22, 50, 92, 0.06), transparent 55%);
+    }
+    .head h1 { margin: 0; font-size: 18px; }
+    .head p { margin: 4px 0 0; color: var(--mute); font-size: 12px; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 7px 12px; color: var(--ink); }
+    .btn.primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .btn.danger { background: #fff; border-color: #efc2cc; color: var(--rose); }
+    .btn.teal { background: var(--teal); border-color: var(--teal); color: #fff; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .scene { display: none; }
+    .scene.is-on { display: block; }
+
+    .todo-layout { display: grid; grid-template-columns: 180px 1fr; min-height: 620px; }
+    .tree { border-right: 1px solid var(--line-soft); padding: 12px; }
+    .tree h2 { margin: 0 0 8px; font-size: 13px; color: var(--mute); font-weight: 600; }
+    .tree button {
+      width: 100%; display: flex; justify-content: space-between; border: 0; background: transparent;
+      padding: 7px 8px; border-radius: 6px; text-align: left;
+    }
+    .tree button.is-on { background: var(--blue-soft); color: var(--navy); }
+    .tree em { font-style: normal; color: var(--blue); font-size: 12px; }
+    .todo-main { padding: 12px; }
+    .todo-tools { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+    .todo-tools input { margin-left: auto; width: 200px; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+    .todo-card {
+      display: grid; grid-template-columns: 22px 1fr auto; gap: 10px;
+      border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 8px;
+    }
+    .todo-card h3 { margin: 0 0 6px; font-size: 14px; }
+    .meta { color: var(--ink-soft); font-size: 12px; display: flex; gap: 14px; flex-wrap: wrap; }
+    .warn { background: var(--amber-soft); color: var(--amber); border-radius: 8px; padding: 8px 10px; font-size: 12px; margin-bottom: 10px; }
+    .ok { background: var(--teal-soft); color: var(--teal); border-radius: 8px; padding: 8px 10px; font-size: 12px; margin-bottom: 10px; }
+
+    .cohort { display: grid; gap: 8px; margin-top: 8px; }
+    .cohort label {
+      display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center;
+      border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--wash);
+    }
+
+    .batch-bar {
+      display: flex; justify-content: space-between; gap: 12px; align-items: flex-start;
+      padding: 12px 16px; border-bottom: 1px solid var(--line-soft); background: #fbfcfe;
+    }
+    .batch-bar h2 { margin: 0 0 4px; font-size: 14px; }
+    .batch-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .miss { color: var(--mute); font-size: 12px; }
+
+    .panel { display: grid; grid-template-columns: 460px 1fr; min-height: 560px; }
+    .inst-list { border-right: 1px solid var(--line-soft); }
+    .inst-tools {
+      padding: 10px 12px; border-bottom: 1px solid var(--line-soft);
+      display: flex; justify-content: space-between; gap: 8px; align-items: center;
+    }
+    .inst { padding: 12px; border-bottom: 1px solid var(--line-soft); cursor: pointer; }
+    .inst.is-on { background: var(--blue-soft); }
+    .inst.is-off {
+      background: #f1f3f6;
+      color: var(--mute);
+      opacity: 0.72;
+      filter: grayscale(0.35);
+    }
+    .inst.is-off .result { background: #eef1f5; color: var(--mute); }
+    .inst-top { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: start; }
+    .sw {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--ink-soft);
+      white-space: nowrap;
+    }
+    .sw input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .sw i {
+      width: 34px;
+      height: 18px;
+      border-radius: 999px;
+      background: #c5ced9;
+      position: relative;
+      display: inline-block;
+    }
+    .sw i::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+    }
+    .sw input:checked + i { background: var(--teal); }
+    .sw input:checked + i::after { left: 18px; }
+    .sw input:focus-visible + i { outline: 2px solid var(--blue); outline-offset: 1px; }
+    .inst.is-off .sw { color: var(--mute); }
+    .inst b { display: block; font-size: 13px; }
+    .inst .sub { color: var(--mute); font-size: 12px; margin-top: 2px; }
+    .scope {
+      display: inline-block; border-radius: 999px; padding: 2px 8px; font-size: 11px;
+      background: var(--teal-soft); color: var(--teal); white-space: nowrap;
+    }
+    .scope.is-out { background: #e8edf3; color: var(--mute); }
+    .scope.is-wait { background: var(--amber-soft); color: var(--amber); }
+    .inst-own { margin-top: 6px; font-size: 12px; color: var(--mute); }
+    .result {
+      margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #fff; border: 1px solid var(--line-soft);
+      font-size: 12px; color: var(--ink-soft); line-height: 1.55;
+    }
+    .result strong { color: var(--navy); }
+    .result.is-empty { background: var(--wash); color: var(--mute); }
+
+    .form-pane { display: flex; flex-direction: column; min-width: 0; }
+    .form-head {
+      padding: 12px 16px; border-bottom: 1px solid var(--line-soft);
+      display: flex; justify-content: space-between; gap: 10px; align-items: flex-start;
+    }
+    .form-body { padding: 16px; overflow: auto; flex: 1; }
+    .fields { display: grid; grid-template-columns: 88px minmax(120px, 1fr) 88px minmax(120px, 1fr); gap: 10px 12px; font-size: 13px; }
+    .fields .k { color: var(--mute); white-space: nowrap; }
+    .fields .v { font-weight: 600; white-space: nowrap; }
+    .inspect-tabs {
+      display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--line-soft); background: #fbfcfe;
+    }
+    .inspect-tabs button {
+      border: 0; background: transparent; color: var(--ink-soft); padding: 10px 12px; font-size: 13px;
+      border-bottom: 2px solid transparent; margin-bottom: -1px;
+    }
+    .inspect-tabs button.is-on { color: var(--navy); font-weight: 600; border-bottom-color: var(--navy); }
+    .flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .flow-node {
+      min-width: 88px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+      background: #fff; text-align: center; font-size: 13px;
+    }
+    .flow-node.is-done { background: var(--teal-soft); border-color: #b7ddd6; color: var(--teal); }
+    .flow-node.is-now { background: var(--blue-soft); border-color: #b7ccf5; color: var(--navy); font-weight: 600; }
+    .flow-arrow { color: var(--mute); }
+    .track { display: grid; gap: 10px; }
+    .track-item { display: grid; grid-template-columns: 14px 1fr; gap: 10px; }
+    .track-item i {
+      width: 10px; height: 10px; border-radius: 50%; background: var(--teal); margin-top: 5px;
+    }
+    .track-item.is-now i { background: var(--blue); }
+    .track-item b { display: block; font-size: 13px; }
+    .track-item span { color: var(--mute); font-size: 12px; }
+    .rel-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .rel-table th, .rel-table td { padding: 8px 10px; border-bottom: 1px solid var(--line-soft); text-align: left; }
+    .rel-table th { color: var(--mute); font-weight: 600; }
+    .empty-pane { color: var(--mute); font-size: 13px; padding: 18px 0; }
+    .instruction { font-size: 13px; line-height: 1.7; color: var(--ink-soft); }
+    .instruction h3 { margin: 0 0 8px; font-size: 14px; color: var(--ink); }
+
+    .submit-bar {
+      border-top: 1px solid var(--line-soft); padding: 12px 16px;
+      display: flex; justify-content: space-between; gap: 12px; align-items: center; background: #fbfcfe;
+    }
+    .submit-bar strong { color: var(--navy); }
+    .pill { display: inline-block; border-radius: 999px; padding: 2px 8px; font-size: 12px; background: var(--blue-soft); color: var(--navy); }
+
+    .handover { padding: 14px; }
+    .group { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 12px; overflow: hidden; }
+    .group-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 10px 12px; background: var(--wash); }
+    .group table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .group th, .group td { padding: 8px 12px; border-top: 1px solid var(--line-soft); text-align: left; }
+    .blocked { color: var(--mute); }
+
+    .modal-mask {
+      display: none; position: fixed; inset: 0; background: rgba(18, 32, 58, 0.28);
+      place-items: center; padding: 20px; z-index: 20;
+    }
+    .modal-mask.is-on { display: grid; }
+    .modal { width: min(560px, 100%); background: #fff; border-radius: 14px; padding: 16px; box-shadow: var(--shadow); }
+    .modal.wide {
+      width: min(860px, 100%);
+      max-height: calc(100vh - 40px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding-bottom: 12px;
+    }
+    .modal.wide .dlg-scroll { overflow: auto; flex: 1; min-height: 0; padding-right: 2px; }
+    .modal.wide > .toolbar { flex: none; padding-top: 12px; border-top: 1px solid var(--line-soft); margin-top: 4px; }
+    .modal h2 { margin: 0 0 8px; font-size: 16px; }
+    .modal p { margin: 0 0 10px; color: var(--ink-soft); font-size: 13px; }
+    .dlg-common {
+      border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; background: var(--wash);
+    }
+    .dlg-item { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .dlg-item h3 { margin: 0 0 8px; font-size: 14px; }
+    .dlg-fold { border: 1px solid #c9d7ee; border-radius: 10px; margin-bottom: 10px; overflow: hidden; background: #f8fbff; }
+    .dlg-fold-head {
+      display: flex; justify-content: space-between; gap: 10px; align-items: center;
+      padding: 10px 12px; background: var(--blue-soft);
+    }
+    .dlg-fold-head b { font-size: 13px; color: var(--navy); }
+    .dlg-fold-body { padding: 12px; }
+    .dlg-fold .names { color: var(--ink-soft); font-size: 12px; margin-top: 4px; }
+    .dlg-sub { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 10px; }
+    .dlg-fold-members .dlg-sub:first-child { border-top: 0; margin-top: 0; padding: 10px 0; }
+    .acc-list { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fff; }
+    .dlg-fold-members { padding: 0 12px; background: #fff; }
+    .acc { border-top: 1px solid var(--line-soft); }
+    .acc:first-child { border-top: 0; }
+    .acc-head {
+      display: flex; justify-content: space-between; gap: 8px; align-items: center;
+      padding: 8px 10px; background: #fff;
+    }
+    .acc-toggle {
+      flex: 1; display: flex; align-items: center; gap: 8px; border: 0; background: transparent;
+      padding: 2px 0; text-align: left; color: var(--ink);
+    }
+    .acc-toggle i {
+      width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 7px;
+      border-color: transparent transparent transparent var(--navy);
+    }
+    .acc.is-open .acc-toggle i { transform: rotate(90deg); }
+    .acc-body { display: none; padding: 0 10px 10px; }
+    .acc.is-open .acc-body { display: block; }
+    .dlg-item-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .dlg-item-head h3 { margin: 0; }
+    .dlg-grid { display: grid; grid-template-columns: 96px 1fr; gap: 8px 10px; align-items: start; font-size: 13px; }
+    .dlg-grid .k { color: var(--mute); padding-top: 6px; }
+    .dlg-grid select, .dlg-grid textarea, .dlg-grid input[type="text"] {
+      width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px;
+    }
+    .radios { display: flex; gap: 10px; flex-wrap: wrap; padding-top: 4px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="nav">
+      <div class="brand"><i>S</i> Sleveen OA</div>
+      <a href="#">首页</a>
+      <a href="#">发起流程</a>
+      <a href="#" class="is-on">我的待办</a>
+      <a href="#">我的已办</a>
+      <a href="#">流程委托</a>
+    </aside>
+    <section class="main">
+      <div class="draft-bar">
+        <strong>设计稿</strong>
+        <button class="chip is-on" data-scene="entry">1 待办入口</button>
+        <button class="chip" data-scene="panel">2 一级面板</button>
+        <button class="chip" data-scene="approveDlg">3 批量通过弹窗</button>
+        <button class="chip" data-scene="sendDlg">4 批量退回弹窗</button>
+        <button class="chip" data-scene="filled">5 回填结果</button>
+        <button class="chip" data-scene="handover">6 离职移交</button>
+      </div>
+      <p class="note" id="sceneNote">勾选跨流程后点批处理，先选定同一流程同一节点的一组。未勾选的条目不会进入。</p>
+
+      <article class="card scene is-on" id="scene-entry">
+        <div class="head">
+          <div>
+            <h1>我的待办</h1>
+            <p>勾选后点批处理。先按同一流程同一节点分组，再拉每条工具栏，求出共同按钮。</p>
+          </div>
+          <div class="toolbar">
+            <button class="btn">刷新</button>
+            <button class="btn primary">发起流程</button>
+          </div>
+        </div>
+        <div class="todo-layout">
+          <div class="tree">
+            <h2>流程分类</h2>
+            <button class="is-on"><span>全部</span><em>7</em></button>
+            <button><span>请假申请</span><em>3</em></button>
+            <button><span>采购申请</span><em>2</em></button>
+            <button><span>合同审批</span><em>2</em></button>
+          </div>
+          <div class="todo-main">
+            <div class="todo-tools">
+              <label><input type="checkbox" id="todoSelectAll" /> 全选</label>
+            <button class="btn" id="openCohort">批处理</button>
+            <input placeholder="搜索标题、流程、发起人" />
+            </div>
+            <div class="warn">当前勾选跨了 3 个流程、2 个节点。不能直接混提，需先选定一组，再拉该组工具栏。</div>
+            <div class="todo-card">
+              <input type="checkbox" checked />
+              <div>
+                <h3>张三请假 3 天</h3>
+                <div class="meta"><span>类型：请假申请</span><span>发起单位：人力部</span><span>发起人：张三</span></div>
+                <div class="meta"><span>当前节点：部门审批</span><span>停留 2 小时</span></div>
+              </div>
+              <button class="btn primary">办理</button>
+            </div>
+            <div class="todo-card">
+              <input type="checkbox" checked />
+              <div>
+                <h3>李四请假 1 天</h3>
+                <div class="meta"><span>类型：请假申请</span><span>发起单位：财务部</span><span>发起人：李四</span></div>
+                <div class="meta"><span>当前节点：部门审批</span><span>停留 5 小时</span></div>
+              </div>
+              <button class="btn primary">办理</button>
+            </div>
+            <div class="todo-card">
+              <input type="checkbox" checked />
+              <div>
+                <h3>王五请假 2 天</h3>
+                <div class="meta"><span>类型：请假申请</span><span>发起单位：信息部</span><span>发起人：王五</span></div>
+                <div class="meta"><span>当前节点：部门审批</span><span>停留 1 天</span></div>
+              </div>
+              <button class="btn primary">办理</button>
+            </div>
+            <div class="todo-card">
+              <input type="checkbox" checked />
+              <div>
+                <h3>办公电脑采购</h3>
+                <div class="meta"><span>类型：采购申请</span><span>发起单位：信息部</span><span>发起人：赵六</span></div>
+                <div class="meta"><span>当前节点：部门审批</span><span>停留 3 小时</span></div>
+              </div>
+              <button class="btn primary">办理</button>
+            </div>
+            <div class="todo-card">
+              <input type="checkbox" />
+              <div>
+                <h3>实验室耗材</h3>
+                <div class="meta"><span>类型：采购申请</span><span>发起单位：实验室</span><span>发起人：周敏</span></div>
+                <div class="meta"><span>当前节点：财务审核</span><span>停留 6 小时</span></div>
+              </div>
+              <button class="btn primary">办理</button>
+            </div>
+            <div class="todo-card">
+              <input type="checkbox" checked />
+              <div>
+                <h3>框架合同会签</h3>
+                <div class="meta"><span>类型：合同审批</span><span>发起单位：法务部</span><span>发起人：钱七</span></div>
+                <div class="meta"><span>当前节点：法务审核</span><span>停留 4 小时</span></div>
+              </div>
+              <button class="btn primary">办理</button>
+            </div>
+            <div class="todo-card">
+              <input type="checkbox" />
+              <div>
+                <h3>采购合同会签</h3>
+                <div class="meta"><span>类型：合同审批</span><span>发起单位：采购部</span><span>发起人：孙八</span></div>
+                <div class="meta"><span>当前节点：法务审核</span><span>停留 8 小时</span></div>
+              </div>
+              <button class="btn primary">办理</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card scene" id="scene-panel">
+        <div class="head">
+          <div>
+            <h1>批量办理 · 请假申请 / 部门审批</h1>
+            <p>右侧可查看当前实例的审批详情、流程图、流程记录、关联流程和流程说明。关闭开关的条目不提交；勾选框只圈定本次弹窗范围。</p>
+          </div>
+          <div class="toolbar">
+            <button class="btn" data-scene="entry">返回待办</button>
+            <span class="pill" id="panelCount">纳入 3 / 共 3</span>
+          </div>
+        </div>
+        <div class="batch-bar">
+          <div>
+            <h2>批量工具栏</h2>
+            <div class="miss" id="commonHint">共同可用：通过、退回。转办不是三条都有，批量工具栏不出现转办。</div>
+          </div>
+          <div class="batch-actions" id="batchToolbar"></div>
+        </div>
+        <div class="panel">
+          <div class="inst-list" id="panelList"></div>
+          <div class="form-pane">
+            <div class="form-head">
+              <div>
+                <b id="formTitle">张三请假 3 天</b>
+                <div class="meta"><span id="formStarter">发起人 张三</span><span>当前节点 部门审批</span><span id="formScope">已纳入批量提交</span></div>
+              </div>
+              <button class="btn" id="openSingle">打开单笔弹窗</button>
+            </div>
+            <div class="inspect-tabs" id="inspectTabs">
+              <button type="button" class="is-on" data-tab="form">审批详情</button>
+              <button type="button" data-tab="diagram">流程图</button>
+              <button type="button" data-tab="record">流程记录</button>
+              <button type="button" data-tab="related">关联流程</button>
+              <button type="button" data-tab="instruction">流程说明</button>
+            </div>
+            <div class="form-body" id="inspectBody"></div>
+          </div>
+        </div>
+        <div class="submit-bar">
+          <div>
+            <strong id="submitSummary">纳入 3 条，尚有未完成弹窗选择</strong>
+            <div class="meta">纳入提交的条目需先完成弹窗选择。底部只负责提交，不改各条动作。</div>
+          </div>
+          <button class="btn primary" id="submitBtn" disabled>批量提交</button>
+        </div>
+      </article>
+
+      <article class="card scene" id="scene-handover">
+        <div class="head">
+          <div>
+            <h1>离职移交 · 赵六</h1>
+            <p>跨流程、跨节点只做转办。没有转办的条目不进入共同按钮，也不能移交。</p>
+          </div>
+          <div class="toolbar">
+            <button class="btn" data-scene="entry">返回待办</button>
+            <button class="btn teal" id="openHandoverDlg">转办</button>
+          </div>
+        </div>
+        <div class="handover">
+          <div class="warn">先拉每条工具栏。服务器续保没有转办，已排除。</div>
+          <div class="ok">可移交条目的共同按钮：转办。</div>
+          <div id="handoverPanel"></div>
+        </div>
+        <div class="submit-bar">
+          <div>
+            <strong id="handoverSummary">可移交 3 条，尚有未选接收人</strong>
+            <div class="meta">确定后回写各条接收人。开关关闭的条目不提交。</div>
+          </div>
+          <button class="btn primary" id="handoverSubmit" disabled>批量转办</button>
+        </div>
+      </article>
+    </section>
+  </div>
+
+  <div class="modal-mask" id="cohortMask">
+    <div class="modal">
+      <h2>选择批处理分组</h2>
+      <p>当前勾选来自不同流程或节点。请先选定一组，再拉取该组每条待办的办理按钮。</p>
+      <div class="cohort">
+        <label><input type="radio" name="cohort" checked /><span>请假申请 · 部门审批</span><em>3</em></label>
+        <label><input type="radio" name="cohort" /><span>采购申请 · 部门审批</span><em>1</em></label>
+        <label><input type="radio" name="cohort" /><span>合同审批 · 法务审核</span><em>1</em></label>
+      </div>
+      <div class="toolbar" style="margin-top:14px;justify-content:flex-end;">
+        <button class="btn" id="closeCohort">取消</button>
+        <button class="btn primary" id="goPanel">进入批量办理</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="approveMask">
+    <div class="modal wide">
+      <h2>批量通过</h2>
+      <p>后继活动和批示态度相同的条目会合成一组，可一次填写。需要单独改某一条时，点展开后拆出。</p>
+      <div class="dlg-scroll" id="approveItems"></div>
+      <div class="toolbar" style="justify-content:flex-end;">
+        <button class="btn" id="closeApprove">取消</button>
+        <button class="btn primary" id="confirmApprove">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="sendMask">
+    <div class="modal wide">
+      <h2>批量退回</h2>
+      <p>可退回节点相同的条目会合成一组，可一次填写。需要单独改某一条时，点展开后拆出。</p>
+      <div class="dlg-scroll" id="sendItems"></div>
+      <div class="toolbar" style="justify-content:flex-end;">
+        <button class="btn" id="closeSend">取消</button>
+        <button class="btn primary" id="confirmSend">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="singleMask">
+    <div class="modal wide">
+      <h2 id="singleTitle">单笔办理</h2>
+      <p id="singleHint">按该条自己的办理按钮打开原弹窗。</p>
+      <div class="dlg-scroll" id="singleBody"></div>
+      <div class="toolbar" style="justify-content:flex-end;">
+        <button class="btn" id="closeSingle">取消</button>
+        <button class="btn primary" id="confirmSingle">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="handoverMask">
+    <div class="modal wide">
+      <h2>批量转办</h2>
+      <p>转办范围相同的条目会合成一组，可一次指定接收人。需要单独改某一条时，点展开后拆出。</p>
+      <div class="dlg-scroll" id="handoverItems"></div>
+      <div class="toolbar" style="justify-content:flex-end;">
+        <button class="btn" id="closeHandover">取消</button>
+        <button class="btn primary" id="closeHandoverOk">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const notes = {
+      entry: "勾选跨流程后点批处理，先选定同一流程同一节点的一组。未勾选的条目不会进入。",
+      panel: "右侧可切换查看当前实例的审批详情、流程图、流程记录、关联流程和流程说明。开关关闭后卡片置灰，不纳入提交。",
+      approveDlg: "后继活动和批示态度相同的条目合成一组。组内共同候选人可一次选办理人。展开后可拆出单条。",
+      sendDlg: "可退回节点相同的条目合成一组。展开后可拆出单条。确定后，一级面板回显退回节点和意见。",
+      filled: "回填后应能直接看出各条选择。王五的提交开关关闭，卡片置灰，不进入本次提交。",
+      handover: "转办范围相同的条目合成一组。没有转办按钮的条目不能进入。确定后回写各条接收人。"
+    };
+    function showScene(name, keep) {
+      const sceneId = (name === "approveDlg" || name === "sendDlg" || name === "filled") ? "panel" : name;
+      document.querySelectorAll(".scene").forEach(el => el.classList.toggle("is-on", el.id === "scene-" + sceneId));
+      document.querySelectorAll(".draft-bar .chip").forEach(el => el.classList.toggle("is-on", el.dataset.scene === name));
+      document.getElementById("sceneNote").textContent = notes[name] || "";
+      document.getElementById("approveMask").classList.toggle("is-on", name === "approveDlg");
+      document.getElementById("sendMask").classList.toggle("is-on", name === "sendDlg");
+      document.getElementById("handoverMask").classList.remove("is-on");
+      document.getElementById("singleMask").classList.remove("is-on");
+      document.getElementById("cohortMask").classList.remove("is-on");
+      if (!keep && (name === "panel" || name === "approveDlg" || name === "sendDlg")) resetPanelDemo();
+      if (!keep && name === "filled") applyFilledDemo();
+      if (sceneId === "panel") renderPanel();
+      if (name === "handover") {
+        if (!keep) resetHandoverDemo();
+        renderHandoverPanel();
+      }
+    }
+    document.querySelectorAll("[data-scene]").forEach(el => {
+      el.addEventListener("click", () => showScene(el.dataset.scene));
+    });
+    document.getElementById("openCohort").onclick = () => document.getElementById("cohortMask").classList.add("is-on");
+    document.getElementById("closeCohort").onclick = () => document.getElementById("cohortMask").classList.remove("is-on");
+    document.getElementById("goPanel").onclick = () => {
+      document.getElementById("cohortMask").classList.remove("is-on");
+      showScene("panel");
+    };
+    const todoSelectAll = document.getElementById("todoSelectAll");
+    const todoBoxes = [...document.querySelectorAll("#scene-entry .todo-card input[type=checkbox]")];
+    function syncTodoSelectAll() {
+      const n = todoBoxes.filter(x => x.checked).length;
+      todoSelectAll.checked = n === todoBoxes.length;
+      todoSelectAll.indeterminate = n > 0 && n < todoBoxes.length;
+    }
+    todoSelectAll.onchange = () => {
+      todoBoxes.forEach(x => { x.checked = todoSelectAll.checked; });
+      syncTodoSelectAll();
+    };
+    todoBoxes.forEach(box => { box.onchange = syncTodoSelectAll; });
+    syncTodoSelectAll();
+    document.querySelectorAll("#inspectTabs [data-tab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        inspectTab = btn.dataset.tab;
+        renderInspect(items.find(x => x.id === focusId));
+      });
+    });
+
+    const items = [
+      {
+        id: "a", title: "张三请假 3 天", starter: "张三", sub: "人力部 · 停留 2 小时 · 年假",
+        buttons: ["通过", "退回", "转办"], enabled: true, checked: true, decision: null,
+        nextNodes: ["部分审批", "分管领导"], nextUsers: { "部分审批": ["张三", "周敏"], "分管领导": ["赵总"] },
+        backNodes: ["发起人修改", "部门审批"], transferUsers: ["李四", "周敏"],
+        fields: [["请假类型","年假"],["天数","3 天"],["开始","2026-12-28"],["结束","2026-12-30"],["事由","回老家探亲"],["剩余年假","6 天"]],
+        tracks: [
+          { node: "发起人修改", who: "张三", act: "提交", time: "2026-12-26 09:12", done: true },
+          { node: "部门审批", who: "当前办理人", act: "待办理", time: "停留 2 小时", done: false }
+        ],
+        related: [{ title: "张三年假余额确认", process: "人事备案", state: "已办结", who: "张三" }],
+        instruction: "请假须提前申请。部门审批通过后，3 天及以上转部分审批，其余转分管领导。"
+      },
+      {
+        id: "b", title: "李四请假 1 天", starter: "李四", sub: "财务部 · 停留 5 小时 · 事假",
+        buttons: ["通过", "退回"], enabled: true, checked: true, decision: null,
+        nextNodes: ["分管领导"], nextUsers: { "分管领导": ["赵总", "钱总"] },
+        backNodes: ["发起人修改"], transferUsers: [],
+        fields: [["请假类型","事假"],["天数","1 天"],["开始","2026-12-29"],["结束","2026-12-29"],["事由","办理证件"],["剩余年假","—"]],
+        tracks: [
+          { node: "发起人修改", who: "李四", act: "提交", time: "2026-12-26 11:40", done: true },
+          { node: "部门审批", who: "当前办理人", act: "待办理", time: "停留 5 小时", done: false }
+        ],
+        related: [],
+        instruction: "请假须提前申请。部门审批通过后，3 天及以上转部分审批，其余转分管领导。"
+      },
+      {
+        id: "c", title: "王五请假 2 天", starter: "王五", sub: "信息部 · 停留 1 天 · 病假",
+        buttons: ["通过", "退回", "转办"], enabled: true, checked: true, decision: null,
+        nextNodes: ["部分审批", "分管领导"], nextUsers: { "部分审批": ["周敏", "李四"], "分管领导": ["赵总"] },
+        backNodes: ["发起人修改", "部门审批"], transferUsers: ["李四", "郑采购"],
+        fields: [["请假类型","病假"],["天数","2 天"],["开始","2026-12-30"],["结束","2026-12-31"],["事由","门诊复查"],["剩余病假","4 天"]],
+        tracks: [
+          { node: "发起人修改", who: "王五", act: "提交", time: "2026-12-25 16:08", done: true },
+          { node: "部门审批", who: "当前办理人", act: "待办理", time: "停留 1 天", done: false }
+        ],
+        related: [{ title: "王五门诊病假证明", process: "证明材料", state: "办理中", who: "王五" }],
+        instruction: "请假须提前申请。部门审批通过后，3 天及以上转部分审批，其余转分管领导。"
+      }
+    ];
+    let focusId = "a";
+    let inspectTab = "form";
+    function resetPanelDemo() {
+      items.forEach(it => { it.enabled = true; it.checked = true; it.decision = null; });
+      focusId = "a";
+      inspectTab = "form";
+    }
+    function renderInspect(it) {
+      document.querySelectorAll("#inspectTabs [data-tab]").forEach(btn => {
+        btn.classList.toggle("is-on", btn.dataset.tab === inspectTab);
+      });
+      const body = document.getElementById("inspectBody");
+      if (inspectTab === "form") {
+        body.innerHTML = `<div class="fields">${it.fields.map(([k,v]) => `<div class="k">${k}</div><div class="v">${v}</div>`).join("")}</div>
+          <div class="ok" style="margin-top:14px;">本条没有的动作，仍走「打开单笔弹窗」办理。批量工具栏不会补出按钮。</div>`;
+        return;
+      }
+      if (inspectTab === "diagram") {
+        body.innerHTML = `<div class="flow">
+            <div class="flow-node is-done">发起人修改</div><span class="flow-arrow">→</span>
+            <div class="flow-node is-now">部门审批</div><span class="flow-arrow">→</span>
+            <div class="flow-node">部分审批</div><span class="flow-arrow">→</span>
+            <div class="flow-node">分管领导</div>
+          </div>
+          <div class="meta" style="margin-top:12px;">当前节点高亮。切换左侧实例后，流程图随该条实例刷新。</div>`;
+        return;
+      }
+      if (inspectTab === "record") {
+        body.innerHTML = `<div class="miss" style="margin-bottom:10px;">办理轨迹</div>
+          <div class="track">${it.tracks.map(t => `
+            <div class="track-item ${t.done ? "" : "is-now"}">
+              <i></i>
+              <div><b>${t.node} · ${t.act}</b><span>${t.who} · ${t.time}</span></div>
+            </div>`).join("")}</div>`;
+        return;
+      }
+      if (inspectTab === "related") {
+        body.innerHTML = it.related.length
+          ? `<table class="rel-table"><thead><tr><th>标题</th><th>流程</th><th>状态</th><th>关联人</th></tr></thead>
+              <tbody>${it.related.map(r => `<tr><td>${r.title}</td><td>${r.process}</td><td>${r.state}</td><td>${r.who}</td></tr>`).join("")}</tbody></table>`
+          : `<div class="empty-pane">暂无关联流程</div>`;
+        return;
+      }
+      body.innerHTML = it.instruction
+        ? `<div class="instruction"><h3>请假申请说明</h3><p>${it.instruction}</p></div>`
+        : `<div class="empty-pane">暂无流程说明</div>`;
+    }
+    function applyFilledDemo() {
+      resetPanelDemo();
+      items[0].decision = { verb: "通过", attitude: "同意", opinion: "同意", nextNode: "部分审批", user: "张三" };
+      items[1].decision = { verb: "退回", backNode: "发起人修改", opinion: "证件日期需改" };
+      items[2].decision = { verb: "转办", user: "李四", opinion: "请代为审核" };
+      items[2].enabled = false;
+      items[2].checked = false;
+    }
+
+    function submitItems() { return items.filter(x => x.enabled); }
+    function dialogItems() { return items.filter(x => x.enabled && x.checked); }
+    function commonButtons() {
+      const list = dialogItems();
+      if (!list.length) return [];
+      return list[0].buttons.filter(btn => list.every(it => it.buttons.includes(btn)));
+    }
+    function decisionText(d) {
+      if (!d) return "";
+      if (d.verb === "通过") return `通过 · 后继 ${d.nextNode} · 办理人 ${d.user} · 批示态度 ${d.attitude} · 意见 ${d.opinion || "未填"}`;
+      if (d.verb === "退回") return `退回 · 退回节点 ${d.backNode} · 意见 ${d.opinion || "未填"}`;
+      if (d.verb === "转办") return `转办 · 转办给 ${d.user} · 意见 ${d.opinion || "未填"}`;
+      return d.verb;
+    }
+
+    function renderToolbar() {
+      const common = commonButtons();
+      const box = document.getElementById("batchToolbar");
+      box.innerHTML = common.map(btn => `<button class="btn ${btn === "通过" ? "primary" : btn === "退回" ? "danger" : ""}" data-batch="${btn}">${btn}</button>`).join("")
+        || `<span class="miss">当前勾选实例没有共同流程按钮</span>`;
+      const missing = ["转办"].filter(btn => dialogItems().some(it => it.buttons.includes(btn)) && !common.includes(btn));
+      document.getElementById("commonHint").textContent = common.length
+        ? `当前勾选共同可用：${common.join("、")}。${missing.length ? missing.join("、") + "只有部分条目有，未出现在批量工具栏。" : ""}`
+        : "请先勾选要进入弹窗的条目。";
+      box.querySelectorAll("[data-batch]").forEach(btn => {
+        btn.onclick = () => openBatch(btn.dataset.batch);
+      });
+    }
+
+    function renderPanel() {
+      renderToolbar();
+      const list = document.getElementById("panelList");
+      list.innerHTML = `<div class="inst-tools"><span>勾选 = 本次弹窗范围</span><span class="meta">开关 = 纳入提交</span></div>` +
+        items.map(it => {
+          const wait = it.enabled && !it.decision;
+          return `
+          <div class="inst ${it.id === focusId ? "is-on" : ""} ${it.enabled ? "" : "is-off"}" data-id="${it.id}">
+            <div class="inst-top">
+              <input type="checkbox" data-check="${it.id}" ${it.checked && it.enabled ? "checked" : ""} ${it.enabled ? "" : "disabled"} />
+              <div>
+                <b>${it.title}</b>
+                <div class="sub">${it.sub}</div>
+              </div>
+              <label class="sw"><input type="checkbox" data-enable="${it.id}" ${it.enabled ? "checked" : ""} /><i></i>${it.enabled ? (wait ? "待办理" : "纳入") : "关闭"}</label>
+            </div>
+            <div class="inst-own">本条工具栏：${it.buttons.join("、")}</div>
+            <div class="result ${it.decision ? "" : "is-empty"}">${it.enabled ? (it.decision ? decisionText(it.decision) : "尚未选择办理参数") : (it.decision ? decisionText(it.decision) + "。开关关闭，不纳入本次提交。" : "开关关闭，不纳入提交")}</div>
+          </div>`;
+        }).join("");
+
+      const focused = items.find(x => x.id === focusId);
+      document.getElementById("formTitle").textContent = focused.title;
+      document.getElementById("formStarter").textContent = "发起人 " + focused.starter;
+      document.getElementById("formScope").textContent = focused.enabled ? (focused.checked ? "纳入提交 · 已进本次弹窗" : "纳入提交 · 未进本次弹窗") : "不纳入提交";
+      renderInspect(focused);
+
+      const submitted = submitItems();
+      const pending = submitted.filter(x => !x.decision).length;
+      const counts = {};
+      submitted.filter(x => x.decision).forEach(x => { counts[x.decision.verb] = (counts[x.decision.verb] || 0) + 1; });
+      const parts = Object.keys(counts).map(k => `${k} ${counts[k]}`).join(" · ");
+      document.getElementById("panelCount").textContent = `提交 ${submitted.length} / 共 ${items.length} · 弹窗勾选 ${dialogItems().length}`;
+      document.getElementById("submitSummary").textContent = pending
+        ? `提交 ${submitted.length} 条，尚有 ${pending} 条未完成弹窗选择`
+        : (submitted.length ? `提交 ${submitted.length} 条：${parts}` : "没有打开提交开关的实例");
+      const submit = document.getElementById("submitBtn");
+      submit.disabled = !submitted.length || pending > 0;
+      submit.textContent = submitted.length ? `批量提交 ${submitted.length} 条` : "批量提交";
+
+      list.querySelectorAll(".inst").forEach(row => {
+        row.addEventListener("click", ev => {
+          if (ev.target.closest("input,button,label,.sw")) return;
+          focusId = row.dataset.id;
+          renderPanel();
+        });
+      });
+      list.querySelectorAll("[data-check]").forEach(box => {
+        box.addEventListener("change", () => {
+          items.find(x => x.id === box.dataset.check).checked = box.checked;
+          renderPanel();
+        });
+      });
+      list.querySelectorAll("[data-enable]").forEach(box => {
+        box.addEventListener("change", () => {
+          const it = items.find(x => x.id === box.dataset.enable);
+          it.enabled = box.checked;
+          it.checked = box.checked;
+          renderPanel();
+        });
+      });
+    }
+
+    const expandedGroups = { approve: {}, send: {}, handover: {} };
+    const detachedIds = { approve: {}, send: {}, handover: {} };
+    const accOpen = { approve: {}, send: {}, handover: {} };
+    const groupDraft = { approve: {}, send: {}, handover: {} };
+    const handoverRows = [
+      { id: "q7", group: "请假申请", title: "钱七请假", node: "部门审批", toolbar: "通过 · 退回 · 转办", users: ["周敏", "吴强"], enabled: true, checked: true, decision: null },
+      { id: "s8", group: "请假申请", title: "孙八请假", node: "分管领导", toolbar: "通过 · 转办", users: ["周敏", "吴强"], enabled: true, checked: true, decision: null },
+      { id: "lab", group: "采购申请", title: "实验室耗材", node: "财务审核", toolbar: "通过 · 退回 · 转办", users: ["郑采购", "冯审核"], enabled: true, checked: true, decision: null },
+      { id: "keep", group: "采购申请", title: "服务器续保", node: "部门审批", toolbar: "通过 · 退回 · 无转办", users: [], enabled: false, checked: false, blocked: true, decision: null }
+    ];
+    function handoverOpenRows() { return handoverRows.filter(it => !it.blocked); }
+    function handoverDialogItems() { return handoverOpenRows().filter(it => it.enabled && it.checked); }
+    function resetHandoverDemo() {
+      handoverRows.forEach(it => {
+        if (it.blocked) return;
+        it.enabled = true;
+        it.checked = true;
+        it.decision = null;
+      });
+    }
+    function renderHandoverPanel() {
+      const groups = [];
+      handoverRows.forEach(it => {
+        let g = groups.find(x => x.name === it.group);
+        if (!g) { g = { name: it.group, rows: [] }; groups.push(g); }
+        g.rows.push(it);
+      });
+      document.getElementById("handoverPanel").innerHTML = groups.map(g => {
+        const open = g.rows.filter(it => !it.blocked).length;
+        return `<div class="group">
+          <div class="group-head"><b>${g.name} · 可移交 ${open} 条</b></div>
+          <table>
+            <thead><tr><th>弹窗</th><th>提交</th><th>标题</th><th>节点</th><th>工具栏</th><th>弹窗结果</th></tr></thead>
+            <tbody>${g.rows.map(it => it.blocked
+              ? `<tr class="blocked"><td></td><td></td><td>${it.title}</td><td>${it.node}</td><td>${it.toolbar}</td><td>不进入移交</td></tr>`
+              : `<tr class="${it.enabled ? "" : "blocked"}">
+                  <td><input type="checkbox" data-h-check="${it.id}" ${it.checked && it.enabled ? "checked" : ""} ${it.enabled ? "" : "disabled"} /></td>
+                  <td><label class="sw"><input type="checkbox" data-h-enable="${it.id}" ${it.enabled ? "checked" : ""} /><i></i>${it.enabled ? (it.decision ? "纳入" : "待办理") : "关闭"}</label></td>
+                  <td>${it.title}</td><td>${it.node}</td><td>${it.toolbar}</td>
+                  <td>${it.decision ? `转办给 ${it.decision.user} · 意见 ${it.decision.opinion || "未填"}` : (it.enabled ? "未选接收人" : "开关关闭，不提交")}</td>
+                </tr>`).join("")}</tbody>
+          </table>
+        </div>`;
+      }).join("");
+      const submitted = handoverOpenRows().filter(it => it.enabled);
+      const pending = submitted.filter(it => !it.decision).length;
+      document.getElementById("handoverSummary").textContent = pending
+        ? `提交 ${submitted.length} 条，尚有 ${pending} 条未选接收人`
+        : (submitted.length ? `提交 ${submitted.length} 条转办` : "没有打开提交开关的条目");
+      const submit = document.getElementById("handoverSubmit");
+      submit.disabled = !submitted.length || pending > 0;
+      submit.textContent = submitted.length ? `批量转办 ${submitted.length} 条` : "批量转办";
+      document.querySelectorAll("[data-h-check]").forEach(box => {
+        box.onchange = () => {
+          handoverRows.find(x => x.id === box.dataset.hCheck).checked = box.checked;
+          renderHandoverPanel();
+        };
+      });
+      document.querySelectorAll("[data-h-enable]").forEach(box => {
+        box.onchange = () => {
+          const it = handoverRows.find(x => x.id === box.dataset.hEnable);
+          it.enabled = box.checked;
+          it.checked = box.checked;
+          renderHandoverPanel();
+        };
+      });
+    }
+    function groupBy(list, keyFn) {
+      const map = new Map();
+      list.forEach(it => {
+        const key = keyFn(it);
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(it);
+      });
+      return [...map.entries()].map(([key, rows], index) => ({ key, rows, gid: "g" + index }));
+    }
+    function liveGroups(kind, list, keyFn) {
+      return groupBy(list.filter(it => !detachedIds[kind][it.id]), keyFn);
+    }
+    function mergedGroupOf(it, groups) {
+      const g = groups.find(x => x.rows.some(row => row.id === it.id));
+      return g && g.rows.length >= 2 ? g : null;
+    }
+    function paintGrouped(kind, list, keyFn, renderGroup, renderItem) {
+      const groups = liveGroups(kind, list, keyFn);
+      const emitted = {};
+      return list.map(it => {
+        if (detachedIds[kind][it.id]) return renderItem(it, true);
+        const g = mergedGroupOf(it, groups);
+        if (!g) return renderItem(it, false);
+        if (emitted[g.key]) return "";
+        emitted[g.key] = true;
+        return renderGroup(g);
+      }).join("");
+    }
+    function accHtml(kind, it, body) {
+      const open = accOpen[kind][it.id] ? " is-open" : "";
+      return `
+        <div class="acc${open}">
+          <div class="acc-head">
+            <button type="button" class="acc-toggle" data-acc-toggle="${kind}" data-id="${it.id}"><i></i>${it.title}</button>
+            <button type="button" class="btn" data-detach="${kind}" data-id="${it.id}">拆出折叠组</button>
+          </div>
+          <div class="acc-body">${body}</div>
+        </div>`;
+    }
+    function bindGroupChrome(kind, saveDraft, rerender) {
+      document.querySelectorAll(`[data-expand="${kind}"]`).forEach(btn => {
+        btn.onclick = () => { saveDraft(); expandedGroups[kind][btn.dataset.key] = true; rerender(); };
+      });
+      document.querySelectorAll(`[data-collapse="${kind}"]`).forEach(btn => {
+        btn.onclick = () => { saveDraft(); expandedGroups[kind][btn.dataset.key] = false; rerender(); };
+      });
+      document.querySelectorAll(`[data-acc-toggle="${kind}"]`).forEach(btn => {
+        btn.onclick = () => { saveDraft(); accOpen[kind][btn.dataset.id] = !accOpen[kind][btn.dataset.id]; rerender(); };
+      });
+      document.querySelectorAll(`[data-detach="${kind}"]`).forEach(btn => {
+        btn.onclick = () => { saveDraft(); detachedIds[kind][btn.dataset.id] = true; rerender(); };
+      });
+    }
+    function resetDialogState(kind) {
+      expandedGroups[kind] = {};
+      detachedIds[kind] = {};
+      accOpen[kind] = {};
+      groupDraft[kind] = {};
+    }
+    function saveApproveDraft() {
+      dialogItems().forEach(it => {
+        try { groupDraft.approve[it.id] = readApproveDecision(it); } catch (e) {}
+      });
+    }
+    function saveSendDraft() {
+      dialogItems().forEach(it => {
+        try { groupDraft.send[it.id] = readSendDecision(it); } catch (e) {}
+      });
+    }
+    function saveHandoverDraft() {
+      handoverDialogItems().forEach(it => {
+        try { groupDraft.handover[it.id] = readHandoverDecision(it); } catch (e) {}
+      });
+    }
+    function attitudeRadios(name) {
+      return `<div class="radios">
+        <label><input type="radio" name="${name}" value="同意" checked /> 同意</label>
+        <label><input type="radio" name="${name}" value="不同意" /> 不同意</label>
+        <label><input type="radio" name="${name}" value="弃权" /> 弃权</label>
+      </div>`;
+    }
+    function approveItemHtml(it, detached) {
+      return `
+        <div class="dlg-item" data-id="${it.id}">
+          <div class="dlg-item-head">
+            <h3>${it.title}</h3>
+            ${detached ? `<span class="miss">已拆出折叠组</span>` : ""}
+          </div>
+          <div class="dlg-grid">
+            <div class="k">批示态度</div>
+            <div>${attitudeRadios("att-" + it.id)}</div>
+            <div class="k">办理意见</div>
+            <div><textarea data-opinion="${it.id}" placeholder="请输入办理意见"></textarea></div>
+            <div class="k">后继活动</div>
+            <div><select data-next="${it.id}">${it.nextNodes.map(n => `<option>${n}</option>`).join("")}</select></div>
+            <div class="k">办理人</div>
+            <div><select data-user="${it.id}">${it.nextUsers[it.nextNodes[0]].map(n => `<option>${n}</option>`).join("")}</select></div>
+          </div>
+        </div>`;
+    }
+    function bindNextUser(it, nextSel, userSel) {
+      nextSel.onchange = () => {
+        userSel.innerHTML = it.nextUsers[nextSel.value].map(n => `<option>${n}</option>`).join("");
+      };
+    }
+    function commonUsers(rows, node) {
+      if (!rows.length) return [];
+      return (rows[0].nextUsers[node] || []).filter(name => rows.every(it => (it.nextUsers[node] || []).includes(name)));
+    }
+    function approveKey(it) { return "next:" + it.nextNodes.join("|") + "|att:同意/不同意/弃权"; }
+    function sendKey(it) { return "back:" + it.backNodes.join("|"); }
+    function handoverKey(it) { return "user:" + it.users.join("|"); }
+    function renderApproveDialog() {
+      const targets = dialogItems();
+      const groups = liveGroups("approve", targets, approveKey);
+      document.getElementById("approveItems").innerHTML = paintGrouped("approve", targets, approveKey, g => {
+        const names = g.rows.map(it => it.title).join("；");
+        const expanded = !!expandedGroups.approve[g.key];
+        const firstNode = g.rows[0].nextNodes[0];
+        const shared = commonUsers(g.rows, firstNode);
+        const memberHtml = expanded
+          ? `<div class="acc-list">${g.rows.map(it => accHtml("approve", it, `
+              <div class="meta" style="margin-bottom:6px;">可单独改本条办理人，默认跟随本组选择</div>
+              <select data-user="${it.id}">${it.nextUsers[it.nextNodes[0]].map(n => `<option>${n}</option>`).join("")}</select>`)).join("")}</div>`
+          : (shared.length ? "" : `<div class="dlg-fold-members">${g.rows.map(it => `
+              <div class="dlg-sub">
+                <div class="meta" style="margin-bottom:6px;">${it.title} · 本组没有共同候选人，请按本条选择</div>
+                <select data-user="${it.id}">${it.nextUsers[it.nextNodes[0]].map(n => `<option>${n}</option>`).join("")}</select>
+              </div>`).join("")}</div>`);
+        return `
+          <div class="dlg-fold" data-group="${g.gid}">
+            <div class="dlg-fold-head">
+              <div>
+                <b>后继相同 · ${g.rows.length} 条</b>
+                <div class="names">${names}</div>
+              </div>
+              <button class="btn" data-${expanded ? "collapse" : "expand"}="approve" data-key="${g.key}">${expanded ? "收起" : "展开"}</button>
+            </div>
+            ${memberHtml}
+            <div class="dlg-fold-body">
+              <div class="dlg-grid">
+                <div class="k">批示态度</div>
+                <div>${attitudeRadios("att-" + g.gid)}</div>
+                <div class="k">办理意见</div>
+                <div><textarea data-g-opinion="${g.gid}" placeholder="写入本组办理意见"></textarea></div>
+                <div class="k">后继活动</div>
+                <div><select data-g-next="${g.gid}">${g.rows[0].nextNodes.map(n => `<option>${n}</option>`).join("")}</select></div>
+                <div class="k">办理人</div>
+                <div>
+                  <select data-g-user="${g.gid}" ${shared.length ? "" : "disabled"}>${shared.map(n => `<option>${n}</option>`).join("") || "<option>无共同候选人</option>"}</select>
+                  <div class="meta" style="margin-top:4px;" data-g-user-hint="${g.gid}">${shared.length ? "本组共同候选人，选一次写入各条。" : "各条候选人没有交集，请展开或拆出后分别选择。"}</div>
+                </div>
+              </div>
+            </div>
+          </div>`;
+      }, approveItemHtml);
+
+      groups.forEach(g => {
+        const grouped = g.rows.length >= 2;
+        const seed = groupDraft.approve[g.rows[0].id];
+        if (grouped) {
+          const next = document.querySelector(`[data-g-next="${g.gid}"]`);
+          const opinion = document.querySelector(`[data-g-opinion="${g.gid}"]`);
+          if (seed) {
+            const radio = document.querySelector(`input[name="att-${g.gid}"][value="${seed.attitude}"]`);
+            if (radio) radio.checked = true;
+            opinion.value = seed.opinion || "";
+            if (seed.nextNode) next.value = seed.nextNode;
+          }
+          const groupUser = document.querySelector(`[data-g-user="${g.gid}"]`);
+          const hint = document.querySelector(`[data-g-user-hint="${g.gid}"]`);
+          const syncGroupUsers = (keepItemUsers) => {
+            const sharedNow = commonUsers(g.rows, next.value);
+            groupUser.disabled = !sharedNow.length;
+            groupUser.innerHTML = sharedNow.map(n => `<option>${n}</option>`).join("") || "<option>无共同候选人</option>";
+            hint.textContent = sharedNow.length ? "本组共同候选人，选一次写入各条。" : "各条候选人没有交集，请展开或拆出后分别选择。";
+            g.rows.forEach(it => {
+              const user = document.querySelector(`[data-user="${it.id}"]`);
+              if (!user) return;
+              user.innerHTML = (it.nextUsers[next.value] || []).map(n => `<option>${n}</option>`).join("");
+              if (!keepItemUsers && sharedNow.length && user.querySelector(`option[value="${groupUser.value}"]`)) user.value = groupUser.value;
+            });
+          };
+          next.onchange = () => syncGroupUsers(false);
+          groupUser.onchange = () => {
+            g.rows.forEach(it => {
+              const user = document.querySelector(`[data-user="${it.id}"]`);
+              if (user && [...user.options].some(opt => opt.value === groupUser.value)) user.value = groupUser.value;
+            });
+          };
+          if (seed && seed.nextNode) next.value = seed.nextNode;
+          syncGroupUsers(true);
+          if (seed && seed.user && [...groupUser.options].some(opt => opt.value === seed.user)) groupUser.value = seed.user;
+          g.rows.forEach(it => {
+            const d = groupDraft.approve[it.id];
+            const user = document.querySelector(`[data-user="${it.id}"]`);
+            if (user && d && d.user) user.value = d.user;
+            else if (user && groupUser.value && [...user.options].some(opt => opt.value === groupUser.value)) user.value = groupUser.value;
+          });
+        } else {
+          g.rows.forEach(it => restoreApproveItem(it));
+        }
+      });
+      targets.filter(it => detachedIds.approve[it.id]).forEach(restoreApproveItem);
+      bindGroupChrome("approve", saveApproveDraft, renderApproveDialog);
+    }
+    function restoreApproveItem(it) {
+      const nextSel = document.querySelector(`[data-next="${it.id}"]`);
+      const userSel = document.querySelector(`[data-user="${it.id}"]`);
+      const d = groupDraft.approve[it.id];
+      if (!nextSel || !userSel) return;
+      if (d) {
+        const radio = document.querySelector(`input[name="att-${it.id}"][value="${d.attitude}"]`);
+        if (radio) radio.checked = true;
+        document.querySelector(`[data-opinion="${it.id}"]`).value = d.opinion || "";
+        if (d.nextNode) nextSel.value = d.nextNode;
+      }
+      bindNextUser(it, nextSel, userSel);
+      userSel.innerHTML = it.nextUsers[nextSel.value].map(n => `<option>${n}</option>`).join("");
+      if (d && d.user) userSel.value = d.user;
+    }
+    function sendItemHtml(it, detached) {
+      return `
+        <div class="dlg-item" data-id="${it.id}">
+          <div class="dlg-item-head">
+            <h3>${it.title}</h3>
+            ${detached ? `<span class="miss">已拆出折叠组</span>` : ""}
+          </div>
+          <div class="dlg-grid">
+            <div class="k">退回节点</div>
+            <div><select data-back="${it.id}">${it.backNodes.map(n => `<option>${n}</option>`).join("")}</select></div>
+            <div class="k">退回意见</div>
+            <div><textarea data-back-opinion="${it.id}" placeholder="请输入退回意见"></textarea></div>
+          </div>
+        </div>`;
+    }
+    function renderSendDialog() {
+      const targets = dialogItems();
+      const groups = liveGroups("send", targets, sendKey);
+      document.getElementById("sendItems").innerHTML = paintGrouped("send", targets, sendKey, g => {
+        const expanded = !!expandedGroups.send[g.key];
+        return `
+          <div class="dlg-fold">
+            <div class="dlg-fold-head">
+              <div>
+                <b>退回节点相同 · ${g.rows.length} 条</b>
+                <div class="names">${g.rows.map(it => it.title).join("；")}</div>
+              </div>
+              <button class="btn" data-${expanded ? "collapse" : "expand"}="send" data-key="${g.key}">${expanded ? "收起" : "展开"}</button>
+            </div>
+            ${expanded ? `<div class="acc-list">${g.rows.map(it => accHtml("send", it, `<div class="meta">本条跟随本组退回节点和意见。拆出后可单独改。</div>`)).join("")}</div>` : ""}
+            <div class="dlg-fold-body">
+              <div class="dlg-grid">
+                <div class="k">退回节点</div>
+                <div><select data-g-back="${g.gid}">${g.rows[0].backNodes.map(n => `<option>${n}</option>`).join("")}</select></div>
+                <div class="k">退回意见</div>
+                <div><textarea data-g-back-opinion="${g.gid}" placeholder="写入本组退回意见"></textarea></div>
+              </div>
+            </div>
+          </div>`;
+      }, sendItemHtml);
+      groups.forEach(g => {
+        const grouped = g.rows.length >= 2;
+        const seed = groupDraft.send[g.rows[0].id];
+        if (grouped && seed) {
+          if (seed.backNode) document.querySelector(`[data-g-back="${g.gid}"]`).value = seed.backNode;
+          document.querySelector(`[data-g-back-opinion="${g.gid}"]`).value = seed.opinion || "";
+        } else if (!grouped) {
+          g.rows.forEach(restoreSendItem);
+        }
+      });
+      targets.filter(it => detachedIds.send[it.id]).forEach(restoreSendItem);
+      bindGroupChrome("send", saveSendDraft, renderSendDialog);
+    }
+    function restoreSendItem(it) {
+      const d = groupDraft.send[it.id];
+      if (!d) return;
+      if (d.backNode) document.querySelector(`[data-back="${it.id}"]`).value = d.backNode;
+      document.querySelector(`[data-back-opinion="${it.id}"]`).value = d.opinion || "";
+    }
+    function handoverItemHtml(it, detached) {
+      return `
+        <div class="dlg-item" data-id="${it.id}">
+          <div class="dlg-item-head">
+            <h3>${it.title}</h3>
+            ${detached ? `<span class="miss">已拆出折叠组</span>` : ""}
+          </div>
+          <div class="dlg-grid">
+            <div class="k">转办给</div>
+            <div><select data-handover-user="${it.id}">${it.users.map(n => `<option>${n}</option>`).join("")}</select></div>
+            <div class="k">意见</div>
+            <div><textarea data-handover-opinion="${it.id}" placeholder="可选">离职移交</textarea></div>
+          </div>
+        </div>`;
+    }
+    function renderHandoverDialog() {
+      const targets = handoverDialogItems();
+      const groups = liveGroups("handover", targets, handoverKey);
+      document.getElementById("handoverItems").innerHTML = paintGrouped("handover", targets, handoverKey, g => {
+        const expanded = !!expandedGroups.handover[g.key];
+        return `
+          <div class="dlg-fold">
+            <div class="dlg-fold-head">
+              <div>
+                <b>转办范围相同 · ${g.rows.length} 条</b>
+                <div class="names">${g.rows.map(it => it.title).join("；")}</div>
+              </div>
+              <button class="btn" data-${expanded ? "collapse" : "expand"}="handover" data-key="${g.key}">${expanded ? "收起" : "展开"}</button>
+            </div>
+            ${expanded ? `<div class="acc-list">${g.rows.map(it => accHtml("handover", it, `<div class="meta">本条跟随本组转办给和意见。拆出后可单独改。</div>`)).join("")}</div>` : ""}
+            <div class="dlg-fold-body">
+              <div class="dlg-grid">
+                <div class="k">转办给</div>
+                <div><select data-g-handover-user="${g.gid}">${g.rows[0].users.map(n => `<option>${n}</option>`).join("")}</select></div>
+                <div class="k">意见</div>
+                <div><textarea data-g-handover-opinion="${g.gid}">离职移交</textarea></div>
+              </div>
+            </div>
+          </div>`;
+      }, handoverItemHtml);
+      groups.forEach(g => {
+        const grouped = g.rows.length >= 2;
+        const seed = groupDraft.handover[g.rows[0].id];
+        if (grouped && seed) {
+          if (seed.user) document.querySelector(`[data-g-handover-user="${g.gid}"]`).value = seed.user;
+          document.querySelector(`[data-g-handover-opinion="${g.gid}"]`).value = seed.opinion || "离职移交";
+        } else if (!grouped) {
+          g.rows.forEach(restoreHandoverItem);
+        }
+      });
+      targets.filter(it => detachedIds.handover[it.id]).forEach(restoreHandoverItem);
+      bindGroupChrome("handover", saveHandoverDraft, renderHandoverDialog);
+    }
+    function restoreHandoverItem(it) {
+      const d = groupDraft.handover[it.id];
+      if (!d) return;
+      if (d.user) document.querySelector(`[data-handover-user="${it.id}"]`).value = d.user;
+      document.querySelector(`[data-handover-opinion="${it.id}"]`).value = d.opinion || "离职移交";
+    }
+    function readApproveDecision(it) {
+      const g = detachedIds.approve[it.id] ? null : mergedGroupOf(it, liveGroups("approve", dialogItems(), approveKey));
+      if (g) {
+        return {
+          verb: "通过",
+          attitude: document.querySelector(`input[name="att-${g.gid}"]:checked`).value,
+          opinion: document.querySelector(`[data-g-opinion="${g.gid}"]`).value.trim(),
+          nextNode: document.querySelector(`[data-g-next="${g.gid}"]`).value,
+          user: (document.querySelector(`[data-user="${it.id}"]`) || document.querySelector(`[data-g-user="${g.gid}"]`)).value
+        };
+      }
+      return {
+        verb: "通过",
+        attitude: document.querySelector(`input[name="att-${it.id}"]:checked`).value,
+        opinion: document.querySelector(`[data-opinion="${it.id}"]`).value.trim(),
+        nextNode: document.querySelector(`[data-next="${it.id}"]`).value,
+        user: document.querySelector(`[data-user="${it.id}"]`).value
+      };
+    }
+    function readSendDecision(it) {
+      const g = detachedIds.send[it.id] ? null : mergedGroupOf(it, liveGroups("send", dialogItems(), sendKey));
+      if (g) {
+        return {
+          verb: "退回",
+          backNode: document.querySelector(`[data-g-back="${g.gid}"]`).value,
+          opinion: document.querySelector(`[data-g-back-opinion="${g.gid}"]`).value.trim()
+        };
+      }
+      return {
+        verb: "退回",
+        backNode: document.querySelector(`[data-back="${it.id}"]`).value,
+        opinion: document.querySelector(`[data-back-opinion="${it.id}"]`).value.trim()
+      };
+    }
+    function readHandoverDecision(it) {
+      const g = detachedIds.handover[it.id] ? null : mergedGroupOf(it, liveGroups("handover", handoverDialogItems(), handoverKey));
+      if (g) {
+        return {
+          user: document.querySelector(`[data-g-handover-user="${g.gid}"]`).value,
+          opinion: document.querySelector(`[data-g-handover-opinion="${g.gid}"]`).value.trim()
+        };
+      }
+      return {
+        user: document.querySelector(`[data-handover-user="${it.id}"]`).value,
+        opinion: document.querySelector(`[data-handover-opinion="${it.id}"]`).value.trim()
+      };
+    }
+
+    function openBatch(verb) {
+      const targets = dialogItems();
+      if (!targets.length) return;
+      if (verb === "通过") {
+        resetDialogState("approve");
+        renderApproveDialog();
+        document.getElementById("approveMask").classList.add("is-on");
+        showSceneKeepPanel("approveDlg");
+      }
+      if (verb === "退回") {
+        resetDialogState("send");
+        renderSendDialog();
+        document.getElementById("sendMask").classList.add("is-on");
+        showSceneKeepPanel("sendDlg");
+      }
+    }
+    function showSceneKeepPanel(name) {
+      document.querySelectorAll(".scene").forEach(el => el.classList.toggle("is-on", el.id === "scene-panel"));
+      document.querySelectorAll(".draft-bar .chip").forEach(el => el.classList.toggle("is-on", el.dataset.scene === name));
+      document.getElementById("sceneNote").textContent = notes[name] || "";
+    }
+
+    document.getElementById("closeApprove").onclick = () => {
+      document.getElementById("approveMask").classList.remove("is-on");
+      showScene("panel", true);
+    };
+    document.getElementById("confirmApprove").onclick = () => {
+      dialogItems().forEach(it => { it.decision = readApproveDecision(it); });
+      document.getElementById("approveMask").classList.remove("is-on");
+      showScene("panel", true);
+      renderPanel();
+    };
+    document.getElementById("closeSend").onclick = () => {
+      document.getElementById("sendMask").classList.remove("is-on");
+      showScene("panel", true);
+    };
+    document.getElementById("confirmSend").onclick = () => {
+      dialogItems().forEach(it => { it.decision = readSendDecision(it); });
+      document.getElementById("sendMask").classList.remove("is-on");
+      showScene("panel", true);
+      renderPanel();
+    };
+
+    document.getElementById("openSingle").onclick = () => {
+      const it = items.find(x => x.id === focusId);
+      document.getElementById("singleTitle").textContent = "单笔办理 · " + it.title;
+      document.getElementById("singleHint").textContent = "本条工具栏：" + it.buttons.join("、") + "。只出现该条原本有的按钮和弹窗数据。";
+      document.getElementById("singleBody").innerHTML = `
+        <div class="dlg-item">
+          <div class="dlg-grid">
+            <div class="k">动作</div>
+            <div><select id="singleVerb">${it.buttons.map(v => `<option>${v}</option>`).join("")}</select></div>
+            <div class="k">参数</div>
+            <div id="singleParams"></div>
+            <div class="k" id="singleOpinionLab">办理意见</div>
+            <div><textarea id="singleOpinion" placeholder="请输入意见"></textarea></div>
+          </div>
+        </div>`;
+      const renderSingleParams = () => {
+        const verb = document.getElementById("singleVerb").value;
+        const box = document.getElementById("singleParams");
+        const opinionLab = document.getElementById("singleOpinionLab");
+        if (verb === "通过") {
+          opinionLab.textContent = "办理意见";
+          box.innerHTML = `<div class="dlg-grid">
+            <div class="k">批示态度</div><div>${attitudeRadios("single-att")}</div>
+            <div class="k">后继活动</div><div><select id="singleNext">${it.nextNodes.map(n => `<option>${n}</option>`).join("")}</select></div>
+            <div class="k">办理人</div><div><select id="singleUser">${it.nextUsers[it.nextNodes[0]].map(n => `<option>${n}</option>`).join("")}</select></div>
+          </div>`;
+          document.getElementById("singleNext").onchange = () => {
+            const node = document.getElementById("singleNext").value;
+            document.getElementById("singleUser").innerHTML = it.nextUsers[node].map(n => `<option>${n}</option>`).join("");
+          };
+        } else if (verb === "退回") {
+          opinionLab.textContent = "退回意见";
+          box.innerHTML = `<select id="singleBack">${it.backNodes.map(n => `<option>${n}</option>`).join("")}</select>`;
+        } else {
+          opinionLab.textContent = "意见";
+          box.innerHTML = `<select id="singleUser">${it.transferUsers.map(n => `<option>${n}</option>`).join("")}</select>`;
+        }
+      };
+      document.getElementById("singleVerb").onchange = renderSingleParams;
+      renderSingleParams();
+      document.getElementById("singleMask").classList.add("is-on");
+    };
+    document.getElementById("closeSingle").onclick = () => document.getElementById("singleMask").classList.remove("is-on");
+    document.getElementById("confirmSingle").onclick = () => {
+      const it = items.find(x => x.id === focusId);
+      const verb = document.getElementById("singleVerb").value;
+      const opinion = document.getElementById("singleOpinion").value.trim();
+      if (verb === "通过") {
+        it.decision = { verb, attitude: document.querySelector('input[name="single-att"]:checked').value, opinion, nextNode: document.getElementById("singleNext").value, user: document.getElementById("singleUser").value };
+      } else if (verb === "退回") {
+        it.decision = { verb, backNode: document.getElementById("singleBack").value, opinion };
+      } else {
+        it.decision = { verb, user: document.getElementById("singleUser").value, opinion };
+      }
+      document.getElementById("singleMask").classList.remove("is-on");
+      renderPanel();
+    };
+
+    document.getElementById("openHandoverDlg").onclick = () => {
+      if (!handoverDialogItems().length) return;
+      resetDialogState("handover");
+      renderHandoverDialog();
+      document.getElementById("handoverMask").classList.add("is-on");
+    };
+    document.getElementById("closeHandover").onclick = () => document.getElementById("handoverMask").classList.remove("is-on");
+    document.getElementById("closeHandoverOk").onclick = () => {
+      handoverDialogItems().forEach(it => { it.decision = readHandoverDecision(it); });
+      document.getElementById("handoverMask").classList.remove("is-on");
+      renderHandoverPanel();
+    };
+    document.getElementById("handoverSubmit").onclick = () => {
+      document.getElementById("handoverSummary").textContent = "已按各条选择提交转办。";
+    };
+
+    document.querySelector('[data-scene="approveDlg"]').addEventListener("click", () => {
+      openBatch("通过");
+    });
+    document.querySelector('[data-scene="sendDlg"]').addEventListener("click", () => {
+      openBatch("退回");
+    });
+
+    document.getElementById("submitBtn").onclick = () => {
+      document.getElementById("submitSummary").textContent = "已按各条选择提交。";
+    };
+
+    renderPanel();
+    renderHandoverPanel();
+  </script>
+</body>
+</html>
