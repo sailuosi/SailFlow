@@ -143,6 +143,17 @@ html.dark[data-oa-skin='dusk'] {
   --oa-bg-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cpath d='M0 160 L160 0' stroke='%23c2b0ff' stroke-opacity='.14'/%3E%3Ccircle cx='40' cy='30' r='1.8' fill='%23c2b0ff' fill-opacity='.28'/%3E%3Ccircle cx='120' cy='90' r='1.5' fill='%23c2b0ff' fill-opacity='.22'/%3E%3C/svg%3E");
 }
 
+/* 整页铺氛围底与纹样，对齐皮肤预览稿 body；布局壳透出，避免实色底盖住纹样 */
+html[data-oa-skin] body {
+  background: var(--oa-bg-art), var(--oa-page);
+  background-size: var(--oa-bg-art-size), auto;
+  background-attachment: fixed, fixed;
+}
+
+html[data-oa-skin] .relative.h-full.bg-layout {
+  background-color: transparent;
+}
+
 html[data-oa-skin] .glass-atmosphere {
   background: var(--oa-bg-art), var(--oa-page);
   background-size: var(--oa-bg-art-size), auto;
@@ -177,6 +188,46 @@ html.dark[data-oa-skin] .horizontal-card .formcard-shell > .formcard.card,
 html.dark[data-oa-skin] .bottom-card .formcard-shell > .formcard.card {
   background-color: rgba(30, 30, 40, 0.55);
   --fccard-bg-color: rgba(30, 30, 40, 0.55);
+}
+
+/* 预览稿 .stage::before：玻璃卡模糊后仍能看见大背景纹样 */
+html[data-oa-skin] .vertical-card .sider-card-shell,
+html[data-oa-skin] .horizontal-card .sider-card-shell,
+html[data-oa-skin] .bottom-card .sider-card-shell,
+html[data-oa-skin] .vertical-card .formcard-shell > .formcard.card,
+html[data-oa-skin] .horizontal-card .formcard-shell > .formcard.card,
+html[data-oa-skin] .bottom-card .formcard-shell > .formcard.card {
+  position: relative;
+}
+
+html[data-oa-skin] .vertical-card .sider-card-shell::before,
+html[data-oa-skin] .horizontal-card .sider-card-shell::before,
+html[data-oa-skin] .bottom-card .sider-card-shell::before,
+html[data-oa-skin] .vertical-card .formcard-shell > .formcard.card::before,
+html[data-oa-skin] .horizontal-card .formcard-shell > .formcard.card::before,
+html[data-oa-skin] .bottom-card .formcard-shell > .formcard.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--oa-bg-art);
+  background-size: var(--oa-bg-art-size);
+  opacity: 0.55;
+  pointer-events: none;
+  border-radius: inherit;
+  z-index: 0;
+}
+
+html[data-oa-skin] .vertical-card .sider-card-shell > *:not(.sider-resize-handle),
+html[data-oa-skin] .horizontal-card .sider-card-shell > *:not(.sider-resize-handle),
+html[data-oa-skin] .bottom-card .sider-card-shell > *:not(.sider-resize-handle),
+html[data-oa-skin] .vertical-card .formcard-shell > .formcard.card > .fc-head,
+html[data-oa-skin] .vertical-card .formcard-shell > .formcard.card > .fc-body,
+html[data-oa-skin] .horizontal-card .formcard-shell > .formcard.card > .fc-head,
+html[data-oa-skin] .horizontal-card .formcard-shell > .formcard.card > .fc-body,
+html[data-oa-skin] .bottom-card .formcard-shell > .formcard.card > .fc-head,
+html[data-oa-skin] .bottom-card .formcard-shell > .formcard.card > .fc-body {
+  position: relative;
+  z-index: 1;
 }
 
 /* 方案 A：通栏标题、底部分割、洗色与底纹。压过 formcard scoped */

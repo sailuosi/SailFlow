@@ -1,0 +1,413 @@
+/* 夜色主题：流程办理 / 管理页适配。全部选择器挂在 html.dark 下，日间外观不改。 */
+
+html.dark {
+  --oa-dark-surface: #2c3342;
+  --oa-dark-raised: #373f4e;
+  --oa-dark-line: #4a5466;
+  --oa-dark-text: #e5eaf3;
+  --oa-dark-muted: #c3ccda;
+  --oa-dark-label: #9aa4b6;
+  --oa-dark-active: #3a4a66;
+  --oa-dark-active-text: #b7d0f4;
+}
+
+/* Element 夜色默认底是 #141414，内层卡片会发成全黑；只抬流程页卡片，不改全局 token */
+html.dark .sail-org-card,
+html.dark .sf-hub-card,
+html.dark .sf-hub-quick__card,
+html.dark .sf-phrase-card,
+html.dark .sf-phrase-stat,
+html.dark .sf-toff-card,
+html.dark .sf-toff-stat,
+html.dark .sf-toff-create-card,
+html.dark .sf-toff-create-kind,
+html.dark .sf-surr-card,
+html.dark .sf-surr-stat,
+html.dark .sf-create-sec,
+html.dark .sf-proc-side,
+html.dark .sf-tpl-side,
+html.dark .sf-proc-row,
+html.dark .sf-tpl-row,
+html.dark .sf-tpl-card,
+html.dark .sf-proc-inspector,
+html.dark .sf-tpl-inspector,
+html.dark .sf-proc-listbar,
+html.dark .sf-tpl-listbar {
+  background: var(--oa-dark-surface) !important;
+  border-color: var(--oa-dark-line);
+}
+html.dark .sf-proc-main,
+html.dark .sf-tpl-main {
+  background: #232936 !important;
+}
+html.dark .sf-hub-card:hover,
+html.dark .sf-hub-quick__card:hover,
+html.dark .sf-proc-row.is-active,
+html.dark .sf-tpl-row.is-active,
+html.dark .sf-tpl-card.is-active {
+  background: var(--oa-dark-raised) !important;
+}
+html.dark .sf-create-sec__head {
+  background: var(--oa-dark-raised);
+}
+
+/* ---------- 工作台卡片列表 ---------- */
+html.dark .sf-todo-card,
+html.dark .sf-batch-card {
+  background: var(--oa-dark-surface);
+  border-color: var(--oa-dark-line);
+  color: var(--oa-dark-text);
+}
+html.dark .sf-todo-card:hover,
+html.dark .sf-batch-card.is-focus {
+  border-color: #3d6cb3;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+html.dark .sf-todo-card__value,
+html.dark .sf-batch-card__meta,
+html.dark .sf-batch-card__decision,
+html.dark .sf-phrase-card__value,
+html.dark .sf-toff-card__value {
+  color: var(--oa-dark-muted);
+}
+html.dark .sf-todo-card__label,
+html.dark .sf-phrase-card__label,
+html.dark .sf-toff-card__label {
+  color: var(--oa-dark-label);
+}
+html.dark .sf-todo-chip {
+  background: var(--oa-dark-raised);
+  color: var(--oa-dark-muted);
+}
+html.dark .sf-todo-chip.is-active {
+  background: #3d6cb3;
+  color: #fff;
+}
+html.dark .sf-todo-card__status {
+  background: #16332e;
+  color: #5dccb8;
+}
+html.dark .sf-todo-card__status.is-run {
+  background: #3a2d16;
+  color: #e0b15a;
+}
+html.dark .sf-todo-card__status.is-hold {
+  background: var(--oa-dark-raised);
+  color: var(--oa-dark-muted);
+}
+html.dark .sf-todo-card__status.is-stop {
+  background: #3a1d27;
+  color: #f0a0b4;
+}
+html.dark .sf-todo-card__status.is-unread {
+  background: #1d2c4d;
+  color: #7aa2ff;
+}
+html.dark .sail-stay {
+  background: #1d2c4d;
+  color: #7aa2ff;
+}
+html.dark .sf-batch-inspect {
+  border-color: var(--oa-dark-line);
+}
+
+/* ---------- 左栏筛选 ---------- */
+html.dark .sf-todo-tree-all.is-active,
+html.dark .sf-todo-tree-node.is-active,
+html.dark .sf-side__item.is-active,
+html.dark .sf-form-side__item.is-active {
+  background: var(--oa-dark-active);
+  color: var(--oa-dark-active-text);
+}
+html.dark .sf-side__item em,
+html.dark .sf-form-side__item em,
+html.dark .sf-todo-tree-all em,
+html.dark .sf-todo-tree-node em {
+  color: #7aa2ff;
+}
+
+/* ---------- 英雄区搜索：白底会把夜色文字冲掉 ---------- */
+html.dark .sf-hub-hero .el-input__wrapper,
+html.dark .sf-surr-hero .el-input__wrapper,
+html.dark .sf-phrase-hero .el-input__wrapper,
+html.dark .sf-toff-hero .el-input__wrapper {
+  background: rgba(18, 22, 32, 0.42) !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16) inset;
+}
+html.dark .sf-hub-hero .el-input__inner,
+html.dark .sf-surr-hero .el-input__inner,
+html.dark .sf-phrase-hero .el-input__inner,
+html.dark .sf-toff-hero .el-input__inner {
+  color: #fff;
+}
+html.dark .sf-hub-quick__card:hover,
+html.dark .sf-hub-recent__chip,
+html.dark .sf-surr-chip {
+  background: var(--oa-dark-raised) !important;
+  border-color: var(--oa-dark-line);
+  color: var(--oa-dark-text);
+}
+
+html.dark .sf-phrase-tag.is-on,
+html.dark .sf-toff-tag.is-ok,
+html.dark .sf-surr-tag.is-active {
+  background: #16332e;
+  color: #5dccb8;
+}
+html.dark .sf-phrase-tag.is-off,
+html.dark .sf-toff-tag.is-draft,
+html.dark .sf-surr-tag.is-expired,
+html.dark .sf-surr-tag.is-off {
+  background: var(--oa-dark-raised);
+  color: var(--oa-dark-muted);
+}
+html.dark .sf-toff-tag.is-running,
+html.dark .sf-surr-tag.is-ending {
+  background: #3a2d16;
+  color: #e0b15a;
+}
+html.dark .sf-toff-tag.is-reject {
+  background: #3a1d27;
+  color: #f0a0b4;
+}
+html.dark .sf-toff-tag.is-abort,
+html.dark .sf-surr-tag.is-soon {
+  background: #1d2c4d;
+  color: #7aa2ff;
+}
+html.dark .sf-toff-create-kind.is-active {
+  background: var(--oa-dark-active);
+}
+html.dark .sf-toff-create-kind b {
+  background: #1d2c4d;
+  color: #7aa2ff;
+}
+html.dark .sf-toff-create-kind.is-active b {
+  background: var(--oa-accent, #3d6cb3);
+  color: #fff;
+}
+
+/* ---------- 办理详情 ---------- */
+html.dark .upload-files {
+  background: var(--oa-dark-raised);
+  border-color: var(--oa-dark-line);
+  color: var(--oa-dark-muted);
+}
+html.dark .sf-diagram-viewer {
+  background: #16181f;
+  border-color: var(--oa-dark-line);
+}
+html.dark .sf-diagram-viewer__legend {
+  background: rgba(28, 31, 39, 0.92);
+  color: var(--oa-dark-muted);
+  border-color: var(--oa-dark-line);
+}
+html.dark .sf-diagram-viewer .djs-container,
+html.dark .sf-designer-page__canvas .djs-container {
+  background: #16181f !important;
+}
+html.dark .djs-label,
+html.dark .djs-visual text,
+html.dark .djs-element text {
+  fill: #e5eaf3 !important;
+}
+html.dark .sf-record-panel__tl-opinion,
+html.dark .sf-record-panel__tl-sign {
+  background: var(--oa-dark-raised);
+  color: var(--oa-dark-muted);
+}
+html.dark .sf-sel-perf__row {
+  background: var(--oa-dark-raised);
+  border-color: var(--oa-dark-line);
+}
+html.dark .sf-sel-perf__name {
+  color: var(--oa-dark-text);
+}
+html.dark .el-dialog.sf-op-verb-dialog,
+html.dark .el-dialog.sf-op-verb-dialog .el-form-item__label,
+html.dark .el-dialog.sf-op-verb-dialog .el-input__inner,
+html.dark .el-dialog.sf-op-verb-dialog .el-textarea__inner,
+html.dark .el-dialog.sf-op-verb-dialog .el-radio__label,
+html.dark .el-dialog.sf-op-verb-dialog .el-checkbox__label,
+html.dark .el-dialog.sf-op-verb-dialog .el-select__selected-item,
+html.dark .sf-op-pop__succ-lab {
+  color: var(--oa-dark-text);
+}
+html.dark .sf-batch-dlg__group,
+html.dark .sf-batch-dlg__single {
+  border-color: var(--oa-dark-line);
+}
+html.dark .sf-batch-dlg__acc-item {
+  background: var(--oa-dark-raised);
+}
+
+/* ---------- vclist 残留白底 ---------- */
+html.dark .query-bar {
+  background: var(--oa-dark-surface);
+  border-bottom-color: var(--oa-dark-line);
+}
+html.dark .query-bar__label {
+  color: var(--oa-dark-muted);
+}
+html.dark .query-bar__tag {
+  background: var(--oa-dark-raised);
+  color: var(--oa-dark-text);
+  border-color: var(--oa-dark-line);
+}
+html.dark .qhead,
+html.dark .shinput .el-input__wrapper,
+html.dark .shinput .el-select__wrapper,
+html.dark .shinput .el-range-editor.el-input__wrapper,
+html.dark .fastbar__group {
+  background: var(--oa-dark-surface) !important;
+}
+html.dark .vclist.el-table .el-table__empty-block {
+  background-color: transparent;
+}
+html.dark .list-card-view-toggle-btn.el-button {
+  --el-button-text-color: #d0d7e4;
+  --el-button-bg-color: var(--oa-dark-raised);
+  --el-button-border-color: var(--oa-dark-line);
+  --el-button-hover-text-color: #fff;
+  --el-button-hover-bg-color: #2c3340;
+  --el-button-hover-border-color: #4a5366;
+  --el-button-active-text-color: #fff;
+  --el-button-active-bg-color: #2c3340;
+  --el-button-active-border-color: #4a5366;
+  --el-button-focus-text-color: #d0d7e4;
+  --el-button-focus-bg-color: var(--oa-dark-raised);
+  --el-button-focus-border-color: var(--oa-dark-line);
+}
+html.dark .list-card-view-toggle-btn.is-mini.el-button {
+  --el-button-text-color: #b7c0d0;
+  --el-button-hover-text-color: #fff;
+  --el-button-active-text-color: #fff;
+}
+
+/* ---------- 流程编辑 / 表单设计 ---------- */
+html.dark .sf-model-edit,
+html.dark .sf-model-edit.bg-layout {
+  background: #12141a;
+}
+html.dark .sf-model-edit__bar {
+  background: var(--oa-dark-surface);
+  border-bottom-color: var(--oa-dark-line);
+  color: var(--oa-dark-text);
+}
+html.dark .sf-model-edit__pane--narrow,
+html.dark .sf-model-edit__pane--medium,
+html.dark .sf-model-edit__pane--wide,
+html.dark .sf-model-edit__pane--help,
+html.dark .sf-form-bind,
+html.dark .sf-form-preview {
+  background: var(--oa-dark-surface);
+  border-color: var(--oa-dark-line);
+  color: var(--oa-dark-text);
+}
+html.dark .sf-model-edit__help-title,
+html.dark .sf-model-edit__help-h,
+html.dark .sf-model-edit__help-table th {
+  color: #c4b5fd;
+}
+html.dark .sf-model-edit__help-h {
+  border-bottom-color: #3b3358;
+}
+html.dark .sf-model-edit__help-p,
+html.dark .sf-model-edit__help-tip {
+  color: var(--oa-dark-muted);
+}
+html.dark .sf-model-edit__help-list,
+html.dark .sf-model-edit__help-table {
+  color: var(--oa-dark-text);
+}
+html.dark .sf-model-edit__help-table th,
+html.dark .sf-model-edit__help-table td {
+  border-color: var(--oa-dark-line);
+}
+html.dark .sf-model-edit__help-table th,
+html.dark .sf-model-edit__help-tip {
+  background: #2a2440;
+}
+html.dark .sf-model-edit__help-table tbody tr:nth-child(even) td {
+  background: #181b22;
+}
+html.dark .w-e-toolbar,
+html.dark .w-e-bar,
+html.dark .w-e-text-container,
+html.dark .wang-inputpan {
+  background: var(--oa-dark-raised) !important;
+  color: var(--oa-dark-text) !important;
+  border-color: var(--oa-dark-line) !important;
+}
+
+html.dark .sf-form-editor {
+  background: #12141a;
+}
+html.dark ._fc-designer,
+html.dark ._fc-l,
+html.dark ._fc-m,
+html.dark ._fc-r,
+html.dark ._fc-m-con,
+html.dark ._fc-l-item,
+html.dark ._fc-m-drag,
+html.dark ._fd-drag-box {
+  background: var(--oa-dark-surface) !important;
+  color: var(--oa-dark-text);
+}
+html.dark ._fc-designer {
+  border-color: var(--oa-dark-line) !important;
+}
+
+/* ---------- 设计器 ---------- */
+html.dark .sf-designer-page__canvas {
+  background: #16181f;
+}
+html.dark .djs-palette,
+html.dark .djs-palette .djs-palette-entries,
+html.dark .bio-properties-panel,
+html.dark .bio-properties-panel-header,
+html.dark .bio-properties-panel-group,
+html.dark .bio-properties-panel-group-header {
+  background: var(--oa-dark-surface) !important;
+  color: var(--oa-dark-text) !important;
+  border-color: var(--oa-dark-line) !important;
+}
+html.dark .djs-palette .entry {
+  color: var(--oa-dark-text);
+}
+html.dark .sf-designer-preview__code {
+  background: var(--oa-dark-raised);
+  color: var(--oa-dark-text);
+}
+html.dark .vb-modeler {
+  background: #16181f;
+  color: var(--oa-dark-text);
+}
+html.dark .vb-palette,
+html.dark .vb-properties,
+html.dark .vb-status-bar,
+html.dark .vb-replace-menu,
+html.dark .vb-direct-editing,
+html.dark .vb-search-pad {
+  background: var(--oa-dark-surface);
+  color: var(--oa-dark-text);
+  border-color: var(--oa-dark-line);
+}
+html.dark .vb-palette-entry,
+html.dark .vb-context-pad-entry,
+html.dark .vb-replace-option {
+  background: var(--oa-dark-raised);
+  color: var(--oa-dark-text);
+  border-color: var(--oa-dark-line);
+}
+html.dark .vb-palette-entry:hover,
+html.dark .vb-context-pad-entry:hover,
+html.dark .vb-replace-option:hover,
+html.dark .vb-context-pad-entry.is-active {
+  background: var(--oa-dark-active);
+  color: #fff;
+}
+html.dark .sf-process-design__vue {
+  background: #16181f;
+  border-color: var(--oa-dark-line);
+}

@@ -351,7 +351,7 @@ function getSiderAndCollapsedWidth(isCollapsed: boolean) {
   padding-bottom: calc(16px * 2 + var(--soy-header-height, 48px));
 }
 
-/* vertical-card / horizontal-card / bottom-card / 无界：皮肤氛围底，纹样见 oa-skins.css */
+/* vertical-card / horizontal-card / bottom-card / 无界：皮肤氛围底与大背景纹样，见 oa-skins.css */
 .glass-atmosphere {
   background: var(--oa-bg-art), var(--oa-page);
   background-size: var(--oa-bg-art-size), auto;
