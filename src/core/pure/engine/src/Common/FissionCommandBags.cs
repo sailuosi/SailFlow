@@ -51,5 +51,45 @@ namespace sailflow.utils
 
         /// <summary>行业务主键重复或为空。</summary>
         public const string FissionItemBizPkInvalid = "FissionItemBizPkInvalid";
+
+        /// <summary>迟到明细按策略拒绝再入。</summary>
+        public const string FissionLateItemRejected = "FissionLateItemRejected";
+    }
+
+    /// <summary>批次进度与运维上限快照。</summary>
+    public sealed class FissionPackProgress
+    {
+        /// <summary>存活明细（非驳回 / 作废）。</summary>
+        public int LiveCount { get; set; }
+
+        /// <summary>已到汇聚等待的明细。</summary>
+        public int ArrivedCount { get; set; }
+
+        /// <summary>已先放行进入下游的明细。</summary>
+        public int ReleasedCount { get; set; }
+
+        /// <summary>回改中的明细。</summary>
+        public int ReturnedCount { get; set; }
+
+        /// <summary>已驳回明细。</summary>
+        public int RejectedCount { get; set; }
+
+        /// <summary>预留：走完 End 侧的明细。现行 End 收口不改明细态。</summary>
+        public int FinishedCount { get; set; }
+
+        /// <summary>当前存活群数。</summary>
+        public int LiveCohortCount { get; set; }
+
+        /// <summary>当前最大裂变世代。</summary>
+        public int MaxGeneration { get; set; }
+
+        /// <summary>同时存活群上限。</summary>
+        public int MaxLiveCohorts { get; set; }
+
+        /// <summary>裂变世代上限。</summary>
+        public int MaxGenerationLimit { get; set; }
+
+        /// <summary>本实例汇聚策略。</summary>
+        public string JoinPolicy { get; set; }
     }
 }

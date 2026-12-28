@@ -1933,7 +1933,8 @@ public partial class Wf2XmlController
                     ? null
                     : SailNodePolicyCatalog.NormalizeResubmit(extra.ResubmitMode),
                 FissionEnabled = extra.FissionEnabled,
-                FissionRequired = extra.FissionRequired
+                FissionRequired = extra.FissionRequired,
+                FissionJoinPolicy = extra.FissionJoinPolicy
             };
 
             if (!extra.AllowWithdrawTask && dto.ButtonsSetting != null)
@@ -1970,6 +1971,18 @@ public partial class Wf2XmlController
         var extra = _processExtra.Get(context.ProcessId, context.Version);
         if (extra.FissionRequired)
             context.FissionRequired = true;
+        if (!string.IsNullOrWhiteSpace(extra.FissionJoinPolicy))
+            context.FissionJoinPolicy = extra.FissionJoinPolicy;
+        if (!string.IsNullOrWhiteSpace(extra.FissionThreshold))
+            context.FissionThreshold = extra.FissionThreshold;
+        if (!string.IsNullOrWhiteSpace(extra.FissionLateItemArrival))
+            context.FissionLateItemArrival = extra.FissionLateItemArrival;
+        if (!string.IsNullOrWhiteSpace(extra.FissionThresholdRemainder))
+            context.FissionThresholdRemainder = extra.FissionThresholdRemainder;
+        if (!string.IsNullOrWhiteSpace(extra.FissionReturnFuse))
+            context.FissionReturnFuse = extra.FissionReturnFuse;
+        if (extra.FissionFuseSameActivity.HasValue)
+            context.FissionFuseSameActivity = extra.FissionFuseSameActivity;
     }
 
     void ApplyFissionWorkbenchState(ApprovalWorkbenchDto dto, TaskViewEntity? task, string? processInstanceId)
@@ -2011,10 +2024,21 @@ public partial class Wf2XmlController
                 ? items
                 : items.Where(x => string.Equals(x.FissionCohortId, currentCohortId, StringComparison.OrdinalIgnoreCase)).ToList();
 
+            var progress = FissionRuntime.QueryPack(_sail, kit, piId);
             dto.Fission = new SailFissionWorkbenchDto
             {
                 Enabled = extraEnabled || items.Count > 0,
                 CurrentCohortId = currentCohortId,
+                LiveCount = progress.LiveCount,
+                ArrivedCount = progress.ArrivedCount,
+                ReleasedCount = progress.ReleasedCount,
+                ReturnedCount = progress.ReturnedCount,
+                RejectedCount = progress.RejectedCount,
+                LiveCohortCount = progress.LiveCohortCount,
+                MaxGeneration = progress.MaxGeneration,
+                MaxLiveCohorts = progress.MaxLiveCohorts,
+                MaxGenerationLimit = progress.MaxGenerationLimit,
+                JoinPolicy = progress.JoinPolicy,
                 Items = currentItems.Select(x =>
                 {
                     var frozen = FissionRuntime.IsFrozenItem(x)

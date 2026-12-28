@@ -43,6 +43,30 @@ public sealed class FissionJoinFuseTests
     }
 
     [Fact]
+    public void PartialRelease_is_releasable_when_any_arrived()
+    {
+        Assert.True(FissionRuntime.IsJoinReleasable(
+            FissionRuntime.PolicyPartialRelease, "100%", FissionRuntime.RemainderPartialRelease,
+            joinReleased: false, arrived: 1, live: 4));
+        Assert.False(FissionRuntime.IsJoinReleasable(
+            FissionRuntime.PolicyWaitAll, "100%", FissionRuntime.RemainderPartialRelease,
+            joinReleased: false, arrived: 3, live: 4));
+    }
+
+    [Fact]
+    public void Threshold_half_releases_before_all_arrive()
+    {
+        Assert.True(FissionRuntime.ThresholdSatisfied("50%", arrived: 2, live: 4));
+        Assert.False(FissionRuntime.ThresholdSatisfied("50%", arrived: 1, live: 4));
+        Assert.True(FissionRuntime.IsJoinReleasable(
+            FissionRuntime.PolicyThreshold, "2", FissionRuntime.RemainderPartialRelease,
+            joinReleased: false, arrived: 2, live: 4));
+        Assert.True(FissionRuntime.IsJoinReleasable(
+            FissionRuntime.PolicyThreshold, "50%", FissionRuntime.RemainderPartialRelease,
+            joinReleased: true, arrived: 1, live: 2));
+    }
+
+    [Fact]
     public void Frozen_passed_row_is_not_handleable()
     {
         var frozen = new FissionItemEntity { State = FissionRuntime.StatePassedHold, Frozen = 1 };

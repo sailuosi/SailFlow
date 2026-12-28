@@ -46,6 +46,12 @@ public sealed class SailFlowCommandRequest
     public bool FissionRequired { get; set; }
     public string? CohortId { get; set; }
     public IList<FissionItemDecision>? ItemDecisions { get; set; }
+    public string? FissionJoinPolicy { get; set; }
+    public string? FissionThreshold { get; set; }
+    public string? FissionLateItemArrival { get; set; }
+    public string? FissionThresholdRemainder { get; set; }
+    public string? FissionReturnFuse { get; set; }
+    public bool? FissionFuseSameActivity { get; set; }
 
     /// <summary>投影为办理 Context（AdminOps=false）。</summary>
     public FlowCommandContext ToTaskContext(string userId, string? userName = null)
@@ -88,6 +94,12 @@ public sealed class SailFlowCommandRequest
             FissionRequired = FissionRequired,
             CohortId = CohortId,
             ItemDecisions = ItemDecisions,
+            FissionJoinPolicy = FissionJoinPolicy,
+            FissionThreshold = FissionThreshold,
+            FissionLateItemArrival = FissionLateItemArrival,
+            FissionThresholdRemainder = FissionThresholdRemainder,
+            FissionReturnFuse = FissionReturnFuse,
+            FissionFuseSameActivity = FissionFuseSameActivity,
             UserId = userId,
             UserName = string.IsNullOrWhiteSpace(userName) ? userId : userName,
         };

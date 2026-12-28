@@ -25,6 +25,33 @@ namespace sailflow.hooks
             FillVerbScene(context, ctx);
             FillActivityIfMissing(sail, kit, ctx);
             FillAssigneeSign(sail, kit, ctx, operation);
+            FillFission(sail, kit, context, ctx);
+        }
+
+        internal static void FillFission(
+            SailClient sail,
+            SQLBuilder kit,
+            FlowCommandContext context,
+            FlowHookContext ctx)
+        {
+            if (ctx == null || sail == null || kit == null)
+                return;
+            if (!string.IsNullOrWhiteSpace(context?.CohortId))
+                ctx.CohortId = context.CohortId;
+            if (context?.ItemDecisions != null && context.ItemDecisions.Count > 0)
+            {
+                ctx.ItemIds = string.Join(",", context.ItemDecisions
+                    .Select(d => d?.ItemId)
+                    .Where(id => !string.IsNullOrWhiteSpace(id)));
+            }
+            try
+            {
+                sailflow.run.FissionRuntime.FillHookProgress(sail, kit, ctx, null);
+            }
+            catch
+            {
+                // 非裂变或未建表不阻断 Hook
+            }
         }
 
         internal static void FillVerbScene(FlowCommandContext context, FlowHookContext ctx)

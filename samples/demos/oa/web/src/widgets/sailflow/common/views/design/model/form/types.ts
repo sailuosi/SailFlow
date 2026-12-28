@@ -64,6 +64,10 @@ export type ProcessEditFormModel = {
   resubmitMode: '' | 'ForwardNormal' | 'ReturnToSender' | 'UserChoose';
   fissionEnabled: boolean;
   fissionRequired: boolean;
+  fissionJoinPolicy: 'WaitAll' | 'PartialRelease' | 'Threshold';
+  fissionThreshold: string;
+  fissionLateItemArrival: 'CatchUpThenReenter' | 'Reenter' | 'Reject';
+  fissionThresholdRemainder: 'Wait' | 'PartialRelease';
 };
 
 export type HttpTriggerSetting = {
@@ -116,7 +120,11 @@ export function createEmptyProcessEditForm(): ProcessEditFormModel {
     sendBackTarget: '',
     resubmitMode: '',
     fissionEnabled: false,
-    fissionRequired: false
+    fissionRequired: false,
+    fissionJoinPolicy: 'WaitAll',
+    fissionThreshold: '100%',
+    fissionLateItemArrival: 'CatchUpThenReenter',
+    fissionThresholdRemainder: 'PartialRelease'
   };
 }
 
@@ -149,7 +157,22 @@ export function packExtraJson(model: ProcessEditFormModel): string {
     ...(model.sendBackTarget ? { sendBackTarget: model.sendBackTarget } : {}),
     ...(model.resubmitMode ? { resubmitMode: model.resubmitMode } : {}),
     ...(model.fissionEnabled ? { fissionEnabled: true } : {}),
-    ...(model.fissionEnabled && model.fissionRequired ? { fissionRequired: true } : {})
+    ...(model.fissionEnabled && model.fissionRequired ? { fissionRequired: true } : {}),
+    ...(model.fissionEnabled && model.fissionJoinPolicy && model.fissionJoinPolicy !== 'WaitAll'
+      ? { fissionJoinPolicy: model.fissionJoinPolicy }
+      : {}),
+    ...(model.fissionEnabled && model.fissionJoinPolicy === 'Threshold' && model.fissionThreshold
+      ? { fissionThreshold: model.fissionThreshold }
+      : {}),
+    ...(model.fissionEnabled && model.fissionLateItemArrival && model.fissionLateItemArrival !== 'CatchUpThenReenter'
+      ? { fissionLateItemArrival: model.fissionLateItemArrival }
+      : {}),
+    ...(model.fissionEnabled &&
+    model.fissionJoinPolicy === 'Threshold' &&
+    model.fissionThresholdRemainder &&
+    model.fissionThresholdRemainder !== 'PartialRelease'
+      ? { fissionThresholdRemainder: model.fissionThresholdRemainder }
+      : {})
   });
 }
 
@@ -203,6 +226,14 @@ export function applyExtraJson(model: ProcessEditFormModel, extraJson: unknown) 
   model.fissionEnabled = extra.fissionEnabled === true || extra.FissionEnabled === true;
   model.fissionRequired =
     model.fissionEnabled && (extra.fissionRequired === true || extra.FissionRequired === true);
+  const joinPolicy = String(extra.fissionJoinPolicy || extra.FissionJoinPolicy || '').trim();
+  model.fissionJoinPolicy =
+    joinPolicy === 'PartialRelease' || joinPolicy === 'Threshold' ? joinPolicy : 'WaitAll';
+  model.fissionThreshold = String(extra.fissionThreshold || extra.FissionThreshold || '100%');
+  const late = String(extra.fissionLateItemArrival || extra.FissionLateItemArrival || '').trim();
+  model.fissionLateItemArrival = late === 'Reenter' || late === 'Reject' ? late : 'CatchUpThenReenter';
+  const remainder = String(extra.fissionThresholdRemainder || extra.FissionThresholdRemainder || '').trim();
+  model.fissionThresholdRemainder = remainder === 'Wait' ? 'Wait' : 'PartialRelease';
 }
 
 export {

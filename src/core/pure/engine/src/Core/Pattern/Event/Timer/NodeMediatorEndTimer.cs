@@ -35,8 +35,11 @@ namespace sailflow.run{
 
             var pim = Sail.ProcessInstances;
             var kit = this.Kit;
-            var processInstance = pim.Complete(kit, ActivityForwardContext.ProcessInstance.ProcessInstanceId,
-                ActivityForwardContext.ActivityResource.Context);
+            if (!TryCompleteProcessAtEnd(out var processInstance))
+            {
+                OnAfterExecuteWorkItem();
+                return;
+            }
 
             //如果当前流程是子流程，则子流程完成，主流程流转到下一节点
             //若当前为子流程，则完成子流程并推动主流程进入下一节点

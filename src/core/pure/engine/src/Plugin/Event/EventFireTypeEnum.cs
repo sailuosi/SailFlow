@@ -346,6 +346,9 @@ namespace sailflow.events
         /// <summary>抄送创建（产品通道；与待办 Notifier 分离）。</summary>
         OnCopytoCreated = 70,
 
+        /// <summary>裂变拆群完成。同一办理事务内点火。</summary>
+        OnFissionSplit = 72,
+
         /// <summary>
         /// Service 自管事务 <c>commit</c> 成功之后（AfterCommit）。
         /// 仅 Sync BestEffort；<c>ctx.Kit</c> 恒空；异常不改已返回的 Success。

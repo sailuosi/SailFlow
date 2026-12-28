@@ -25,8 +25,11 @@ namespace sailflow.run{
 
             var pim = Sail.ProcessInstances;
             var kit = Kit;
-            var processInstance = pim.Complete(kit, ActivityForwardContext.ProcessInstance.ProcessInstanceId,
-                ActivityForwardContext.ActivityResource.Context);
+            if (!TryCompleteProcessAtEnd(out var processInstance))
+            {
+                OnAfterExecuteWorkItem();
+                return;
+            }
 
             OnAfterExecuteWorkItem();
         }

@@ -2265,6 +2265,15 @@ public partial class EngineScenarioHost : IScenarioHost
     {
         if (IsTruthyArg(step, "fissionRequired"))
             command.FissionRequired = true;
+        command.FissionJoinPolicy = TryGetArg(step, "fissionJoinPolicy");
+        command.FissionThreshold = TryGetArg(step, "fissionThreshold");
+        command.FissionLateItemArrival = TryGetArg(step, "fissionLateItemArrival");
+        command.FissionThresholdRemainder = TryGetArg(step, "fissionThresholdRemainder");
+        command.FissionReturnFuse = TryGetArg(step, "fissionReturnFuse");
+        if (step.Args != null && step.Args.TryGetValue("fissionFuseSameActivity", out var fuseEl)
+            && (fuseEl.ValueKind == System.Text.Json.JsonValueKind.False
+                || string.Equals(fuseEl.ToString(), "false", StringComparison.OrdinalIgnoreCase)))
+            command.FissionFuseSameActivity = false;
         if (step.Args is null || !step.Args.TryGetValue("fissionItems", out var el)
             || el.ValueKind != System.Text.Json.JsonValueKind.Array)
             return;
@@ -2322,6 +2331,9 @@ public partial class EngineScenarioHost : IScenarioHost
             {
                 ctx.LogLines.Add($"fission:{item.ItemBizPK}={item.State}:frozen={item.Frozen ?? 0}");
             }
+            var progress = sailflow.run.FissionRuntime.QueryPack(Client, kit, ctx.ProcessInstanceId!);
+            ctx.LogLines.Add(
+                $"fissionProgress:live={progress.LiveCount}:arrived={progress.ArrivedCount}:released={progress.ReleasedCount}:returned={progress.ReturnedCount}:rejected={progress.RejectedCount}:cohorts={progress.LiveCohortCount}:gen={progress.MaxGeneration}:policy={progress.JoinPolicy}");
         }
         catch
         {

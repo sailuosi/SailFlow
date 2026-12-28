@@ -59,6 +59,24 @@ public class SailApprovalBusinessContext
     /// <summary>流程要求发起必须带明细。</summary>
     public bool FissionRequired { get; set; }
 
+    /// <summary>裂变汇聚策略。空则引擎按 WaitAll。</summary>
+    public string? FissionJoinPolicy { get; set; }
+
+    /// <summary>Threshold 门槛。</summary>
+    public string? FissionThreshold { get; set; }
+
+    /// <summary>先放行后再入策略。</summary>
+    public string? FissionLateItemArrival { get; set; }
+
+    /// <summary>Threshold 达阈后剩余明细策略。</summary>
+    public string? FissionThresholdRemainder { get; set; }
+
+    /// <summary>回归熔合策略。</summary>
+    public string? FissionReturnFuse { get; set; }
+
+    /// <summary>同岗自动熔合。</summary>
+    public bool? FissionFuseSameActivity { get; set; }
+
     public FlowCommandContext ToRunner()
     {
         var context = new FlowCommandContext
@@ -70,7 +88,13 @@ public class SailApprovalBusinessContext
             Conditions = Conditions.Count > 0 ? new Dictionary<string, string>(Conditions) : null,
             NextActivityPerformers = NextActivityPerformers,
             FissionItems = FissionItems,
-            FissionRequired = FissionRequired
+            FissionRequired = FissionRequired,
+            FissionJoinPolicy = FissionJoinPolicy,
+            FissionThreshold = FissionThreshold,
+            FissionLateItemArrival = FissionLateItemArrival,
+            FissionThresholdRemainder = FissionThresholdRemainder,
+            FissionReturnFuse = FissionReturnFuse,
+            FissionFuseSameActivity = FissionFuseSameActivity
         };
         context.ApplyBizData(new BizDataDto
         {

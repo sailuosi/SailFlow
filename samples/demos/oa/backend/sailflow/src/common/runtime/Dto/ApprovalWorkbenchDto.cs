@@ -127,6 +127,7 @@ public sealed class SailProcessExtraRuntimeDto
     public string? ResubmitMode { get; set; }
     public bool FissionEnabled { get; set; }
     public bool FissionRequired { get; set; }
+    public string? FissionJoinPolicy { get; set; }
 }
 
 /// <summary>办理台裂变明细与活群摘要。</summary>
@@ -136,6 +137,16 @@ public sealed class SailFissionWorkbenchDto
     public string? CurrentCohortId { get; set; }
     public List<SailFissionItemDto> Items { get; set; } = new();
     public List<SailFissionCohortSummaryDto> OtherCohorts { get; set; } = new();
+    public int LiveCount { get; set; }
+    public int ArrivedCount { get; set; }
+    public int ReleasedCount { get; set; }
+    public int ReturnedCount { get; set; }
+    public int RejectedCount { get; set; }
+    public int LiveCohortCount { get; set; }
+    public int MaxGeneration { get; set; }
+    public int MaxLiveCohorts { get; set; }
+    public int MaxGenerationLimit { get; set; }
+    public string? JoinPolicy { get; set; }
 }
 
 public sealed class SailFissionItemDto

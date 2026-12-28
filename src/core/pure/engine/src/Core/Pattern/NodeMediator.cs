@@ -2039,6 +2039,12 @@ namespace sailflow.run{
             return message;
         }
 
+        /// <summary>裂变批次未走完时推迟实例 Complete。返回 false 表示本波已收口、实例仍 Running。</summary>
+        protected bool TryCompleteProcessAtEnd(out ProcessInstanceEntity processInstance)
+        {
+            return FissionRuntime.TryCompleteAtEnd(Sail, Kit, ActivityForwardContext, out processInstance);
+        }
+
         /// <summary>从 Message 尾部解析 <c>ReasonCode=Xxx</c>。</summary>
         static string TryExtractReasonCode(string message)
         {

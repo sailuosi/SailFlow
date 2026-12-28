@@ -85,6 +85,24 @@ namespace sailflow.hooks
         /// </summary>
         public EventFireTypeEnum EventType { get; set; }
 
+        /// <summary>当前裂变群。非裂变实例为空。</summary>
+        public string CohortId { get; set; }
+
+        /// <summary>本次点名或本群明细 Id，逗号分隔。</summary>
+        public string ItemIds { get; set; }
+
+        /// <summary>裂变存活明细数。</summary>
+        public int? FissionLiveCount { get; set; }
+
+        /// <summary>裂变已到汇聚明细数。</summary>
+        public int? FissionArrivedCount { get; set; }
+
+        /// <summary>裂变存活群数。</summary>
+        public int? FissionLiveCohortCount { get; set; }
+
+        /// <summary>当前群裂变世代。</summary>
+        public int? FissionGeneration { get; set; }
+
         /// <summary>
         /// 当前流转事务上的 <see cref="SQLBuilder"/>。
         /// </summary>

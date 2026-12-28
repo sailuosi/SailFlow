@@ -38,8 +38,11 @@ namespace sailflow.run{
             //将流程实例设为完成
             var pim = Sail.ProcessInstances;
             var kit = this.Kit;
-            var processInstance = pim.Complete(kit, ActivityForwardContext.ProcessInstance.ProcessInstanceId,
-                ActivityForwardContext.ActivityResource.Context);
+            if (!TryCompleteProcessAtEnd(out var processInstance))
+            {
+                OnAfterExecuteWorkItem();
+                return;
+            }
 
             //在执行节点发布消息
             var msgDelegateService = new MessageDelegateService(Sail);

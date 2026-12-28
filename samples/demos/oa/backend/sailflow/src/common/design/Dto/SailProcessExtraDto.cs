@@ -33,6 +33,24 @@ public sealed class SailProcessExtraDto
 
     /// <summary>发起必须带明细列表；仅 FissionEnabled 时有意义。</summary>
     public bool FissionRequired { get; set; }
+
+    /// <summary>汇聚策略：WaitAll / PartialRelease / Threshold。空则 WaitAll。</summary>
+    public string? FissionJoinPolicy { get; set; }
+
+    /// <summary>Threshold 门槛，如 3 或 50%。</summary>
+    public string? FissionThreshold { get; set; }
+
+    /// <summary>先放行后再入：CatchUpThenReenter / Reenter / Reject。</summary>
+    public string? FissionLateItemArrival { get; set; }
+
+    /// <summary>Threshold 达阈后剩余：Wait / PartialRelease。</summary>
+    public string? FissionThresholdRemainder { get; set; }
+
+    /// <summary>回归熔合：Auto / Never / RejectIfGone。</summary>
+    public string? FissionReturnFuse { get; set; }
+
+    /// <summary>同岗自动熔合。缺省开。</summary>
+    public bool? FissionFuseSameActivity { get; set; }
 }
 
 public sealed class SailProcessIdRuleDto

@@ -241,6 +241,24 @@ namespace sailflow.utils
         /// <summary>行级结论。空袋或全部同一动词 = 整群办理、不裂变。</summary>
         public IList<FissionItemDecision> ItemDecisions { get; set; }
 
+        /// <summary>裂变汇聚策略：WaitAll / PartialRelease / Threshold。Start 写入后钉在实例上。</summary>
+        public string FissionJoinPolicy { get; set; }
+
+        /// <summary>Threshold 门槛，格式同汇聚专题：<c>3</c> 或 <c>50%</c>。分母为存活明细。</summary>
+        public string FissionThreshold { get; set; }
+
+        /// <summary>先放行后再入：CatchUpThenReenter / Reenter / Reject。</summary>
+        public string FissionLateItemArrival { get; set; }
+
+        /// <summary>Threshold 达阈后未到达明细：Wait / PartialRelease。</summary>
+        public string FissionThresholdRemainder { get; set; }
+
+        /// <summary>回归熔合：Auto / Never / RejectIfGone。</summary>
+        public string FissionReturnFuse { get; set; }
+
+        /// <summary>同岗自动熔合。空则默认开。</summary>
+        public bool? FissionFuseSameActivity { get; set; }
+
         /// <summary>WaitAll 下通过后跳过 ContinueForward。引擎内使用。</summary>
         [JsonIgnore]
         public bool FissionHoldContinue { get; set; }

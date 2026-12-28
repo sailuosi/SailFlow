@@ -4,6 +4,7 @@
       <strong>裂变明细</strong>
       <span class="sf-fission-table__hint">未改动的行跟随本次办理动词；已通过行冻结</span>
     </header>
+    <p v-if="progressText" class="sf-fission-table__progress">{{ progressText }}</p>
     <el-table :data="rows" size="small" border max-height="360">
       <el-table-column prop="itemBizPK" label="行主键" min-width="120" />
       <el-table-column prop="title" label="标题" min-width="140" />
@@ -79,6 +80,20 @@ const visible = computed(() => {
   return enabled && rows.value.length > 0;
 });
 
+const progressText = computed(() => {
+  const f = props.fission || {};
+  const live = Number(pickField(f, 'LiveCount', 'liveCount') || 0);
+  if (!live && !rows.value.length) return '';
+  const arrived = Number(pickField(f, 'ArrivedCount', 'arrivedCount') || 0);
+  const returned = Number(pickField(f, 'ReturnedCount', 'returnedCount') || 0);
+  const rejected = Number(pickField(f, 'RejectedCount', 'rejectedCount') || 0);
+  const released = Number(pickField(f, 'ReleasedCount', 'releasedCount') || 0);
+  const cohorts = Number(pickField(f, 'LiveCohortCount', 'liveCohortCount') || 0);
+  const gen = Number(pickField(f, 'MaxGeneration', 'maxGeneration') || 0);
+  const policy = String(pickField(f, 'JoinPolicy', 'joinPolicy') || '');
+  return `存活 ${live} · 待汇聚 ${arrived} · 回改 ${returned} · 已放行 ${released} · 驳回 ${rejected} · 活群 ${cohorts} · 世代 ${gen}${policy ? ' · ' + policy : ''}`;
+});
+
 const editable = computed(() => Boolean(props.canHandle) && visible.value);
 
 const verbOptions = computed(() =>
@@ -101,6 +116,7 @@ const verbOptions = computed(() =>
 function stateLabel(state: string) {
   if (state === 'Returned') return '已退回';
   if (state === 'PassedHold') return '待汇聚';
+  if (state === 'Released') return '已放行';
   if (state === 'Rejected') return '已驳回';
   if (state === 'Cancelled') return '已作废';
   return '办理中';
@@ -170,6 +186,11 @@ defineExpose({ collect, currentCohortId, visible });
   margin-bottom: 8px;
 }
 .sf-fission-table__hint {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+.sf-fission-table__progress {
+  margin: 0 0 8px;
   font-size: 12px;
   color: var(--el-text-color-secondary);
 }

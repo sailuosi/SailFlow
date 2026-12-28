@@ -21,6 +21,33 @@
         <el-checkbox v-model="model.fissionRequired" :disabled="!model.fissionEnabled">
           发起必须带明细列表
         </el-checkbox>
+        <div v-if="model.fissionEnabled" class="sf-extra-radios" style="margin-top: 8px">
+          <span class="sf-edit-form__hint">汇聚策略</span>
+          <el-select v-model="model.fissionJoinPolicy" style="width: 220px">
+            <el-option label="等齐 WaitAll" value="WaitAll" />
+            <el-option label="先放行 PartialRelease" value="PartialRelease" />
+            <el-option label="达阈 Threshold" value="Threshold" />
+          </el-select>
+        </div>
+        <div v-if="model.fissionEnabled && model.fissionJoinPolicy === 'Threshold'" class="sf-extra-radios" style="margin-top: 8px">
+          <span class="sf-edit-form__hint">达阈门槛</span>
+          <el-input v-model="model.fissionThreshold" placeholder="3 或 50%" style="width: 220px" />
+        </div>
+        <div v-if="model.fissionEnabled && model.fissionJoinPolicy === 'Threshold'" class="sf-extra-radios" style="margin-top: 8px">
+          <span class="sf-edit-form__hint">达阈后剩余</span>
+          <el-select v-model="model.fissionThresholdRemainder" style="width: 220px">
+            <el-option label="先放行 PartialRelease" value="PartialRelease" />
+            <el-option label="继续等齐 Wait" value="Wait" />
+          </el-select>
+        </div>
+        <div v-if="model.fissionEnabled" class="sf-extra-radios" style="margin-top: 8px">
+          <span class="sf-edit-form__hint">迟到再入</span>
+          <el-select v-model="model.fissionLateItemArrival" style="width: 220px">
+            <el-option label="能追上则熔 CatchUpThenReenter" value="CatchUpThenReenter" />
+            <el-option label="始终新开一波 Reenter" value="Reenter" />
+            <el-option label="主群已离则拒绝 Reject" value="Reject" />
+          </el-select>
+        </div>
       </div>
     </el-form-item>
 
