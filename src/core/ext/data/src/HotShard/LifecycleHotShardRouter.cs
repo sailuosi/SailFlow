@@ -67,6 +67,16 @@ namespace sailflow.data.HotShard
                 ? FormatTable(VariableLogicalBase, processId)
                 : DefaultVariableTable;
 
+        public string DefaultFissionItemTable => "sf_fission_item";
+
+        public string DefaultFissionDecisionTable => "sf_fission_decision";
+
+        /// <summary>P0 仍写默认表，预留与轨迹同一白名单。</summary>
+        public string ResolveFissionItemTable(string processId) => DefaultFissionItemTable;
+
+        /// <summary>P0 仍写默认表。</summary>
+        public string ResolveFissionDecisionTable(string processId) => DefaultFissionDecisionTable;
+
         public string FormatTable(string logicalBase, string processId)
             => _options.FormatHotShardTableName(logicalBase, SanitizeSuffix(processId, _options.HotShardSuffixMaxLength));
 

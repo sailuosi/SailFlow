@@ -43,6 +43,9 @@ namespace sailflow.result
         /// </summary>
         public string ProcessInstanceIdStarted { get; set; }
 
+        /// <summary>裂变批次办结结论。部分明细驳回后其余到 End 时为 Partial。</summary>
+        public string FinishOutcome { get; set; }
+
         /// <summary>
         /// 流程做回退处理时，返回的任务接收人信息
         /// </summary>

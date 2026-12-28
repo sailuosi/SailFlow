@@ -27,6 +27,12 @@ public sealed class SailProcessExtraDto
     /// 非空时覆盖节点 NodePolicy.resubmitMode；空则节点优先。
     /// </summary>
     public string? ResubmitMode { get; set; }
+
+    /// <summary>启用裂变：发起可带明细列表，办理台按行给结论。</summary>
+    public bool FissionEnabled { get; set; }
+
+    /// <summary>发起必须带明细列表；仅 FissionEnabled 时有意义。</summary>
+    public bool FissionRequired { get; set; }
 }
 
 public sealed class SailProcessIdRuleDto

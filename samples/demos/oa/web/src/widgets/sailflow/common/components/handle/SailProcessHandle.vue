@@ -13,6 +13,7 @@ import SailFlowDebugDrawer from '@sail/components/shared/debug/SailFlowDebugDraw
 import type { SailFieldMode } from '@sail/utils/fieldModes';
 import { type SailButtonSetting, isCustomButton } from '@sail/bpmn/buttonsCatalog';
 import SailOperationBar from '@sail/components/handle/SailOperationBar.vue';
+import SailFissionItemTable from '@sail/components/handle/SailFissionItemTable.vue';
 import SailOpinionWall from '@sail/components/handle/SailOpinionWall.vue';
 import SailFormRender from '@sail/components/handle/SailFormRender.vue';
 import SailProcessDiagramViewer from '@sail/components/handle/SailProcessDiagramViewer.vue';
@@ -87,6 +88,7 @@ const {
   openParticipantCount,
   printTemplateEnable,
   printTemplate,
+  fissionWorkbench,
   displaySummary,
   instructionHtml,
   signEnable,
@@ -136,6 +138,18 @@ const defaultFormRef = ref<InstanceType<typeof SailFormRender> | null>(null);
 const slottedFormRef = ref<SailFormHost>(null);
 const formHost = computed(() => (hasFormSlot.value ? slottedFormRef.value : defaultFormRef.value));
 const opinionWallRef = ref<{ resetDraft: () => void } | null>(null);
+const fissionTableRef = ref<{
+  collect: (toolbarVerb: string) => Array<{ ItemId: string; ItemBizPK: string; Verb: string }>;
+  currentCohortId: () => string;
+} | null>(null);
+
+function collectFissionDecisions(buttonId: string) {
+  return fissionTableRef.value?.collect(buttonId) || [];
+}
+
+function fissionCohortId() {
+  return fissionTableRef.value?.currentCohortId() || '';
+}
 const detailWriteLoading = ref(false);
 const relationPanelRef = ref<InstanceType<typeof SailProcessRelationPanel> | null>(null);
 const cancelLoading = ref(false);
@@ -539,6 +553,8 @@ defineExpose({ load, formHost });
                 :opinion-policy="opinionPolicy"
                 :removable-assignees="removableAssignees"
                 :current-assignees="currentAssignees"
+                :fission-cohort-id="fissionCohortId()"
+                :collect-fission-decisions="collectFissionDecisions"
                 @done="onDone"
                 @custom="onCustomButton"
                 @next-nodes="onOpinionNextNodes"
@@ -624,6 +640,13 @@ defineExpose({ load, formHost });
                   :image-size="72"
                 />
               </template>
+
+              <SailFissionItemTable
+                ref="fissionTableRef"
+                :fission="fissionWorkbench"
+                :can-handle="canHandle"
+                :has-back-src="hasBackSrc"
+              />
 
               <div v-if="attachBizId" class="sf-detail-page__attach sf-no-print">
                 <HHAttachPanel

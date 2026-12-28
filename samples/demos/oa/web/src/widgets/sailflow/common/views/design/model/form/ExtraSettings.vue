@@ -14,6 +14,17 @@
     </el-form-item>
 
     <el-form-item>
+      <template #label><b>裂变明细</b></template>
+      <div>
+        <el-checkbox v-model="model.fissionEnabled">启用批次明细裂变</el-checkbox>
+        <div class="sf-edit-form__hint">发起可纳入明细列表；办理台按行给出通过 / 退回 / 驳回 / 暂不处理</div>
+        <el-checkbox v-model="model.fissionRequired" :disabled="!model.fissionEnabled">
+          发起必须带明细列表
+        </el-checkbox>
+      </div>
+    </el-form-item>
+
+    <el-form-item>
       <template #label><b>退回默认</b></template>
       <div>
         <div class="sf-edit-form__hint" style="margin-bottom: 6px">
@@ -254,6 +265,12 @@ import {
 defineOptions({ name: 'SailProcessExtraSettings' });
 
 const model = defineModel<ProcessEditFormModel>({ required: true });
+watch(
+  () => model.value.fissionEnabled,
+  on => {
+    if (!on) model.value.fissionRequired = false;
+  }
+);
 const formRef = ref();
 const showPrintEditor = ref(false);
 const formFieldOptions = ref<Array<{ label: string; value: string }>>([]);

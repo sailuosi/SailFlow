@@ -7,6 +7,7 @@ using sailflow.events;
 using sailflow.factory;
 using sailflow.hooks;
 using sailflow.result;
+using sailflow.run;
 
 namespace sailflow.lanes
 {
@@ -81,6 +82,7 @@ namespace sailflow.lanes
         {
             // PIM 内级联 Cancelled Notifier；命令级 OnProcessTerminated 仍由族基类 Hook
             Sail.ManagerFactory.ProcessInstances.Terminate(Kit, ctx.ProcessInstance, Context);
+            FissionRuntime.ClosePack(Sail, Kit, ctx.ProcessInstanceId);
             result.Status = WfExecutedStatus.Success;
             result.Message = "Terminate succeeded.";
             result.ProcessInstanceIdStarted = ctx.ProcessInstanceId;

@@ -15,22 +15,25 @@
 
 ### samples/demos/oa
 
+- 更多设置可开关裂变与「发起必须带明细」。发起页纳入明细列表；办理壳展示本群明细、冻结行只读、其它活群摘要。行级结论随既有通过 / 退回 / 驳回 / 返送提交，不新造动词。FormBiz 发起可携带 `FissionItems`。存量库需 `/dev/dbinit.html` 对 sail 域增量补表。
 - 办理页「流程记录」对 `RecordStatusInvalid=1` 标已撤回，时光机仍列出该行。
 - 办理页「流程记录」改读工作台下发的 Track 全表，按 Kind / VerbId 回放转办、加签、中间票、终止与抄送；批示墙仍按 GroupKey，流程图仍只高亮连线。抄送接口与痕迹同一事务提交。超时 / 策略代办写 `sail.trackSource` 前 ElevateAdminOps。
 
 ### tests/scenario
 
+- 新增 **S138** WaitAll 退回再熔合、**S139** 退回后再拆、**S140** 未点名 Hold、**S141** 未启用裂变零行为与混合结论 Gate。场景 Host 的 start / approve / sendBack / reject / resend 可读明细袋。
 - 收紧 **S01** / **S08** / **S45** / **S46** / **S54** 连线动词为 exact；**S45** 断言一审发出的 Forward 已作废。补 **S50** / **S78** / **S98** 中间票、**S55** 修订、**S32** 委派回转、**S41** 挂起恢复的 commandVerbs。新增 **S137** 串行会签内部退回后再撤上一席，并断言无边 Run 已作废。
 - `expect.tracks.verbs` 默认只收连线语义行，无边办理行不再打断既有 hop 断言。补 **S03** 加签、**S11** 转办、**S49** 终止、**S54** 返签 `reversed`、**S86** 驳回终止、**H30** 抄送的 commandVerbs；**S46** / **S102** 跳转仍断言连线 `forward`。
 
 ### tests/sailflow.engine.tests
 
+- 单测覆盖裂变发起上限、BizPK 重复、驳回重算存活分母、WaitAll 到齐判定与回归熔合条件。
 - 单测覆盖撤回作废命中发送轨 / 墙上行 / 无边 Run、改席与加签保留，以及中继跳清 `TaskId`、无边 Revise 不当边。
 - 单测覆盖 `IsGraphTrack`、Opinion / 无边行不进图跳，以及 `ApplyTraceFromContext` 宿主 `sail.verbId` 优先于 `FlowOperation`。
 
 ### doc
 
-- 新增 [theme/专题-裂变模式.md](./doc/sail/theme/专题-裂变模式.md)：批次明细打包审批的设计契约。同一实例内按行结论动态裂变、退回群可再拆，汇聚按存活明细等齐或先放行；与职能并行、按人复制的 AndSplitMI、待办批量办理壳划界。引擎尚未接线。
+- 裂变模式 P0 已接线：引擎群令牌、WaitAll、回归熔合与 OA 办理台明细表落地。专题状态改为 P0 已接线；P1 / P2 仍未做。
 - 修订裂变模式：子群退回再回来时，目标岗仍有同批活群则自动熔合；主群已离开该岗则不召回，子群单独成波。先放行后再入缺省为能追上则熔、追不上则新开一波。
 - 修订裂变模式落库：明细表按流程定义 `ProcessId` 预留热分表，默认关、白名单与轨迹 / 变量同一套路由；群表首版仍单表。引擎尚未接线。
 - 裂变模式 D1–D8 拍板：缺省 WaitAll、未点名 Hold、存活集清空走驳回终态、部分驳回后其余到 End 标 Partial 办结、回归 Auto 熔合、单批上限 200、与职能并行清兄弟分开关、先放行后再入 CatchUpThenReenter。

@@ -102,6 +102,9 @@ public class ApprovalWorkbenchDto
 
     /// <summary>W-F1：解析后的业务表单绑定（壳动态挂载）。</summary>
     public ResolvedFormBindDto? ResolvedFormBind { get; set; }
+
+    /// <summary>裂变办理台：本群明细、其它活群摘要。</summary>
+    public SailFissionWorkbenchDto? Fission { get; set; }
 }
 
 public sealed class RemovableAssigneeDto
@@ -122,6 +125,39 @@ public sealed class SailProcessExtraRuntimeDto
     /// <summary>流程级退回覆盖（非空才生效）。</summary>
     public string? SendBackTarget { get; set; }
     public string? ResubmitMode { get; set; }
+    public bool FissionEnabled { get; set; }
+    public bool FissionRequired { get; set; }
+}
+
+/// <summary>办理台裂变明细与活群摘要。</summary>
+public sealed class SailFissionWorkbenchDto
+{
+    public bool Enabled { get; set; }
+    public string? CurrentCohortId { get; set; }
+    public List<SailFissionItemDto> Items { get; set; } = new();
+    public List<SailFissionCohortSummaryDto> OtherCohorts { get; set; } = new();
+}
+
+public sealed class SailFissionItemDto
+{
+    public string ItemId { get; set; } = "";
+    public string ItemBizPK { get; set; } = "";
+    public string? ItemBizCode { get; set; }
+    public string? Title { get; set; }
+    public string? State { get; set; }
+    public bool Frozen { get; set; }
+    public bool Readonly { get; set; }
+    public string? CohortId { get; set; }
+}
+
+public sealed class SailFissionCohortSummaryDto
+{
+    public string CohortId { get; set; } = "";
+    public string? Direction { get; set; }
+    public string? State { get; set; }
+    public int ItemCount { get; set; }
+    public bool JoinHold { get; set; }
+    public string? ActivityInstanceId { get; set; }
 }
 
 /// <summary>工作台查询入参。</summary>

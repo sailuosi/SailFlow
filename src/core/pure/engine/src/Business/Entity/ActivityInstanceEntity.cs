@@ -358,5 +358,11 @@ namespace sailflow.data
         /// </summary>
         [SooColumn(Name = "ai_rec_invalid")]
         public byte? RecordStatusInvalid { get; set; }
+
+        /// <summary>
+        /// 裂变群令牌（列 <c>ai_fission_cohort_id</c>）。有值表示本 AI 是裂变群；空则仍是普通节点 / 职能并行 / 会签。
+        /// </summary>
+        [SooColumn(Name = "ai_fission_cohort_id", Length = 64, Tag = "sail.id")]
+        public string FissionCohortId { get; set; }
     }
 }

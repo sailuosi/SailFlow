@@ -104,7 +104,10 @@ public static class SailHostSchemaInitializer
         .createTable<HookOutboxEntity>()
         .createTable<FormEntity>()
         .createTable<FieldActivityEditEntity>()
-        .createTable<SailProcessCopytoEntity>();
+        .createTable<SailProcessCopytoEntity>()
+        .createTable<FissionItemEntity>()
+        .createTable<FissionCohortEntity>()
+        .createTable<FissionDecisionEntity>();
 
     public static DBTableCreator AppendAiTables(DBTableCreator wk) => wk
         .createTable<AiModelProviderEntity>()
@@ -166,6 +169,16 @@ public static class SailHostSchemaInitializer
             "ti_proc_instance_id", "ti_group_key");
         TryCreateIndex(kit, "IX_sf_hook_outbox_status", "sf_hook_outbox",
             "ho_status", "ho_nxt_retry_at");
+        TryCreateIndex(kit, "IX_sf_fi_pi", "sf_fission_item",
+            "fi_proc_instance_id");
+        TryCreateIndex(kit, "IX_sf_fi_cohort", "sf_fission_item",
+            "fi_fission_cohort_id");
+        TryCreateIndex(kit, "UX_sf_fi_pi_biz", "sf_fission_item",
+            "fi_proc_instance_id", "fi_item_biz_pk");
+        TryCreateIndex(kit, "IX_sf_fc_pi", "sf_fission_cohort",
+            "fc_proc_instance_id");
+        TryCreateIndex(kit, "IX_sf_fd_item", "sf_fission_decision",
+            "fd_fission_item_id");
     }
 
     /// <summary>产品表相关索引。</summary>

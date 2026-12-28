@@ -816,10 +816,12 @@ public partial class EngineScenarioHost : IScenarioHost
             .UseBiz(bizPk, "scenario", bizName: "scenario")
             .NextStep(performers);
         ApplyConditions(builder, step, ctx);
+        ApplyFissionStart(builder.Build(), step);
 
         var exec = builder.Start();
         EnsureSuccess(exec, "start");
         CaptureStarted(exec, ctx, bizPk, "start");
+        DumpFission(ctx);
     }
 
     void ExecuteStartByMessage(ScenarioStep step, ScenarioActor actor, RunContext ctx)
@@ -970,8 +972,10 @@ public partial class EngineScenarioHost : IScenarioHost
         var command = BuildTaskCommand(actor, ctx);
         MergeConditions(command, step, ctx);
         command.NextActivityPerformers = ResolveNextPerformers(command, step, ctx);
+        ApplyItemDecisions(command, step);
         var exec = Client.CreateRunBuilder(command).Run();
         EnsureSuccess(exec, "approve");
+        DumpFission(ctx);
     }
 
     void ExecuteSignForward(ScenarioStep step, ScenarioActor actor, RunContext ctx)
@@ -1025,9 +1029,11 @@ public partial class EngineScenarioHost : IScenarioHost
         }
 
         ApplyCancelBrothers(command, step);
+        ApplyItemDecisions(command, step);
 
         var exec = Client.CreateRunBuilder(command).SendBack();
         EnsureSuccess(exec, "sendBack");
+        DumpFission(ctx);
     }
 
     void ExecuteResend(ScenarioStep step, ScenarioActor actor, RunContext ctx)
@@ -1042,8 +1048,10 @@ public partial class EngineScenarioHost : IScenarioHost
             command.NextActivityPerformers = ResolveNextPerformers(command, step, ctx);
         }
 
+        ApplyItemDecisions(command, step);
         var exec = Client.CreateRunBuilder(command).Resend();
         EnsureSuccess(exec, "resend");
+        DumpFission(ctx);
     }
 
     void ExecuteTaskVerb(
@@ -1116,9 +1124,11 @@ public partial class EngineScenarioHost : IScenarioHost
         }
 
         ApplyCancelBrothers(command, step);
+        ApplyItemDecisions(command, step);
 
         var exec = Client.CreateRunBuilder(command).Reject();
         EnsureSuccess(exec, "reject");
+        DumpFission(ctx);
     }
 
     static void ApplyCancelBrothers(FlowCommandContext command, ScenarioStep step)
@@ -2249,6 +2259,87 @@ public partial class EngineScenarioHost : IScenarioHost
         if (step.Args is null || !step.Args.TryGetValue(name, out var el))
             return null;
         return el.ValueKind == System.Text.Json.JsonValueKind.String ? el.GetString() : el.ToString();
+    }
+
+    static void ApplyFissionStart(FlowCommandContext command, ScenarioStep step)
+    {
+        if (IsTruthyArg(step, "fissionRequired"))
+            command.FissionRequired = true;
+        if (step.Args is null || !step.Args.TryGetValue("fissionItems", out var el)
+            || el.ValueKind != System.Text.Json.JsonValueKind.Array)
+            return;
+        var list = new List<FissionItemInput>();
+        foreach (var row in el.EnumerateArray())
+        {
+            if (row.ValueKind != System.Text.Json.JsonValueKind.Object)
+                continue;
+            list.Add(new FissionItemInput
+            {
+                ItemBizPK = ReadJsonString(row, "itemBizPK") ?? ReadJsonString(row, "ItemBizPK"),
+                ItemBizCode = ReadJsonString(row, "itemBizCode") ?? ReadJsonString(row, "ItemBizCode"),
+                Title = ReadJsonString(row, "title") ?? ReadJsonString(row, "Title")
+            });
+        }
+        command.FissionItems = list;
+    }
+
+    static void ApplyItemDecisions(FlowCommandContext command, ScenarioStep step)
+    {
+        if (step.Args is null || !step.Args.TryGetValue("itemDecisions", out var el)
+            || el.ValueKind != System.Text.Json.JsonValueKind.Array)
+            return;
+        var list = new List<FissionItemDecision>();
+        foreach (var row in el.EnumerateArray())
+        {
+            if (row.ValueKind != System.Text.Json.JsonValueKind.Object)
+                continue;
+            list.Add(new FissionItemDecision
+            {
+                ItemId = ReadJsonString(row, "itemId") ?? ReadJsonString(row, "ItemId"),
+                ItemBizPK = ReadJsonString(row, "itemBizPK") ?? ReadJsonString(row, "ItemBizPK"),
+                Verb = ReadJsonString(row, "verb") ?? ReadJsonString(row, "Verb"),
+                SendBackTargetActivityId = ReadJsonString(row, "sendBackTargetActivityId")
+                    ?? ReadJsonString(row, "SendBackTargetActivityId"),
+                Opinion = ReadJsonString(row, "opinion") ?? ReadJsonString(row, "Opinion")
+            });
+        }
+        command.ItemDecisions = list;
+    }
+
+    void DumpFission(RunContext ctx)
+    {
+        if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
+            return;
+        if (!Client.Storages.TryGet<sailflow.storage.IFissionItemStorage>(out var store) || store == null)
+            return;
+        try
+        {
+            var kit = Client.UseRunSQL();
+            var pi = Wf.GetProcessInstance(ctx.ProcessInstanceId!);
+            var table = Client.HotShard?.ResolveFissionItemTable(pi?.ProcessId) ?? "sf_fission_item";
+            foreach (var item in store.ListByProcessInstance(kit, ctx.ProcessInstanceId!, table)
+                         .OrderBy(x => x.ItemBizPK, StringComparer.OrdinalIgnoreCase))
+            {
+                ctx.LogLines.Add($"fission:{item.ItemBizPK}={item.State}:frozen={item.Frozen ?? 0}");
+            }
+        }
+        catch
+        {
+            // 未建表的旧库忽略
+        }
+    }
+
+    static string? ReadJsonString(System.Text.Json.JsonElement row, string name)
+    {
+        foreach (var p in row.EnumerateObject())
+        {
+            if (!string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))
+                continue;
+            return p.Value.ValueKind == System.Text.Json.JsonValueKind.String
+                ? p.Value.GetString()
+                : p.Value.ToString();
+        }
+        return null;
     }
 
     static (string ProcessId, string ProcessName, string ProcessCode, string Version, string BpmnProcessId) ReadProcessMeta(string xml)

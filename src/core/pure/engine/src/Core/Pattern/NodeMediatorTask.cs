@@ -41,7 +41,12 @@ namespace sailflow.run{
 
                 if (canContinueForwardCurrentNode)
                 {
-                    ContinueForwardCurrentNode(ActivityForwardContext.IsNotParsedByTransition, this.Kit);
+                    var cmd = ActivityForwardContext.ActivityResource?.Context ?? FlowCommandAmbient.Current;
+                    if (!FissionRuntime.ShouldHoldContinue(Sail, Kit, activityInstance, cmd)
+                        && cmd?.FissionHoldContinue != true)
+                    {
+                        ContinueForwardCurrentNode(ActivityForwardContext.IsNotParsedByTransition, this.Kit);
+                    }
                 }
             }
             catch (System.Exception)
@@ -143,6 +148,8 @@ namespace sailflow.run{
                 for (var i = 0; i < plist.Count; i++)
                 {
                     entity = base.CreateActivityInstanceObject(toActivity, processInstance, activityResource.Context);
+                    if (!string.IsNullOrWhiteSpace(fromActivityInstance?.FissionCohortId))
+                        entity.FissionCohortId = fromActivityInstance.FissionCohortId;
                     entity.SignIds = plist[i].UserId;
                     entity.SignNames = plist[i].UserName;
                     entity.GroupId = plist[i].GroupId;
@@ -170,6 +177,8 @@ namespace sailflow.run{
             else
             {
                 var toActivityInstance = base.CreateActivityInstanceObject(toActivity, processInstance, activityResource.Context);
+                if (!string.IsNullOrWhiteSpace(fromActivityInstance?.FissionCohortId))
+                    toActivityInstance.FissionCohortId = fromActivityInstance.FissionCohortId;
 
                 WriteBackSrcOrgInformation(toActivityInstance, fromActivityInstance, kit);
 

@@ -6,6 +6,7 @@ using sailflow.events;
 using sailflow.factory;
 using sailflow.hooks;
 using sailflow.result;
+using sailflow.run;
 
 namespace sailflow.lanes
 {
@@ -75,6 +76,7 @@ namespace sailflow.lanes
         protected override void ExecuteCore(LifecycleLaneContext ctx, WfExecutedResult result)
         {
             Sail.ManagerFactory.ProcessInstances.Discard(Kit, Context);
+            FissionRuntime.ClosePack(Sail, Kit, ctx.ProcessInstanceId);
             result.Status = WfExecutedStatus.Success;
             result.Message = "Discard succeeded.";
             result.ProcessInstanceIdStarted = ctx.ProcessInstance?.ProcessInstanceId;

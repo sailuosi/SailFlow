@@ -62,6 +62,8 @@ export type ProcessEditFormModel = {
   /** 流程级退回覆盖；空=节点 NodePolicy 优先 */
   sendBackTarget: '' | 'Prev' | 'Starter' | 'History';
   resubmitMode: '' | 'ForwardNormal' | 'ReturnToSender' | 'UserChoose';
+  fissionEnabled: boolean;
+  fissionRequired: boolean;
 };
 
 export type HttpTriggerSetting = {
@@ -112,7 +114,9 @@ export function createEmptyProcessEditForm(): ProcessEditFormModel {
     taskAfterTriggerSetting: null,
     printTemplateSetting: { enable: false, template: '' },
     sendBackTarget: '',
-    resubmitMode: ''
+    resubmitMode: '',
+    fissionEnabled: false,
+    fissionRequired: false
   };
 }
 
@@ -143,7 +147,9 @@ export function packExtraJson(model: ProcessEditFormModel): string {
     taskAfterTriggerSetting: model.taskAfterTriggerSetting,
     printTemplateSetting: model.printTemplateSetting,
     ...(model.sendBackTarget ? { sendBackTarget: model.sendBackTarget } : {}),
-    ...(model.resubmitMode ? { resubmitMode: model.resubmitMode } : {})
+    ...(model.resubmitMode ? { resubmitMode: model.resubmitMode } : {}),
+    ...(model.fissionEnabled ? { fissionEnabled: true } : {}),
+    ...(model.fissionEnabled && model.fissionRequired ? { fissionRequired: true } : {})
   });
 }
 
@@ -194,6 +200,9 @@ export function applyExtraJson(model: ProcessEditFormModel, extraJson: unknown) 
     rsm === 'ForwardNormal' || rsm === 'ReturnToSender' || rsm === 'UserChoose'
       ? rsm
       : '';
+  model.fissionEnabled = extra.fissionEnabled === true || extra.FissionEnabled === true;
+  model.fissionRequired =
+    model.fissionEnabled && (extra.fissionRequired === true || extra.FissionRequired === true);
 }
 
 export {

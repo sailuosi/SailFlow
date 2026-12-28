@@ -1468,6 +1468,14 @@ const props = withDefaults(
     }>;
     /** 挂在页头时向下弹层；底栏保持原向上弹层 */
     layout?: 'footer' | 'header';
+    /** 当前裂变群；办理命令带上 CohortId */
+    fissionCohortId?: string;
+    /** 按本次按钮收集行级结论；空数组 = 整群办理 */
+    collectFissionDecisions?: (buttonId: string) => Array<{
+      ItemId: string;
+      ItemBizPK: string;
+      Verb: string;
+    }>;
   }>(),
   {
     canHandle: true,
@@ -1488,7 +1496,9 @@ const props = withDefaults(
     opinionPolicy: null,
     removableAssignees: () => [],
     currentAssignees: () => [],
-    layout: 'footer'
+    layout: 'footer',
+    fissionCohortId: '',
+    collectFissionDecisions: undefined
   }
 );
 
@@ -2319,6 +2329,15 @@ function withPerformerList(
 }
 
 /** 统一办理入口：码表 ButtonId → Host ButtonsOperation → Handler */
+function withFissionBag(buttonId: string, context: FlowCommandContextPayload): FlowCommandContextPayload {
+  const next = { ...context };
+  const cohortId = String(props.fissionCohortId || '').trim();
+  if (cohortId) next.CohortId = cohortId;
+  const decisions = props.collectFissionDecisions?.(buttonId) || [];
+  if (decisions.length) next.ItemDecisions = decisions;
+  return next;
+}
+
 async function execButton(
   buttonId: string,
   context: FlowCommandContextPayload,
@@ -2329,7 +2348,7 @@ async function execButton(
   try {
     const data = await buttonsOperation({
       ButtonId: buttonId,
-      Context: context,
+      Context: withFissionBag(buttonId, context),
       ...(extraBody || {})
     });
     const r = unpackSailResult(data);

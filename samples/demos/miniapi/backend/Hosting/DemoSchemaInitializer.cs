@@ -62,7 +62,10 @@ public static class DemoSchemaInitializer
             .createTable<HookOutboxEntity>()
             .createTable<FormEntity>()
             .createTable<FieldActivityEditEntity>()
-            .createTable<SailProcessCopytoEntity>();
+            .createTable<SailProcessCopytoEntity>()
+            .createTable<FissionItemEntity>()
+            .createTable<FissionCohortEntity>()
+            .createTable<FissionDecisionEntity>();
 
         EnsureHotPathIndexes(kit);
         return wk.WorkingProgress?.ToString() ?? string.Empty;

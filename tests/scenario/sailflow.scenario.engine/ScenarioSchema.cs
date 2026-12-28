@@ -30,6 +30,9 @@ static class ScenarioSchema
             .createTable<HookOutboxEntity>()
             .createTable<FormEntity>()
             .createTable<FieldActivityEditEntity>()
-            .createTable<SailProcessCopytoEntity>();
+            .createTable<SailProcessCopytoEntity>()
+            .createTable<FissionItemEntity>()
+            .createTable<FissionCohortEntity>()
+            .createTable<FissionDecisionEntity>();
     }
 }

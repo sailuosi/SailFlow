@@ -29,6 +29,9 @@ public static class SailStorageExtensions
         client.useStorage<IJobInfoStorage>(new DefaultJobInfoStorage());
         client.useStorage<IEngineLogStorage>(new DefaultEngineLogStorage());
         client.useStorage<IProcessArchiveStorage>(new DefaultProcessArchiveStorage());
+        client.useStorage<IFissionItemStorage>(new DefaultFissionItemStorage());
+        client.useStorage<IFissionCohortStorage>(new DefaultFissionCohortStorage());
+        client.useStorage<IFissionDecisionStorage>(new DefaultFissionDecisionStorage());
         return client;
     }
 

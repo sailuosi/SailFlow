@@ -1,0 +1,55 @@
+using sailflow.data;
+using sailflow.run;
+using Xunit;
+
+namespace sailflow.engine.tests;
+
+public sealed class FissionJoinFuseTests
+{
+    [Fact]
+    public void Reject_shrinks_live_count()
+    {
+        var items = new[]
+        {
+            new FissionItemEntity { State = FissionRuntime.StateInPack },
+            new FissionItemEntity { State = FissionRuntime.StatePassedHold },
+            new FissionItemEntity { State = FissionRuntime.StateRejected },
+            new FissionItemEntity { State = FissionRuntime.StateCancelled }
+        };
+        Assert.Equal(2, FissionRuntime.LiveCountOf(items));
+        Assert.Equal(1, FissionRuntime.ArrivedCountOf(items));
+    }
+
+    [Fact]
+    public void WaitAll_holds_until_arrived_matches_live()
+    {
+        var items = new[]
+        {
+            new FissionItemEntity { State = FissionRuntime.StatePassedHold },
+            new FissionItemEntity { State = FissionRuntime.StateReturned }
+        };
+        Assert.True(FissionRuntime.ArrivedCountOf(items) < FissionRuntime.LiveCountOf(items));
+        items[1].State = FissionRuntime.StatePassedHold;
+        Assert.Equal(FissionRuntime.LiveCountOf(items), FissionRuntime.ArrivedCountOf(items));
+    }
+
+    [Fact]
+    public void Auto_fuse_requires_same_activity_and_open_or_hold()
+    {
+        Assert.True(FissionRuntime.CanAutoFuse("ActA", "ActA", peerOpenOrHold: true));
+        Assert.False(FissionRuntime.CanAutoFuse("ActA", "ActA", peerOpenOrHold: false));
+        Assert.False(FissionRuntime.CanAutoFuse("ActA", "ActB", peerOpenOrHold: true));
+        Assert.False(FissionRuntime.CanAutoFuse("ActA", "", peerOpenOrHold: true));
+    }
+
+    [Fact]
+    public void Frozen_passed_row_is_not_handleable()
+    {
+        var frozen = new FissionItemEntity { State = FissionRuntime.StatePassedHold, Frozen = 1 };
+        var returning = new FissionItemEntity { State = FissionRuntime.StateInPack, Frozen = 0 };
+        Assert.True(FissionRuntime.IsFrozenItem(frozen));
+        Assert.False(FissionRuntime.IsFrozenItem(returning));
+        Assert.False(FissionRuntime.IsFrozenItem(new FissionItemEntity { State = FissionRuntime.StateInPack, Frozen = 1 }));
+        Assert.False(FissionRuntime.IsTerminalState(frozen.State));
+    }
+}

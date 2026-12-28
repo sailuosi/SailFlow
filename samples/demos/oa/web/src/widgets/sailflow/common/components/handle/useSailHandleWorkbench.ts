@@ -87,6 +87,7 @@ export function useSailHandleWorkbench(query: MaybeRefOrGetter<SailHandleWorkben
   const allowCancelRunningProcess = ref(true);
   const printTemplateEnable = ref(false);
   const printTemplate = ref('');
+  const fissionWorkbench = ref<Record<string, unknown> | null>(null);
   const displaySummary = ref('');
   const instructionHtml = ref('');
   const signEnable = ref(false);
@@ -427,6 +428,7 @@ export function useSailHandleWorkbench(query: MaybeRefOrGetter<SailHandleWorkben
     activityOpinions.value = parseActivityOpinions(pickField(entity, 'ActivityOpinions', 'activityOpinions'));
     applyFormMeta(entity);
     applyExtraAndOpinion(entity);
+    fissionWorkbench.value = (pickField(entity, 'Fission', 'fission') as Record<string, unknown>) || null;
     await loadProcessAssets();
     if (!opinionWall.value) {
       const wall = parseOpinionWallFromXml(processXml.value);
@@ -514,6 +516,7 @@ export function useSailHandleWorkbench(query: MaybeRefOrGetter<SailHandleWorkben
     resubmitMode,
     printTemplateEnable,
     printTemplate,
+    fissionWorkbench,
     displaySummary,
     instructionHtml,
     signEnable,

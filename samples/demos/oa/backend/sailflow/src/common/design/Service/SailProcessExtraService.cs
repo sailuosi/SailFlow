@@ -74,6 +74,8 @@ public class SailProcessExtraService
             dto.ResubmitMode = SailNodePolicyCatalog.NormalizeResubmit(dto.ResubmitMode);
         else
             dto.ResubmitMode = null;
+        if (!dto.FissionEnabled)
+            dto.FissionRequired = false;
         return dto;
     }
 }

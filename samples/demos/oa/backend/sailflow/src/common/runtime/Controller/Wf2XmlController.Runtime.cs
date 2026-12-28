@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging;
 using mooSQL.data;
 using sailflow.biz.query;
 using sailflow.data;
+using sailflow.run;
+using sailflow.storage;
 using sailflow.utils;
 using sailflow.biz.Command;
 using sailflow.result;
@@ -32,6 +34,7 @@ public partial class Wf2XmlController
         try
         {
             var context = MapTaskRunner(request, ensureInstanceIds: false);
+            ApplyFissionStartPolicy(context);
             var exec = await _workflowService.StartProcessAsync(context, HttpContext.RequestAborted);
             PersistContextConditions(context, exec);
             // 预选办理人：独立 api/WfPreselect，由发起页组件在 Start 成功后写入
@@ -1312,6 +1315,7 @@ public partial class Wf2XmlController
 
             // ExtraJson 运行时：闸控 / 打印 / 摘要；可覆盖退回两维
             ApplyExtraWorkbenchState(dto, task);
+            ApplyFissionWorkbenchState(dto, task, processInstanceId);
 
             // 流程说明（办理页页签）+ 调试态 + 表单绑定
             try
@@ -1927,7 +1931,9 @@ public partial class Wf2XmlController
                     : SailNodePolicyCatalog.NormalizeTarget(extra.SendBackTarget),
                 ResubmitMode = string.IsNullOrWhiteSpace(extra.ResubmitMode)
                     ? null
-                    : SailNodePolicyCatalog.NormalizeResubmit(extra.ResubmitMode)
+                    : SailNodePolicyCatalog.NormalizeResubmit(extra.ResubmitMode),
+                FissionEnabled = extra.FissionEnabled,
+                FissionRequired = extra.FissionRequired
             };
 
             if (!extra.AllowWithdrawTask && dto.ButtonsSetting != null)
@@ -1954,6 +1960,96 @@ public partial class Wf2XmlController
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "ApplyExtraWorkbenchState failed");
+        }
+    }
+
+    void ApplyFissionStartPolicy(FlowCommandContext? context)
+    {
+        if (context == null || string.IsNullOrWhiteSpace(context.ProcessId))
+            return;
+        var extra = _processExtra.Get(context.ProcessId, context.Version);
+        if (extra.FissionRequired)
+            context.FissionRequired = true;
+    }
+
+    void ApplyFissionWorkbenchState(ApprovalWorkbenchDto dto, TaskViewEntity? task, string? processInstanceId)
+    {
+        try
+        {
+            var piId = processInstanceId
+                       ?? task?.ProcessInstanceId
+                       ?? dto.ProcessInstance?.ProcessInstanceId;
+            if (string.IsNullOrWhiteSpace(piId))
+                return;
+            if (!_sail.Storages.TryGet<IFissionItemStorage>(out var itemStore) || itemStore == null)
+                return;
+            if (!_sail.Storages.TryGet<IFissionCohortStorage>(out var cohortStore) || cohortStore == null)
+                return;
+
+            using var kit = _sail.UseRunSQL();
+            var processId = task?.ProcessId ?? dto.ProcessInstance?.ProcessId;
+            var table = _sail.HotShard?.ResolveFissionItemTable(processId) ?? "sf_fission_item";
+            var items = itemStore.ListByProcessInstance(kit, piId, table) ?? new List<FissionItemEntity>();
+            var extraEnabled = dto.Extra?.FissionEnabled == true;
+            if (items.Count == 0 && !extraEnabled)
+                return;
+
+            var cohorts = cohortStore.ListByProcessInstance(kit, piId) ?? new List<FissionCohortEntity>();
+            string? currentCohortId = null;
+            var aiId = task?.ActivityInstanceId;
+            if (!string.IsNullOrWhiteSpace(aiId))
+            {
+                var ai = dto.ActivityInstances?.FirstOrDefault(a =>
+                             string.Equals(a.ActivityInstanceId, aiId, StringComparison.OrdinalIgnoreCase))
+                         ?? _workflowService.GetActivityInstance(aiId);
+                currentCohortId = ai?.FissionCohortId;
+                if (string.IsNullOrWhiteSpace(currentCohortId))
+                    currentCohortId = cohortStore.GetByActivityInstance(kit, aiId)?.FissionCohortId;
+            }
+
+            var currentItems = string.IsNullOrWhiteSpace(currentCohortId)
+                ? items
+                : items.Where(x => string.Equals(x.FissionCohortId, currentCohortId, StringComparison.OrdinalIgnoreCase)).ToList();
+
+            dto.Fission = new SailFissionWorkbenchDto
+            {
+                Enabled = extraEnabled || items.Count > 0,
+                CurrentCohortId = currentCohortId,
+                Items = currentItems.Select(x =>
+                {
+                    var frozen = FissionRuntime.IsFrozenItem(x)
+                                 || string.Equals(x.State, FissionRuntime.StatePassedHold, StringComparison.OrdinalIgnoreCase);
+                    var terminal = FissionRuntime.IsTerminalState(x.State);
+                    return new SailFissionItemDto
+                    {
+                        ItemId = x.FissionItemId,
+                        ItemBizPK = x.ItemBizPK,
+                        ItemBizCode = x.ItemBizCode,
+                        Title = x.Title,
+                        State = x.State,
+                        Frozen = frozen,
+                        Readonly = frozen || terminal || string.IsNullOrWhiteSpace(currentCohortId),
+                        CohortId = x.FissionCohortId
+                    };
+                }).ToList(),
+                OtherCohorts = cohorts
+                    .Where(c => string.Equals(c.State, FissionRuntime.CohortLive, StringComparison.OrdinalIgnoreCase)
+                                && !string.Equals(c.FissionCohortId, currentCohortId, StringComparison.OrdinalIgnoreCase))
+                    .Select(c => new SailFissionCohortSummaryDto
+                    {
+                        CohortId = c.FissionCohortId,
+                        Direction = c.Direction,
+                        State = c.State,
+                        ItemCount = c.ItemCount ?? 0,
+                        JoinHold = c.JoinHold == 1,
+                        ActivityInstanceId = c.ActivityInstanceId
+                    })
+                    .ToList()
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "ApplyFissionWorkbenchState failed");
         }
     }
 

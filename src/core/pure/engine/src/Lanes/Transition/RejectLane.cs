@@ -7,7 +7,9 @@ using sailflow.events;
 using sailflow.factory;
 using sailflow.hooks;
 using sailflow.log;
+using sailflow.data;
 using sailflow.result;
+using sailflow.run;
 
 namespace sailflow.lanes
 {
@@ -119,6 +121,17 @@ namespace sailflow.lanes
                     Context.Conditions[TrackContextKeys.VerbId] = "Reject";
             }
 
+            var fissionTask = Sail.ManagerFactory.Tasks.GetTaskView(Kit, Context?.TaskId);
+            ActivityInstanceEntity runningAi = null;
+            if (fissionTask != null && !string.IsNullOrWhiteSpace(fissionTask.ActivityInstanceId))
+                runningAi = Sail.ManagerFactory.Activities.GetById(Kit, fissionTask.ActivityInstanceId);
+            if (!FissionRuntime.TryGateHandle(Sail, Kit, Context, runningAi, result))
+                return result;
+            if (FissionRuntime.TrySplitAndHandle(Sail, Kit, Context, runningAi, "Reject", result))
+                return result;
+            if (FissionRuntime.TryPartialReject(Sail, Kit, Context, runningAi, result))
+                return result;
+
             // Terminate 模式发 Terminate 成功事件；Message/Reason 标明来自驳回配置
             var term = new TerminateLane(Sail, Kit, Context);
             result = term.Execute();
@@ -168,7 +181,15 @@ namespace sailflow.lanes
         /// ExecuteCore。
         /// </summary>
         protected override void ExecuteCore(TransitionLaneContext ctx, WfExecutedResult result)
-            => ExecuteRuntimeAndCopyResult(ctx, result);
+        {
+            if (!FissionRuntime.TryGateHandle(Sail, Kit, Context, ctx.RunningActivityInstance, result))
+                return;
+            if (FissionRuntime.TrySplitAndHandle(Sail, Kit, Context, ctx.RunningActivityInstance, "Reject", result))
+                return;
+            if (FissionRuntime.TryPartialReject(Sail, Kit, Context, ctx.RunningActivityInstance, result))
+                return;
+            ExecuteRuntimeAndCopyResult(ctx, result);
+        }
 
         /// <summary>
         /// FormatFailedMessage。

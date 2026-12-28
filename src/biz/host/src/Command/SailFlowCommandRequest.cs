@@ -42,6 +42,11 @@ public sealed class SailFlowCommandRequest
     public string? Tips { get; set; }
     public string? RowPara { get; set; }
 
+    public IList<FissionItemInput>? FissionItems { get; set; }
+    public bool FissionRequired { get; set; }
+    public string? CohortId { get; set; }
+    public IList<FissionItemDecision>? ItemDecisions { get; set; }
+
     /// <summary>投影为办理 Context（AdminOps=false）。</summary>
     public FlowCommandContext ToTaskContext(string userId, string? userName = null)
         => ToContext(userId, userName, adminOps: false);
@@ -79,6 +84,10 @@ public sealed class SailFlowCommandRequest
             Hurry = Hurry,
             Tips = Tips,
             RowPara = RowPara,
+            FissionItems = FissionItems,
+            FissionRequired = FissionRequired,
+            CohortId = CohortId,
+            ItemDecisions = ItemDecisions,
             UserId = userId,
             UserName = string.IsNullOrWhiteSpace(userName) ? userId : userName,
         };

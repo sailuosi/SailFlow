@@ -107,12 +107,42 @@
               />
             </div>
           </section>
+
+          <section v-if="fissionEnabled" class="sf-create-sec">
+            <header class="sf-create-sec__head">
+              <em>{{ selectedFormId ? 3 : 2 }}</em>
+              <span>裂变明细{{ fissionRequired ? '（必填）' : '' }}</span>
+            </header>
+            <div class="sf-create-sec__body">
+              <div class="sf-create-fission-toolbar">
+                <el-button size="small" @click="addFissionRow">加一行</el-button>
+                <el-button size="small" @click="fillFissionRows(50)">生成 50 条</el-button>
+              </div>
+              <el-table :data="fissionItems" size="small" border>
+                <el-table-column label="行主键" min-width="140">
+                  <template #default="{ row }">
+                    <el-input v-model="row.ItemBizPK" placeholder="ItemBizPK" />
+                  </template>
+                </el-table-column>
+                <el-table-column label="标题" min-width="160">
+                  <template #default="{ row }">
+                    <el-input v-model="row.Title" placeholder="标题" />
+                  </template>
+                </el-table-column>
+                <el-table-column width="70">
+                  <template #default="{ $index }">
+                    <el-button link type="danger" @click="fissionItems.splice($index, 1)">删</el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+            </div>
+          </section>
         </div>
 
         <aside class="sf-create-side">
           <section class="sf-create-sec">
             <header class="sf-create-sec__head">
-              <em>3</em>
+              <em>{{ selectedFormId || fissionEnabled ? 4 : 3 }}</em>
               <span>发起设置</span>
             </header>
             <div class="sf-create-sec__body">
@@ -181,6 +211,40 @@ const formRef = ref<InstanceType<typeof SailFormRender> | null>(null);
 const startUnitId = ref('');
 const startUnitCode = ref('');
 const startUnitName = ref('');
+const fissionEnabled = ref(false);
+const fissionRequired = ref(false);
+const fissionItems = ref<Array<{ ItemBizPK: string; Title: string }>>([]);
+
+function addFissionRow() {
+  const n = fissionItems.value.length + 1;
+  fissionItems.value.push({ ItemBizPK: `L${n}`, Title: `行${n}` });
+}
+
+function fillFissionRows(count: number) {
+  fissionItems.value = Array.from({ length: count }, (_, i) => ({
+    ItemBizPK: `L${i + 1}`,
+    Title: `行${i + 1}`
+  }));
+}
+
+function parseFissionExtra(extraJson: unknown) {
+  fissionEnabled.value = false;
+  fissionRequired.value = false;
+  fissionItems.value = [];
+  let extra: Record<string, unknown> = {};
+  if (typeof extraJson === 'string' && extraJson.trim()) {
+    try {
+      extra = JSON.parse(extraJson);
+    } catch {
+      extra = {};
+    }
+  } else if (extraJson && typeof extraJson === 'object') {
+    extra = extraJson as Record<string, unknown>;
+  }
+  fissionEnabled.value = extra.fissionEnabled === true || extra.FissionEnabled === true;
+  fissionRequired.value =
+    fissionEnabled.value && (extra.fissionRequired === true || extra.FissionRequired === true);
+}
 
 const launchConditions = computed(() => formValuesToConditions(formValues.value));
 
@@ -202,6 +266,7 @@ async function onSelectProcess() {
   formConf.value = '';
   formFieldsJson.value = '';
   formTitle.value = '';
+  parseFissionExtra(null);
   if (!selected.value) return;
   appName.value = String(
     pickField(selected.value, 'ProcessName', 'processName') ||
@@ -216,6 +281,7 @@ async function onSelectProcess() {
     const data = await getProcessEdit({ ProcessId: pid, Version: ver });
     const r = unpackSailResult<Record<string, unknown>>(data);
     const meta = (pickField(r.entity, 'Meta', 'meta') || {}) as Record<string, unknown>;
+    parseFissionExtra(pickField(meta, 'ExtraJson', 'extraJson'));
     const visible = pickField(meta, 'Visible', 'visible');
     if (visible === 0 || visible === '0' || visible === false) {
       ElMessage.warning('该流程已设为不可见，仍可管理员发起');
@@ -354,6 +420,20 @@ async function onLaunchSubmit(launch: Record<string, unknown>) {
     formValues.value = rawForm || {};
     const conditions = formValuesToConditions(rawForm);
     const channel = appName.value || 'Sailflow';
+    const items = fissionItems.value
+      .map(r => ({
+        ItemBizPK: String(r.ItemBizPK || '').trim(),
+        Title: String(r.Title || '').trim()
+      }))
+      .filter(r => r.ItemBizPK);
+    if (fissionRequired.value && items.length === 0) {
+      ElMessage.warning('该流程发起必须纳入明细列表');
+      return;
+    }
+    if (items.length > 200) {
+      ElMessage.warning('单批明细不能超过 200 条');
+      return;
+    }
     const payload: Parameters<typeof startProcess>[0] = {
       UserId: userId.value,
       UserName: userName.value,
@@ -363,6 +443,9 @@ async function onLaunchSubmit(launch: Record<string, unknown>) {
       BizPK: instanceId,
       BizCode: selectedFormId.value || undefined,
       Conditions: conditions,
+      ...(fissionEnabled.value && items.length
+        ? { FissionItems: items, FissionRequired: fissionRequired.value }
+        : {}),
       ...launch
     };
     const data = await startProcess(payload);
@@ -428,6 +511,11 @@ onMounted(refreshAll);
 .sf-create-main {
   flex: 1 1 auto;
   min-width: 0;
+}
+.sf-create-fission-toolbar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
 }
 .sf-create-side {
   flex: 0 0 400px;

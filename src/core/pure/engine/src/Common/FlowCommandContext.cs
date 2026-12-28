@@ -228,5 +228,25 @@ namespace sailflow.utils
         /// </summary>
         [JsonIgnore]
         public IDictionary<string, string> ChangeAssigneeRemovedThisRound { get; set; }
+
+        /// <summary>发起纳入的明细列表。有列表即本实例进入裂变。</summary>
+        public IList<FissionItemInput> FissionItems { get; set; }
+
+        /// <summary>fissionRequired：空明细列表则 Start 失败。</summary>
+        public bool FissionRequired { get; set; }
+
+        /// <summary>当前办理群。</summary>
+        public string CohortId { get; set; }
+
+        /// <summary>行级结论。空袋或全部同一动词 = 整群办理、不裂变。</summary>
+        public IList<FissionItemDecision> ItemDecisions { get; set; }
+
+        /// <summary>WaitAll 下通过后跳过 ContinueForward。引擎内使用。</summary>
+        [JsonIgnore]
+        public bool FissionHoldContinue { get; set; }
+
+        /// <summary>裂变拆分过程中禁止再次进入拆分。引擎内使用。</summary>
+        [JsonIgnore]
+        public bool FissionSplitNested { get; set; }
     }
 }

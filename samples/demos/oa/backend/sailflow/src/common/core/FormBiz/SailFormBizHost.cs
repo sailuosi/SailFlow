@@ -1,6 +1,7 @@
 using sailflow.utils;
 using sailflow.result;
 using sailflow.service;
+using SleveenAdmin.Sailflow.Service;
 
 namespace SleveenAdmin.Sailflow.FormBiz;
 
@@ -12,12 +13,14 @@ public sealed class SubmitBizFormRequest
     public string? PayloadJson { get; set; }
     public string? UserId { get; set; }
     public string? UserName { get; set; }
+    public IList<FissionItemInput>? FissionItems { get; set; }
 }
 
 /// <summary>§H Host 模板：Submit → OnSubmit → StartProcess → OnStarted。</summary>
 public sealed class SailFormBizHost(
     SailFormBizRegistry registry,
-    IWorkflowService wf)
+    IWorkflowService wf,
+    SailProcessExtraService processExtra)
 {
     public SailFormBizRegistry Registry => registry;
 
@@ -47,6 +50,12 @@ public sealed class SailFormBizHost(
             return (ctx, null);
 
         EnsureDefaultFirstHopPerformers(ctx);
+
+        if (req.FissionItems is { Count: > 0 })
+            ctx.FissionItems = req.FissionItems;
+        var extra = processExtra.Get(ctx.ProcessId, ctx.Version);
+        if (extra.FissionRequired)
+            ctx.FissionRequired = true;
 
         var exec = await wf.StartProcessAsync(ctx.ToRunner(), ct).ConfigureAwait(false);
         if (exec.Status == WfExecutedStatus.Success

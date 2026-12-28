@@ -53,6 +53,12 @@ public class SailApprovalBusinessContext
     /// <summary>发起首跳办理人；空则 Host 可按首个人工节点默认填当前用户。</summary>
     public IDictionary<string, PerformerList>? NextActivityPerformers { get; set; }
 
+    /// <summary>发起纳入的裂变明细；有列表即本实例进入裂变。</summary>
+    public IList<FissionItemInput>? FissionItems { get; set; }
+
+    /// <summary>流程要求发起必须带明细。</summary>
+    public bool FissionRequired { get; set; }
+
     public FlowCommandContext ToRunner()
     {
         var context = new FlowCommandContext
@@ -62,7 +68,9 @@ public class SailApprovalBusinessContext
             ProcessId = ProcessId,
             Version = string.IsNullOrWhiteSpace(Version) ? "1" : Version,
             Conditions = Conditions.Count > 0 ? new Dictionary<string, string>(Conditions) : null,
-            NextActivityPerformers = NextActivityPerformers
+            NextActivityPerformers = NextActivityPerformers,
+            FissionItems = FissionItems,
+            FissionRequired = FissionRequired
         };
         context.ApplyBizData(new BizDataDto
         {

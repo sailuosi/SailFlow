@@ -6,6 +6,7 @@ using sailflow.events;
 using sailflow.factory;
 using sailflow.hooks;
 using sailflow.result;
+using sailflow.run;
 
 namespace sailflow.lanes
 {
@@ -52,7 +53,12 @@ namespace sailflow.lanes
         /// ExecuteCore。
         /// </summary>
         protected override void ExecuteCore(TransitionLaneContext ctx, WfExecutedResult result)
-            => ExecuteRuntimeAndCopyResult(ctx, result);
+        {
+            if (!FissionRuntime.TryGateHandle(Sail, Kit, Context, ctx.RunningActivityInstance, result))
+                return;
+            ExecuteRuntimeAndCopyResult(ctx, result);
+            FissionRuntime.AfterResend(Sail, Kit, Context, ctx.RunningActivityInstance, result);
+        }
 
         /// <summary>
         /// FormatFailedMessage。

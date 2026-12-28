@@ -27,6 +27,18 @@ namespace sailflow.data.HotShard
 
         /// <summary>GetById 探测顺序：默认表 + 各白名单分表。</summary>
         IReadOnlyList<string> VariableLookupTables { get; }
+
+        /// <summary>裂变明细默认物理表名。</summary>
+        string DefaultFissionItemTable { get; }
+
+        /// <summary>裂变决策默认物理表名。</summary>
+        string DefaultFissionDecisionTable { get; }
+
+        /// <summary>解析裂变明细写入表。P0 恒返回默认表。</summary>
+        string ResolveFissionItemTable(string processId);
+
+        /// <summary>解析裂变决策写入表。P0 恒返回默认表。</summary>
+        string ResolveFissionDecisionTable(string processId);
     }
 
     /// <summary>无分表：始终使用默认物理表。</summary>
@@ -55,5 +67,17 @@ namespace sailflow.data.HotShard
 
         /// <summary>探测顺序仅含变量默认表。</summary>
         public IReadOnlyList<string> VariableLookupTables { get; } = new[] { "sf_proc_variable" };
+
+        /// <summary>裂变明细默认表。</summary>
+        public string DefaultFissionItemTable => "sf_fission_item";
+
+        /// <summary>裂变决策默认表。</summary>
+        public string DefaultFissionDecisionTable => "sf_fission_decision";
+
+        /// <summary>P0 恒返回明细默认表。</summary>
+        public string ResolveFissionItemTable(string processId) => DefaultFissionItemTable;
+
+        /// <summary>P0 恒返回决策默认表。</summary>
+        public string ResolveFissionDecisionTable(string processId) => DefaultFissionDecisionTable;
     }
 }
