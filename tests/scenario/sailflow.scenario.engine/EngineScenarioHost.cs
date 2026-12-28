@@ -2326,14 +2326,15 @@ public partial class EngineScenarioHost : IScenarioHost
             var kit = Client.UseRunSQL();
             var pi = Wf.GetProcessInstance(ctx.ProcessInstanceId!);
             var table = Client.HotShard?.ResolveFissionItemTable(pi?.ProcessId) ?? "sf_fission_item";
+            var dumpSeq = ctx.LogLines.Count(x => x.StartsWith("fissionProgress:", StringComparison.OrdinalIgnoreCase)) + 1;
             foreach (var item in store.ListByProcessInstance(kit, ctx.ProcessInstanceId!, table)
                          .OrderBy(x => x.ItemBizPK, StringComparer.OrdinalIgnoreCase))
             {
-                ctx.LogLines.Add($"fission:{item.ItemBizPK}={item.State}:frozen={item.Frozen ?? 0}");
+                ctx.LogLines.Add($"fission:{item.ItemBizPK}={item.State}:frozen={item.Frozen ?? 0}:dump={dumpSeq}");
             }
             var progress = sailflow.run.FissionRuntime.QueryPack(Client, kit, ctx.ProcessInstanceId!);
             ctx.LogLines.Add(
-                $"fissionProgress:live={progress.LiveCount}:arrived={progress.ArrivedCount}:released={progress.ReleasedCount}:returned={progress.ReturnedCount}:rejected={progress.RejectedCount}:cohorts={progress.LiveCohortCount}:gen={progress.MaxGeneration}:policy={progress.JoinPolicy}");
+                $"fissionProgress:live={progress.LiveCount}:arrived={progress.ArrivedCount}:released={progress.ReleasedCount}:returned={progress.ReturnedCount}:rejected={progress.RejectedCount}:cohorts={progress.LiveCohortCount}:gen={progress.MaxGeneration}:policy={progress.JoinPolicy}:dump={dumpSeq}");
         }
         catch
         {

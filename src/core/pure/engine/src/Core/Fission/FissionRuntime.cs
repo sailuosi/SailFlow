@@ -706,7 +706,8 @@ namespace sailflow.run
             sail.Storages.GetRequired<IFissionCohortStorage>().Update(kit, parent);
 
             FissionCohortEntity holdChild = null;
-            foreach (var group in plan.Groups)
+            // 先落 Hold / 退回 / 驳回，再通过：通过子群若先到 End，退回群尚未建出会把整包办结
+            foreach (var group in plan.Groups.OrderBy(g => SplitVerbOrder(g.Verb)))
             {
                 var child = CreateChildCohort(sail, kit, parent, group, now);
                 ReassignItems(sail, kit, child, group.Items, group.Verb, now);
@@ -849,6 +850,7 @@ namespace sailflow.run
                 if (!string.Equals(item.State, StatePassedHold, StringComparison.OrdinalIgnoreCase))
                     continue;
                 item.State = released ? StateReleased : StateInPack;
+                item.Frozen = 0;
                 item.FissionCohortId = lead.FissionCohortId;
                 item.UpdatedDateTime = now;
                 itemStore.Update(kit, item, table);
@@ -859,14 +861,18 @@ namespace sailflow.run
             RefreshCount(sail, kit, lead);
             SaveVar(sail, kit, sail.ManagerFactory.ProcessInstances.GetById(kit, processInstanceId), VarJoinReleased, "1");
 
+            ai = sail.ManagerFactory.Activities.GetById(kit, ai.ActivityInstanceId) ?? ai;
             CloseOpenTasks(sail, kit, ai, context);
             if (ai.ActivityState != (short)ActivityStateEnum.Completed)
                 sail.ManagerFactory.Activities.Complete(kit, ai.ActivityInstanceId, context);
+            ai = sail.ManagerFactory.Activities.GetById(kit, ai.ActivityInstanceId) ?? ai;
+            ai.ActivityState = (short)ActivityStateEnum.Completed;
 
             var releaseCtx = CloneCommand(context, ai, lead.FissionCohortId);
             releaseCtx.FissionSplitNested = true;
             releaseCtx.FissionHoldContinue = false;
-            ContinueHeldActivity(sail, kit, ai, releaseCtx);
+            using (FlowCommandAmbient.Push(releaseCtx))
+                ContinueHeldActivity(sail, kit, ai, releaseCtx);
             AttachOpenWorkItems(sail, kit, lead);
             StampFinishOutcome(sail, kit, processInstanceId, result);
         }
@@ -1185,10 +1191,20 @@ namespace sailflow.run
             var named = new Dictionary<string, FissionItemDecision>(StringComparer.OrdinalIgnoreCase);
             if (decisions != null)
             {
+                var byPk = members
+                    .Where(x => !string.IsNullOrWhiteSpace(x.ItemBizPK))
+                    .ToDictionary(x => x.ItemBizPK, StringComparer.OrdinalIgnoreCase);
                 foreach (var d in decisions)
                 {
                     if (!string.IsNullOrWhiteSpace(d.ItemId))
+                    {
                         named[d.ItemId] = d;
+                        continue;
+                    }
+                    if (!string.IsNullOrWhiteSpace(d.ItemBizPK)
+                        && byPk.TryGetValue(d.ItemBizPK, out var hit)
+                        && !string.IsNullOrWhiteSpace(hit.FissionItemId))
+                        named[hit.FissionItemId] = d;
                 }
             }
 
@@ -1513,17 +1529,17 @@ namespace sailflow.run
             var list = new PerformerList();
             if (map == null)
                 return list;
-            if (!string.IsNullOrWhiteSpace(preferredKey)
-                && map.TryGetValue(preferredKey, out var preferred)
-                && preferred != null)
+            if (!string.IsNullOrWhiteSpace(preferredKey))
             {
-                foreach (var p in preferred)
+                if (map.TryGetValue(preferredKey, out var preferred) && preferred != null)
                 {
-                    if (p != null && !string.IsNullOrWhiteSpace(p.UserId))
-                        list.Add(p);
+                    foreach (var p in preferred)
+                    {
+                        if (p != null && !string.IsNullOrWhiteSpace(p.UserId))
+                            list.Add(p);
+                    }
                 }
-                if (list.Count > 0)
-                    return list;
+                return list;
             }
 
             foreach (var pair in map)
@@ -1798,13 +1814,33 @@ namespace sailflow.run
 
         static void CloseArrivingCohort(SailClient sail, SQLBuilder kit, ActivityInstanceEntity fromAi)
         {
-            var cohort = ResolveCohort(sail, kit, fromAi, FlowCommandAmbient.Current);
+            var store = sail.Storages.GetRequired<IFissionCohortStorage>();
+            FissionCohortEntity cohort = null;
+            if (fromAi != null && !string.IsNullOrWhiteSpace(fromAi.FissionCohortId))
+                cohort = store.GetById(kit, fromAi.FissionCohortId);
+            if ((cohort == null || !string.Equals(cohort.State, CohortLive, StringComparison.OrdinalIgnoreCase))
+                && fromAi != null
+                && !string.IsNullOrWhiteSpace(fromAi.ActivityInstanceId))
+                cohort = store.GetByActivityInstance(kit, fromAi.ActivityInstanceId);
             if (cohort == null || !string.Equals(cohort.State, CohortLive, StringComparison.OrdinalIgnoreCase))
                 return;
             cohort.State = CohortJoined;
             cohort.JoinHold = 0;
             cohort.UpdatedDateTime = sail.Clock.Now;
-            sail.Storages.GetRequired<IFissionCohortStorage>().Update(kit, cohort);
+            store.Update(kit, cohort);
+        }
+
+        static int SplitVerbOrder(string verb)
+        {
+            if (string.Equals(verb, "Hold", StringComparison.OrdinalIgnoreCase))
+                return 0;
+            if (string.Equals(verb, "SendBack", StringComparison.OrdinalIgnoreCase))
+                return 1;
+            if (string.Equals(verb, "Reject", StringComparison.OrdinalIgnoreCase))
+                return 2;
+            if (string.Equals(verb, "Resend", StringComparison.OrdinalIgnoreCase))
+                return 3;
+            return 4;
         }
 
         static bool HasOpenLiveCohort(SailClient sail, SQLBuilder kit, string processInstanceId)

@@ -81,7 +81,7 @@ dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
 | [专题-节点实例与任务.md](./theme/专题-节点实例与任务.md) | ActInstance ↔ Task 职责、基数、主/子与 OA 原语落库 |
 | [专题-轨迹.md](./theme/专题-轨迹.md) | **已落地**：时光机以 `sf_track` 为权威；Kind 与 Lane 同口径 |
 | [专题-并行汇聚.md](./theme/专题-并行汇聚.md) | **P2 已接线**：指定支 branches；设计器双相位 UI；JoinPolicy / cancelRemaining / EOr |
-| [专题-裂变模式.md](./theme/专题-裂变模式.md) | **设计契约**：批次打包审批；明细按结论动态裂变 / 再裂变；D1–D8 已拍板。未接线 |
+| [专题-裂变模式.md](./theme/专题-裂变模式.md) | **P1 已接线**：批次打包审批；明细按结论动态裂变 / 再裂变；WaitAll / PartialRelease / Threshold。P2 设计器图元未做 |
 | [专题-汇聚离开后迟到令牌.md](./theme/专题-汇聚离开后迟到令牌.md) | **已落地**：三策略 + ContinueForward 静默；DB/真人 E2E 属测试 backlog |
 | [专题-Task办理主体.md](./theme/专题-Task办理主体.md) | Task 多维办理主体：SignKind+SignId；精确人 vs 模糊部门/角色/池 |
 | [专题-办理任务对象属性含义界定.md](./theme/专题-办理任务对象属性含义界定.md) | **全局认定**：Task 分袋；SignKind 表关联/Fake；TaskType=预期执行者（⊥ SignKind） |

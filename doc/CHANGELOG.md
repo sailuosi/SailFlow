@@ -22,6 +22,7 @@
 
 ### sailflow.pure
 
+- **裂变模式 P1**：发起快照 `PartialRelease` / `Threshold` 与迟到再入、达阈剩余、回归熔合策略。先放行或达阈后已通过明细进入下游；退回群返送时下一岗主群仍在则熔入，已离则再入成波。混合拆群先落退回/驳回再通过，避免通过子群先到 End 把整包办结。到 End 只收本波群，仍有存活群则推迟实例办结。拆群成功点火 `OnFissionSplit`；`QueryPack` 给出存活/放行/回改/驳回与活群、世代上限。
 - **裂变模式 P0**：发起可带 `FissionItems` 绑定根群与明细；办理 `ItemDecisions` 混合结论时同事务拆群。缺省 WaitAll，通过群停在汇聚，存活明细到齐才建下一岗。退回群返送后若原岗主群仍在则自动熔合。驳回重算存活分母；部分驳回后其余到 End 写 `FinishOutcome=Partial`。未点名明细 Hold。已通过冻结行再审时不参与拆群。通过办理里夹带行级退回时，退回落点走默认上一岗，不把前进下一岗当成退回目标。未启用实例路径与原先一致；未启用却提交混合结论 Gate 失败。
 - **轨迹缺口**：撤回作废覆盖普通岗与会签 MIP / MIS 路径，命中落点席发出的 Forward / Loop、带 GroupKey 的 Transition / Opinion、无边 Run，不作废改席 / 加签 / 生命周期 / 抄送 / 修订。`Revise` 成功且未写出连线时补无边 `Transition`。网关 / 自动节点中继跳同时清掉 `TaskId`，办理人保留。串行会签席间撤回按 CompleteOrder 找下一打开席；同一主令牌下多条已办结同序子实例取最近一条，避免退回后再办后撤不回。
 - **轨迹时光机**：图读取统一 `IsGraphTrack`（Kind 空或 `Transition` 且 `TransitionType` 有值）。Assignee / Lifecycle 成功后写无边行；加签与未离岗 Run 在未写出新边时写无边 `Transition`。`VerbId` 空则取宿主 `sail.verbId`，再空则落 `CommandOperation`。串行会签内部退回补连线，会签撤回写 `Withdrawed`。返签写 `Reversed`；跳到历史已办岗或开始事件写 `BackwardFlying`。网关 / 自动节点连线不再复制本次办理的 Msg / Attitude / GroupKey / VerbId。`sf_track` 增加 `ti_targets` 接收人快照；存量库需执行 `doc/sail/sql/2026-12-27-sf_track-ti_targets.sql`。
@@ -45,7 +46,7 @@
 
 ### sailflow.biz
 
-- **裂变命令袋**：HTTP `SailFlowCommandRequest` 与 FormBiz `ToRunner` 投影 `FissionItems` / `FissionRequired` / `CohortId` / `ItemDecisions`，办理与发起能把行级结论送进引擎。
+- **裂变命令袋**：HTTP `SailFlowCommandRequest` 与 FormBiz `ToRunner` 投影明细袋之外，还投影发起策略 `FissionJoinPolicy` / `FissionThreshold` / `FissionLateItemArrival` / `FissionThresholdRemainder` / `FissionReturnFuse` / `FissionFuseSameActivity`。办理台进度走 `QueryPack`。
 - **抄送落轨**：`SailCopytoService.CreateMany(kit)` 在同一事务写一条 `Copyto` 无边行，并快照接收人。流程图查询仍只返回连线语义行。
 
 ## [1.0.6] - 2026-12-23

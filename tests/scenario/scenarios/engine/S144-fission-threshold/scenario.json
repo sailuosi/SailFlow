@@ -56,7 +56,7 @@
     "processInstance": { "status": "completed" },
     "openTasks": { "count": 0 },
     "logContains": [
-      "fissionProgress:policy=Threshold"
+      "policy=Threshold"
     ]
   },
   "options": { "keepOnFailure": true }
