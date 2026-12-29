@@ -22,6 +22,8 @@
 
 ### sailflow.pure
 
+- **裂变组合收口**：会签/票签未离开时拒绝混合明细拆群；AndSplitMI 只按人复制实例并共用原群，不再走职能 StartBranch。冻结群克隆不再重建打开待办。Jump 先过裂变 Gate，拒绝明细结论，跳转后重绑活群并在到 End 时写 Partial。
+- **mooSQL.Ext**：打包依赖升到 8.2.1.18。
 - **信号 Start 消费账本**：`ConsumeSignal` 按投递身份 + 作业占用 `sf_signal_consume`，重投不再二次 `StartProcess`。作业保持 `Subscribed`。存量库需执行 `doc/sail/sql/2026-12-29-sf_signal_consume.sql`。
 - **收回沟通**：`RecallConsult` 要求源座仍为 Waiting / Reading，与发起沟通一致。源座已办结则拒绝。
 - **提交后批档入池**：`AcceptToPool` 失败只打日志，办理仍返回 Success。入池与 `OnTransactionCommitted` 分开收口，入池失败不再跳过生命周期钩子。

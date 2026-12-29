@@ -15,6 +15,7 @@
 
 ### samples/demos/hooks · miniapi
 
+- miniapi 与 OA 打包宿主的 `mooSQL.Ext` 升到 8.2.1.18。
 - Schema 建 `sf_signal_consume`。hooks 样例同时建投递+作业唯一索引。
 
 ### samples/demos/oa
@@ -27,6 +28,7 @@
 
 ### tests/scenario
 
+- 新增 **S233** 票签未离开拒绝混合拆群、**S234** 熔合后冻结群不重建待办、**S235** AndSplitMI 共用一群、**S236** Jump 拒绝明细结论、**S237** 部分驳回后跳到结束写 Partial。场景 Host 的 jump 可读明细袋。
 - 场景建表补 `sf_signal_consume`。`ConsumeSignal` 信号 Start 走消费账本。
 - 新增 **S142** PartialRelease 下一岗主群仍在则熔入、**S143** 主群已离则再入成波、**S144** Threshold 半数到达即放行。场景 Host 发起可读汇聚策略，办理后打印进度行。
 - 新增 **S138** WaitAll 退回再熔合、**S139** 退回后再拆、**S140** 未点名 Hold、**S141** 未启用裂变零行为与混合结论 Gate。场景 Host 的 start / approve / sendBack / reject / resend 可读明细袋。

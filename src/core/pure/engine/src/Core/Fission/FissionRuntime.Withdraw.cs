@@ -138,7 +138,7 @@ public static partial class FissionRuntime
                 CreatedDateTime = sail.Clock.Now, CreatedUserId = ctx.UserId, CreatedUserName = ctx.UserName
             }, decisions);
         }
-        var reopened = CloneAiWithTasks(sail, kit, source, ctx, parent.FissionCohortId);
+        var reopened = CloneAi(sail, kit, source, ctx, parent.FissionCohortId, insertTasks: true);
         parent.ActivityInstanceId = reopened.ActivityInstanceId;
         parent.State = CohortLive;
         RefreshCount(sail, kit, parent);

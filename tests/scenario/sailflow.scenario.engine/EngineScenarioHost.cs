@@ -1215,8 +1215,10 @@ public partial class EngineScenarioHost : IScenarioHost
             };
         }
 
+        ApplyItemDecisions(command, step);
         var exec = Client.CreateRunBuilder(command).Jump(jumpOption);
         EnsureSuccess(exec, "jump");
+        DumpFission(ctx);
     }
 
     void ExecuteClose(ScenarioStep step, ScenarioActor actor, RunContext ctx)

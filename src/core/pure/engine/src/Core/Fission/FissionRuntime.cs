@@ -409,6 +409,12 @@ namespace sailflow.run
                 return true;
             }
 
+            if (HasPendingHostWork(sail, kit, ai, cohort))
+            {
+                Reject(result, "FissionDecisionConflict", "会签或票签尚未离开，不能按明细拆群。");
+                return true;
+            }
+
             ExecuteSplit(sail, kit, context, ai!, cohort, plan, result);
             return true;
         }
@@ -545,6 +551,24 @@ namespace sailflow.run
             AttachOpenWorkItems(sail, kit, ReloadCohort(sail, kit, cohort.FissionCohortId) ?? cohort);
         }
 
+        /// <summary>整群跳转后重绑打开待办，并在到 End 时写 Partial。</summary>
+        public static void AfterJump(
+            SailClient sail,
+            SQLBuilder kit,
+            FlowCommandContext context,
+            ActivityInstanceEntity fromAi,
+            WfExecutedResult result)
+        {
+            if (result?.Status != WfExecutedStatus.Success)
+                return;
+            if (!IsFissionInstance(sail, kit, fromAi?.ProcessInstanceId ?? context?.ProcessInstanceId))
+                return;
+            var cohort = ResolveCohort(sail, kit, fromAi, context);
+            if (cohort != null && Same(cohort.State, CohortLive))
+                AttachOpenWorkItems(sail, kit, cohort);
+            StampFinishOutcome(sail, kit, fromAi?.ProcessInstanceId ?? context?.ProcessInstanceId, result);
+        }
+
         /// <summary>部分驳回明细出列，全部驳回保留行结论并按 RejectModeTerminate 收口。</summary>
         public static bool TryPartialReject(
             SailClient sail,
@@ -560,6 +584,11 @@ namespace sailflow.run
             var cohort = ResolveCohort(sail, kit, ai, context);
             if (cohort == null)
                 return false;
+            if (HasPendingHostWork(sail, kit, ai, cohort))
+            {
+                Reject(result, "FissionDecisionConflict", "会签或票签尚未离开，不能按明细拆群。");
+                return true;
+            }
 
             var members = ListCohortItems(sail, kit, cohort).Where(x => IsHandleable(x)).ToList();
             var plan = BuildPlan(members, context?.ItemDecisions, "Reject", context);
@@ -807,7 +836,7 @@ namespace sailflow.run
                 ReassignItems(sail, kit, child, group.Items, group.Verb, now);
                 if (group.Verb == "Frozen")
                 {
-                    child.ActivityInstanceId = CloneAiWithTasks(sail, kit, ai, context, child.FissionCohortId).ActivityInstanceId;
+                    child.ActivityInstanceId = CloneAi(sail, kit, ai, context, child.FissionCohortId, insertTasks: false).ActivityInstanceId;
                     child.JoinHold = 1;
                     child.Direction = DirHold;
                     sail.Storages.GetRequired<IFissionCohortStorage>().Update(kit, child);
@@ -827,7 +856,7 @@ namespace sailflow.run
                     continue;
                 }
 
-                var tokenAi = CloneAiWithTasks(sail, kit, ai, context, child.FissionCohortId);
+                var tokenAi = CloneAi(sail, kit, ai, context, child.FissionCohortId, insertTasks: true);
                 child.ActivityInstanceId = tokenAi.ActivityInstanceId;
                 sail.Storages.GetRequired<IFissionCohortStorage>().Update(kit, child);
 
@@ -1221,6 +1250,8 @@ namespace sailflow.run
                 .ToList();
             foreach (var hold in holds)
             {
+                if (!ListCohortItems(sail, kit, hold).Any(IsHandleable))
+                    continue;
                 var ai = string.IsNullOrWhiteSpace(hold.ActivityInstanceId)
                     ? null
                     : sail.ManagerFactory.Activities.GetById(kit, hold.ActivityInstanceId);
@@ -1543,12 +1574,13 @@ namespace sailflow.run
             }
         }
 
-        static ActivityInstanceEntity CloneAiWithTasks(
+        static ActivityInstanceEntity CloneAi(
             SailClient sail,
             SQLBuilder kit,
             ActivityInstanceEntity source,
             FlowCommandContext context,
-            string cohortId)
+            string cohortId,
+            bool insertTasks)
         {
             var clone = sail.ManagerFactory.Activities.CreateActivityInstanceObject(source);
             clone.ActivityInstanceId = null;
@@ -1561,10 +1593,11 @@ namespace sailflow.run
             clone.BackSrcActInstanceId = source.BackSrcActInstanceId;
             clone.BackOrgActInstanceId = source.BackOrgActInstanceId;
             sail.ManagerFactory.Activities.Insert(kit, clone, context);
+            if (!insertTasks)
+                return clone;
 
-            var tasks = sail.ManagerFactory.Tasks.GetTaskListByActivity(kit, source.ProcessInstanceId, source.ActivityInstanceId);
             var performers = new PerformerList();
-            foreach (var task in tasks)
+            foreach (var task in CollectActivityTasks(sail, kit, source))
             {
                 if (string.IsNullOrWhiteSpace(task.SignId)
                     || task.TaskState == (short)TaskStateEnum.Closed || task.TaskState == (short)TaskStateEnum.Canceled
@@ -1587,6 +1620,97 @@ namespace sailflow.run
                     continue;
                 sail.ManagerFactory.Tasks.Complete(kit, task.TaskId, context ?? new FlowCommandContext());
             }
+        }
+
+        static IList<sailflow.data.TaskEntity> CollectActivityTasks(SailClient sail, SQLBuilder kit, ActivityInstanceEntity source)
+        {
+            var tasks = new List<sailflow.data.TaskEntity>();
+            if (source == null)
+                return tasks;
+            var container = LiftCohortContainer(sail, kit, source);
+            foreach (var ai in EnumerateSeatActivities(sail, kit, container))
+                tasks.AddRange(sail.ManagerFactory.Tasks.GetTaskListByActivity(kit, ai.ProcessInstanceId, ai.ActivityInstanceId));
+            return tasks;
+        }
+
+        static ActivityInstanceEntity LiftCohortContainer(SailClient sail, SQLBuilder kit, ActivityInstanceEntity ai)
+        {
+            if (ai == null || string.IsNullOrEmpty(ai.MainActInstanceId))
+                return ai;
+            return sail.ManagerFactory.Activities.GetById(kit, ai.MainActInstanceId) ?? ai;
+        }
+
+        static IEnumerable<ActivityInstanceEntity> EnumerateSeatActivities(SailClient sail, SQLBuilder kit, ActivityInstanceEntity container)
+        {
+            if (container == null)
+                yield break;
+            yield return container;
+            foreach (var seat in sail.ManagerFactory.Activities.GetActivityMulitipleInstanceWithState(
+                         kit, container.ActivityInstanceId, container.ProcessInstanceId, null))
+                yield return seat;
+        }
+
+        static bool HasPendingHostWork(SailClient sail, SQLBuilder kit, ActivityInstanceEntity ai, FissionCohortEntity cohort)
+        {
+            if (ai == null || cohort == null)
+                return false;
+            var containers = new List<ActivityInstanceEntity>();
+            var current = LiftCohortContainer(sail, kit, ai);
+            if (current != null)
+                containers.Add(current);
+            foreach (var other in sail.Storages.GetRequired<IActivityInstanceStorage>().ListByProcessInstance(kit, cohort.ProcessInstanceId))
+            {
+                if (other == null || !string.IsNullOrEmpty(other.MainActInstanceId))
+                    continue;
+                if (!Same(other.FissionCohortId, cohort.FissionCohortId) || !Same(other.ActivityId, ai.ActivityId))
+                    continue;
+                if (other.ActivityState != (short)ActivityStateEnum.Ready
+                    && other.ActivityState != (short)ActivityStateEnum.Running
+                    && other.ActivityState != (short)ActivityStateEnum.Suspended)
+                    continue;
+                if (containers.Any(c => Same(c.ActivityInstanceId, other.ActivityInstanceId)))
+                    continue;
+                containers.Add(other);
+            }
+
+            var openHost = 0;
+            var unfinishedSeats = 0;
+            foreach (var container in containers)
+            {
+                var seats = sail.ManagerFactory.Activities.GetActivityMulitipleInstanceWithState(
+                    kit, container.ActivityInstanceId, container.ProcessInstanceId, null);
+                if (seats == null || seats.Count == 0)
+                {
+                    if (container.ActivityState == (short)ActivityStateEnum.Ready
+                        || container.ActivityState == (short)ActivityStateEnum.Running
+                        || container.ActivityState == (short)ActivityStateEnum.Suspended)
+                        unfinishedSeats++;
+                }
+                else
+                {
+                    foreach (var seat in seats)
+                    {
+                        if (seat.ActivityState == (short)ActivityStateEnum.Completed
+                            || seat.ActivityState == (short)ActivityStateEnum.Cancelled
+                            || seat.ActivityState == (short)ActivityStateEnum.Withdrawed
+                            || seat.ActivityState == (short)ActivityStateEnum.Sendbacked)
+                            continue;
+                        unfinishedSeats++;
+                    }
+                }
+
+                foreach (var seatAi in EnumerateSeatActivities(sail, kit, container))
+                {
+                    foreach (var task in sail.ManagerFactory.Tasks.GetTaskListByActivity(kit, seatAi.ProcessInstanceId, seatAi.ActivityInstanceId))
+                    {
+                        if (!AssigneeRoleHelper.IsHost(task.AssigneeRole))
+                            continue;
+                        if (task.TaskState == (short)TaskStateEnum.Waiting || task.TaskState == (short)TaskStateEnum.Reading)
+                            openHost++;
+                    }
+                }
+            }
+            return openHost > 1 || unfinishedSeats > 1;
         }
 
         static void WriteDecisions(
@@ -1721,6 +1845,10 @@ namespace sailflow.run
             while (ai != null && visited.Add(ai.ActivityInstanceId))
             {
                 if (Same(cohort.ActivityInstanceId, ai.ActivityInstanceId)) return true;
+                // AndSplitMI 按人复制实例，同实例同群即可办理，不要求绑在同一条 AI 上。
+                if (Same(ai.ProcessInstanceId, cohort.ProcessInstanceId)
+                    && Same(ai.FissionCohortId, cohort.FissionCohortId))
+                    return true;
                 if (string.IsNullOrEmpty(ai.MainActInstanceId) || !Same(ai.ProcessInstanceId, cohort.ProcessInstanceId)
                     || !Same(ai.FissionCohortId, cohort.FissionCohortId)) return false;
                 ai = sail.ManagerFactory.Activities.GetById(kit, ai.MainActInstanceId);

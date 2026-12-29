@@ -6,6 +6,7 @@ using sailflow.events;
 using sailflow.factory;
 using sailflow.hooks;
 using sailflow.result;
+using sailflow.run;
 
 namespace sailflow.lanes
 {
@@ -57,7 +58,19 @@ namespace sailflow.lanes
         /// ExecuteCore。
         /// </summary>
         protected override void ExecuteCore(TransitionLaneContext ctx, WfExecutedResult result)
-            => ExecuteRuntimeAndCopyResult(ctx, result);
+        {
+            if (!FissionRuntime.TryGateHandle(Sail, Kit, Context, ctx.RunningActivityInstance, result))
+                return;
+            if (Context.ItemDecisions != null && Context.ItemDecisions.Count > 0)
+            {
+                result.Status = WfExecutedStatus.Failed;
+                result.ValidationCode = "FissionDecisionConflict";
+                result.Message = "跳转只允许整群办理，不能提交明细结论。";
+                return;
+            }
+            ExecuteRuntimeAndCopyResult(ctx, result);
+            FissionRuntime.AfterJump(Sail, Kit, Context, ctx.RunningActivityInstance, result);
+        }
 
         /// <summary>
         /// FormatFailedMessage。

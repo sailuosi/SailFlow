@@ -166,7 +166,6 @@ namespace sailflow.run{
 
                     entity.ActivityInstanceId = base.IActivityInstanceManager.Insert(kit, entity);
 
-                    FissionRuntime.StartBranch(Sail, kit, processInstance, fromActivityInstance, entity);
                     base.ITaskManager.Insert(kit, entity, plist[i], activityResource.Context);
 
                     InsertTransitionInstance(processInstance,
@@ -178,6 +177,8 @@ namespace sailflow.run{
                         activityResource.Context,
                         kit);
                 }
+                if (entity != null)
+                    FissionRuntime.BindGatewayExit(Sail, kit, entity);
             }
             else
             {
