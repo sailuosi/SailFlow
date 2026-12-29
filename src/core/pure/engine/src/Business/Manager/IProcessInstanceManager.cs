@@ -127,19 +127,19 @@ public interface IProcessInstanceManager
     /// <summary>把已完成流程实例恢复为运行（共用事务 kit）。</summary>
     void Reverse(SQLBuilder kit, string processInstanceId, FlowCommandContext currentUser);
 
-    /// <summary>作废运行中流程实例并标记录无效（自开连接）。</summary>
+    /// <summary>独立取消命令，要求 ProcessInstanceId。委托 WorkflowService.CancelProcess，成功返回 true，失败抛出异常。</summary>
     bool Cancel(FlowCommandContext context);
 
-    /// <summary>作废运行中流程实例并标记录无效（共用事务 kit）。</summary>
+    /// <summary>取消运行中流程实例并标记录无效（命令内部共用事务 kit）。</summary>
     bool Cancel(SQLBuilder kit, FlowCommandContext context);
 
-    /// <summary>按业务、流程与版本废弃实例（自开连接）。</summary>
+    /// <summary>独立作废命令，要求 ProcessInstanceId。委托 WorkflowService.DiscardProcess，成功返回 true，失败抛出异常。</summary>
     bool Discard(FlowCommandContext context);
 
-    /// <summary>按业务、流程与版本废弃实例（共用事务 kit）。</summary>
+    /// <summary>按实例 ID 作废实例（命令内部共用事务 kit）。</summary>
     void Discard(SQLBuilder kit, FlowCommandContext context);
 
-    /// <summary>终止未结束流程实例，并收口其节点令牌与办理待办（自开连接）。</summary>
+    /// <summary>独立终止命令，要求 ProcessInstanceId。委托 WorkflowService.TerminateProcess，成功返回 true，失败抛出异常。</summary>
     bool Terminate(FlowCommandContext context);
 
     /// <summary>终止未结束流程实例，并收口其节点令牌与办理待办；办理人取传入用户（共用事务 kit）。</summary>

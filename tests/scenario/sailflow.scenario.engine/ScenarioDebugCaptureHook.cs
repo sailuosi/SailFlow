@@ -26,6 +26,18 @@ public sealed class ScenarioDebugCaptureHook : FlowHookBase
         if (ctx.FissionChanges != null)
             actual += $" fissionHook:{ctx.EventType}:items={ctx.FissionChanges.Count}:kit={ctx.Kit != null}";
         _log.AddTrace(path, expected, actual);
+        if (ctx.EventType is EventFireTypeEnum.OnProcessCanceled or EventFireTypeEnum.OnProcessDiscarded
+            or EventFireTypeEnum.OnProcessTerminated)
+        {
+            _log.Append($"lifecycle:{ctx.EventType}:{ctx.ProcessInstanceId}");
+            if (!string.IsNullOrEmpty(_log.FailLifecycleInstance)
+                && string.Equals(ctx.ProcessInstanceId, _log.FailLifecycleInstance, StringComparison.OrdinalIgnoreCase))
+            {
+                ctx.RequireKit(Name);
+                _log.Append($"audit:abort-sync-{ctx.EventType}");
+                throw new InvalidOperationException("Injected lifecycle hook failure");
+            }
+        }
         if (ctx.EventType == EventFireTypeEnum.OnFissionSplit
             && !string.IsNullOrEmpty(_log.FailSplitInstance)
             && string.Equals(ctx.ProcessInstanceId, _log.FailSplitInstance, StringComparison.OrdinalIgnoreCase))
@@ -95,6 +107,9 @@ public static class ScenarioDebugCaptureExtensions
         EventFireTypeEnum.OnItemRejected,
         EventFireTypeEnum.OnItemReleased,
         EventFireTypeEnum.OnFissionSplit,
+        EventFireTypeEnum.OnProcessCanceled,
+        EventFireTypeEnum.OnProcessDiscarded,
+        EventFireTypeEnum.OnProcessTerminated,
         EventFireTypeEnum.OnProcessClosed,
         EventFireTypeEnum.OnProcessJumped,
         EventFireTypeEnum.OnProcessSignForwarded,

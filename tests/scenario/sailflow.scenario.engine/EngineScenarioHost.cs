@@ -468,6 +468,18 @@ public partial class EngineScenarioHost : IScenarioHost
             .ToList();
         if (ctx.Package.Tags.Contains("fission-audit"))
             logs = logs.Concat(FissionAuditSnapshot(ctx.ProcessInstanceId!, pi?.ProcessId)).ToList();
+        if (ctx.Package.Tags.Contains("manager-lifecycle"))
+        {
+            // MergeLogs 会去重，重复触发必须从原始记录计数。
+            var captured = Log.Snapshot();
+            var events = new[] { "OnProcessCanceled", "OnProcessDiscarded", "OnProcessTerminated" };
+            var counts = events.Select(name =>
+            {
+                var key = $"lifecycle:{name}:{ctx.ProcessInstanceId}";
+                return $"manager:{name}={captured.Count(line => string.Equals(line, key, StringComparison.OrdinalIgnoreCase))}";
+            });
+            logs = logs.Concat(counts).ToList();
+        }
         var scene = BuildSceneView(ctx, pi, statusName, open, seedActors);
         return new ScenarioSnapshot
         {
@@ -1503,7 +1515,6 @@ public partial class EngineScenarioHost : IScenarioHost
         Func<RunBuilder, WfExecutedResult> invoke,
         string verbName)
     {
-        _ = step;
         if (string.IsNullOrWhiteSpace(ctx.ProcessInstanceId))
             throw new InvalidOperationException($"{verbName} requires processInstanceId from start.");
 
@@ -1531,6 +1542,31 @@ public partial class EngineScenarioHost : IScenarioHost
         catch (InvalidOperationException)
         {
             // 挂起后可能无打开待办；Cancel/Resume 仍可按 PI 执行
+        }
+
+        if (IsTruthyArg(step, "viaManager"))
+        {
+            if (IsTruthyArg(step, "omitInstanceId"))
+                command.ProcessInstanceId = null;
+            if (IsTruthyArg(step, "failLifecycleHook"))
+                Log.FailLifecycleInstance = ctx.ProcessInstanceId;
+            try
+            {
+                var manager = Client.ManagerFactory.ProcessInstances;
+                var ok = verbName switch
+                {
+                    "cancel" => manager.Cancel(command),
+                    "discard" => manager.Discard(command),
+                    "terminate" => manager.Terminate(command),
+                    _ => throw new InvalidOperationException($"Unsupported manager verb {verbName}")
+                };
+                if (!ok) throw new InvalidOperationException($"{verbName} returned false.");
+            }
+            finally
+            {
+                Log.FailLifecycleInstance = null;
+            }
+            return;
         }
 
         var exec = invoke(Client.CreateRunBuilder(command));

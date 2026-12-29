@@ -1,0 +1,213 @@
+{
+  "id": "S231-manager-denied",
+  "suite": "engine",
+  "title": "Manager 独立入口拒绝无权操作和缺实例 ID 的命令，核对裂变群与命令钩子",
+  "mapsTo": "P1-R4-14",
+  "tags": [
+    "fission",
+    "fission-audit",
+    "manager-lifecycle"
+  ],
+  "process": {
+    "processId": "b1e0e001-5eed-4000-8000-000000000138",
+    "version": "1",
+    "ref": "../S138-fission-waitall/process.bpmn.xml"
+  },
+  "seed": {
+    "actors": {
+      "applicant": {
+        "userId": "u-app",
+        "userName": "起草人"
+      },
+      "approver": {
+        "userId": "u-apr",
+        "userName": "审批人"
+      },
+      "other": {
+        "userId": "u-other",
+        "userName": "无关人员"
+      }
+    },
+    "businessKey": "S231"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": {
+        "assignee": "applicant",
+        "fissionRequired": true,
+        "fissionItems": [
+          {
+            "itemBizPK": "L1",
+            "title": "行1"
+          },
+          {
+            "itemBizPK": "L2",
+            "title": "行2"
+          },
+          {
+            "itemBizPK": "L3",
+            "title": "行3"
+          },
+          {
+            "itemBizPK": "L4",
+            "title": "行4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "applicant",
+      "args": {
+        "nextAssignee": "approver"
+      }
+    },
+    {
+      "id": "s3",
+      "verb": "approve",
+      "actor": "approver",
+      "args": {
+        "itemDecisions": [
+          {
+            "itemBizPK": "L1",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L2",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L3",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L4",
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1"
+          }
+        ],
+        "toActivity": "UserTask_1",
+        "toActor": "applicant"
+      }
+    },
+    {
+      "id": "other-cancel",
+      "verb": "cancel",
+      "actor": "other",
+      "allowFailure": true,
+      "args": {
+        "viaManager": true,
+        "omitInstanceId": false
+      }
+    },
+    {
+      "id": "other-discard",
+      "verb": "discard",
+      "actor": "other",
+      "allowFailure": true,
+      "args": {
+        "viaManager": true,
+        "omitInstanceId": false
+      }
+    },
+    {
+      "id": "other-terminate",
+      "verb": "terminate",
+      "actor": "other",
+      "allowFailure": true,
+      "args": {
+        "viaManager": true,
+        "omitInstanceId": false
+      }
+    },
+    {
+      "id": "applicant-cancel",
+      "verb": "cancel",
+      "actor": "applicant",
+      "allowFailure": true,
+      "args": {
+        "viaManager": true,
+        "omitInstanceId": true
+      }
+    },
+    {
+      "id": "applicant-discard",
+      "verb": "discard",
+      "actor": "applicant",
+      "allowFailure": true,
+      "args": {
+        "viaManager": true,
+        "omitInstanceId": true
+      }
+    },
+    {
+      "id": "applicant-terminate",
+      "verb": "terminate",
+      "actor": "applicant",
+      "allowFailure": true,
+      "args": {
+        "viaManager": true,
+        "omitInstanceId": true
+      }
+    }
+  ],
+  "expect": {
+    "processInstance": {
+      "status": "running"
+    },
+    "openTasks": {
+      "count": 2,
+      "containsActors": [
+        "applicant",
+        "approver"
+      ]
+    },
+    "stepOutcomes": [
+      {
+        "stepId": "other-cancel",
+        "success": false,
+        "errorCode": "Lifecycle_NotAuthorized"
+      },
+      {
+        "stepId": "other-discard",
+        "success": false,
+        "errorCode": "Lifecycle_NotAuthorized"
+      },
+      {
+        "stepId": "other-terminate",
+        "success": false,
+        "errorCode": "Lifecycle_NotAuthorized"
+      },
+      {
+        "stepId": "applicant-cancel",
+        "success": false,
+        "errorCode": "ProcessInstanceIdRequired"
+      },
+      {
+        "stepId": "applicant-discard",
+        "success": false,
+        "errorCode": "ProcessInstanceIdRequired"
+      },
+      {
+        "stepId": "applicant-terminate",
+        "success": false,
+        "errorCode": "ProcessInstanceIdRequired"
+      }
+    ],
+    "logContains": [
+      "final:rows=4:liveGroups=2:",
+      "final:L1=PassedHold:frozen=1",
+      "final:L4=Returned",
+      "manager:OnProcessCanceled=0",
+      "manager:OnProcessDiscarded=0",
+      "manager:OnProcessTerminated=0"
+    ]
+  },
+  "options": {
+    "keepOnFailure": true
+  }
+}

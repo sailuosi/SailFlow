@@ -8,6 +8,7 @@ public sealed class ScenarioLogCapture : ISailLogger
 {
     // 仅用于当前场景的同步钩子故障注入，按实例隔离。
     internal string? FailSplitInstance { get; set; }
+    internal string? FailLifecycleInstance { get; set; }
 
     readonly object _gate = new();
     readonly List<string> _lines = [];

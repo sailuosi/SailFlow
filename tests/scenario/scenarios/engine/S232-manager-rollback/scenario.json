@@ -1,0 +1,164 @@
+{
+  "id": "S232-manager-rollback",
+  "suite": "engine",
+  "title": "Manager 取消、作废和终止在同步钩子失败后全部回滚",
+  "mapsTo": "P1-R4-14",
+  "tags": [
+    "fission",
+    "fission-audit",
+    "manager-lifecycle"
+  ],
+  "process": {
+    "processId": "b1e0e001-5eed-4000-8000-000000000138",
+    "version": "1",
+    "ref": "../S138-fission-waitall/process.bpmn.xml"
+  },
+  "seed": {
+    "actors": {
+      "applicant": {
+        "userId": "u-app",
+        "userName": "起草人"
+      },
+      "approver": {
+        "userId": "u-apr",
+        "userName": "审批人"
+      }
+    },
+    "businessKey": "S232"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": {
+        "assignee": "applicant",
+        "fissionRequired": true,
+        "fissionItems": [
+          {
+            "itemBizPK": "L1",
+            "title": "行1"
+          },
+          {
+            "itemBizPK": "L2",
+            "title": "行2"
+          },
+          {
+            "itemBizPK": "L3",
+            "title": "行3"
+          },
+          {
+            "itemBizPK": "L4",
+            "title": "行4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "applicant",
+      "args": {
+        "nextAssignee": "approver"
+      }
+    },
+    {
+      "id": "s3",
+      "verb": "approve",
+      "actor": "approver",
+      "args": {
+        "itemDecisions": [
+          {
+            "itemBizPK": "L1",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L2",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L3",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L4",
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1"
+          }
+        ],
+        "toActivity": "UserTask_1",
+        "toActor": "applicant"
+      }
+    },
+    {
+      "id": "cancel",
+      "verb": "cancel",
+      "actor": "applicant",
+      "args": {
+        "viaManager": true,
+        "failLifecycleHook": true
+      },
+      "allowFailure": true
+    },
+    {
+      "id": "discard",
+      "verb": "discard",
+      "actor": "applicant",
+      "args": {
+        "viaManager": true,
+        "failLifecycleHook": true
+      },
+      "allowFailure": true
+    },
+    {
+      "id": "terminate",
+      "verb": "terminate",
+      "actor": "applicant",
+      "args": {
+        "viaManager": true,
+        "failLifecycleHook": true
+      },
+      "allowFailure": true
+    }
+  ],
+  "expect": {
+    "processInstance": {
+      "status": "running"
+    },
+    "openTasks": {
+      "count": 2,
+      "containsActors": [
+        "applicant",
+        "approver"
+      ]
+    },
+    "stepOutcomes": [
+      {
+        "stepId": "cancel",
+        "success": false
+      },
+      {
+        "stepId": "discard",
+        "success": false
+      },
+      {
+        "stepId": "terminate",
+        "success": false
+      }
+    ],
+    "logContains": [
+      "audit:abort-sync-OnProcessCanceled",
+      "audit:abort-sync-OnProcessDiscarded",
+      "audit:abort-sync-OnProcessTerminated",
+      "final:rows=4:liveGroups=2:",
+      "final:L1=PassedHold:frozen=1",
+      "final:L4=Returned",
+      "manager:OnProcessCanceled=1",
+      "manager:OnProcessDiscarded=1",
+      "manager:OnProcessTerminated=1"
+    ]
+  },
+  "options": {
+    "keepOnFailure": true
+  }
+}

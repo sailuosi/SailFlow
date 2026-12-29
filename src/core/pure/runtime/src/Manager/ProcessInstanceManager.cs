@@ -16,12 +16,14 @@ using sailflow.hub.Localize;
 using sailflow.hub.Resource;
 using sailflow.run;
 using sailflow.storage;
+using sailflow.result;
+using sailflow.service;
 
 namespace sailflow.data
 {
     /// <summary>
     /// 流程实例（sf_proc_instance）。
-    /// 终态：无事务从 Client 取 kit；有事务只用传入的同一个 kit。
+    /// 独立取消、作废、终止走标准命令。命令内部只用传入的事务 kit。
     /// </summary>
     public class ProcessInstanceManager : IProcessInstanceManager
     {
@@ -605,16 +607,22 @@ namespace sailflow.data
             }
         }
 
-        public bool Cancel(FlowCommandContext context)
+        // 保留原 Manager 的成功返回值和业务异常类型，让旧调用方也能得到命令拒绝码。
+        static bool RequireLifecycleSuccess(WfExecutedResult result, string operation)
         {
-            using (var kit = Sail.UseRunSQL())
-            {
-                kit.beginTransaction();
-                var ok = Cancel(kit, context);
-                kit.commit();
-                return ok;
-            }
+            if (result.Status == WfExecutedStatus.Success)
+                return true;
+
+            var code = result.ValidationCode ?? result.ReasonCode ?? result.ExceptionType ?? result.Status.ToString();
+            var message = $"{operation} [{code}] {result.Message}";
+            if (operation == nameof(Terminate))
+                throw new ProcessInstanceException(message);
+            throw new WorkflowException(message);
         }
+
+        /// <inheritdoc />
+        public bool Cancel(FlowCommandContext context)
+            => RequireLifecycleSuccess(new WorkflowService(Sail).CancelProcess(context), nameof(Cancel));
 
         public bool Cancel(SQLBuilder kit, FlowCommandContext context)
         {
@@ -654,23 +662,9 @@ namespace sailflow.data
             }
         }
 
+        /// <inheritdoc />
         public bool Discard(FlowCommandContext context)
-        {
-            using (var kit = Sail.UseRunSQL())
-            {
-                kit.beginTransaction();
-                try
-                {
-                    Discard(kit, context);
-                    kit.commit();
-                    return true;
-                }
-                catch (System.Exception e)
-                {
-                    throw FailThrow(new WorkflowException(Sail.Messages.GetEngineMessage("processinstancemanager.discard.error", e.Message)), "Discard");
-                }
-            }
-        }
+            => RequireLifecycleSuccess(new WorkflowService(Sail).DiscardProcess(context), nameof(Discard));
 
         public void Discard(SQLBuilder kit, FlowCommandContext context)
         {
@@ -708,28 +702,9 @@ namespace sailflow.data
             CascadeCloseOpenWork(kit, entity.ProcessInstanceId, context, endedAt);
         }
 
+        /// <inheritdoc />
         public bool Terminate(FlowCommandContext context)
-        {
-            using (var kit = Sail.UseRunSQL())
-            {
-                kit.beginTransaction();
-                try
-                {
-                    ProcessInstanceEntity entity;
-                    if (!string.IsNullOrWhiteSpace(context.ProcessInstanceId))
-                        entity = GetById(kit, context.ProcessInstanceId);
-                    else
-                        entity = GetProcessInstanceLatest(kit, context.BizPK, context.ProcessId, context.Version);
-                    var ok = Terminate(kit, entity, context);
-                    kit.commit();
-                    return ok;
-                }
-                catch (System.Exception ex)
-                {
-                    throw FailThrow(new ProcessInstanceException(Sail.Messages.GetEngineMessage("processinstancemanager.terminate.error", ex.Message)), "Terminate");
-                }
-            }
-        }
+            => RequireLifecycleSuccess(new WorkflowService(Sail).TerminateProcess(context), nameof(Terminate));
 
         public bool Terminate(SQLBuilder kit, ProcessInstanceEntity entity, string userId, string userName)
             => Terminate(kit, entity, new FlowCommandContext { UserId = userId, UserName = userName });

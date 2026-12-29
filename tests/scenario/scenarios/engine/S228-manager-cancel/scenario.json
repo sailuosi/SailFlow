@@ -1,0 +1,121 @@
+{
+  "id": "S228-manager-cancel",
+  "suite": "engine",
+  "title": "Manager 独立入口取消，核对裂变群与命令钩子",
+  "mapsTo": "P1-R4-14",
+  "tags": [
+    "fission",
+    "fission-audit",
+    "manager-lifecycle"
+  ],
+  "process": {
+    "processId": "b1e0e001-5eed-4000-8000-000000000138",
+    "version": "1",
+    "ref": "../S138-fission-waitall/process.bpmn.xml"
+  },
+  "seed": {
+    "actors": {
+      "applicant": {
+        "userId": "u-app",
+        "userName": "起草人"
+      },
+      "approver": {
+        "userId": "u-apr",
+        "userName": "审批人"
+      }
+    },
+    "businessKey": "S228"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": {
+        "assignee": "applicant",
+        "fissionRequired": true,
+        "fissionItems": [
+          {
+            "itemBizPK": "L1",
+            "title": "行1"
+          },
+          {
+            "itemBizPK": "L2",
+            "title": "行2"
+          },
+          {
+            "itemBizPK": "L3",
+            "title": "行3"
+          },
+          {
+            "itemBizPK": "L4",
+            "title": "行4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "applicant",
+      "args": {
+        "nextAssignee": "approver"
+      }
+    },
+    {
+      "id": "s3",
+      "verb": "approve",
+      "actor": "approver",
+      "args": {
+        "itemDecisions": [
+          {
+            "itemBizPK": "L1",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L2",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L3",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L4",
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1"
+          }
+        ],
+        "toActivity": "UserTask_1",
+        "toActor": "applicant"
+      }
+    },
+    {
+      "verb": "cancel",
+      "actor": "applicant",
+      "args": {
+        "viaManager": true
+      },
+      "id": "s4"
+    }
+  ],
+  "expect": {
+    "processInstance": {
+      "status": "canceled"
+    },
+    "openTasks": {
+      "count": 0
+    },
+    "logContains": [
+      "final:rows=4:liveGroups=0:",
+      "final:L1=Cancelled",
+      "final:L4=Cancelled",
+      "manager:OnProcessCanceled=1",
+      "manager:OnProcessDiscarded=0",
+      "manager:OnProcessTerminated=0"
+    ]
+  },
+  "options": {
+    "keepOnFailure": true
+  }
+}
