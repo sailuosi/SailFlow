@@ -23,11 +23,12 @@ namespace sailflow.signal
         public void InvokeFromSignal(Func<SignalEntity, List<SignalConsumedResult>> consumeSignalFunction,
             string topic,
             string line,
-            string jobName)
+            string jobName,
+            string deliveryId = null)
         {
             try
             {
-                var resultList = consumeSignalFunction?.Invoke(new SignalEntity(topic, line, jobName));
+                var resultList = consumeSignalFunction?.Invoke(new SignalEntity(topic, line, jobName, deliveryId));
                 foreach (var result in resultList)
                 {
                     if (result.Status == SignalConsumedStatus.Success)

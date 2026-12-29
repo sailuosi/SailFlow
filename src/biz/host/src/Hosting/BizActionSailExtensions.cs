@@ -6,6 +6,7 @@ namespace sailflow.biz.Hosting;
 
 /// <summary>
 /// 业务组合：启用 Action 扩展（IronPython）。
+/// 脚本与 BPMN SQL 按流程定义执行；谁能保存流程定义由宿主授权。
 /// </summary>
 public static class BizActionSailExtensions
 {

@@ -102,6 +102,7 @@ public static class SailHostSchemaInitializer
         .createTable<RuleSetEntity>()
         .createTable<JobLogEntity>()
         .createTable<HookOutboxEntity>()
+        .createTable<SignalConsumeEntity>()
         .createTable<FormEntity>()
         .createTable<FieldActivityEditEntity>()
         .createTable<SailProcessCopytoEntity>()
@@ -169,6 +170,8 @@ public static class SailHostSchemaInitializer
             "ti_proc_instance_id", "ti_group_key");
         TryCreateIndex(kit, "IX_sf_hook_outbox_status", "sf_hook_outbox",
             "ho_status", "ho_nxt_retry_at");
+        TryCreateIndex(kit, "UX_sf_signal_consume_delivery_job", "sf_signal_consume",
+            "sc_delivery_id", "sc_job_id");
         TryCreateIndex(kit, "IX_sf_fi_pi", "sf_fission_item",
             "fi_proc_instance_id");
         TryCreateIndex(kit, "IX_sf_fi_cohort", "sf_fission_item",

@@ -406,7 +406,7 @@ Assignee 族三动词。字段：`tk_assignee_role`（0/null 常规，1 参与�
 |------|---------|
 | 沟通 API | `ConsultProcess` → `ConsultLane` → `TaskManager.Consult` |
 | 阅办 API | `AcknowledgeProcess` → `AcknowledgeLane` → `TaskManager.Acknowledge` |
-| 收回 API | `RecallConsultProcess` → `RecallConsultLane` → `TaskManager.RecallConsult` |
+| 收回 API | `RecallConsultProcess` → `RecallConsultLane` → `TaskManager.RecallConsult`（源座须仍打开） |
 | 硬锁 | `ConsultPendingGuard`：源 Task 有打开参与者时拦截 Run/Reject/SendBack/SignForward/Transfer/Delegate/… |
 | SignIds/Names | `RefreshActivitySignFromOpenTasks` **排除**参与者 |
 | 节点离开 | `CompleteActivityInstance` → `CancelOpenParticipantsOnActivity(RoleLeavePolicy)`（`sf:roleLeave`；默认协办 Cancel / 知会 Keep，见办理角色 R12） |

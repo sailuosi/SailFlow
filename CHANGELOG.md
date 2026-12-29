@@ -13,8 +13,13 @@
 
 ## [Unreleased]
 
+### samples/demos/hooks · miniapi
+
+- Schema 建 `sf_signal_consume`。hooks 样例同时建投递+作业唯一索引。
+
 ### samples/demos/oa
 
+- Schema 建 `sf_signal_consume` 及投递+作业唯一索引。存量库也可执行 `doc/sail/sql/2026-12-29-sf_signal_consume.sql`。
 - 更多设置可选裂变汇聚策略、达阈门槛与剩余、迟到再入。办理台进度行展示存活 / 待汇聚 / 回改 / 已放行 / 驳回 / 活群 / 世代与当前策略。
 - 更多设置可开关裂变与「发起必须带明细」。发起页纳入明细列表；办理壳展示本群明细、冻结行只读、其它活群摘要。行级结论随既有通过 / 退回 / 驳回 / 返送提交，不新造动词。FormBiz 发起可携带 `FissionItems`。存量库需 `/dev/dbinit.html` 对 sail 域增量补表。
 - 办理页「流程记录」对 `RecordStatusInvalid=1` 标已撤回，时光机仍列出该行。
@@ -22,6 +27,7 @@
 
 ### tests/scenario
 
+- 场景建表补 `sf_signal_consume`。`ConsumeSignal` 信号 Start 走消费账本。
 - 新增 **S142** PartialRelease 下一岗主群仍在则熔入、**S143** 主群已离则再入成波、**S144** Threshold 半数到达即放行。场景 Host 发起可读汇聚策略，办理后打印进度行。
 - 新增 **S138** WaitAll 退回再熔合、**S139** 退回后再拆、**S140** 未点名 Hold、**S141** 未启用裂变零行为与混合结论 Gate。场景 Host 的 start / approve / sendBack / reject / resend 可读明细袋。
 - 收紧 **S01** / **S08** / **S45** / **S46** / **S54** 连线动词为 exact；**S45** 断言一审发出的 Forward 已作废。补 **S50** / **S78** / **S98** 中间票、**S55** 修订、**S32** 委派回转、**S41** 挂起恢复的 commandVerbs。新增 **S137** 串行会签内部退回后再撤上一席，并断言无边 Run 已作废。
@@ -29,6 +35,7 @@
 
 ### tests/sailflow.engine.tests
 
+- 单测覆盖热分表后缀清洗碰撞，以及白名单 `proc-1` / `proc_1` 拒绝启用。
 - 单测覆盖 JSON 方言挂载与替换、Outbox 快照保留 SignId / Operation、带 Kit 入队经 UseBizJson / STJ 均可序列化，以及未 Capture 时 Newtonsoft 仍因 Kit 自引用失败。
 - 单测覆盖 PartialRelease 有到达即可放行、Threshold 半数/达阈后剩余，以及冻结通过行不可再办。
 - 单测覆盖裂变发起上限、BizPK 重复、驳回重算存活分母、WaitAll 到齐判定与回归熔合条件。
@@ -37,7 +44,9 @@
 
 ### doc
 
+- 开放余量审计关闭 P2-R1-3 / R4-22 / 27 / 35 / 36：Outbox 至少一次靠消费端幂等；热分表碰撞拒启；脚本保存归宿主授权；信号 Start 用消费账本；收回沟通要求源座仍打开。该稿已迁入 `doc/audit/done/`。
 - 钩子契约写明 Outbox 回放的 SignId / Operation 是事件快照，不是当前授权人；Kit 由入队 sanitizer 剥离。开放余量审计关闭 P1-N15、P2-R1-8。
+- 拍板关闭 P1-N14：提交后批档入池失败不回压办理结果；可靠性专题、事务一致性引擎篇与回调设计同步口径。
 - 裂变模式 P1 已接线：PartialRelease / Threshold、CatchUpThenReenter、OnFissionSplit 与进度查询。专题状态改为 P1 已接线；P2 设计器图元仍未做。
 - 裂变模式 P0 已接线：引擎群令牌、WaitAll、回归熔合与 OA 办理台明细表落地。专题状态改为 P0 已接线；P1 / P2 仍未做。
 - 修订裂变模式：子群退回再回来时，目标岗仍有同批活群则自动熔合；主群已离开该岗则不召回，子群单独成波。先放行后再入缺省为能追上则熔、追不上则新开一波。

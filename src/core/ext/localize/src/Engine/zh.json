@@ -173,6 +173,7 @@
   "taskmanager.recallconsult.requiresTaskId.warn": "收回沟通需要指定待办任务",
   "taskmanager.recallconsult.taskNotFound.warn": "收回沟通源任务不存在",
   "taskmanager.recallconsult.notMine.warn": "只能收回当前用户自己发起的沟通",
+  "taskmanager.recallconsult.notTodo.warn": "收回沟通要求源待办仍处于打开状态",
   "taskmanager.recallconsult.noOpenParticipants.warn": "收回沟通：没有打开的参与者待办",
   "taskmanager.recallconsult.success": "收回沟通成功",
   "transitioninstancemanager.entrust.error": "没有流程结束的流转记录!",

@@ -42,9 +42,11 @@ namespace sailflow.msg
                 arguments: null);
 
             var body = Encoding.UTF8.GetBytes(line);
+            var props = channel.CreateBasicProperties();
+            props.MessageId = Guid.NewGuid().ToString("N");
             channel.BasicPublish(exchange: "",
                 routingKey: topic,
-                basicProperties: null,
+                basicProperties: props,
                 body: body);
         }
 
@@ -78,7 +80,8 @@ namespace sailflow.msg
                 {
                     var signalMediator = new SignalMediator(UseRunSql
                         ?? throw new InvalidOperationException("RabbitMQService.UseRunSql is not set."));
-                    signalMediator.InvokeFromSignal(ConsumeSignalFunction, topic, line, jobName);
+                    signalMediator.InvokeFromSignal(
+                        ConsumeSignalFunction, topic, line, jobName, ea.BasicProperties?.MessageId);
                 }
                 else
                 {

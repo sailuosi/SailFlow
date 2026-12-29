@@ -16,6 +16,11 @@ namespace sailflow.signal
         public string JobName { get; set; }
 
         /// <summary>
+        /// 投递身份。MQ 有 MessageId 时填入；空则消费端用主题+载荷摘要。
+        /// </summary>
+        public string DeliveryId { get; set; }
+
+        /// <summary>
         /// 构造函数
         /// </summary>
         /// <param name="topic"></param>
@@ -26,6 +31,13 @@ namespace sailflow.signal
             Topic = topic;
             Line = line;
             JobName = jobName;
+        }
+
+        /// <summary>带投递身份的构造。</summary>
+        public SignalEntity(string topic, string line, string jobName, string deliveryId)
+            : this(topic, line, jobName)
+        {
+            DeliveryId = deliveryId;
         }
     }
 }

@@ -22,6 +22,9 @@
 
 ### sailflow.pure
 
+- **信号 Start 消费账本**：`ConsumeSignal` 按投递身份 + 作业占用 `sf_signal_consume`，重投不再二次 `StartProcess`。作业保持 `Subscribed`。存量库需执行 `doc/sail/sql/2026-12-29-sf_signal_consume.sql`。
+- **收回沟通**：`RecallConsult` 要求源座仍为 Waiting / Reading，与发起沟通一致。源座已办结则拒绝。
+- **提交后批档入池**：`AcceptToPool` 失败只打日志，办理仍返回 Success。入池与 `OnTransactionCommitted` 分开收口，入池失败不再跳过生命周期钩子。
 - **Outbox 序列化**：JSON 挂到 `SailDialect.Json`，宿主可换 `IJsonSerializer`。Async Hook 入队写 sanitizer 快照，Kit 与事务失败字段不进载荷；回放后再清这些字段。`SignId` / `Operation` 仍按入队事件原样回放。
 - **裂变模式 P1**：发起快照 `PartialRelease` / `Threshold` 与迟到再入、达阈剩余、回归熔合策略。先放行或达阈后已通过明细进入下游；退回群返送时下一岗主群仍在则熔入，已离则再入成波。混合拆群先落退回/驳回再通过，避免通过子群先到 End 把整包办结。到 End 只收本波群，仍有存活群则推迟实例办结。拆群成功点火 `OnFissionSplit`；`QueryPack` 给出存活/放行/回改/驳回与活群、世代上限。
 - **裂变模式 P0**：发起可带 `FissionItems` 绑定根群与明细；办理 `ItemDecisions` 混合结论时同事务拆群。缺省 WaitAll，通过群停在汇聚，存活明细到齐才建下一岗。退回群返送后若原岗主群仍在则自动熔合。驳回重算存活分母；部分驳回后其余到 End 写 `FinishOutcome=Partial`。未点名明细 Hold。已通过冻结行再审时不参与拆群。通过办理里夹带行级退回时，退回落点走默认上一岗，不把前进下一岗当成退回目标。未启用实例路径与原先一致；未启用却提交混合结论 Gate 失败。
@@ -86,6 +89,10 @@
 
 ### sailflow.ext
 
+- **data**：热分表白名单若清洗后后缀冲突，构造路由时直接失败，避免两套 ProcessId 共表。编码本身未改。
+- **data**：默认仓储挂上 `ISignalConsumeStorage`。
+- **msg**：RabbitMQ 发布写入 MessageId，消费时带给 `SignalEntity.DeliveryId`。
+- **localize**：补收回沟通「源座须仍打开」中英文案。
 - **data**：默认任务 / 流程实例 / 活动实例仓储的 `UpdatedDateTime` 跟当前方言时钟走；Build 后重挂时钟仍取新实现。
 - **data**：`ITaskStorage.ReopenParkedState` 专用 CAS，清空办结字段并刷新 `SendAt`/`ActiveAt`；其它 Closed 不可复活。
 - **data**：`ReopenParkedState` 重开 CAS 同时清空 `DueAt`，超时从再次可办时刻重算。
@@ -94,6 +101,7 @@
 
 ### sailflow.biz
 
+- **UseBizAction**：注明流程定义可含脚本与 BPMN SQL，保存授权由宿主负责。
 - **抄送写入**：`SailCopytoService.CreateMany` 可走办理 kit；无 kit 时自开连接并自管事务，Insert 与点火同提交或同回滚。点火前按实例补 `BizChannel` / `Version` / `ProcessCode`。
 - **审批回写**：默认终态订 `OnProcessReversed`，门面新增 `OnReversed`。Completing 默认除 Start、Urge 外全部办理动词。Close 到 End 经 Completed 走 `OnFinish`，同一实例只收口一次。
 - **审批回写**：子流程实例的终态事件不回写 `OnFinish` / `OnAborted` / `OnReversed`。引擎仍对子实例发 `OnProcessCompleted`；业务单据终态只认主实例。

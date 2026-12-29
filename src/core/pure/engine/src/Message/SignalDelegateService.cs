@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using sailflow.utils;
@@ -8,6 +9,7 @@ using sailflow.service;
 using sailflow.data;
 using sailflow.xml;
 using sailflow.signal;
+using sailflow.storage;
 
 using sailflow.hosting;
 namespace sailflow.signal
@@ -92,15 +94,40 @@ namespace sailflow.signal
                         if (direction == MessageDirectionEnum.Catch)
                         {
                             var startContext = GetStartContextFromSignalExchange(signalRunnerView, jobInfo);
-                            wfResult = wfService.StartProcess(startContext);
-                            if (wfResult.Status == WfExecutedStatus.Success)
+                            var deliveryId = ResolveDeliveryId(entity);
+                            var claim = TryBeginStartClaim(jobInfo, deliveryId, entity.Topic, startContext);
+                            if (claim.AlreadyDone)
                             {
                                 signalResult.Status = SignalConsumedStatus.Success;
+                                signalResult.Message = claim.Message;
+                            }
+                            else if (!claim.Acquired)
+                            {
+                                signalResult.Status = SignalConsumedStatus.Success;
+                                signalResult.Message = claim.Message;
                             }
                             else
                             {
-                                signalResult.Status = SignalConsumedStatus.Exception;
-                                signalResult.Message = wfResult.Message;
+                                try
+                                {
+                                    wfResult = wfService.StartProcess(startContext);
+                                    if (wfResult.Status == WfExecutedStatus.Success)
+                                    {
+                                        MarkStartClaimSucceeded(claim.RowId, wfResult.ProcessInstanceIdStarted);
+                                        signalResult.Status = SignalConsumedStatus.Success;
+                                    }
+                                    else
+                                    {
+                                        ReleaseStartClaim(claim.RowId);
+                                        signalResult.Status = SignalConsumedStatus.Exception;
+                                        signalResult.Message = wfResult.Message;
+                                    }
+                                }
+                                catch
+                                {
+                                    ReleaseStartClaim(claim.RowId);
+                                    throw;
+                                }
                             }
                         }
                     }
@@ -226,6 +253,143 @@ namespace sailflow.signal
                     activityInstance.NextStepPerformers, Sail.JsonSerializer);
             }
             return context;
+        }
+
+        static readonly TimeSpan StartClaimLease = TimeSpan.FromMinutes(2);
+
+        static string ResolveDeliveryId(SignalEntity entity)
+        {
+            if (!string.IsNullOrWhiteSpace(entity?.DeliveryId))
+                return entity.DeliveryId.Trim();
+
+            var raw = (entity?.Topic ?? string.Empty) + "\n" + (entity?.Line ?? string.Empty);
+            var hash = SHA256.HashData(Encoding.UTF8.GetBytes(raw));
+            return Convert.ToHexString(hash);
+        }
+
+        StartClaim TryBeginStartClaim(
+            JobInfoEntity jobInfo,
+            string deliveryId,
+            string topic,
+            FlowCommandContext startContext)
+        {
+            var storage = Sail.Storages.GetRequired<ISignalConsumeStorage>();
+            var now = Sail.Clock.Now;
+            var leaseUntil = now.Add(StartClaimLease);
+            var jobId = jobInfo.JobInfoId;
+
+            using var kit = Sail.UseRunSQL();
+            var existing = storage.GetByDeliveryJob(kit, deliveryId, jobId);
+            if (existing != null)
+                return ResumeExistingClaim(storage, kit, existing, startContext, jobInfo, now, leaseUntil);
+
+            var row = new SignalConsumeEntity
+            {
+                DeliveryId = deliveryId,
+                JobInfoId = jobId,
+                Topic = topic,
+                Status = SignalConsumeStatus.Claimed,
+                LeasedUntil = leaseUntil,
+                CreatedDateTime = now,
+                UpdatedDateTime = now
+            };
+            if (storage.TryInsertClaimed(kit, row))
+                return StartClaim.Own(row.SignalConsumeId);
+
+            existing = storage.GetByDeliveryJob(kit, deliveryId, jobId);
+            if (existing == null)
+                throw new InvalidOperationException("signal consume claim lost");
+            return ResumeExistingClaim(storage, kit, existing, startContext, jobInfo, now, leaseUntil);
+        }
+
+        StartClaim ResumeExistingClaim(
+            ISignalConsumeStorage storage,
+            mooSQL.data.SQLBuilder kit,
+            SignalConsumeEntity existing,
+            FlowCommandContext startContext,
+            JobInfoEntity jobInfo,
+            DateTime now,
+            DateTime leaseUntil)
+        {
+            if (string.Equals(existing.Status, SignalConsumeStatus.Succeeded, StringComparison.OrdinalIgnoreCase))
+                return StartClaim.Skip("Skipped: signal start already consumed.");
+
+            var recovered = FindStartedInstance(startContext, jobInfo, existing.CreatedDateTime);
+            if (recovered != null)
+            {
+                storage.CasMarkSucceeded(kit, existing.SignalConsumeId, recovered.ProcessInstanceId, now);
+                return StartClaim.Skip("Skipped: signal start already created process instance.");
+            }
+
+            if (existing.LeasedUntil.HasValue && existing.LeasedUntil.Value >= now)
+                return StartClaim.Skip("Skipped: signal start claim in flight.");
+
+            if (storage.CasReclaimExpired(kit, existing.SignalConsumeId, now, leaseUntil) > 0)
+                return StartClaim.Own(existing.SignalConsumeId);
+
+            return StartClaim.Skip("Skipped: signal start claim in flight.");
+        }
+
+        ProcessInstanceEntity FindStartedInstance(
+            FlowCommandContext startContext,
+            JobInfoEntity jobInfo,
+            DateTime? claimedAt)
+        {
+            if (string.IsNullOrWhiteSpace(startContext?.BizPK))
+                return null;
+
+            var list = Sail.ManagerFactory.ProcessInstances.GetProcessInstance(startContext.BizPK);
+            if (list == null)
+                return null;
+
+            foreach (var pi in list)
+            {
+                if (pi == null)
+                    continue;
+                if (!string.Equals(pi.ProcessId, jobInfo.ProcessId, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (claimedAt.HasValue && pi.CreatedDateTime.HasValue
+                    && pi.CreatedDateTime.Value < claimedAt.Value.AddSeconds(-5))
+                    continue;
+                return pi;
+            }
+
+            return null;
+        }
+
+        void MarkStartClaimSucceeded(string rowId, string processInstanceId)
+        {
+            var storage = Sail.Storages.GetRequired<ISignalConsumeStorage>();
+            using var kit = Sail.UseRunSQL();
+            storage.CasMarkSucceeded(kit, rowId, processInstanceId, Sail.Clock.Now);
+        }
+
+        void ReleaseStartClaim(string rowId)
+        {
+            if (string.IsNullOrWhiteSpace(rowId))
+                return;
+            var storage = Sail.Storages.GetRequired<ISignalConsumeStorage>();
+            using var kit = Sail.UseRunSQL();
+            storage.DeleteClaimed(kit, rowId);
+        }
+
+        readonly struct StartClaim
+        {
+            StartClaim(bool acquired, bool alreadyDone, string rowId, string message)
+            {
+                Acquired = acquired;
+                AlreadyDone = alreadyDone;
+                RowId = rowId;
+                Message = message;
+            }
+
+            public bool Acquired { get; }
+            public bool AlreadyDone { get; }
+            public string RowId { get; }
+            public string Message { get; }
+
+            public static StartClaim Own(string rowId) => new(true, false, rowId, null);
+            public static StartClaim Skip(string message) => new(false, true, null, message);
         }
         #endregion
     }

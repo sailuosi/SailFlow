@@ -526,7 +526,7 @@ builder.ConfigureServices(s =>
 });
 
 // 语言包总开（IronPython / 规则引擎）
-builder.UseBizAction();   // → UseIronPython
+builder.UseBizAction();   // → UseIronPython。保存流程定义须宿主授权
 builder.UseBizRules();    // → UseBizRuleEngines
 ```
 

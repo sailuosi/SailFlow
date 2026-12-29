@@ -30,6 +30,8 @@ namespace sailflow.data.HotShard
                     .Select(x => x.Trim()),
                 StringComparer.OrdinalIgnoreCase);
 
+            EnsureUniqueSuffixes(_whitelist, _options.HotShardSuffixMaxLength);
+
             var transition = new List<string> { DefaultTransitionTable };
             var variable = new List<string> { DefaultVariableTable };
             foreach (var id in _whitelist)
@@ -105,6 +107,33 @@ namespace sailflow.data.HotShard
             if (maxLength > 0 && s.Length > maxLength)
                 s = s.Substring(0, maxLength);
             return s;
+        }
+
+        /// <summary>
+        /// 白名单内清洗后的后缀必须两两不同。碰撞时拒绝启用热分表，避免两套 ProcessId 共表。
+        /// </summary>
+        public static void EnsureUniqueSuffixes(IEnumerable<string> processIds, int maxLength)
+        {
+            if (processIds == null)
+                return;
+
+            var seen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var raw in processIds)
+            {
+                if (string.IsNullOrWhiteSpace(raw))
+                    continue;
+                var processId = raw.Trim();
+                var suffix = SanitizeSuffix(processId, maxLength);
+                if (seen.TryGetValue(suffix, out var existing)
+                    && !string.Equals(existing, processId, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException(
+                        "热分表后缀冲突：ProcessId '" + existing + "' 与 '" + processId
+                        + "' 清洗后均为 '" + suffix + "'。请改用互不碰撞的流程 Id，或调整白名单。");
+                }
+
+                seen[suffix] = processId;
+            }
         }
     }
 }

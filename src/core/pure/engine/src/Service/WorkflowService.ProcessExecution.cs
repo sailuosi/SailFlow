@@ -38,6 +38,7 @@ namespace sailflow.service
         /// <summary>
         /// 无状态：开事务执行，成功才 commit。
         /// 提交后 / 未提交失败时唤起事务生命周期钩子（BestEffort）。
+        /// 提交后批档入池失败只打日志，不改办理 Success。
         /// </summary>
         /// <param name="requireProcessInstanceId">true=办理路径强制 PI 且锁键仅 pi:；false=Start 可用 biz:</param>
         private WfExecutedResult CommitOnSuccess(
@@ -111,18 +112,7 @@ namespace sailflow.service
 
             if (committed)
             {
-                try
-                {
-                    batchStage.AcceptToPool(Sail.NotifyBatchPool);
-                    FireTxLifecycle(context, EventFireTypeEnum.OnTransactionCommitted, result, null);
-                }
-                catch (Exception postEx)
-                {
-                    Sail.Log?.Warning(
-                        SailLogCategories.Transition,
-                        "提交后副作用失败（库已提交）: {0}",
-                        postEx.Message);
-                }
+                AfterCommitBestEffort(batchStage, context, result);
             }
             else
             {
@@ -206,18 +196,7 @@ namespace sailflow.service
 
             if (committed)
             {
-                try
-                {
-                    batchStage.AcceptToPool(Sail.NotifyBatchPool);
-                    FireTxLifecycle(context, EventFireTypeEnum.OnTransactionCommitted, result, null);
-                }
-                catch (Exception postEx)
-                {
-                    Sail.Log?.Warning(
-                        SailLogCategories.Transition,
-                        "提交后副作用失败（库已提交）: {0}",
-                        postEx.Message);
-                }
+                AfterCommitBestEffort(batchStage, context, result);
             }
             else
             {
@@ -272,6 +251,43 @@ namespace sailflow.service
             catch
             {
                 // dispose 仍会尽力收尾
+            }
+        }
+
+        /// <summary>
+        /// 提交后旁路：批档入池与事务生命周期钩子互不影响。失败只打日志，办理结果仍为 Success。
+        /// </summary>
+        void AfterCommitBestEffort(
+            NotifyBatchStageScope batchStage,
+            FlowCommandContext context,
+            WfExecutedResult result)
+        {
+            var staged = batchStage?.Count ?? 0;
+            try
+            {
+                batchStage.AcceptToPool(Sail.NotifyBatchPool);
+            }
+            catch (Exception postEx)
+            {
+                Sail.Log?.Warning(
+                    SailLogCategories.Transition,
+                    "提交后批档入池失败（库已提交） PI={0} 暂存={1}: {2}",
+                    context?.ProcessInstanceId ?? "-",
+                    staged,
+                    postEx.Message);
+            }
+
+            try
+            {
+                FireTxLifecycle(context, EventFireTypeEnum.OnTransactionCommitted, result, null);
+            }
+            catch (Exception postEx)
+            {
+                Sail.Log?.Warning(
+                    SailLogCategories.Transition,
+                    "提交后事务生命周期钩子失败（库已提交） PI={0}: {1}",
+                    context?.ProcessInstanceId ?? "-",
+                    postEx.Message);
             }
         }
 

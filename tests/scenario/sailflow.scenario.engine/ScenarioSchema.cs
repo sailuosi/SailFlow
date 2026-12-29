@@ -28,6 +28,7 @@ static class ScenarioSchema
             .createTable<RuleSetEntity>()
             .createTable<JobLogEntity>()
             .createTable<HookOutboxEntity>()
+            .createTable<SignalConsumeEntity>()
             .createTable<FormEntity>()
             .createTable<FieldActivityEditEntity>()
             .createTable<SailProcessCopytoEntity>()

@@ -459,7 +459,7 @@ builder.AddNotifier(new DingTalkTaskNotifier(), o =>
 2. `UseHookOutboxDrain(..., autoStart: true)` 或手动 `HookOutboxWorker` / `HookOutboxDrainLoop` 轮询。  
 3. CAS 认领 → `Processing`（带 `leased_until`）→ 调 Handler。  
 4. 成功 → `Succeeded`；失败 → `Attempt++`，指数退避 `NextRetryAt`，再回 `Pending`；`Attempt >= MaxAttempts` → `Dead`。  
-5. 语义：**至少一次**投递（at-least-once），消费端必须幂等。
+5. 语义：**至少一次**投递（at-least-once），消费端必须幂等。Dispatch 成功后、`MarkSucceeded` 前崩溃会再投同一行。
 
 ### 表：`sf_hook_outbox`（`HookOutboxEntity`）
 

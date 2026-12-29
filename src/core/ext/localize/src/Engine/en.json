@@ -173,6 +173,7 @@
   "taskmanager.recallconsult.requiresTaskId.warn": "RecallConsult requires TaskId",
   "taskmanager.recallconsult.taskNotFound.warn": "RecallConsult source task not found",
   "taskmanager.recallconsult.notMine.warn": "RecallConsult requires the current user's to-do",
+  "taskmanager.recallconsult.notTodo.warn": "RecallConsult requires the source task to still be open",
   "taskmanager.recallconsult.noOpenParticipants.warn": "RecallConsult: no open participants",
   "taskmanager.recallconsult.success": "RecallConsult succeeded",
   "transitioninstancemanager.entrust.error": "There is not any transition instance to match end!",

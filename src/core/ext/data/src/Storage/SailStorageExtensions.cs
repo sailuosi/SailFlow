@@ -10,7 +10,7 @@ public static class SailStorageExtensions
     public const string FeatureName = "UseDefaultStorages";
 
     /// <summary>
-    /// 挂默认十二件套：运行时六 + 定义四 + Log/Archive（可被后注册覆盖）。
+    /// 挂默认仓储：运行时六 + 定义四 + Log/Archive + 信号消费账本（可被后注册覆盖）。
     /// </summary>
     public static SailClient UseDefaultStorages(this SailClient client)
     {
@@ -27,6 +27,7 @@ public static class SailStorageExtensions
         client.useStorage<IVariableDefinitionStorage>(new DefaultVariableDefinitionStorage());
         client.useStorage<IRuleSetStorage>(new DefaultRuleSetStorage());
         client.useStorage<IJobInfoStorage>(new DefaultJobInfoStorage());
+        client.useStorage<ISignalConsumeStorage>(new DefaultSignalConsumeStorage());
         client.useStorage<IEngineLogStorage>(new DefaultEngineLogStorage());
         client.useStorage<IProcessArchiveStorage>(new DefaultProcessArchiveStorage());
         client.useStorage<IFissionItemStorage>(new DefaultFissionItemStorage());

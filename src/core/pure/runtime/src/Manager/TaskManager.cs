@@ -1782,6 +1782,9 @@ namespace sailflow.data
                 return Sail.DataManageErrorAt("taskmanager.recallconsult.taskNotFound.warn");
             if (!string.Equals(srcTask.SignId, context?.UserId, StringComparison.OrdinalIgnoreCase))
                 return Sail.DataManageErrorAt("taskmanager.recallconsult.notMine.warn");
+            if (srcTask.TaskState != (short)TaskStateEnum.Waiting
+                && srcTask.TaskState != (short)TaskStateEnum.Reading)
+                return Sail.DataManageErrorAt("taskmanager.recallconsult.notTodo.warn");
 
             var open = GetOpenParticipantsBySrc(kit, srcTaskId);
             if (open.Count == 0)

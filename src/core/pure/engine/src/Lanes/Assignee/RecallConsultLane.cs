@@ -121,7 +121,8 @@ namespace sailflow.lanes
                 return WfExceptionType.RecallConsult_NotMineTask;
 
             if (ContainsAny(message, "taskNotFound", "task not found", "源任务不存在",
-                    "requiresTaskId", "requires TaskId", "需要指定待办"))
+                    "requiresTaskId", "requires TaskId", "需要指定待办",
+                    "notTodo", "仍处于打开", "still be open"))
                 return WfExceptionType.RecallConsult_ErrorArguments;
 
             return WfExceptionType.RecallConsult_RuntimeError;
