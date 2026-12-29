@@ -91,12 +91,23 @@ namespace sailflow.utils
             var groupRace = IsGroupRace(leaveJudgeType);
             var restrictGroup = groupRace && !string.IsNullOrWhiteSpace(claimerGroupId);
 
+            // 认领可能跨会签子活动取同伴。代理链只在认领人的活动内查找。
+            var claimer = list.FirstOrDefault(t => !string.IsNullOrWhiteSpace(claimerTaskId)
+                && string.Equals(t.TaskId, claimerTaskId, StringComparison.OrdinalIgnoreCase));
+            bool InActivity(TaskEntity t) => claimer != null
+                && string.Equals(t.ActivityInstanceId, claimer.ActivityInstanceId, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(t.ProcessInstanceId, claimer.ProcessInstanceId, StringComparison.OrdinalIgnoreCase);
+            var map = new ProxySeatMap(list.Where(InActivity));
+            var root = map.Root(claimer);
+
             return list.Where(t =>
             {
                 if (!string.IsNullOrWhiteSpace(claimerTaskId)
                     && string.Equals(t.TaskId, claimerTaskId, StringComparison.OrdinalIgnoreCase))
                     return false;
-                if (IsOwnSeat(t, claimerSignId, claimerProxySignId))
+                // 保留原有本人和直接代理保护，补齐同根的多级代理。
+                if (IsOwnSeat(t, claimerSignId, claimerProxySignId)
+                    || (root != null && InActivity(t) && map.Root(t) == root))
                     return false;
                 if (restrictGroup
                     && !string.Equals(t.GroupId, claimerGroupId, StringComparison.OrdinalIgnoreCase))

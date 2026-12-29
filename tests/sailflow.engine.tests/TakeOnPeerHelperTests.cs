@@ -89,6 +89,38 @@ public class TakeOnPeerHelperTests
         Assert.Empty(close);
     }
 
+    [Theory]
+    [InlineData("root", "A", null)]
+    [InlineData("agent", "C", "B")]
+    public void TakeOn_keeps_the_whole_resolved_chain(string id, string user, string proxy)
+    {
+        var open = new[]
+        {
+            Task("root", "A", null, null),
+            Task("middle", "B", "A", null),
+            Task("agent", "C", "B", null),
+            Task("other", "D", null, null)
+        };
+        var close = TakeOnPeerHelper.FilterPeersToClose(open, id, user, proxy, null, "Race");
+        Assert.Equal("other", Assert.Single(close).TaskId);
+    }
+
+    [Fact]
+    public void Proxy_root_requires_a_unique_path_within_the_weight_depth_limit()
+    {
+        var seats = new List<TaskEntity> { Task("0", "u0", null, null) };
+        for (var i = 1; i <= 33; i++)
+            seats.Add(Task(i.ToString(), $"u{i}", $"U{i - 1}", null));
+        var map = new ProxySeatMap(seats);
+        Assert.Same(seats[0], map.Root(seats[32]));
+        Assert.Null(map.Root(seats[33]));
+
+        seats.Add(Task("second", "u0", null, null));
+        Assert.Null(new ProxySeatMap(seats).Root(seats[1]));
+        seats.Reverse();
+        Assert.Null(new ProxySeatMap(seats).Root(seats.Find(t => t.TaskId == "1")));
+    }
+
     [Fact]
     public void EndType_TakeOnTaken_Is_Stable()
     {

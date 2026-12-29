@@ -709,32 +709,21 @@ namespace sailflow.data
             TaskEntity completed,
             FlowCommandContext context)
         {
-            if (completed == null || string.IsNullOrWhiteSpace(completed.ActivityInstanceId))
+            if (completed == null || string.IsNullOrWhiteSpace(completed.ActivityInstanceId)
+                || !AssigneeRoleHelper.EntersLeaveSeats(completed.AssigneeRole))
                 return;
 
-            var open = GetTaskListByActivity(
-                kit, completed.ProcessInstanceId, completed.ActivityInstanceId);
-            var rootSign = string.IsNullOrWhiteSpace(completed.ProxySignId)
-                ? completed.SignId
-                : completed.ProxySignId;
+            var seats = GetTaskListByActivity(kit, completed.ProcessInstanceId, completed.ActivityInstanceId);
+            var trigger = seats.FirstOrDefault(t => string.Equals(t.TaskId, completed.TaskId, StringComparison.OrdinalIgnoreCase));
+            if (trigger == null || !seats.Any(t => !string.IsNullOrWhiteSpace(t.ProxySignId)))
+                return;
 
-            foreach (var t in open)
+            var map = new ProxySeatMap(seats);
+            var root = map.Root(trigger);
+            if (root == null) return;
+            foreach (var t in seats)
             {
-                if (t == null || string.Equals(t.TaskId, completed.TaskId, StringComparison.OrdinalIgnoreCase))
-                    continue;
-                if (t.TaskState != (short)TaskStateEnum.Waiting
-                    && t.TaskState != (short)TaskStateEnum.Reading)
-                    continue;
-                if (!AssigneeRoleHelper.EntersLeaveSeats(t.AssigneeRole))
-                    continue;
-
-                var tRoot = string.IsNullOrWhiteSpace(t.ProxySignId) ? t.SignId : t.ProxySignId;
-                var sameChain =
-                    string.Equals(tRoot, rootSign, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(t.SignId, rootSign, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(t.ProxySignId, completed.SignId, StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(completed.ProxySignId, t.SignId, StringComparison.OrdinalIgnoreCase);
-                if (!sameChain)
+                if (t == trigger || !IsOpenApprover(t) || map.Root(t) != root)
                     continue;
 
                 ApplyTaskEnd(t, TaskStateEnum.Closed, context, TaskEndTypes.ProxyTaken, true, Sail.Clock.Now);
@@ -1638,11 +1627,11 @@ namespace sailflow.data
             SQLBuilder kit,
             string processInstanceId,
             string activityInstanceId) =>
-            GetTaskListByActivity(kit, processInstanceId, activityInstanceId)
-                .Where(t => (t.TaskState == (short)TaskStateEnum.Waiting
-                        || t.TaskState == (short)TaskStateEnum.Reading)
-                    && AssigneeRoleHelper.IsApprover(t.AssigneeRole))
-                .ToList();
+            GetTaskListByActivity(kit, processInstanceId, activityInstanceId).Where(IsOpenApprover).ToList();
+
+        static bool IsOpenApprover(TaskEntity task) =>
+            (task.TaskState == (short)TaskStateEnum.Waiting || task.TaskState == (short)TaskStateEnum.Reading)
+            && AssigneeRoleHelper.IsApprover(task.AssigneeRole);
 
         /// <summary>源审批 Task 下是否仍有打开的沟通参与者待办。</summary>
         public bool HasOpenParticipants(SQLBuilder kit, string consultSrcTaskId)
@@ -1881,31 +1870,37 @@ namespace sailflow.data
             if (activityInstance == null)
                 return;
 
-            var open = GetOpenApproverTasks(
-                kit,
-                activityInstance.ProcessInstanceId,
-                activityInstance.ActivityInstanceId);
+            var seats = GetTaskListByActivity(kit, activityInstance.ProcessInstanceId, activityInstance.ActivityInstanceId);
+            var open = seats.Where(IsOpenApprover).ToList();
             if (open.Count == 0)
                 return;
 
-            var triggerRoot = string.IsNullOrWhiteSpace(completedProxySignId)
-                ? completedSignId
-                : completedProxySignId;
+            // 离开节点仍关闭全部剩余主办。仅有明确代批关系时覆盖默认结束原因。
+            ProxySeatMap? map = null;
+            TaskEntity? root = null;
+            if (!string.IsNullOrWhiteSpace(completedSignId) || !string.IsNullOrWhiteSpace(completedProxySignId))
+            {
+                var completed = seats.Where(t => t.TaskState == (short)TaskStateEnum.Completed
+                    && AssigneeRoleHelper.EntersLeaveSeats(t.AssigneeRole));
+                if (!string.IsNullOrWhiteSpace(context?.TaskId))
+                    completed = completed.Where(t => string.Equals(t.TaskId, context.TaskId, StringComparison.OrdinalIgnoreCase));
+                else
+                    completed = completed.Where(t => string.Equals(t.SignId, completedSignId, StringComparison.OrdinalIgnoreCase)
+                        && (string.IsNullOrWhiteSpace(completedProxySignId)
+                            || string.Equals(t.ProxySignId, completedProxySignId, StringComparison.OrdinalIgnoreCase)));
+                var matches = completed.Take(2).ToList();
+                if (matches.Count == 1)
+                {
+                    map = new ProxySeatMap(seats);
+                    root = map.Root(matches[0]);
+                }
+            }
 
             foreach (var t in open)
             {
-                var endType = preferredEndType ?? TaskEndTypes.RaceTaken;
-                if (!string.IsNullOrWhiteSpace(triggerRoot))
-                {
-                    var tRoot = string.IsNullOrWhiteSpace(t.ProxySignId) ? t.SignId : t.ProxySignId;
-                    var sameChain =
-                        string.Equals(tRoot, triggerRoot, StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(t.SignId, triggerRoot, StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(t.ProxySignId, completedSignId, StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(completedProxySignId, t.SignId, StringComparison.OrdinalIgnoreCase);
-                    if (sameChain)
-                        endType = TaskEndTypes.ProxyTaken;
-                }
+                var endType = root != null && map?.Root(t) == root
+                    ? TaskEndTypes.ProxyTaken
+                    : preferredEndType ?? TaskEndTypes.RaceTaken;
 
                 ApplyTaskEnd(t, TaskStateEnum.Closed, context, endType, true, Sail.Clock.Now);
                 if (!TryCasEndSideClose(kit, t, nameof(CloseOpenApproverTasksOnActivity)))
