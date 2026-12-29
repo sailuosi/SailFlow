@@ -7,7 +7,7 @@ namespace sailflow.hosting;
 /// </summary>
 public static class SailJsonSerializerExtensions
 {
-    /// <summary>登记一个 <see cref="IJsonSerializer"/>；Build 时挂到 <see cref="SailClient"/>。</summary>
+    /// <summary>登记一个 <see cref="IJsonSerializer"/>；Build 时挂到方言 <see cref="SailDialect.Json"/>。</summary>
     public static ISailCollection UseJsonSerializer(this ISailCollection services, IJsonSerializer serializer)
     {
         ArgumentNullException.ThrowIfNull(services);

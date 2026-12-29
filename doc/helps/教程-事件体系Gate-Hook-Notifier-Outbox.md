@@ -35,6 +35,7 @@ Gate（推进落库前，可 Reject）
 - **事务生命周期**：仅挂在 `CommitOnSuccess`；`Xxx(SQLBuilder kit,…)` 自带事务重载不唤起，事务边界由宿主自负。详见 [专题-事务一致性-引擎篇.md](../sail/theme/专题-事务一致性-引擎篇.md) T9。
 - **Gate Kit**：Gate 与 Sync Hook 一样挂同事务 Kit，Gate 仍只读。
 - **SignId**：永远是办理人 / 签订人。无单一待办（Start、Reverse、生命周期族、Jump 无本人待办、Close 关整席）留空。操作人由宿主登录体系提供。
+- **Outbox 回放**：`SignId` / `Operation` 是入队快照，不是当前授权人。授权类判断走宿主登录体系或 Sync 路径。
 
 ---
 
@@ -602,6 +603,8 @@ Notifier 另有 `OperatorId` / `OperatorName` / `CounterpartId` / `CounterpartNa
 `BizChannel` · `BizPK` · `ProcessId` · `ProcessCode` · `Version` · `ProcessInstanceId` · `ActivityId` · `ActivityCode` · `ActivityInstanceId` · `TaskId` · `SignId` · `SignName` · `Operation` · `EventType` · `Kit` · `TargetActivityIds` · `TargetUserIds` · `TargetUserNames` · `SignForwardType` · `RejectMode` · `Opinion`
 
 `SignId` 是办理人。`ActivityCode` 定位得到才填；定位不到留空。上下文**没有** `CurrentAssigneeUserIds` / `ProgressHint`；待办人与进度请按 `BizPK` 或实例 Id 查业务库 / 流程读模型。
+
+AsyncOutbox 回放时 `Kit` 为空；`SignId` / `Operation` 仍是入队快照。
 
 事务生命周期另有（`JsonIgnore`）：`FailureException` · `ExecutedStatus` · `FailureMessage`（Committed/Failed 时 `Kit` 恒空）。
 

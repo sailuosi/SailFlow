@@ -372,13 +372,11 @@ namespace sailflow.hooks
                 if (!MatchesHook(hook, ctx, eventType))
                     continue;
 
-                // Kit 不可入 Outbox（自引用环）；临时摘掉再序列化
-                var savedKit = ctx.Kit;
-                ctx.Kit = null;
+                // 快照不含 Kit / 事务失败字段；SignId、Operation 作为事件事实保留。
                 string payload;
                 try
                 {
-                    payload = Sail.JsonSerializer.Serialize(ctx);
+                    payload = Sail.JsonSerializer.Serialize(FlowHookOutboxPayload.Capture(ctx));
                 }
                 catch (Exception ex)
                 {
@@ -390,10 +388,6 @@ namespace sailflow.hooks
                         eventType,
                         ctx.ProcessInstanceId ?? "-");
                     throw;
-                }
-                finally
-                {
-                    ctx.Kit = savedKit;
                 }
 
                 var row = new HookOutboxEntity
@@ -943,6 +937,9 @@ namespace sailflow.hooks
                     "Hook outbox payload empty name={0} outboxId={1}",
                     row.HandlerName,
                     row.HookOutboxId);
+
+            // 回放载荷是入队快照：Kit 恒空。SignId / Operation 保留，不作当前授权。
+            FlowHookOutboxPayload.SanitizeReplay(ctx);
 
             Sail.Log?.Debug(
                 SailLogCategories.Outbox,

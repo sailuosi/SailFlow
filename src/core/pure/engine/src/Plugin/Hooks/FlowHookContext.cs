@@ -58,6 +58,7 @@ namespace sailflow.hooks
         public string TaskId { get; set; }
         /// <summary>
         /// 办理人 / 签订人。有当前待办时取该待办 SignId；无单一待办时为空。不是登录操作人。
+        /// AsyncOutbox 回放时仍是入队时的事件快照，不是当前授权人。
         /// </summary>
         public string SignId { get; set; }
         /// <summary>
@@ -120,7 +121,7 @@ namespace sailflow.hooks
         /// <para>Gate 与 Sync Hook 挂同事务 Kit，Gate 仍只读。
         /// AsyncOutbox 回放、<see cref="EventFireTypeEnum.OnTransactionCommitted"/> /
         /// <see cref="EventFireTypeEnum.OnTransactionFailed"/> 时为空；禁止序列化进 Outbox（SQLBuilder 自引用环）。
-        /// Enqueue 前会临时摘掉；STJ 亦忽略本属性。</para>
+        /// 入队走 sanitizer 快照，不依赖某一 JSON 库的 Ignore 特性；STJ 仍忽略本属性。</para>
         /// </remarks>
         [JsonIgnore]
         public SQLBuilder Kit { get; set; }

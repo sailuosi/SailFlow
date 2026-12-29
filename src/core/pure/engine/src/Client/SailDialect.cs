@@ -3,7 +3,8 @@ using System;
 namespace sailflow.hosting;
 
 /// <summary>
-/// 主方言：起步插槽为「数据库工厂」「事件」「时钟」。禁止业务向本类型无限继承；扩展用 Register/Mount。
+/// 主方言：起步插槽为「数据库工厂」「事件」「时钟」。JSON 为可选方言插槽，由宿主挂实现。
+/// 禁止业务向本类型无限继承；扩展用 Register/Mount。
 /// </summary>
 public sealed class SailDialect
 {
@@ -30,6 +31,11 @@ public sealed class SailDialect
 
     /// <summary>插槽：当前时间。未挂载时由 <see cref="SailClient.EnsurePorts"/> 落默认 UTC。</summary>
     public ISailClock Clock { get; private set; }
+
+    /// <summary>
+    /// 插槽：JSON 序列化。未挂载时为 null；引擎不内置 Newtonsoft / STJ 默认实现。
+    /// </summary>
+    public IJsonSerializer Json { get; private set; }
 
     /// <summary>
     /// MountDbFactory。
@@ -69,4 +75,13 @@ public sealed class SailDialect
     /// RegisterClock。
     /// </summary>
     public void RegisterClock(ISailClock clock) => MountClock(clock);
+
+    /// <summary>MountJson。</summary>
+    public void MountJson(IJsonSerializer json)
+    {
+        Json = json ?? throw new ArgumentNullException(nameof(json));
+    }
+
+    /// <summary>RegisterJson。</summary>
+    public void RegisterJson(IJsonSerializer json) => MountJson(json);
 }

@@ -29,6 +29,7 @@
 
 ### tests/sailflow.engine.tests
 
+- 单测覆盖 JSON 方言挂载与替换、Outbox 快照保留 SignId / Operation、带 Kit 入队经 UseBizJson / STJ 均可序列化，以及未 Capture 时 Newtonsoft 仍因 Kit 自引用失败。
 - 单测覆盖 PartialRelease 有到达即可放行、Threshold 半数/达阈后剩余，以及冻结通过行不可再办。
 - 单测覆盖裂变发起上限、BizPK 重复、驳回重算存活分母、WaitAll 到齐判定与回归熔合条件。
 - 单测覆盖撤回作废命中发送轨 / 墙上行 / 无边 Run、改席与加签保留，以及中继跳清 `TaskId`、无边 Revise 不当边。
@@ -36,6 +37,7 @@
 
 ### doc
 
+- 钩子契约写明 Outbox 回放的 SignId / Operation 是事件快照，不是当前授权人；Kit 由入队 sanitizer 剥离。开放余量审计关闭 P1-N15、P2-R1-8。
 - 裂变模式 P1 已接线：PartialRelease / Threshold、CatchUpThenReenter、OnFissionSplit 与进度查询。专题状态改为 P1 已接线；P2 设计器图元仍未做。
 - 裂变模式 P0 已接线：引擎群令牌、WaitAll、回归熔合与 OA 办理台明细表落地。专题状态改为 P0 已接线；P1 / P2 仍未做。
 - 修订裂变模式：子群退回再回来时，目标岗仍有同批活群则自动熔合；主群已离开该岗则不召回，子群单独成波。先放行后再入缺省为能追上则熔、追不上则新开一波。

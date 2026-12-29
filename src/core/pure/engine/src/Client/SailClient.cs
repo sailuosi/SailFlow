@@ -340,10 +340,10 @@ public partial class SailClient
     public IMessageQueueService MessageQueue { get; private set; }
 
     /// <summary>
-    /// JSON 序列化插槽（下一步执行人 / MQ 载荷 / Hook Outbox / 日志等）。
-    /// 实现由业务侧 <see cref="useJsonSerializer"/> / UseBizJson 挂载。
+    /// JSON 序列化方言便捷访问（与 <see cref="SailDialect.Json"/> 同源）。
+    /// 实现由业务侧 <see cref="useJsonSerializer"/> / UseBizJson 挂载；未挂载时为 null。
     /// </summary>
-    public IJsonSerializer JsonSerializer { get; private set; }
+    public IJsonSerializer JsonSerializer => Dialect?.Json;
 
     /// <summary>
     /// 办理人管道插槽（查找待办人 / 流出判定）。实现由 <c>UseAssignees</c> / <c>UseBizAssignees</c> 挂载。
@@ -370,10 +370,13 @@ public partial class SailClient
         return this;
     }
 
-    /// <summary>注册 JSON 序列化实现（覆盖已有）。</summary>
+    /// <summary>注册 JSON 序列化实现（覆盖已有），挂到方言插槽。</summary>
     public SailClient useJsonSerializer(IJsonSerializer serializer)
     {
-        JsonSerializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
+        ArgumentNullException.ThrowIfNull(serializer);
+        if (Dialect == null)
+            throw new InvalidOperationException("SailClient.Dialect is required.");
+        Dialect.MountJson(serializer);
         return this;
     }
 
