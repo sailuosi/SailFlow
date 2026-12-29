@@ -30,6 +30,10 @@ namespace sailflow.data
         [SooColumn(Name = "fd_fission_cohort_id", Length = 64, Tag = "sail.id", IsFK = true)]
         public string FissionCohortId { get; set; }
 
+        /// <summary>本次决策分配到的群，后续熔合不覆盖本次分配。</summary>
+        [SooColumn(Name = "fd_target_cohort_id", Length = 64, Tag = "sail.id")]
+        public string TargetCohortId { get; set; }
+
         /// <summary>动词 Approve / SendBack / Reject / Hold / Resend（列 <c>fd_verb</c>）。</summary>
         [SooColumn(Name = "fd_verb", Length = 16)]
         public string Verb { get; set; }

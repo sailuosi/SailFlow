@@ -102,6 +102,10 @@ namespace sailflow.hooks
 
         /// <summary>当前群裂变世代。</summary>
         public int? FissionGeneration { get; set; }
+        public int? FissionRejectedCount { get; set; }
+        public int? FissionBeforeLiveCount { get; set; }
+        public int? FissionBeforeCohortCount { get; set; }
+        public IList<sailflow.utils.FissionChange> FissionChanges { get; set; }
 
         /// <summary>
         /// 当前流转事务上的 <see cref="SQLBuilder"/>。

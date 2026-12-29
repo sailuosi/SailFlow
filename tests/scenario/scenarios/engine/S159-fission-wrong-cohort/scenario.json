@@ -1,0 +1,76 @@
+{
+  "id": "S159-fission-wrong-cohort",
+  "suite": "engine",
+  "title": "裂变回归 wrong-cohort",
+  "mapsTo": "专题-裂变模式 D2",
+  "tags": [
+    "fission",
+    "wrong-cohort",
+    "boundary"
+  ],
+  "process": {
+    "processId": "b1e0e001-5eed-4000-8000-000000000140",
+    "version": "1",
+    "ref": "../S140-fission-hold/process.bpmn.xml"
+  },
+  "seed": {
+    "actors": {
+      "applicant": {
+        "userId": "u-app",
+        "userName": "甲"
+      },
+      "approver": {
+        "userId": "u-apr",
+        "userName": "乙"
+      }
+    },
+    "businessKey": "S159"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": {
+        "assignee": "approver",
+        "fissionItems": [
+          {
+            "itemBizPK": "L1"
+          },
+          {
+            "itemBizPK": "L2"
+          },
+          {
+            "itemBizPK": "L3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "approver",
+      "args": {
+        "itemDecisions": [
+          {
+            "itemBizPK": "L1",
+            "verb": "Approve"
+          }
+        ],
+        "cohortId": "unexpected"
+      },
+      "allowFailure": true
+    }
+  ],
+  "expect": {
+    "processInstance": {
+      "status": "running"
+    },
+    "openTasks": {
+      "count": 1
+    }
+  },
+  "options": {
+    "keepOnFailure": true
+  }
+}

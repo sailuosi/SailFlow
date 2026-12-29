@@ -17,7 +17,7 @@ namespace sailflow.run
     /// 裂变内核：发起纳入、混合结论拆群、汇聚策略、回归熔合与终态收口。
     /// 全部在当前办理 kit 内执行。
     /// </summary>
-    public static class FissionRuntime
+    public static partial class FissionRuntime
     {
         public const int MaxItems = 200;
         public const int MaxLiveCohorts = 32;
@@ -102,6 +102,7 @@ namespace sailflow.run
                         System.Globalization.CultureInfo.InvariantCulture, out var pct))
                     return false;
                 isRate = true;
+                if (!(pct > 0 && pct <= 100)) return false;
                 value = pct / 100.0;
                 isFull = pct >= 100.0;
                 return true;
@@ -110,6 +111,7 @@ namespace sailflow.run
                     System.Globalization.CultureInfo.InvariantCulture, out var count))
                 return false;
             isRate = false;
+            if (!(count > 0 && count <= int.MaxValue && Math.Truncate(count) == count)) return false;
             value = count;
             isFull = false;
             return true;
@@ -122,7 +124,7 @@ namespace sailflow.run
                 return live > 0 && arrived >= live;
             if (isRate)
                 return live > 0 && (double)arrived / live >= value;
-            return arrived >= value;
+            return live > 0 && arrived >= Math.Min(value, live);
         }
 
         /// <summary>当前到达是否允许放行。</summary>
@@ -165,12 +167,18 @@ namespace sailflow.run
         {
             var items = context?.FissionItems;
             var count = items?.Count ?? 0;
+            if (context?.FissionEnabled == false && count > 0)
+                return Reject(result, FissionReasonCodes.FissionNotEnabled, "流程未启用明细裂变。");
             if (context?.FissionRequired == true && count == 0)
                 return Reject(result, FissionReasonCodes.FissionItemsRequired, "裂变流程必须纳入明细列表。");
             if (count == 0)
                 return true;
-            if (count > MaxItems)
-                return Reject(result, FissionReasonCodes.FissionLimitExceeded, "单批明细超过上限 " + MaxItems + "。");
+            if (context.FissionMaxItems <= 0 || context.FissionMaxLiveCohorts <= 0 || context.FissionMaxGeneration < 0)
+                return Reject(result, FissionReasonCodes.FissionLimitExceeded, "裂变上限配置无效。");
+            if (Same(context.FissionJoinPolicy, PolicyThreshold) && !TryParseThreshold(context.FissionThreshold, out _, out _, out _))
+                return Reject(result, "FissionInvalidThreshold", "阈值必须为正整数或 0 至 100% 之间的正百分比。");
+            if (count > (context.FissionMaxItems ?? MaxItems))
+                return Reject(result, FissionReasonCodes.FissionLimitExceeded, "单批明细超过上限 " + (context.FissionMaxItems ?? MaxItems) + "。");
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var item in items!)
             {
@@ -266,16 +274,31 @@ namespace sailflow.run
             var enabled = IsFissionInstance(sail, kit, piId);
             if (!enabled)
             {
-                if (hasDecisions && HasMixedVerbs(decisions!))
-                    return Reject(result, FissionReasonCodes.FissionNotEnabled, "未启用裂变，不能提交混合明细结论。");
+                if (!string.IsNullOrWhiteSpace(ai?.FissionCohortId))
+                    return Reject(result, "FissionPackUnavailable", "裂变批次明细不可用，禁止按普通流程办理。");
+                if (hasDecisions || !string.IsNullOrWhiteSpace(context?.CohortId))
+                    return Reject(result, FissionReasonCodes.FissionNotEnabled, "未启用裂变，不能提交群或明细结论。");
                 return true;
             }
 
+            sail.Storages.GetRequired<IFissionCohortStorage>().LockBatch(kit, piId, sail.Clock.Now);
             var cohort = ResolveCohort(sail, kit, ai, context);
+            if (!string.IsNullOrEmpty(context?.TaskId)
+                && !HandleCommandGuard.TryRequireOpenTask(sail, sail.ManagerFactory.Tasks.GetTaskView(kit, context.TaskId), result))
+                return false;
             if (cohort == null || !string.Equals(cohort.State, CohortLive, StringComparison.OrdinalIgnoreCase))
                 return Reject(result, FissionReasonCodes.FissionItemNotInCohort, "当前待办没有存活裂变群。");
 
+            if (ai == null || !Same(cohort.ProcessInstanceId, ai.ProcessInstanceId)
+                || !Same(cohort.ActivityInstanceId, ai.ActivityInstanceId)
+                || (!string.IsNullOrWhiteSpace(ai.FissionCohortId) && !Same(ai.FissionCohortId, cohort.FissionCohortId))
+                || (!string.IsNullOrWhiteSpace(context?.ProcessInstanceId) && !Same(context.ProcessInstanceId, ai.ProcessInstanceId)))
+                return Reject(result, FissionReasonCodes.FissionItemNotInCohort, "群与当前实例或活动不一致。");
             context!.CohortId = cohort.FissionCohortId;
+            var pi = sail.ManagerFactory.ProcessInstances.GetById(kit, piId);
+            var node = sail.ProcessModelFactory.CreateByProcessInstance(kit, pi)?.GetActivity(ai.ActivityId);
+            context.FissionNodeAllowed = node?.FissionEnabled != false;
+            context.FissionUnnamedApprove = Same(node?.UnnamedDefault, "Approve");
             if (!hasDecisions)
                 return true;
 
@@ -285,10 +308,16 @@ namespace sailflow.run
                 .Where(x => !string.IsNullOrWhiteSpace(x.ItemBizPK))
                 .ToDictionary(x => x.ItemBizPK, StringComparer.OrdinalIgnoreCase);
 
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var d in decisions!)
             {
+                if (d == null || string.IsNullOrWhiteSpace(d.Verb) || NormalizeVerb(d.Verb, "") == "")
+                    return Reject(result, "FissionInvalidDecision", "请指定有效的明细结论。");
                 var item = ResolveDecisionItem(d, byId, byPk);
-                if (item == null || IsTerminal(item.State) || IsFrozenItem(item))
+                if (item == null || !IsHandleable(item) || !Same(item.ProcessInstanceId, piId)
+                    || (!string.IsNullOrWhiteSpace(d.ItemId) && !Same(item.FissionItemId, d.ItemId))
+                    || (!string.IsNullOrWhiteSpace(d.ItemBizPK) && !Same(item.ItemBizPK, d.ItemBizPK))
+                    || !seen.Add(item.FissionItemId))
                     return Reject(result, FissionReasonCodes.FissionItemNotInCohort, "明细不属于本群或已终态。");
                 d.ItemId = item.FissionItemId;
             }
@@ -317,22 +346,56 @@ namespace sailflow.run
                 .Where(x => IsHandleable(x))
                 .ToList();
             if (members.Count == 0)
-                return false;
+            {
+                Reject(result, "FissionFrozen", "当前群没有可办理明细。");
+                return true;
+            }
             var plan = BuildPlan(members, context?.ItemDecisions, defaultVerb, context);
+            var frozen = ListCohortItems(sail, kit, cohort).Where(IsFrozenItem).ToList();
+            if (frozen.Count > 0 && (plan.NeedsSplit || !Same(defaultVerb, "Approve")))
+            {
+                if (plan.Groups.All(g => Same(g.Verb, "Hold")))
+                {
+                    Reject(result, "FissionDecisionConflict", "全部可办明细暂不处理，请保留待办。");
+                    return true;
+                }
+                plan.Groups.Add(new FissionGroup { Verb = "Frozen", Items = frozen });
+                plan.NeedsSplit = true;
+            }
             if (!plan.NeedsSplit)
             {
+                var only = plan.Groups.Single();
+                if (!Same(only.Verb, defaultVerb))
+                {
+                    Reject(result, "FissionDecisionConflict", Same(only.Verb, "Hold")
+                        ? "全部明细暂不处理，请保留待办。" : "明细结论与办理按钮不一致。");
+                    return true;
+                }
+                if (Same(defaultVerb, "SendBack") && !string.IsNullOrWhiteSpace(only.SendBackTargetActivityId)
+                    && context.NextActivityPerformers?.Count > 0
+                    && !context.NextActivityPerformers.Keys.Any(k => Same(k, only.SendBackTargetActivityId)))
+                {
+                    Reject(result, "FissionDecisionConflict", "明细退回落点与整群落点不一致。");
+                    return true;
+                }
                 WriteDecisions(sail, kit, context, cohort, plan.Named, defaultVerb);
+                FireItems(sail, kit, context, ai, cohort, only.Verb, Describe(members, only.Verb, cohort, plan.Named));
                 return false;
             }
 
-            if ((cohort.Generation ?? 0) >= MaxGeneration)
+            if (!context.FissionNodeAllowed)
+            {
+                Reject(result, FissionReasonCodes.FissionNotEnabled, "当前节点只允许整群办理。");
+                return true;
+            }
+            if ((cohort.Generation ?? 0) >= Limit(sail, kit, cohort.ProcessInstanceId, "Generation", MaxGeneration))
             {
                 Reject(result, FissionReasonCodes.FissionLimitExceeded, "裂变世代超过上限。");
                 return true;
             }
 
             var liveCount = CountLiveCohorts(sail, kit, cohort.ProcessInstanceId);
-            if (liveCount + plan.Groups.Count - 1 > MaxLiveCohorts)
+            if (liveCount + plan.Groups.Count(g => !Same(g.Verb, "Reject")) - 1 > Limit(sail, kit, cohort.ProcessInstanceId, "Live", MaxLiveCohorts))
             {
                 Reject(result, FissionReasonCodes.FissionLimitExceeded, "同时存活群超过上限。");
                 return true;
@@ -358,8 +421,13 @@ namespace sailflow.run
             if (cohort == null)
                 return;
 
+            if (context.FissionAwaitLeave || !Same(cohort.State, CohortLive))
+            {
+                StampFinishOutcome(sail, kit, cohort.ProcessInstanceId, result);
+                return;
+            }
             AttachOpenWorkItems(sail, kit, cohort);
-            if (context?.FissionHoldContinue == true || ShouldHoldAfterApprove(sail, kit, cohort))
+            if (context?.FissionHoldContinue == true)
             {
                 HoldCohort(sail, kit, cohort);
                 if (ShouldHoldAfterApprove(sail, kit, cohort)
@@ -368,7 +436,7 @@ namespace sailflow.run
             }
             else
             {
-                MoveCohortForward(sail, kit, cohort);
+                MoveCohortForward(sail, kit, cohort, context, ai);
                 if (!TryFuseAfterArrival(sail, kit, cohort, context, result))
                     throw new WorkflowException(result.Message ?? "裂变迟到明细被拒绝。");
             }
@@ -395,7 +463,7 @@ namespace sailflow.run
 
             var now = sail.Clock.Now;
             var itemStore = sail.Storages.GetRequired<IFissionItemStorage>();
-            var table = ResolveItemTable(sail, cohort.ProcessId);
+            var table = ResolveBatchTable(sail, kit, cohort.ProcessId, cohort.ProcessInstanceId);
             foreach (var item in ListCohortItems(sail, kit, cohort))
             {
                 if (!IsHandleable(item))
@@ -403,14 +471,15 @@ namespace sailflow.run
                 item.State = StateReturned;
                 item.Frozen = 0;
                 item.UpdatedDateTime = now;
-                itemStore.Update(kit, item, table);
+                UpdateMember(sail, kit, cohort, item, table);
             }
 
+            CancelSiblings(sail, kit, context, cohort);
             cohort.Direction = DirBackward;
             cohort.JoinHold = 0;
             cohort.BackSrcActInstanceId = fromAi?.ActivityInstanceId;
             cohort.UpdatedDateTime = now;
-            var target = FindOpenAiForCohort(sail, kit, cohort) ?? FindNewestOpenWorkItem(sail, kit, cohort.ProcessInstanceId);
+            var target = FindOpenAiForCohort(sail, kit, cohort) ?? FindNewestOpenWorkItem(sail, kit, cohort.ProcessInstanceId, unboundOnly: true);
             if (target != null)
             {
                 cohort.ActivityInstanceId = target.ActivityInstanceId;
@@ -439,29 +508,30 @@ namespace sailflow.run
 
             var now = sail.Clock.Now;
             var itemStore = sail.Storages.GetRequired<IFissionItemStorage>();
-            var table = ResolveItemTable(sail, cohort.ProcessId);
+            var table = ResolveBatchTable(sail, kit, cohort.ProcessId, cohort.ProcessInstanceId);
             foreach (var item in ListCohortItems(sail, kit, cohort))
             {
                 if (IsTerminal(item.State))
                     continue;
                 item.State = StateInPack;
                 item.UpdatedDateTime = now;
-                itemStore.Update(kit, item, table);
+                UpdateMember(sail, kit, cohort, item, table);
             }
 
             cohort.Direction = DirForward;
             cohort.UpdatedDateTime = now;
-            var arrived = FindNewestOpenWorkItem(sail, kit, cohort.ProcessInstanceId, preferActivityId: null, excludeAi: fromAi?.ActivityInstanceId);
+            var arrived = FindOpenAiForCohort(sail, kit, cohort) ??
+                FindNewestOpenWorkItem(sail, kit, cohort.ProcessInstanceId, excludeAi: fromAi?.ActivityInstanceId, unboundOnly: true);
             if (arrived != null)
                 cohort.ActivityInstanceId = arrived.ActivityInstanceId;
             sail.Storages.GetRequired<IFissionCohortStorage>().Update(kit, cohort);
 
-            if (!TryFuseAfterArrival(sail, kit, cohort, context, result))
+            if (!TryFuseAfterArrival(sail, kit, cohort, context, result, isReturn: true))
                 throw new WorkflowException(result.Message ?? "裂变回归熔合被拒绝。");
             AttachOpenWorkItems(sail, kit, ReloadCohort(sail, kit, cohort.FissionCohortId) ?? cohort);
         }
 
-        /// <summary>部分驳回：明细出列。存活集空则返回 false，交给现行驳回终态。</summary>
+        /// <summary>部分驳回明细出列，全部驳回保留行结论并按 RejectModeTerminate 收口。</summary>
         public static bool TryPartialReject(
             SailClient sail,
             SQLBuilder kit,
@@ -488,9 +558,30 @@ namespace sailflow.run
             if (rejectIds.Count == 0)
                 rejectIds = members.Select(x => x.FissionItemId).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            var liveAfter = CountLiveItems(sail, kit, cohort.ProcessInstanceId) - rejectIds.Count;
+            CancelSiblings(sail, kit, context, cohort);
+            var liveAfter = LiveCountOf(ScopeItems(sail, kit, cohort)) - rejectIds.Count;
             if (liveAfter <= 0)
-                return false;
+            {
+                ApplyRejectItems(sail, kit, context, cohort, members);
+                cohort.State = CohortRejected;
+                cohort.ItemCount = 0;
+                sail.Storages.GetRequired<IFissionCohortStorage>().Update(kit, cohort);
+                if (!string.IsNullOrEmpty(cohort.BranchId))
+                {
+                    // 支内驳回只提交本支结论，职能汇合后再决定批次终态。
+                    CloseOpenTasks(sail, kit, ai, context);
+                    sail.ManagerFactory.Activities.Complete(kit, ai.ActivityInstanceId, context);
+                    ai.ActivityState = (short)ActivityStateEnum.Completed;
+                    ContinueHeldActivity(sail, kit, ai, context);
+                    result.Status = WfExecutedStatus.Success;
+                    return true;
+                }
+                var terminal = new TerminateLane(sail, kit, context).Execute();
+                result.Status = terminal.Status;
+                result.Message = terminal.Message;
+                result.ReasonCode = RejectReasonCodes.RejectModeTerminate;
+                return true;
+            }
 
             ApplyRejectItems(sail, kit, context, cohort, members.Where(x => rejectIds.Contains(x.FissionItemId)).ToList());
             var remain = members.Where(x => !rejectIds.Contains(x.FissionItemId)).ToList();
@@ -533,9 +624,9 @@ namespace sailflow.run
             if (sail == null || kit == null || string.IsNullOrWhiteSpace(piId))
                 return true;
 
-            if (IsFissionInstance(sail, kit, piId))
+            if (!string.IsNullOrEmpty(forward.FromActivityInstance?.FissionCohortId) || IsFissionInstance(sail, kit, piId))
             {
-                CloseArrivingCohort(sail, kit, forward.FromActivityInstance);
+                CloseArrivingCohort(sail, kit, forward.FromActivityInstance, forward.ActivityResource?.Context);
                 if (HasOpenLiveCohort(sail, kit, piId))
                 {
                     processInstance = sail.ManagerFactory.ProcessInstances.GetById(kit, piId);
@@ -563,8 +654,11 @@ namespace sailflow.run
 
             var pi = sail.ManagerFactory.ProcessInstances.GetById(kit, processInstanceId);
             var items = sail.Storages.GetRequired<IFissionItemStorage>()
-                .ListByProcessInstance(kit, processInstanceId, ResolveItemTable(sail, pi?.ProcessId));
+                .ListByProcessInstance(kit, processInstanceId, ResolveBatchTable(sail, kit, pi?.ProcessId, processInstanceId));
             var cohorts = sail.Storages.GetRequired<IFissionCohortStorage>().ListByProcessInstance(kit, processInstanceId);
+            progress.MaxItems = Limit(sail, kit, processInstanceId, "Items", MaxItems);
+            progress.MaxLiveCohorts = Limit(sail, kit, processInstanceId, "Live", MaxLiveCohorts);
+            progress.MaxGenerationLimit = Limit(sail, kit, processInstanceId, "Generation", MaxGeneration);
             progress.LiveCount = LiveCountOf(items);
             progress.ArrivedCount = ArrivedCountOf(items);
             progress.ReleasedCount = items.Count(x => string.Equals(x.State, StateReleased, StringComparison.OrdinalIgnoreCase));
@@ -576,6 +670,7 @@ namespace sailflow.run
                 : 0;
             progress.LiveCohortCount = cohorts.Count(c => string.Equals(c.State, CohortLive, StringComparison.OrdinalIgnoreCase));
             progress.MaxGeneration = cohorts.Count == 0 ? 0 : cohorts.Max(c => c.Generation ?? 0);
+            progress.FinishOutcome = GetVar(sail, kit, processInstanceId, FinishOutcomeVar);
             progress.JoinPolicy = LoadPolicy(sail, kit, processInstanceId).JoinPolicy;
             return progress;
         }
@@ -590,7 +685,7 @@ namespace sailflow.run
             var itemStore = sail.Storages.GetRequired<IFissionItemStorage>();
             var cohorts = cohortStore.ListByProcessInstance(kit, processInstanceId);
             var processId = cohorts.FirstOrDefault()?.ProcessId;
-            var table = ResolveItemTable(sail, processId);
+            var table = ResolveBatchTable(sail, kit, processId, processInstanceId);
             foreach (var cohort in cohorts)
             {
                 if (!string.Equals(cohort.State, CohortLive, StringComparison.OrdinalIgnoreCase))
@@ -609,69 +704,7 @@ namespace sailflow.run
             }
         }
 
-        /// <summary>撤回成功后把明细收回当前活群。</summary>
-        public static void AfterWithdraw(SailClient sail, SQLBuilder kit, FlowCommandContext context, WfExecutedResult result)
-        {
-            if (result?.Status != WfExecutedStatus.Success)
-                return;
-            var piId = context?.ProcessInstanceId;
-            if (!IsFissionInstance(sail, kit, piId))
-                return;
-
-            var childHandled = sail.Storages.GetRequired<IFissionCohortStorage>()
-                .ListByProcessInstance(kit, piId!)
-                .Where(c => string.Equals(c.State, CohortLive, StringComparison.OrdinalIgnoreCase)
-                            && !string.IsNullOrWhiteSpace(c.ParentId))
-                .Any(c => CohortHasCompletedTask(sail, kit, c));
-            if (childHandled)
-            {
-                result.Status = WfExecutedStatus.Failed;
-                result.Message = "裂变子群已办理，不能撤回。";
-                result.ValidationCode = FissionReasonCodes.FissionItemNotInCohort;
-                return;
-            }
-
-            var open = FindNewestOpenWorkItem(sail, kit, piId!);
-            if (open == null)
-                return;
-            var live = sail.Storages.GetRequired<IFissionCohortStorage>()
-                .ListByProcessInstance(kit, piId!)
-                .Where(c => string.Equals(c.State, CohortLive, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-            var root = live.OrderBy(c => c.Generation ?? 0).FirstOrDefault() ?? live.FirstOrDefault();
-            if (root == null)
-                return;
-
-            var table = ResolveItemTable(sail, root.ProcessId);
-            var itemStore = sail.Storages.GetRequired<IFissionItemStorage>();
-            var now = sail.Clock.Now;
-            foreach (var item in itemStore.ListByProcessInstance(kit, piId!, table))
-            {
-                if (IsTerminal(item.State))
-                    continue;
-                item.FissionCohortId = root.FissionCohortId;
-                item.State = StateInPack;
-                item.Frozen = 0;
-                item.UpdatedDateTime = now;
-                itemStore.Update(kit, item, table);
-            }
-            foreach (var cohort in live)
-            {
-                if (string.Equals(cohort.FissionCohortId, root.FissionCohortId, StringComparison.OrdinalIgnoreCase))
-                    continue;
-                cohort.State = CohortCancelled;
-                cohort.UpdatedDateTime = now;
-                sail.Storages.GetRequired<IFissionCohortStorage>().Update(kit, cohort);
-            }
-            root.State = CohortLive;
-            root.JoinHold = 0;
-            root.Direction = DirForward;
-            root.ActivityInstanceId = open.ActivityInstanceId;
-            RefreshCount(sail, kit, root);
-            open.FissionCohortId = root.FissionCohortId;
-            sail.Storages.GetRequired<IActivityInstanceStorage>().Update(kit, open);
-        }
-
+        /// <summary>按批次实例定位裂变明细。</summary>
         public static bool IsFissionInstance(SailClient sail, SQLBuilder kit, string processInstanceId)
         {
             if (sail == null || kit == null || string.IsNullOrWhiteSpace(processInstanceId))
@@ -681,12 +714,40 @@ namespace sailflow.run
             try
             {
                 var pi = sail.ManagerFactory.ProcessInstances.GetById(kit, processInstanceId);
-                var table = ResolveItemTable(sail, pi?.ProcessId);
+                var table = ResolveBatchTable(sail, kit, pi?.ProcessId, processInstanceId);
                 return store.ListByProcessInstance(kit, processInstanceId, table).Count > 0;
             }
             catch
             {
                 return false;
+            }
+        }
+
+        static void CancelSiblings(SailClient sail, SQLBuilder kit, FlowCommandContext ctx, FissionCohortEntity current)
+        {
+            if (ctx.FissionSplitNested || ctx.ControlParameterSheet?.IsCancellingBrothersNode != 1) return;
+            var store = sail.Storages.GetRequired<IFissionCohortStorage>();
+            var groups = store.ListByProcessInstance(kit, current.ProcessInstanceId);
+            var table = ResolveBatchTable(sail, kit, current.ProcessId, current.ProcessInstanceId);
+            foreach (var sibling in groups.Where(c => Same(c.State, CohortLive)
+                && !Same(c.FissionCohortId, current.FissionCohortId) && Same(c.ParentId, current.ParentId)))
+            {
+                var ai = sail.ManagerFactory.Activities.GetById(kit, sibling.ActivityInstanceId);
+                if (ai != null && sail.ManagerFactory.Activities.IncludeRunningState(ai))
+                {
+                    sail.ManagerFactory.Tasks.CloseAllOpenTasksOnActivity(kit, ai, ctx);
+                    sail.ManagerFactory.Activities.Cancel(kit, ai.ActivityInstanceId, ctx);
+                }
+                foreach (var item in ListCohortItems(sail, kit, sibling).Where(i => !IsTerminal(i.State)))
+                {
+                    item.State = StateCancelled;
+                    item.UpdatedDateTime = sail.Clock.Now;
+                    UpdateMember(sail, kit, sibling, item, table);
+                }
+                sibling.State = CohortCancelled;
+                sibling.JoinHold = 0;
+                sibling.ItemCount = 0;
+                store.Update(kit, sibling);
             }
         }
 
@@ -699,22 +760,45 @@ namespace sailflow.run
             FissionPlan plan,
             WfExecutedResult result)
         {
-            WriteDecisions(sail, kit, context, parent, plan.Named, plan.DefaultVerb);
+            if (plan.Groups.Any(g => Same(g.Verb, "Reject") || Same(g.Verb, "SendBack")))
+                CancelSiblings(sail, kit, context, parent);
+            var undo = CaptureSplit(sail, kit, parent);
+            var before = QueryPack(sail, kit, parent.ProcessInstanceId);
+            var changes = new List<FissionChange>();
             var now = sail.Clock.Now;
             parent.State = CohortJoined;
             parent.UpdatedDateTime = now;
             sail.Storages.GetRequired<IFissionCohortStorage>().Update(kit, parent);
 
-            FissionCohortEntity holdChild = null;
+            // 先关闭拆出活动，避免最后一组到 End 时终态收口再关闭一次。
+            var retaining = plan.Groups.Any(g => Same(g.Verb, "Hold"));
+            if (!retaining)
+            {
+                CloseOpenTasks(sail, kit, ai, context);
+                sail.ManagerFactory.Activities.Complete(kit, ai.ActivityInstanceId, context);
+            }
             // 先落 Hold / 退回 / 驳回，再通过：通过子群若先到 End，退回群尚未建出会把整包办结
-            foreach (var group in plan.Groups.OrderBy(g => SplitVerbOrder(g.Verb)))
+            foreach (var group in plan.Groups.OrderBy(g => g.Verb == "Frozen" ? -1 : SplitVerbOrder(g.Verb)))
             {
                 var child = CreateChildCohort(sail, kit, parent, group, now);
+                undo.Children.Add(child.FissionCohortId);
+                if (group.Verb != "Frozen")
+                    WriteDecisions(sail, kit, context, parent, plan.Named, plan.DefaultVerb, group.Items, child.FissionCohortId);
                 ReassignItems(sail, kit, child, group.Items, group.Verb, now);
+                if (group.Verb == "Frozen")
+                {
+                    child.ActivityInstanceId = CloneAiWithTasks(sail, kit, ai, context, child.FissionCohortId).ActivityInstanceId;
+                    child.JoinHold = 1;
+                    child.Direction = DirHold;
+                    sail.Storages.GetRequired<IFissionCohortStorage>().Update(kit, child);
+                    continue;
+                }
+                var batch = Describe(group.Items, group.Verb, child, plan.Named);
+                changes.AddRange(batch);
+                FireItems(sail, kit, context, ai, child, group.Verb, batch);
 
                 if (string.Equals(group.Verb, "Hold", StringComparison.OrdinalIgnoreCase))
                 {
-                    holdChild = child;
                     child.ActivityInstanceId = ai.ActivityInstanceId;
                     child.Direction = DirHold;
                     sail.Storages.GetRequired<IFissionCohortStorage>().Update(kit, child);
@@ -729,6 +813,8 @@ namespace sailflow.run
 
                 var nested = CloneCommand(context, tokenAi, child.FissionCohortId);
                 nested.TaskId = FirstOpenTaskId(sail, kit, tokenAi);
+                if (!string.IsNullOrEmpty(nested.TaskId))
+                    undo.InternalTasks.Add(nested.TaskId);
                 nested.FissionSplitNested = true;
                 nested.ItemDecisions = null;
 
@@ -742,7 +828,7 @@ namespace sailflow.run
                         CopyIfFailed(run, result);
                         throw new WorkflowException(run?.Message ?? "裂变通过子群办理失败。");
                     }
-                    AfterUniformApprove(sail, kit, nested, tokenAi, run);
+
                 }
                 else if (string.Equals(group.Verb, "Resend", StringComparison.OrdinalIgnoreCase))
                 {
@@ -755,14 +841,14 @@ namespace sailflow.run
                 }
                 else if (string.Equals(group.Verb, "SendBack", StringComparison.OrdinalIgnoreCase))
                 {
-                    ApplySendBackTarget(nested, group.SendBackTargetActivityId, context);
+                    ApplySendBackTarget(sail, kit, ai, nested, group.SendBackTargetActivityId, context);
                     var back = new SendBackLane(sail, kit, nested).Execute();
                     if (back == null || back.Status != WfExecutedStatus.Success)
                     {
                         CopyIfFailed(back, result);
                         throw new WorkflowException(back?.Message ?? "裂变退回子群办理失败。");
                     }
-                    AfterSendBack(sail, kit, nested, tokenAi, back);
+
                 }
                 else if (string.Equals(group.Verb, "Reject", StringComparison.OrdinalIgnoreCase))
                 {
@@ -771,23 +857,33 @@ namespace sailflow.run
                 }
             }
 
-            if (holdChild == null)
-            {
-                CloseOpenTasks(sail, kit, ai, context);
-                sail.ManagerFactory.Activities.Complete(kit, ai.ActivityInstanceId, context);
-            }
-
             result.Status = WfExecutedStatus.Success;
             result.Message = "Fission split.";
             TryReleaseJoin(sail, kit, context, parent.ProcessInstanceId, result);
             EnsureJoinHoldTokens(sail, kit, parent.ProcessInstanceId, context);
             StampFinishOutcome(sail, kit, parent.ProcessInstanceId, result);
-            FireSplitHook(sail, kit, context, ai, parent);
+            if (!retaining) SaveSplit(sail, kit, context, parent, undo);
+            FireSplitHook(sail, kit, context, ai, parent, before, changes);
+        }
+
+        static bool IsExplicitJoin(SailClient sail, SQLBuilder kit, FissionCohortEntity cohort)
+        {
+            if (string.IsNullOrEmpty(cohort.ActivityInstanceId)) return false;
+            var ai = sail.ManagerFactory.Activities.GetById(kit, cohort.ActivityInstanceId);
+            if (ai == null) return false;
+            var pi = sail.ManagerFactory.ProcessInstances.GetById(kit, cohort.ProcessInstanceId);
+            var model = sail.ProcessModelFactory.CreateByProcessInstance(kit, pi);
+            if (model.GetActivity(ai.ActivityId)?.FissionJoin == true) return true;
+            var edges = model.GetForwardTransitionList(ai.ActivityId);
+            if (edges?.Count != 1) return false;
+            var next = model.GetActivity(edges[0].ToActivityId);
+            return next?.ActivityType == ActivityTypeEnum.GatewayNode && next.FissionJoin;
         }
 
         static bool ShouldHoldAfterApprove(SailClient sail, SQLBuilder kit, FissionCohortEntity cohort)
         {
             var policy = LoadPolicy(sail, kit, cohort.ProcessInstanceId);
+            if (!string.IsNullOrEmpty(cohort.BranchId) || IsExplicitJoin(sail, kit, cohort)) return true;
             if (string.Equals(policy.JoinPolicy, PolicyPartialRelease, StringComparison.OrdinalIgnoreCase))
                 return false;
             if (policy.JoinReleased
@@ -815,10 +911,14 @@ namespace sailflow.run
             string processInstanceId,
             WfExecutedResult result)
         {
-            var live = CountLiveItems(sail, kit, processInstanceId);
-            if (live <= 0)
-                return;
-            var arrived = CountArrivedItems(sail, kit, processInstanceId);
+            if (string.IsNullOrEmpty(context?.CohortId)) return;
+            var scope = ReloadCohort(sail, kit, context.CohortId);
+            if (scope == null) return;
+            var scopedItems = ScopeItems(sail, kit, scope);
+            var live = LiveCountOf(scopedItems);
+            if (live <= 0) return;
+            var arrived = ArrivedCountOf(scopedItems);
+            if (!string.IsNullOrEmpty(scope.BranchId) && arrived < live) return;
             var policy = LoadPolicy(sail, kit, processInstanceId);
             if (!IsJoinReleasable(policy.JoinPolicy, policy.Threshold, policy.ThresholdRemainder, policy.JoinReleased, arrived, live))
                 return;
@@ -826,11 +926,12 @@ namespace sailflow.run
             var holds = sail.Storages.GetRequired<IFissionCohortStorage>()
                 .ListByProcessInstance(kit, processInstanceId)
                 .Where(c => string.Equals(c.State, CohortLive, StringComparison.OrdinalIgnoreCase)
-                            && c.JoinHold == 1)
+                            && Same(c.BranchId, scope.BranchId) && c.JoinHold == 1)
                 .ToList();
             if (holds.Count == 0)
                 return;
 
+            if (holds.Any(c => IsExplicitJoin(sail, kit, c)) && arrived < live) return;
             var lead = holds[0];
             var ai = string.IsNullOrWhiteSpace(lead.ActivityInstanceId)
                 ? null
@@ -838,24 +939,29 @@ namespace sailflow.run
             if (ai == null)
                 return;
 
+            if (holds.Skip(1).Any(c => !Same(ai.ActivityId, sail.ManagerFactory.Activities.GetById(kit, c.ActivityInstanceId)?.ActivityId)))
+                throw new WorkflowException("不同活动的等待群不能跨岗汇聚。");
             foreach (var extra in holds.Skip(1))
                 FuseInto(sail, kit, extra, lead);
 
-            var table = ResolveItemTable(sail, lead.ProcessId);
+            var table = ResolveBatchTable(sail, kit, lead.ProcessId, lead.ProcessInstanceId);
             var itemStore = sail.Storages.GetRequired<IFissionItemStorage>();
             var now = sail.Clock.Now;
+            var departing = new List<FissionItemEntity>();
             var released = !string.Equals(policy.JoinPolicy, PolicyWaitAll, StringComparison.OrdinalIgnoreCase);
-            foreach (var item in itemStore.ListByProcessInstance(kit, processInstanceId, table))
+            foreach (var item in scopedItems)
             {
                 if (!string.Equals(item.State, StatePassedHold, StringComparison.OrdinalIgnoreCase))
                     continue;
+                departing.Add(item);
                 item.State = released ? StateReleased : StateInPack;
                 item.Frozen = 0;
                 item.FissionCohortId = lead.FissionCohortId;
                 item.UpdatedDateTime = now;
-                itemStore.Update(kit, item, table);
+                UpdateMember(sail, kit, lead, item, table);
             }
 
+            FireItems(sail, kit, context, ai, lead, StateReleased, Describe(departing, StateReleased, lead));
             lead.JoinHold = 0;
             lead.Direction = DirForward;
             RefreshCount(sail, kit, lead);
@@ -873,14 +979,15 @@ namespace sailflow.run
             releaseCtx.FissionHoldContinue = false;
             using (FlowCommandAmbient.Push(releaseCtx))
                 ContinueHeldActivity(sail, kit, ai, releaseCtx);
-            AttachOpenWorkItems(sail, kit, lead);
+            var moved = ReloadCohort(sail, kit, lead.FissionCohortId);
+            if (Same(moved.State, CohortLive)) AttachOpenWorkItems(sail, kit, moved);
             StampFinishOutcome(sail, kit, processInstanceId, result);
         }
 
         static void ContinueHeldActivity(SailClient sail, SQLBuilder kit, ActivityInstanceEntity ai, FlowCommandContext context)
         {
             var processInstance = sail.ManagerFactory.ProcessInstances.GetById(kit, ai.ProcessInstanceId);
-            var processModel = sail.ProcessModelFactory.CreateByProcess(kit, processInstance.ProcessId, processInstance.Version);
+            var processModel = sail.ProcessModelFactory.CreateByProcessInstance(kit, processInstance);
             var resource = sail.RuntimeFactory.CreateActivityResource(
                 context,
                 context?.NextActivityPerformers,
@@ -900,7 +1007,7 @@ namespace sailflow.run
             SQLBuilder kit,
             FissionCohortEntity returning,
             FlowCommandContext context,
-            WfExecutedResult result)
+            WfExecutedResult result, bool isReturn = false)
         {
             var policy = LoadPolicy(sail, kit, returning.ProcessInstanceId);
             if (!policy.FuseSameActivity
@@ -912,14 +1019,13 @@ namespace sailflow.run
             if (fused)
                 return true;
 
-            var late = policy.JoinReleased
-                       || string.Equals(policy.JoinPolicy, PolicyPartialRelease, StringComparison.OrdinalIgnoreCase);
+            var late = policy.JoinReleased && !string.IsNullOrWhiteSpace(returning.BackSrcActInstanceId);
             if (late && string.Equals(policy.LateItemArrival, LateReject, StringComparison.OrdinalIgnoreCase)
                 && !HasPeerOpenOrHold(sail, kit, returning))
             {
                 return Reject(result, FissionReasonCodes.FissionLateItemRejected, "主群已离开，迟到明细按策略拒绝再入。");
             }
-            if (string.Equals(policy.ReturnFuse, ReturnFuseRejectIfGone, StringComparison.OrdinalIgnoreCase)
+            if (isReturn && string.Equals(policy.ReturnFuse, ReturnFuseRejectIfGone, StringComparison.OrdinalIgnoreCase)
                 && !HasPeerOpenOrHold(sail, kit, returning)
                 && string.Equals(returning.Direction, DirForward, StringComparison.OrdinalIgnoreCase)
                 && !string.IsNullOrWhiteSpace(returning.BackSrcActInstanceId))
@@ -929,12 +1035,28 @@ namespace sailflow.run
             return true;
         }
 
+        static bool Compatible(SailClient sail, SQLBuilder kit, FissionCohortEntity arriving,
+            ActivityInstanceEntity ai, FissionCohortEntity peer, ActivityInstanceEntity target)
+        {
+            // 返送落地后原退回来源只用于履历。等待和暂缓均视作该岗前进中的令牌。
+            string Direction(FissionCohortEntity c) => Same(c.Direction, DirHold) ? DirForward : c.Direction;
+            string Source(FissionCohortEntity c) => Same(c.Direction, DirBackward) ? c.BackSrcActInstanceId ?? "" : "";
+            if (!Same(arriving.BranchId, peer.BranchId)) return false;
+            if (!Same(Direction(arriving), Direction(peer)) || !Same(Source(arriving), Source(peer))) return false;
+            HashSet<string> Owners(ActivityInstanceEntity a) => new HashSet<string>(
+                sail.ManagerFactory.Tasks.GetTaskListByActivity(kit, a.ProcessInstanceId, a.ActivityInstanceId)
+                    .Where(t => t.TaskState == (short)TaskStateEnum.Waiting || t.TaskState == (short)TaskStateEnum.Reading)
+                    .Select(t => t.SignId).Where(id => !string.IsNullOrWhiteSpace(id)), StringComparer.OrdinalIgnoreCase);
+            var owners = Owners(target);
+            return owners.Count > 0 && owners.SetEquals(Owners(ai));
+        }
+
         static bool TryFuse(SailClient sail, SQLBuilder kit, FissionCohortEntity returning)
         {
             var ai = string.IsNullOrWhiteSpace(returning.ActivityInstanceId)
                 ? null
                 : sail.ManagerFactory.Activities.GetById(kit, returning.ActivityInstanceId);
-            if (ai == null)
+            if (ai == null || !Same(returning.State, CohortLive))
                 return false;
 
             var peers = sail.Storages.GetRequired<IFissionCohortStorage>()
@@ -954,7 +1076,7 @@ namespace sailflow.run
                            || peerAi.ActivityState == (short)ActivityStateEnum.Running
                            || peerAi.ActivityState == (short)ActivityStateEnum.Suspended
                            || peer.JoinHold == 1;
-                if (!CanAutoFuse(ai.ActivityId, peerAi.ActivityId, open))
+                if (!CanAutoFuse(ai.ActivityId, peerAi.ActivityId, open) || !Compatible(sail, kit, returning, ai, peer, peerAi))
                     continue;
                 FuseInto(sail, kit, returning, peer);
                 FreezePassed(sail, kit, peer);
@@ -966,7 +1088,7 @@ namespace sailflow.run
         static void FuseInto(SailClient sail, SQLBuilder kit, FissionCohortEntity from, FissionCohortEntity into)
         {
             var now = sail.Clock.Now;
-            var table = ResolveItemTable(sail, into.ProcessId);
+            var table = ResolveBatchTable(sail, kit, into.ProcessId, into.ProcessInstanceId);
             var itemStore = sail.Storages.GetRequired<IFissionItemStorage>();
             foreach (var item in ListCohortItems(sail, kit, from))
             {
@@ -974,15 +1096,19 @@ namespace sailflow.run
                 if (string.Equals(item.State, StateReturned, StringComparison.OrdinalIgnoreCase))
                     item.State = StateInPack;
                 item.UpdatedDateTime = now;
-                itemStore.Update(kit, item, table);
+                UpdateMember(sail, kit, into, item, table);
             }
 
             if (!string.IsNullOrWhiteSpace(from.ActivityInstanceId)
                 && !string.Equals(from.ActivityInstanceId, into.ActivityInstanceId, StringComparison.OrdinalIgnoreCase))
             {
                 var fromAi = sail.ManagerFactory.Activities.GetById(kit, from.ActivityInstanceId);
-                if (fromAi != null)
-                    CloseOpenTasks(sail, kit, fromAi, FlowCommandAmbient.Current);
+                if (fromAi != null && (fromAi.ActivityState == (short)ActivityStateEnum.Ready
+                    || fromAi.ActivityState == (short)ActivityStateEnum.Running))
+                {
+                    sail.ManagerFactory.Tasks.CloseAllOpenTasksOnActivity(kit, fromAi, FlowCommandAmbient.Current);
+                    sail.ManagerFactory.Activities.Cancel(kit, fromAi.ActivityInstanceId, FlowCommandAmbient.Current);
+                }
             }
 
             from.State = CohortJoined;
@@ -998,7 +1124,7 @@ namespace sailflow.run
 
         static void FreezePassed(SailClient sail, SQLBuilder kit, FissionCohortEntity cohort)
         {
-            var table = ResolveItemTable(sail, cohort.ProcessId);
+            var table = ResolveBatchTable(sail, kit, cohort.ProcessId, cohort.ProcessInstanceId);
             var store = sail.Storages.GetRequired<IFissionItemStorage>();
             var now = sail.Clock.Now;
             foreach (var item in ListCohortItems(sail, kit, cohort))
@@ -1008,7 +1134,7 @@ namespace sailflow.run
                     continue;
                 item.Frozen = 1;
                 item.UpdatedDateTime = now;
-                store.Update(kit, item, table);
+                UpdateMember(sail, kit, cohort, item, table);
             }
         }
 
@@ -1095,7 +1221,7 @@ namespace sailflow.run
         static void HoldCohort(SailClient sail, SQLBuilder kit, FissionCohortEntity cohort)
         {
             var now = sail.Clock.Now;
-            var table = ResolveItemTable(sail, cohort.ProcessId);
+            var table = ResolveBatchTable(sail, kit, cohort.ProcessId, cohort.ProcessInstanceId);
             var store = sail.Storages.GetRequired<IFissionItemStorage>();
             foreach (var item in ListCohortItems(sail, kit, cohort))
             {
@@ -1104,7 +1230,7 @@ namespace sailflow.run
                 item.State = StatePassedHold;
                 item.Frozen = 1;
                 item.UpdatedDateTime = now;
-                store.Update(kit, item, table);
+                UpdateMember(sail, kit, cohort, item, table);
             }
             cohort.JoinHold = 1;
             cohort.Direction = DirHold;
@@ -1112,15 +1238,16 @@ namespace sailflow.run
             sail.Storages.GetRequired<IFissionCohortStorage>().Update(kit, cohort);
         }
 
-        static void MoveCohortForward(SailClient sail, SQLBuilder kit, FissionCohortEntity cohort)
+        static void MoveCohortForward(SailClient sail, SQLBuilder kit, FissionCohortEntity cohort, FlowCommandContext context, ActivityInstanceEntity ai)
         {
             cohort.JoinHold = 0;
             cohort.Direction = DirForward;
             AttachOpenWorkItems(sail, kit, cohort);
             var now = sail.Clock.Now;
-            var table = ResolveItemTable(sail, cohort.ProcessId);
+            var table = ResolveBatchTable(sail, kit, cohort.ProcessId, cohort.ProcessInstanceId);
             var store = sail.Storages.GetRequired<IFissionItemStorage>();
             var policy = LoadPolicy(sail, kit, cohort.ProcessInstanceId);
+            var wave = new List<FissionItemEntity>();
             var released = string.Equals(policy.JoinPolicy, PolicyPartialRelease, StringComparison.OrdinalIgnoreCase)
                            || (policy.JoinReleased
                                && string.Equals(policy.JoinPolicy, PolicyThreshold, StringComparison.OrdinalIgnoreCase)
@@ -1129,18 +1256,21 @@ namespace sailflow.run
             {
                 if (IsTerminal(item.State))
                     continue;
+                if (released && !Same(item.State, StateReleased)) wave.Add(item);
                 item.State = released ? StateReleased : StateInPack;
                 item.Frozen = 0;
                 item.UpdatedDateTime = now;
-                store.Update(kit, item, table);
+                UpdateMember(sail, kit, cohort, item, table);
             }
+            FireItems(sail, kit, context, ai, cohort, StateReleased, Describe(wave, StateReleased, cohort));
             if (released)
                 SaveVar(sail, kit, sail.ManagerFactory.ProcessInstances.GetById(kit, cohort.ProcessInstanceId), VarJoinReleased, "1");
         }
 
         static void AttachOpenWorkItems(SailClient sail, SQLBuilder kit, FissionCohortEntity cohort)
         {
-            var open = FindNewestOpenWorkItem(sail, kit, cohort.ProcessInstanceId);
+            var open = FindOpenAiForCohort(sail, kit, cohort)
+                ?? FindNewestOpenWorkItem(sail, kit, cohort.ProcessInstanceId, unboundOnly: true);
             if (open == null)
                 return;
             if (string.IsNullOrWhiteSpace(open.FissionCohortId)
@@ -1159,27 +1289,12 @@ namespace sailflow.run
             var pi = sail.ManagerFactory.ProcessInstances.GetById(kit, processInstanceId);
             if (pi == null || pi.ProcessState != (short)ProcessStateEnum.Completed)
                 return;
-            var table = ResolveItemTable(sail, pi.ProcessId);
+            var table = ResolveBatchTable(sail, kit, pi.ProcessId, processInstanceId);
             var items = sail.Storages.GetRequired<IFissionItemStorage>().ListByProcessInstance(kit, processInstanceId, table);
             if (!items.Any(x => string.Equals(x.State, StateRejected, StringComparison.OrdinalIgnoreCase)))
                 return;
             result.FinishOutcome = FinishPartial;
-            try
-            {
-                sail.ManagerFactory.ProcessVariables.SaveVariable(kit, new ProcessVariableEntity
-                {
-                    ProcessInstanceId = processInstanceId,
-                    ProcessId = pi.ProcessId,
-                    BizPK = pi.BizPK,
-                    VariableScope = ProcessVariableScopeEnum.Process.ToString(),
-                    Name = FinishOutcomeVar,
-                    Value = FinishPartial
-                });
-            }
-            catch
-            {
-                // 变量写入失败不阻断办结
-            }
+            SaveVar(sail, kit, pi, FinishOutcomeVar, FinishPartial);
         }
 
         static FissionPlan BuildPlan(
@@ -1217,11 +1332,11 @@ namespace sailflow.run
                 if (named.TryGetValue(item.FissionItemId, out var decision))
                 {
                     verb = NormalizeVerb(decision.Verb, defaultVerb);
-                    target = decision.SendBackTargetActivityId;
+                    target = Same(verb, "SendBack") ? decision.SendBackTargetActivityId?.Trim() : null;
                 }
                 else if (unnamedHold)
                 {
-                    verb = "Hold";
+                    verb = context?.FissionUnnamedApprove == true ? "Approve" : "Hold";
                 }
                 else
                 {
@@ -1243,30 +1358,16 @@ namespace sailflow.run
                 group.Items.Add(item);
             }
 
-            var verbs = groups.Values.Select(g => g.Verb).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            var needsSplit = groups.Count > 1 || verbs.Any(v => string.Equals(v, "Hold", StringComparison.OrdinalIgnoreCase) && members.Count > groups.Values.First().Items.Count);
-            if (groups.Count == 1 && !string.Equals(groups.Values.First().Verb, "Hold", StringComparison.OrdinalIgnoreCase))
-                needsSplit = false;
-            if (groups.Count == 1 && string.Equals(groups.Values.First().Verb, "Hold", StringComparison.OrdinalIgnoreCase))
-                needsSplit = false;
-
             return new FissionPlan
             {
-                NeedsSplit = needsSplit,
+                NeedsSplit = groups.Count > 1,
                 DefaultVerb = defaultVerb,
                 Named = named,
                 Groups = groups.Values.ToList()
             };
         }
 
-        static bool HasMixedVerbs(IList<FissionItemDecision> decisions)
-        {
-            var verbs = decisions
-                .Select(d => NormalizeVerb(d.Verb, "Approve"))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
-            return verbs.Count > 1;
-        }
+        static bool Same(string x, string y) => string.Equals(x, y, StringComparison.OrdinalIgnoreCase);
 
         static string NormalizeVerb(string verb, string fallback)
         {
@@ -1296,6 +1397,7 @@ namespace sailflow.run
             var child = new FissionCohortEntity
             {
                 ParentId = parent.FissionCohortId,
+                BranchId = parent.BranchId,
                 ProcessInstanceId = parent.ProcessInstanceId,
                 ProcessId = parent.ProcessId,
                 Direction = string.Equals(group.Verb, "SendBack", StringComparison.OrdinalIgnoreCase) ? DirBackward : DirForward,
@@ -1319,7 +1421,7 @@ namespace sailflow.run
             string verb,
             DateTime now)
         {
-            var table = ResolveItemTable(sail, child.ProcessId);
+            var table = ResolveBatchTable(sail, kit, child.ProcessId, child.ProcessInstanceId);
             var store = sail.Storages.GetRequired<IFissionItemStorage>();
             foreach (var item in items)
             {
@@ -1328,7 +1430,7 @@ namespace sailflow.run
                 item.UpdatedDateTime = now;
                 if (string.Equals(verb, "Hold", StringComparison.OrdinalIgnoreCase))
                     item.State = StateInPack;
-                store.Update(kit, item, table);
+                UpdateMember(sail, kit, child, item, table);
             }
         }
 
@@ -1340,25 +1442,15 @@ namespace sailflow.run
             IList<FissionItemEntity> items)
         {
             var now = sail.Clock.Now;
-            var table = ResolveItemTable(sail, cohort.ProcessId);
+            var table = ResolveBatchTable(sail, kit, cohort.ProcessId, cohort.ProcessInstanceId);
             var store = sail.Storages.GetRequired<IFissionItemStorage>();
             foreach (var item in items)
             {
                 item.State = StateRejected;
                 item.Frozen = 1;
                 item.UpdatedDateTime = now;
-                store.Update(kit, item, table);
+                UpdateMember(sail, kit, cohort, item, table);
             }
-            WriteDecisions(
-                sail,
-                kit,
-                context,
-                cohort,
-                items.ToDictionary(
-                    x => x.FissionItemId,
-                    x => new FissionItemDecision { ItemId = x.FissionItemId, Verb = "Reject" },
-                    StringComparer.OrdinalIgnoreCase),
-                "Reject");
         }
 
         static void CloseCohort(
@@ -1375,14 +1467,7 @@ namespace sailflow.run
             if (ai != null)
             {
                 CloseOpenTasks(sail, kit, ai, FlowCommandAmbient.Current);
-                try
-                {
-                    sail.ManagerFactory.Activities.Complete(kit, ai.ActivityInstanceId, FlowCommandAmbient.Current);
-                }
-                catch
-                {
-                    // 已离开的活动忽略
-                }
+                sail.ManagerFactory.Activities.Complete(kit, ai.ActivityInstanceId, FlowCommandAmbient.Current);
             }
         }
 
@@ -1426,14 +1511,7 @@ namespace sailflow.run
             {
                 if (task.TaskState != (short)TaskStateEnum.Waiting && task.TaskState != (short)TaskStateEnum.Reading)
                     continue;
-                try
-                {
-                    sail.ManagerFactory.Tasks.Complete(kit, task.TaskId, context ?? new FlowCommandContext());
-                }
-                catch
-                {
-                    // 关闭失败不阻断裂变收口
-                }
+                sail.ManagerFactory.Tasks.Complete(kit, task.TaskId, context ?? new FlowCommandContext());
             }
         }
 
@@ -1443,13 +1521,12 @@ namespace sailflow.run
             FlowCommandContext context,
             FissionCohortEntity cohort,
             IDictionary<string, FissionItemDecision> named,
-            string defaultVerb)
+            string defaultVerb, IList<FissionItemEntity> assigned = null, string targetCohortId = null)
         {
-            if (!sail.Storages.TryGet<IFissionDecisionStorage>(out var store) || store == null)
-                return;
-            var table = sail.HotShard?.ResolveFissionDecisionTable(cohort.ProcessId);
+            var store = sail.Storages.GetRequired<IFissionDecisionStorage>();
+            var table = ResolveDecisionTable(sail, kit, cohort.ProcessId, cohort.ProcessInstanceId);
             var now = sail.Clock.Now;
-            var members = ListCohortItems(sail, kit, cohort);
+            var members = assigned ?? ListCohortItems(sail, kit, cohort);
             foreach (var item in members)
             {
                 if (!IsHandleable(item))
@@ -1461,7 +1538,8 @@ namespace sailflow.run
                     ProcessInstanceId = cohort.ProcessInstanceId,
                     FissionItemId = item.FissionItemId,
                     FissionCohortId = cohort.FissionCohortId,
-                    Verb = NormalizeVerb(decision?.Verb, defaultVerb),
+                    TargetCohortId = targetCohortId ?? cohort.FissionCohortId,
+                    Verb = decision == null && named.Count > 0 ? (context?.FissionUnnamedApprove == true ? "Approve" : "Hold") : NormalizeVerb(decision?.Verb, defaultVerb),
                     ActivityId = decision?.SendBackTargetActivityId,
                     Opinion = decision?.Opinion,
                     Generation = cohort.Generation,
@@ -1506,9 +1584,16 @@ namespace sailflow.run
                 ?.TaskId;
         }
 
-        static void ApplySendBackTarget(FlowCommandContext nested, string targetActivityId, FlowCommandContext original)
+        static void ApplySendBackTarget(SailClient sail, SQLBuilder kit, ActivityInstanceEntity ai, FlowCommandContext nested, string targetActivityId, FlowCommandContext original)
         {
             var people = CollectPerformers(original?.NextActivityPerformers, targetActivityId);
+            if (!string.IsNullOrWhiteSpace(targetActivityId) && people.Count == 0)
+            {
+                var previous = sail.ManagerFactory.Activities.GetPreviousActivityInstanceSimple(kit, ai, targetActivityId);
+                if (string.IsNullOrWhiteSpace(previous?.EndedUserId))
+                    throw new WorkflowException("未找到指定退回岗的历史办理人，请检查明细退回目标。");
+                people.Add(new Performer(previous.EndedUserId, previous.EndedUserName ?? previous.EndedUserId));
+            }
             if (!string.IsNullOrWhiteSpace(targetActivityId) && people.Count > 0)
             {
                 nested.NextPerformerType = NextPerformerIntTypeEnum.Specific;
@@ -1563,11 +1648,7 @@ namespace sailflow.run
         {
             var store = sail.Storages.GetRequired<IFissionCohortStorage>();
             if (!string.IsNullOrWhiteSpace(context?.CohortId))
-            {
-                var byCtx = store.GetById(kit, context.CohortId);
-                if (byCtx != null)
-                    return byCtx;
-            }
+                return store.GetById(kit, context.CohortId);
             if (!string.IsNullOrWhiteSpace(ai?.FissionCohortId))
                 return store.GetById(kit, ai.FissionCohortId);
             if (!string.IsNullOrWhiteSpace(ai?.ActivityInstanceId))
@@ -1578,9 +1659,11 @@ namespace sailflow.run
         static FissionCohortEntity ReloadCohort(SailClient sail, SQLBuilder kit, string cohortId)
             => sail.Storages.GetRequired<IFissionCohortStorage>().GetById(kit, cohortId);
 
-        static IList<FissionItemEntity> ListCohortItems(SailClient sail, SQLBuilder kit, FissionCohortEntity cohort)
+        public static IList<FissionItemEntity> ListCohortItems(SailClient sail, SQLBuilder kit, FissionCohortEntity cohort)
         {
-            var table = ResolveItemTable(sail, cohort.ProcessId);
+            var table = ResolveBatchTable(sail, kit, cohort.ProcessId, cohort.ProcessInstanceId);
+            if (!string.IsNullOrEmpty(cohort.BranchId))
+                return ScopeItems(sail, kit, cohort).Where(i => Same(i.FissionCohortId, cohort.FissionCohortId)).ToList();
             return sail.Storages.GetRequired<IFissionItemStorage>().ListByCohort(kit, cohort.FissionCohortId, table);
         }
 
@@ -1600,7 +1683,7 @@ namespace sailflow.run
         {
             var pi = sail.ManagerFactory.ProcessInstances.GetById(kit, processInstanceId);
             var liveItems = sail.Storages.GetRequired<IFissionItemStorage>()
-                .ListByProcessInstance(kit, processInstanceId, ResolveItemTable(sail, pi?.ProcessId));
+                .ListByProcessInstance(kit, processInstanceId, ResolveBatchTable(sail, kit, pi?.ProcessId, processInstanceId));
             return JoinLiveCountOf(liveItems);
         }
 
@@ -1608,7 +1691,7 @@ namespace sailflow.run
         {
             var pi = sail.ManagerFactory.ProcessInstances.GetById(kit, processInstanceId);
             var arrivedItems = sail.Storages.GetRequired<IFissionItemStorage>()
-                .ListByProcessInstance(kit, processInstanceId, ResolveItemTable(sail, pi?.ProcessId));
+                .ListByProcessInstance(kit, processInstanceId, ResolveBatchTable(sail, kit, pi?.ProcessId, processInstanceId));
             return ArrivedCountOf(arrivedItems);
         }
 
@@ -1622,14 +1705,6 @@ namespace sailflow.run
             cohort.ItemCount = ListCohortItems(sail, kit, cohort).Count(x => !IsTerminal(x.State));
             cohort.UpdatedDateTime = sail.Clock.Now;
             sail.Storages.GetRequired<IFissionCohortStorage>().Update(kit, cohort);
-        }
-
-        static bool CohortHasCompletedTask(SailClient sail, SQLBuilder kit, FissionCohortEntity cohort)
-        {
-            if (string.IsNullOrWhiteSpace(cohort.ActivityInstanceId))
-                return false;
-            var tasks = sail.ManagerFactory.Tasks.GetTaskListByActivity(kit, cohort.ProcessInstanceId, cohort.ActivityInstanceId);
-            return tasks.Any(t => t.TaskState == (short)TaskStateEnum.Completed);
         }
 
         static ActivityInstanceEntity FindFirstWorkItemAi(SailClient sail, SQLBuilder kit, string processInstanceId)
@@ -1648,7 +1723,7 @@ namespace sailflow.run
             SQLBuilder kit,
             string processInstanceId,
             string preferActivityId = null,
-            string excludeAi = null)
+            string excludeAi = null, bool unboundOnly = false)
         {
             var list = sail.Storages.GetRequired<IActivityInstanceStorage>()
                 .ListByProcessInstance(kit, processInstanceId)
@@ -1656,6 +1731,7 @@ namespace sailflow.run
                             && (a.ActivityState == (short)ActivityStateEnum.Ready
                                 || a.ActivityState == (short)ActivityStateEnum.Running
                                 || a.ActivityState == (short)ActivityStateEnum.Suspended)
+                            && (!unboundOnly || string.IsNullOrWhiteSpace(a.FissionCohortId))
                             && (string.IsNullOrWhiteSpace(excludeAi)
                                 || !string.Equals(a.ActivityInstanceId, excludeAi, StringComparison.OrdinalIgnoreCase)))
                 .ToList();
@@ -1679,6 +1755,35 @@ namespace sailflow.run
                 .FirstOrDefault();
         }
 
+        // 一个批次不可跨表。启用白名单前已纳入的批次始终原表读写。
+        public static string ResolveBatchTable(SailClient sail, SQLBuilder kit, string processId, string instanceId)
+        {
+            var router = sail.HotShard;
+            if (router?.IsSharded(processId) == true &&
+                sail.Storages.GetRequired<IFissionItemStorage>().ListByProcessInstance(kit, instanceId, router.DefaultFissionItemTable).Count > 0)
+                return router.DefaultFissionItemTable;
+            return ResolveItemTable(sail, processId);
+        }
+
+        public static string ResolveDecisionTable(SailClient sail, SQLBuilder kit, string processId, string instanceId)
+        {
+            var router = sail.HotShard;
+            if (router == null) return "sf_fission_decision";
+            return Same(ResolveBatchTable(sail, kit, processId, instanceId), router.DefaultFissionItemTable)
+                ? router.DefaultFissionDecisionTable : router.ResolveFissionDecisionTable(processId);
+        }
+
+        public static FissionItemEntity FindItem(SailClient sail, SQLBuilder kit, string itemId)
+        {
+            var store = sail.Storages.GetRequired<IFissionItemStorage>();
+            foreach (var table in sail.HotShard?.FissionItemLookupTables ?? new[] { "sf_fission_item" })
+            {
+                var item = store.GetById(kit, itemId, table);
+                if (item != null) return item;
+            }
+            return null;
+        }
+
         static string ResolveItemTable(SailClient sail, string processId)
             => sail.HotShard?.ResolveFissionItemTable(processId) ?? "sf_fission_item";
 
@@ -1687,10 +1792,16 @@ namespace sailflow.run
         static bool IsHandleable(FissionItemEntity item)
             => item != null && !IsTerminal(item.State) && !IsFrozenItem(item);
 
+        static int Limit(SailClient sail, SQLBuilder kit, string id, string key, int fallback)
+            => int.TryParse(GetVar(sail, kit, id, "sail.fissionMax" + key), out var value) ? value : fallback;
+
         static void SnapshotPolicy(SailClient sail, SQLBuilder kit, ProcessInstanceEntity pi, FlowCommandContext context)
         {
             if (pi == null)
                 return;
+            SaveVar(sail, kit, pi, "sail.fissionMaxGeneration", (context.FissionMaxGeneration ?? MaxGeneration).ToString());
+            SaveVar(sail, kit, pi, "sail.fissionMaxLive", (context.FissionMaxLiveCohorts ?? MaxLiveCohorts).ToString());
+            SaveVar(sail, kit, pi, "sail.fissionMaxItems", (context.FissionMaxItems ?? MaxItems).ToString());
             SaveVar(sail, kit, pi, VarJoinPolicy, NormalizePolicy(context?.FissionJoinPolicy, PolicyWaitAll));
             SaveVar(sail, kit, pi, VarThreshold, string.IsNullOrWhiteSpace(context?.FissionThreshold) ? "100%" : context.FissionThreshold.Trim());
             SaveVar(sail, kit, pi, VarLateItemArrival, NormalizeLate(context?.FissionLateItemArrival));
@@ -1754,34 +1865,16 @@ namespace sailflow.run
         {
             if (pi == null || string.IsNullOrWhiteSpace(name))
                 return;
-            try
+            sail.ManagerFactory.ProcessVariables.SaveVariable(kit, new ProcessVariableEntity
             {
-                sail.ManagerFactory.ProcessVariables.SaveVariable(kit, new ProcessVariableEntity
-                {
-                    ProcessInstanceId = pi.ProcessInstanceId,
-                    ProcessId = pi.ProcessId,
-                    BizPK = pi.BizPK,
-                    VariableScope = ProcessVariableScopeEnum.Process.ToString(),
-                    Name = name,
-                    Value = value
-                });
-            }
-            catch
-            {
-                // 变量写入失败不阻断裂变主路径
-            }
+                ProcessInstanceId = pi.ProcessInstanceId, ProcessId = pi.ProcessId, BizPK = pi.BizPK,
+                VariableScope = ProcessVariableScopeEnum.Process.ToString(), Name = name, Value = value
+            });
         }
 
         static string GetVar(SailClient sail, SQLBuilder kit, string processInstanceId, string name)
         {
-            try
-            {
-                return sail.ManagerFactory.ProcessVariables.GetVariableByProcess(kit, processInstanceId, name)?.Value;
-            }
-            catch
-            {
-                return null;
-            }
+            return sail.ManagerFactory.ProcessVariables.GetVariableByProcess(kit, processInstanceId, name)?.Value;
         }
 
         static bool HasPeerOpenOrHold(SailClient sail, SQLBuilder kit, FissionCohortEntity returning)
@@ -1806,13 +1899,13 @@ namespace sailflow.run
                            || peerAi.ActivityState == (short)ActivityStateEnum.Running
                            || peerAi.ActivityState == (short)ActivityStateEnum.Suspended
                            || peer.JoinHold == 1;
-                if (CanAutoFuse(ai.ActivityId, peerAi.ActivityId, open))
+                if (CanAutoFuse(ai.ActivityId, peerAi.ActivityId, open) && Compatible(sail, kit, returning, ai, peer, peerAi))
                     return true;
             }
             return false;
         }
 
-        static void CloseArrivingCohort(SailClient sail, SQLBuilder kit, ActivityInstanceEntity fromAi)
+        static void CloseArrivingCohort(SailClient sail, SQLBuilder kit, ActivityInstanceEntity fromAi, FlowCommandContext context)
         {
             var store = sail.Storages.GetRequired<IFissionCohortStorage>();
             FissionCohortEntity cohort = null;
@@ -1824,6 +1917,8 @@ namespace sailflow.run
                 cohort = store.GetByActivityInstance(kit, fromAi.ActivityInstanceId);
             if (cohort == null || !string.Equals(cohort.State, CohortLive, StringComparison.OrdinalIgnoreCase))
                 return;
+            if (Same(LoadPolicy(sail, kit, cohort.ProcessInstanceId).JoinPolicy, PolicyPartialRelease))
+                MoveCohortForward(sail, kit, cohort, context, fromAi);
             cohort.State = CohortJoined;
             cohort.JoinHold = 0;
             cohort.UpdatedDateTime = sail.Clock.Now;
@@ -1848,12 +1943,47 @@ namespace sailflow.run
                 .ListByProcessInstance(kit, processInstanceId)
                 .Any(c => string.Equals(c.State, CohortLive, StringComparison.OrdinalIgnoreCase));
 
+        static List<FissionChange> Describe(IEnumerable<FissionItemEntity> items, string verb,
+            FissionCohortEntity cohort, IDictionary<string, FissionItemDecision> named = null)
+            => items.Select(item =>
+            {
+                FissionItemDecision decision = null;
+                named?.TryGetValue(item.FissionItemId, out decision);
+                return new FissionChange
+                {
+                    ItemId = item.FissionItemId, ItemBizPK = item.ItemBizPK, Verb = verb,
+                    CohortId = cohort.FissionCohortId, Opinion = decision?.Opinion,
+                    TargetActivityId = decision?.SendBackTargetActivityId
+                };
+            }).ToList();
+
+        static void FireItems(SailClient sail, SQLBuilder kit, FlowCommandContext context,
+            ActivityInstanceEntity ai, FissionCohortEntity cohort, string verb, List<FissionChange> changes)
+        {
+            if (sail.CapabilityDispatcher == null || changes.Count == 0) return;
+            EventFireTypeEnum evt;
+            switch (verb)
+            {
+                case "Approve": evt = EventFireTypeEnum.OnItemConsent; break;
+                case "SendBack": evt = EventFireTypeEnum.OnItemBackToModify; break;
+                case "Reject": evt = EventFireTypeEnum.OnItemRejected; break;
+                case "Released": evt = EventFireTypeEnum.OnItemReleased; break;
+                default: return;
+            }
+            var hook = FlowCapabilityPipeline.BuildHookContext(sail, kit, context, cohort.ProcessInstanceId,
+                ai, context?.TaskId, evt, context?.CommandOperation ?? FlowOperation.Run);
+            hook.CohortId = cohort.FissionCohortId;
+            hook.ItemIds = string.Join(",", changes.Select(x => x.ItemId));
+            hook.FissionChanges = changes;
+            FlowCapabilityPipeline.AfterSuccess(sail, kit, hook, evt);
+        }
+
         static void FireSplitHook(
             SailClient sail,
             SQLBuilder kit,
             FlowCommandContext context,
             ActivityInstanceEntity ai,
-            FissionCohortEntity parent)
+            FissionCohortEntity parent, FissionPackProgress before, List<FissionChange> changes)
         {
             if (sail?.CapabilityDispatcher == null)
                 return;
@@ -1867,6 +1997,10 @@ namespace sailflow.run
                 EventFireTypeEnum.OnFissionSplit,
                 context?.CommandOperation ?? FlowOperation.Run);
             FillHookProgress(sail, kit, hookCtx, parent);
+            hookCtx.ItemIds = string.Join(",", changes.Select(x => x.ItemId));
+            hookCtx.FissionBeforeLiveCount = before.LiveCount;
+            hookCtx.FissionBeforeCohortCount = before.LiveCohortCount;
+            hookCtx.FissionChanges = changes;
             FlowCapabilityPipeline.AfterSuccess(sail, kit, hookCtx, EventFireTypeEnum.OnFissionSplit);
         }
 
@@ -1878,6 +2012,7 @@ namespace sailflow.run
             if (!IsFissionInstance(sail, kit, ctx.ProcessInstanceId))
                 return;
             var progress = QueryPack(sail, kit, ctx.ProcessInstanceId);
+            ctx.FissionRejectedCount = progress.RejectedCount;
             ctx.FissionLiveCount = progress.LiveCount;
             ctx.FissionArrivedCount = progress.ArrivedCount;
             ctx.FissionLiveCohortCount = progress.LiveCohortCount;

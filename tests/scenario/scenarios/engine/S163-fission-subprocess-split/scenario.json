@@ -1,0 +1,100 @@
+{
+  "id": "S163-fission-subprocess-split",
+  "suite": "engine",
+  "title": "裂变回归 subprocess-split",
+  "mapsTo": "专题测试 S20/S21",
+  "tags": [
+    "fission",
+    "subprocess-split",
+    "domain"
+  ],
+  "description": "子结束回转父收尾时，空角色办理人回落为子办结人（对照 S21 修复）。",
+  "process": {
+    "processId": "b1e0e001-5eed-4000-8000-000000000020",
+    "version": "1",
+    "ref": "../S20-nested-subprocess/process.bpmn.xml"
+  },
+  "seed": {
+    "actors": {
+      "applicant": {
+        "userId": "u-app",
+        "userName": "甲"
+      },
+      "parentIn": {
+        "userId": "u-pin",
+        "userName": "父受理"
+      },
+      "subCheck": {
+        "userId": "u-chk",
+        "userName": "合规检查"
+      }
+    },
+    "businessKey": "S163"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": {
+        "assignee": "parentIn",
+        "fissionItems": [
+          {
+            "itemBizPK": "L1"
+          },
+          {
+            "itemBizPK": "L2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "parentIn",
+      "args": {
+        "nextAssignee": "subCheck"
+      },
+      "note": "进入嵌套子流程"
+    },
+    {
+      "id": "s3",
+      "verb": "approve",
+      "actor": "subCheck",
+      "note": "子结束 → 父收尾待办回落办结人",
+      "args": {
+        "itemDecisions": [
+          {
+            "itemBizPK": "L1",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L2",
+            "verb": "Reject"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "verb": "approve",
+      "actor": "subCheck",
+      "note": "办结父收尾"
+    }
+  ],
+  "expect": {
+    "processInstance": {
+      "status": "completed"
+    },
+    "openTasks": {
+      "count": 0
+    },
+    "logContains": [
+      "fission:L2=Rejected",
+      "finish:Partial"
+    ]
+  },
+  "options": {
+    "keepOnFailure": true
+  }
+}

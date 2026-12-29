@@ -11,6 +11,8 @@ using sailflow.utils;
 
 namespace sailflow.demo.miniapi.Endpoints;
 
+public sealed record IndependentPack(string PackId, List<string> ItemKeys);
+
 public static class DemoEndpoints
 {
     /// <summary>与 fixtures/demo-linear.bpmn 对应的逻辑 ProcessId（Guid）。</summary>
@@ -171,6 +173,29 @@ public static class DemoEndpoints
 
             var exec = run.Start();
             return ToExecResult(exec);
+        });
+
+        // 裂变专题选项 B：行级独立实例。宿主保存批次与各实例的映射，可单独重试失败行。
+        api.MapPost("/runtime/independent-items", (IndependentPack body, HttpRequest request,
+            IWorkflowService wf, SailClient client, IOptions<DemoHostOptions> opts) =>
+        {
+            if (string.IsNullOrWhiteSpace(body.PackId) || body.ItemKeys is not { Count: > 0 and <= 200 }
+                || body.ItemKeys.Any(string.IsNullOrWhiteSpace)
+                || body.ItemKeys.Select(k => k.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() != body.ItemKeys.Count)
+                return Results.BadRequest("请提供批次号及 1 至 200 个唯一行主键。");
+            var user = ResolveUser(request, null, null, opts.Value);
+            var results = new List<object>();
+            foreach (var key in body.ItemKeys.Select(k => k.Trim()))
+            {
+                var builder = client.CreateRunBuilder(user.UserId, user.UserName)
+                    .UseProcess(DemoLinearProcessId, "1")
+                    .UseBiz(key, "miniapi-independent", bizName: body.PackId);
+                var first = ResolveFirstHopPerformers(wf, DemoLinearProcessId, "1", user.UserId, user.UserName);
+                if (first != null) builder.NextStep(first);
+                var exec = builder.Start();
+                results.Add(new { itemBizPK = key, exec.ProcessInstanceIdStarted, exec.Status, exec.Message });
+            }
+            return Results.Ok(new { body.PackId, items = results });
         });
 
         api.MapGet("/runtime/tasks", (

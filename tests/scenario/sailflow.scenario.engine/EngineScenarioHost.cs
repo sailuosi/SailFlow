@@ -816,6 +816,12 @@ public partial class EngineScenarioHost : IScenarioHost
             .UseBiz(bizPk, "scenario", bizName: "scenario")
             .NextStep(performers);
         ApplyConditions(builder, step, ctx);
+        if (IsTruthyArg(step, "fissionHotShard"))
+        {
+            Client.useDataLifecycle(o => o.HotShardProcessIds.Add(processId));
+            Client.useHotShard(new sailflow.data.HotShard.LifecycleHotShardRouter(Client));
+            sailflow.data.HotShard.HotShardTableEnsurer.EnsureAll(Client);
+        }
         ApplyFissionStart(builder.Build(), step);
 
         var exec = builder.Start();
@@ -976,6 +982,22 @@ public partial class EngineScenarioHost : IScenarioHost
         var exec = Client.CreateRunBuilder(command).Run();
         EnsureSuccess(exec, "approve");
         DumpFission(ctx);
+        if (IsTruthyArg(step, "fissionArchive"))
+        {
+            var service = new sailflow.data.Lifecycle.ProcessArchiveService(Client);
+            var instance = Wf.GetProcessInstance(ctx.ProcessInstanceId!);
+            if (!service.ArchiveOne(ctx.ProcessInstanceId!)) throw new InvalidOperationException("Archive failed");
+            using var kit = Client.UseRunSQL();
+            var year = instance.EndedDateTime.Value.Year;
+            var table = Client.DataLifecycleOptions.FormatHistTableName("fission_item", year);
+            var items = Client.Storages.GetRequired<sailflow.storage.IFissionItemStorage>()
+                .ListByProcessInstance(kit, ctx.ProcessInstanceId!, table);
+            var decisions = Client.Storages.GetRequired<sailflow.storage.IFissionDecisionStorage>().ListByProcessInstance(
+                kit, ctx.ProcessInstanceId!, Client.DataLifecycleOptions.FormatHistTableName("fission_decision", year));
+            var hot = Client.Storages.GetRequired<sailflow.storage.IFissionItemStorage>().ListByProcessInstance(
+                kit, ctx.ProcessInstanceId!, Client.HotShard.ResolveFissionItemTable(instance.ProcessId));
+            ctx.LogLines.Add($"archive:items={items.Count}:decisions={decisions.Count}:hot={hot.Count}");
+        }
     }
 
     void ExecuteSignForward(ScenarioStep step, ScenarioActor actor, RunContext ctx)
@@ -1145,6 +1167,7 @@ public partial class EngineScenarioHost : IScenarioHost
         var command = BuildCompletedTaskCommand(actor, ctx);
         var exec = Client.CreateRunBuilder(command).Withdraw();
         EnsureSuccess(exec, "withdraw");
+        DumpFission(ctx);
     }
 
     void ExecuteJump(ScenarioStep step, ScenarioActor actor, RunContext ctx)
@@ -2265,6 +2288,8 @@ public partial class EngineScenarioHost : IScenarioHost
     {
         if (IsTruthyArg(step, "fissionRequired"))
             command.FissionRequired = true;
+        if (int.TryParse(TryGetArg(step, "fissionMaxGeneration"), out var limit))
+            command.FissionMaxGeneration = limit;
         command.FissionJoinPolicy = TryGetArg(step, "fissionJoinPolicy");
         command.FissionThreshold = TryGetArg(step, "fissionThreshold");
         command.FissionLateItemArrival = TryGetArg(step, "fissionLateItemArrival");
@@ -2294,6 +2319,7 @@ public partial class EngineScenarioHost : IScenarioHost
 
     static void ApplyItemDecisions(FlowCommandContext command, ScenarioStep step)
     {
+        command.CohortId = TryGetArg(step, "cohortId");
         if (step.Args is null || !step.Args.TryGetValue("itemDecisions", out var el)
             || el.ValueKind != System.Text.Json.JsonValueKind.Array)
             return;
@@ -2323,22 +2349,38 @@ public partial class EngineScenarioHost : IScenarioHost
             return;
         try
         {
-            var kit = Client.UseRunSQL();
+            using var kit = Client.UseRunSQL();
             var pi = Wf.GetProcessInstance(ctx.ProcessInstanceId!);
-            var table = Client.HotShard?.ResolveFissionItemTable(pi?.ProcessId) ?? "sf_fission_item";
+            var table = sailflow.run.FissionRuntime.ResolveBatchTable(Client, kit, pi?.ProcessId, ctx.ProcessInstanceId!);
+            if (Client.HotShard?.IsSharded(pi?.ProcessId) == true)
+                ctx.LogLines.Add("shard:" + table);
             var dumpSeq = ctx.LogLines.Count(x => x.StartsWith("fissionProgress:", StringComparison.OrdinalIgnoreCase)) + 1;
             foreach (var item in store.ListByProcessInstance(kit, ctx.ProcessInstanceId!, table)
                          .OrderBy(x => x.ItemBizPK, StringComparer.OrdinalIgnoreCase))
             {
                 ctx.LogLines.Add($"fission:{item.ItemBizPK}={item.State}:frozen={item.Frozen ?? 0}:dump={dumpSeq}");
             }
+            if (Client.Storages.TryGet<sailflow.storage.IFissionDecisionStorage>(out var history))
+            {
+                var keys = store.ListByProcessInstance(kit, ctx.ProcessInstanceId!, table)
+                    .ToDictionary(x => x.FissionItemId, x => x.ItemBizPK, StringComparer.OrdinalIgnoreCase);
+                foreach (var decision in history.ListByProcessInstance(kit, ctx.ProcessInstanceId!, Client.HotShard?.ResolveFissionDecisionTable(pi?.ProcessId)))
+                {
+                    ctx.LogLines.Add($"decision:{keys[decision.FissionItemId]}={decision.Verb}");
+                    if (!string.IsNullOrEmpty(decision.TargetCohortId) && !string.Equals(decision.TargetCohortId, decision.FissionCohortId, StringComparison.OrdinalIgnoreCase))
+                        ctx.LogLines.Add($"reassigned:{keys[decision.FissionItemId]}={decision.Verb}");
+                }
+            }
             var progress = sailflow.run.FissionRuntime.QueryPack(Client, kit, ctx.ProcessInstanceId!);
+            if (!string.IsNullOrEmpty(progress.FinishOutcome))
+                ctx.LogLines.Add($"finish:{progress.FinishOutcome}");
             ctx.LogLines.Add(
                 $"fissionProgress:live={progress.LiveCount}:arrived={progress.ArrivedCount}:released={progress.ReleasedCount}:returned={progress.ReturnedCount}:rejected={progress.RejectedCount}:cohorts={progress.LiveCohortCount}:gen={progress.MaxGeneration}:policy={progress.JoinPolicy}:dump={dumpSeq}");
         }
-        catch
+        catch (Exception error)
         {
-            // 未建表的旧库忽略
+            if (ctx.Package.Tags.Contains("fission")) throw;
+            ctx.LogLines.Add("fission unavailable: " + error.Message);
         }
     }
 

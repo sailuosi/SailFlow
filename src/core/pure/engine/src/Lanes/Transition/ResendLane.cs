@@ -56,6 +56,8 @@ namespace sailflow.lanes
         {
             if (!FissionRuntime.TryGateHandle(Sail, Kit, Context, ctx.RunningActivityInstance, result))
                 return;
+            if (FissionRuntime.TrySplitAndHandle(Sail, Kit, Context, ctx.RunningActivityInstance, "Resend", result))
+                return;
             ExecuteRuntimeAndCopyResult(ctx, result);
             FissionRuntime.AfterResend(Sail, Kit, Context, ctx.RunningActivityInstance, result);
         }

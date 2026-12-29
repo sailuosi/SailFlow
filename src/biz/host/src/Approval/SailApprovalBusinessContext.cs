@@ -28,6 +28,9 @@ public class SailApprovalBusinessContext
     /// <summary>Handler 可挂业务实体等。</summary>
     public object? Data { get; set; }
 
+    public FissionChange? Item { get; set; }
+    public int? FissionLiveCount { get; set; }
+    public int? FissionRejectedCount { get; set; }
     public string? ButtonId { get; set; }
 
     /// <summary>触发终态的引擎事件（可选）。</summary>
@@ -57,6 +60,10 @@ public class SailApprovalBusinessContext
     public IList<FissionItemInput>? FissionItems { get; set; }
 
     /// <summary>流程要求发起必须带明细。</summary>
+    public bool? FissionEnabled { get; set; }
+    public int? FissionMaxItems { get; set; }
+    public int? FissionMaxLiveCohorts { get; set; }
+    public int? FissionMaxGeneration { get; set; }
     public bool FissionRequired { get; set; }
 
     /// <summary>裂变汇聚策略。空则引擎按 WaitAll。</summary>
@@ -88,6 +95,10 @@ public class SailApprovalBusinessContext
             Conditions = Conditions.Count > 0 ? new Dictionary<string, string>(Conditions) : null,
             NextActivityPerformers = NextActivityPerformers,
             FissionItems = FissionItems,
+            FissionEnabled = FissionEnabled,
+            FissionMaxItems = FissionMaxItems,
+            FissionMaxLiveCohorts = FissionMaxLiveCohorts,
+            FissionMaxGeneration = FissionMaxGeneration,
             FissionRequired = FissionRequired,
             FissionJoinPolicy = FissionJoinPolicy,
             FissionThreshold = FissionThreshold,

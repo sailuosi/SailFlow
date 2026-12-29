@@ -26,6 +26,7 @@ export const PALETTE_ENTRIES: PaletteEntry[] = [
     label: '排他网关',
     type: 'bpmn:ExclusiveGateway',
   },
+  { key: 'create.fission-join', group: 'create', label: '裂变汇聚', type: 'sf:FissionJoin' },
   { key: 'create.task', group: 'create', label: '任务', type: 'bpmn:Task' },
   {
     key: 'create.subprocess-expanded',

@@ -348,6 +348,11 @@ namespace sailflow.events
 
         /// <summary>裂变拆群完成。同一办理事务内点火。</summary>
         OnFissionSplit = 72,
+        OnItemConsent = 73,
+        OnItemBackToModify = 74,
+        OnItemRejected = 75,
+        OnItemReleased = 76,
+
 
         /// <summary>
         /// Service 自管事务 <c>commit</c> 成功之后（AfterCommit）。

@@ -572,6 +572,11 @@ namespace sailflow.run{
                     activityResource.Context,
                     Kit);
 
+                if (nodeExecutedResult.Status == NodeAutoExecutedStatus.Successed
+                    || nodeExecutedResult.Status == NodeAutoExecutedStatus.WaitingForOthersJoin)
+                    if (!FissionRuntime.ReachGateway(Sail, Kit, fromActivityInstance, gatewayNodeMediator.GatewayActivityInstance,
+                        comp.Activity.GatewayDetail?.DirectionType is GatewayDirectionEnum.AndJoin or GatewayDirectionEnum.OrJoin or GatewayDirectionEnum.AndJoinMI,
+                        nodeExecutedResult.Status == NodeAutoExecutedStatus.Successed, activityResource.Context)) return;
                 if (nodeExecutedResult.Status == NodeAutoExecutedStatus.Successed)
                 {
                     // 继续遍历后续子节点

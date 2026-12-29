@@ -23,6 +23,10 @@ public interface ISailApprovalBusiness
     void OnStarted(SailApprovalBusinessContext ctx);
 
     /// <summary>同意/继续办理节点回调。</summary>
+    void OnItemConsent(SailApprovalBusinessContext ctx) { }
+    void OnItemBackToModify(SailApprovalBusinessContext ctx) { }
+    void OnItemRejected(SailApprovalBusinessContext ctx) { }
+    void OnItemReleased(SailApprovalBusinessContext ctx) { }
     void OnConsent(SailApprovalBusinessContext ctx);
     /// <summary>退回修改回调。</summary>
     void OnBackToModify(SailApprovalBusinessContext ctx);

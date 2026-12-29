@@ -10,6 +10,16 @@ namespace sailflow.data.Storage;
 /// <summary>默认 <see cref="IFissionCohortStorage"/>。</summary>
 public class DefaultFissionCohortStorage : IFissionCohortStorage
 {
+    public virtual void LockBatch(SQLBuilder kit, string processInstanceId, DateTime now)
+    {
+        var clip = kit.useClip();
+        clip.setTable<FissionCohortEntity>(out var row)
+            .set(() => row.UpdatedDateTime, now)
+            .where(() => row.ProcessInstanceId, processInstanceId)
+            .whereIsNull(() => row.ParentId);
+        clip.doUpdate();
+    }
+
     public virtual FissionCohortEntity GetById(SQLBuilder kit, string cohortId)
     {
         if (kit == null)

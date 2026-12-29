@@ -435,6 +435,9 @@ export function createVueModelingBridge(store: DiagramStore) {
             k === 'code' ||
             k === 'url' ||
             k === 'version' ||
+            k === 'fissionEnabled' ||
+            k === 'fissionJoin' ||
+            k === 'unnamedDefault' ||
             k === 'bizStage' ||
             k === 'bizState' ||
             k === 'bizCode'

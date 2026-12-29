@@ -23,6 +23,8 @@ public sealed class ScenarioDebugCaptureHook : FlowHookBase
         var expected = $"操作 {ctx.Operation} · 节点 {NullDash(ctx.ActivityCode)} ({NullDash(ctx.ActivityId)})";
         var actual =
             $"实例 {NullDash(ctx.ProcessInstanceId)} · 待办 {NullDash(ctx.TaskId)} · 办理人 {NullDash(ctx.SignName)} ({NullDash(ctx.SignId)}) · 流程 {NullDash(ctx.ProcessCode)}/{NullDash(ctx.Version)}";
+        if (ctx.FissionChanges != null)
+            actual += $" fissionHook:{ctx.EventType}:items={ctx.FissionChanges.Count}:kit={ctx.Kit != null}";
         _log.AddTrace(path, expected, actual);
     }
 
@@ -80,6 +82,11 @@ public static class ScenarioDebugCaptureExtensions
         EventFireTypeEnum.OnProcessResent,
         EventFireTypeEnum.OnProcessRevised,
         EventFireTypeEnum.OnProcessReversed,
+        EventFireTypeEnum.OnItemConsent,
+        EventFireTypeEnum.OnItemBackToModify,
+        EventFireTypeEnum.OnItemRejected,
+        EventFireTypeEnum.OnItemReleased,
+        EventFireTypeEnum.OnFissionSplit,
         EventFireTypeEnum.OnProcessClosed,
         EventFireTypeEnum.OnProcessJumped,
         EventFireTypeEnum.OnProcessSignForwarded,

@@ -70,6 +70,14 @@ export function buildCreateElements(
   }
   let rootId = state.rootId ?? 'Process_1';
   const position = payload.position;
+  if (payload.type === 'sf:FissionJoin') {
+    const result = buildCreateElements(state, { ...payload, type: 'bpmn:ExclusiveGateway' });
+    const gateway = result.elements[result.selection[0]!]!;
+    gateway.name = '裂变汇聚';
+    gateway.opaqueAttrs = { 'sf:fissionJoin': 'true' };
+    gateway.businessObject.fissionJoin = 'true';
+    return result;
+  }
 
   if (payload.type === 'bpmn:Participant') {
     const rootEl = elements[rootId];

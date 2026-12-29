@@ -37,6 +37,7 @@ namespace sailflow.run{
             WfExecutedResult result = base.WfExecutedResult;
             result.ProcessInstanceIdStarted = processInstance.ProcessInstanceId;
             result.Status = WfExecutedStatus.Success;
+            FissionRuntime.BindStart(Sail, kit, base.CmdContext, result);
         }
     }
 }

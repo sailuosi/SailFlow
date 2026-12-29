@@ -41,7 +41,15 @@ namespace sailflow.xml
             //var incomingCount = gatewayNode.SelectNodes(XPDLDefinition.BPMN_StrXmlPath_Incoming, base.XMLNamespaceManager).Count;
             //var outgoingCount = gatewayNode.SelectNodes(XPDLDefinition.BPMN_StrXmlPath_Outgoing, base.XMLNamespaceManager).Count;
 
-            if (incomingCount == 1
+            if (bool.TryParse(XMLHelper.GetXmlAttribute(gatewayNode, "sf:fissionJoin"), out var fissionJoin) && fissionJoin)
+            {
+                if (incomingCount != 1 || outgoingCount != 1)
+                    throw new WfXpdlException("裂变汇聚必须有一条入边和一条出边。");
+                // 明细在前一岗等齐后，仅一条令牌经过图元。仍记录实际过图连线。
+                gatewayDetail.SplitJoinType = GatewaySplitJoinTypeEnum.Split;
+                gatewayDetail.DirectionType = GatewayDirectionEnum.XOrSplit;
+            }
+            else if (incomingCount == 1
                 && outgoingCount > 1)
             {
                 //Split 

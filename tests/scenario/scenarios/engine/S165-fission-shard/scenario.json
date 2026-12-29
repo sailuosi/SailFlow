@@ -1,0 +1,85 @@
+{
+  "id": "S165-fission-shard",
+  "suite": "engine",
+  "title": "裂变回归 shard",
+  "mapsTo": "专题-裂变模式 D2",
+  "tags": [
+    "fission",
+    "shard",
+    "extended"
+  ],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-000000000165",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": {
+        "userId": "u-app",
+        "userName": "甲"
+      },
+      "approver": {
+        "userId": "u-apr",
+        "userName": "乙"
+      }
+    },
+    "businessKey": "S165"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": {
+        "assignee": "approver",
+        "fissionItems": [
+          {
+            "itemBizPK": "L1"
+          },
+          {
+            "itemBizPK": "L2"
+          },
+          {
+            "itemBizPK": "L3"
+          }
+        ],
+        "fissionHotShard": true
+      }
+    },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "approver",
+      "args": {
+        "itemDecisions": [
+          {
+            "itemBizPK": "L1",
+            "verb": "Approve"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "verb": "approve",
+      "actor": "approver"
+    }
+  ],
+  "expect": {
+    "processInstance": {
+      "status": "completed"
+    },
+    "openTasks": {
+      "count": 0
+    },
+    "logContains": [
+      "shard:sf_fission_item__",
+      "fission:L1=PassedHold",
+      "fission:L2=InPack"
+    ]
+  },
+  "options": {
+    "keepOnFailure": true
+  }
+}

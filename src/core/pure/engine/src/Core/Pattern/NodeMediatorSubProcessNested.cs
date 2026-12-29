@@ -226,6 +226,7 @@ namespace sailflow.run{
             WfExecutedResult startedResult = WfExecutedResult.Default();
 
             var toActivityInstance = CreateActivityInstanceObject(toActivity, processInstance, activityResource.Context);
+            toActivityInstance.FissionCohortId = fromActivityInstance?.FissionCohortId;
             toActivityInstance.ActivityState = (short)ActivityStateEnum.Ready;
             if (performer != null)
             {
@@ -278,6 +279,7 @@ namespace sailflow.run{
                 performerList = activityResource.NextActivityPerformers[toActivity.ActivityId];
             }
 
+            FissionRuntime.PrepareChild(Sail, kit, toActivityInstance, subContext);
             var runtimeInstance = Sail.RuntimeFactory.CreateRuntimeInstanceStartupSub(subContext,
                 processInstance,
                 subProcessNode,

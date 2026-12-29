@@ -13,13 +13,17 @@ namespace sailflow.data.Lifecycle
         public static readonly HistTableSpec TransitionInstance = Spec<TrackEntity>("track");
         public static readonly HistTableSpec ProcessVariable = Spec<ProcessVariableEntity>("proc_variable");
 
+        public static readonly HistTableSpec FissionCohort = Spec<FissionCohortEntity>("fission_cohort");
+        public static readonly HistTableSpec FissionItem = Spec<FissionItemEntity>("fission_item");
+        public static readonly HistTableSpec FissionDecision = Spec<FissionDecisionEntity>("fission_decision");
+
         public static readonly HistTableSpec[] Closure =
         {
             ProcessInstance,
             ActivityInstance,
             Task,
             TransitionInstance,
-            ProcessVariable
+            ProcessVariable, FissionCohort, FissionItem, FissionDecision
         };
 
         private static HistTableSpec Spec<TEntity>(string logicalBase) where TEntity : class

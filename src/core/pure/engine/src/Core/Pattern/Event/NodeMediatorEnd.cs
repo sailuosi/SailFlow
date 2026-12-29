@@ -66,6 +66,7 @@ namespace sailflow.run{
                 kit,
                 processInstance.ProcessInstanceId);
 
+            FissionRuntime.ReturnFromChild(Sail, kit, context, processInstance);
             //继续下一步
             var runAppResult = WfExecutedResult.Default();
             var runtimeInstance = Sail.RuntimeFactory.CreateRuntimeInstanceAppRunning(context, kit, ref runAppResult);
@@ -78,6 +79,7 @@ namespace sailflow.run{
             runAppResult = runtimeInstance.WfExecutedResult;
             if (runAppResult.Status == WfExecutedStatus.Success)
             {
+                FissionRuntime.BindNextParentTask(Sail, kit, context);
                 var hookCtx = FlowCapabilityPipeline.BuildHookContext(
                     Sail, kit, context,
                     runtimeInstance.ProcessInstanceId,

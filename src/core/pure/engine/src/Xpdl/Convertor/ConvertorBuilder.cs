@@ -204,6 +204,10 @@ namespace sailflow.xml
             mActivityEntity.ActivityCode = XMLHelper.GetXmlAttribute(XMLNode, "sf:code");
             mActivityEntity.ActivityUrl = XMLHelper.GetXmlAttribute(XMLNode, "sf:url");
 
+            if (bool.TryParse(XMLHelper.GetXmlAttribute(XMLNode, "sf:fissionEnabled"), out var allowItems))
+                mActivityEntity.FissionEnabled = allowItems;
+            mActivityEntity.FissionJoin = bool.TryParse(XMLHelper.GetXmlAttribute(XMLNode, "sf:fissionJoin"), out var join) && join;
+            mActivityEntity.UnnamedDefault = XMLHelper.GetXmlAttribute(XMLNode, "sf:unnamedDefault");
             mActivityEntity.BizStage = XMLHelper.GetXmlAttribute(XMLNode, "sf:bizStage");
             var bizStateRaw = XMLHelper.GetXmlAttribute(XMLNode, "sf:bizState");
             if (!string.IsNullOrWhiteSpace(bizStateRaw) && int.TryParse(bizStateRaw, out var bizState))

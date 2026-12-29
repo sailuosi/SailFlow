@@ -44,6 +44,28 @@ namespace sailflow.lanes
         protected override bool TryLoadContext(out TransitionLaneContext ctx, ref WfExecutedResult result)
         {
             ctx = null!;
+            var task = string.IsNullOrWhiteSpace(Context.TaskId) ? null : Sail.ManagerFactory.Tasks.GetTaskView(Kit, Context.TaskId);
+            if (task != null && task.TaskState == (short)TaskStateEnum.Completed)
+            {
+                var original = FissionRuntime.OriginalTask(Sail, Kit, task.ProcessInstanceId, Context.TaskId);
+                if (!string.Equals(original, Context.TaskId, StringComparison.OrdinalIgnoreCase))
+                {
+                    Context.TaskId = original;
+                    task = Sail.ManagerFactory.Tasks.GetTaskView(Kit, original);
+                }
+            }
+            if (task != null && task.TaskState == (short)TaskStateEnum.Completed &&
+                FissionRuntime.HasSplit(Sail, Kit, task.ProcessInstanceId, Context.TaskId))
+            {
+                if (!TaskOwnershipGuard.TryAllowMineOrAdmin(Sail, task, Context.UserId, Context.AdminOps,
+                    result, "WithdrawNotMine", "仅原办理人可撤回裂变。")) return false;
+                ctx = new TransitionLaneContext
+                {
+                    ProcessInstanceId = task.ProcessInstanceId, TaskId = Context.TaskId,
+                    RunningActivityInstance = Sail.ManagerFactory.Activities.GetById(Kit, task.ActivityInstanceId)
+                };
+                return true;
+            }
             var runtime = Sail.RuntimeFactory.CreateRuntimeInstanceWithdraw(Context, Kit, ref result);
             if (result.Status == WfExecutedStatus.Exception || runtime == null)
                 return false;
@@ -77,8 +99,14 @@ namespace sailflow.lanes
         /// </summary>
         protected override void ExecuteCore(TransitionLaneContext ctx, WfExecutedResult result)
         {
+            if (ctx.Runtime == null)
+            {
+                FissionRuntime.WithdrawSplit(Sail, Kit, Context, ctx.RunningActivityInstance, result);
+                return;
+            }
             ExecuteRuntimeAndCopyResult(ctx, result);
-            FissionRuntime.AfterWithdraw(Sail, Kit, Context, result);
+            if (result.Status == WfExecutedStatus.Success)
+                FissionRuntime.AfterUniformWithdraw(Sail, Kit, ctx.RunningActivityInstance);
         }
 
         /// <summary>

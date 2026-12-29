@@ -16,6 +16,15 @@
         "type": "String"
       },
       {
+        "name": "fissionEnabled", "isAttr": true, "type": "String"
+      },
+      {
+        "name": "fissionJoin", "isAttr": true, "type": "String"
+      },
+      {
+        "name": "unnamedDefault", "isAttr": true, "type": "String"
+      },
+      {
         "name": "bizStage",
         "isAttr": true,
         "type": "String"

@@ -21,6 +21,17 @@
         <el-checkbox v-model="model.fissionRequired" :disabled="!model.fissionEnabled">
           发起必须带明细列表
         </el-checkbox>
+        <div v-if="model.fissionEnabled">
+          <p>单批条数 <el-input-number v-model="model.fissionMaxItems" :min="1" :precision="0" /></p>
+          <p>活群上限 <el-input-number v-model="model.fissionMaxLiveCohorts" :min="1" :precision="0" /></p>
+          <p>裂变代数 <el-input-number v-model="model.fissionMaxGeneration" :min="0" :precision="0" /></p>
+          <el-checkbox v-model="model.fissionFuseSameActivity">同岗自动熔合</el-checkbox>
+          <el-select v-model="model.fissionReturnFuse" :disabled="!model.fissionFuseSameActivity">
+            <el-option label="可合并时自动熔合" value="Auto" />
+            <el-option label="保持独立" value="Never" />
+            <el-option label="主群已离开时拒绝回归" value="RejectIfGone" />
+          </el-select>
+        </div>
         <div v-if="model.fissionEnabled" class="sf-extra-radios" style="margin-top: 8px">
           <span class="sf-edit-form__hint">汇聚策略</span>
           <el-select v-model="model.fissionJoinPolicy" style="width: 220px">

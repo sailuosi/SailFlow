@@ -34,10 +34,11 @@ namespace sailflow.data.HotShard
         /// <summary>裂变决策默认物理表名。</summary>
         string DefaultFissionDecisionTable { get; }
 
-        /// <summary>解析裂变明细写入表。P0 恒返回默认表。</summary>
+        /// <summary>解析裂变明细写入表。</summary>
         string ResolveFissionItemTable(string processId);
+        IReadOnlyList<string> FissionItemLookupTables => new[] { DefaultFissionItemTable };
 
-        /// <summary>解析裂变决策写入表。P0 恒返回默认表。</summary>
+        /// <summary>解析裂变决策写入表。</summary>
         string ResolveFissionDecisionTable(string processId);
     }
 

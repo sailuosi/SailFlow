@@ -39,6 +39,8 @@ namespace sailflow.run{
 
                 OnAfterExecuteWorkItem();
 
+                if (!canContinueForwardCurrentNode && ActivityForwardContext.ActivityResource?.Context != null)
+                    ActivityForwardContext.ActivityResource.Context.FissionAwaitLeave = true;
                 if (canContinueForwardCurrentNode)
                 {
                     var cmd = ActivityForwardContext.ActivityResource?.Context ?? FlowCommandAmbient.Current;
@@ -132,11 +134,13 @@ namespace sailflow.run{
             SQLBuilder kit)
         {
             Boolean isParallel = false;
+            bool functionalSplit = false;
             if (fromActivityInstance.ActivityType == (short)ActivityTypeEnum.GatewayNode)
             {
                 var processModel = Sail.ProcessModelFactory.CreateByProcessInstance(kit, processInstance);
                 var activityNode = processModel.GetActivity(fromActivityInstance.ActivityId);
                 isParallel = processModel.IsAndSplitMI(activityNode);
+                functionalSplit = activityNode.GatewayDetail?.DirectionType is GatewayDirectionEnum.AndSplit or GatewayDirectionEnum.OrSplit;
             }
 
             if (isParallel)
@@ -162,6 +166,7 @@ namespace sailflow.run{
 
                     entity.ActivityInstanceId = base.IActivityInstanceManager.Insert(kit, entity);
 
+                    FissionRuntime.StartBranch(Sail, kit, processInstance, fromActivityInstance, entity);
                     base.ITaskManager.Insert(kit, entity, plist[i], activityResource.Context);
 
                     InsertTransitionInstance(processInstance,
@@ -187,7 +192,11 @@ namespace sailflow.run{
 
                 base.IActivityInstanceManager.Insert(kit, toActivityInstance);
 
+                if (functionalSplit)
+                    FissionRuntime.StartBranch(Sail, kit, processInstance, fromActivityInstance, toActivityInstance);
                 base.CreateNewTask(toActivityInstance, activityResource, kit);
+                if (!functionalSplit && fromActivityInstance.ActivityType == (short)ActivityTypeEnum.GatewayNode)
+                    FissionRuntime.BindGatewayExit(Sail, kit, toActivityInstance);
                 InsertTransitionInstance(processInstance,
                     transitionId,
                     fromActivityInstance,

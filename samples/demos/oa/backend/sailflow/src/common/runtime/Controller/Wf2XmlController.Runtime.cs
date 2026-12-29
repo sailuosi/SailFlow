@@ -1125,6 +1125,30 @@ public partial class Wf2XmlController
         }
     }
 
+    bool CanReadFission(SQLBuilder kit, ProcessInstanceEntity pi)
+    {
+        var uid = SailAuthIdentity.RequireAccount(User);
+        if (string.IsNullOrWhiteSpace(uid)) return false;
+        if (string.Equals(pi.CreatedUserId, uid, StringComparison.OrdinalIgnoreCase)) return true;
+        var clip = kit.useClip();
+        clip.from<TaskEntity>(out var t).where(() => t.ProcessInstanceId, pi.ProcessInstanceId)
+            .sinkOR().where(() => t.SignId, uid).where(() => t.EndedUserId, uid)
+            .where(() => t.ProxySignId, uid).rise().top(1);
+        return clip.select(t).queryList()?.Any() == true;
+    }
+
+    [HttpPost]
+    public ResponseResult<FissionPackProgress> GetFissionProgress([FromBody] ApprovalWorkbenchQuery query)
+    {
+        var id = query?.ProcessInstanceId?.Trim();
+        if (string.IsNullOrWhiteSpace(id)) return ResponseResult<FissionPackProgress>.Error("请指定批次实例。");
+        using var kit = _sail.UseRunSQL();
+        var pi = _sail.ManagerFactory.ProcessInstances.GetById(kit, id);
+        if (pi == null || !CanReadFission(kit, pi) || !FissionRuntime.IsFissionInstance(_sail, kit, id))
+            return ResponseResult<FissionPackProgress>.Error("未找到可查阅的裂变批次。");
+        return ResponseResult<FissionPackProgress>.Success(FissionRuntime.QueryPack(_sail, kit, id));
+    }
+
     /// <summary>POST api/Wf2Xml/GetApprovalWorkbench · 办理详情聚合</summary>
     [HttpPost]
     public ResponseResult<ApprovalWorkbenchDto> GetApprovalWorkbench([FromBody] ApprovalWorkbenchQuery query)
@@ -1969,20 +1993,17 @@ public partial class Wf2XmlController
         if (context == null || string.IsNullOrWhiteSpace(context.ProcessId))
             return;
         var extra = _processExtra.Get(context.ProcessId, context.Version);
-        if (extra.FissionRequired)
-            context.FissionRequired = true;
-        if (!string.IsNullOrWhiteSpace(extra.FissionJoinPolicy))
-            context.FissionJoinPolicy = extra.FissionJoinPolicy;
-        if (!string.IsNullOrWhiteSpace(extra.FissionThreshold))
-            context.FissionThreshold = extra.FissionThreshold;
-        if (!string.IsNullOrWhiteSpace(extra.FissionLateItemArrival))
-            context.FissionLateItemArrival = extra.FissionLateItemArrival;
-        if (!string.IsNullOrWhiteSpace(extra.FissionThresholdRemainder))
-            context.FissionThresholdRemainder = extra.FissionThresholdRemainder;
-        if (!string.IsNullOrWhiteSpace(extra.FissionReturnFuse))
-            context.FissionReturnFuse = extra.FissionReturnFuse;
-        if (extra.FissionFuseSameActivity.HasValue)
-            context.FissionFuseSameActivity = extra.FissionFuseSameActivity;
+        context.FissionEnabled = extra.FissionEnabled;
+        context.FissionMaxItems = extra.FissionMaxItems;
+        context.FissionMaxLiveCohorts = extra.FissionMaxLiveCohorts;
+        context.FissionMaxGeneration = extra.FissionMaxGeneration;
+        context.FissionRequired = extra.FissionRequired;
+        context.FissionJoinPolicy = extra.FissionJoinPolicy;
+        context.FissionLateItemArrival = extra.FissionLateItemArrival;
+        context.FissionThreshold = extra.FissionThreshold;
+        context.FissionThresholdRemainder = extra.FissionThresholdRemainder;
+        context.FissionFuseSameActivity = extra.FissionFuseSameActivity;
+        context.FissionReturnFuse = extra.FissionReturnFuse;
     }
 
     void ApplyFissionWorkbenchState(ApprovalWorkbenchDto dto, TaskViewEntity? task, string? processInstanceId)
@@ -2001,11 +2022,17 @@ public partial class Wf2XmlController
 
             using var kit = _sail.UseRunSQL();
             var processId = task?.ProcessId ?? dto.ProcessInstance?.ProcessId;
-            var table = _sail.HotShard?.ResolveFissionItemTable(processId) ?? "sf_fission_item";
+            var table = FissionRuntime.ResolveBatchTable(_sail, kit, processId, piId);
             var items = itemStore.ListByProcessInstance(kit, piId, table) ?? new List<FissionItemEntity>();
-            var extraEnabled = dto.Extra?.FissionEnabled == true;
-            if (items.Count == 0 && !extraEnabled)
+            if (items.Count == 0 || dto.ProcessInstance == null || !CanReadFission(kit, dto.ProcessInstance)
+                || (task != null && !string.Equals(task.ProcessInstanceId, piId, StringComparison.OrdinalIgnoreCase)))
                 return;
+            var def = string.IsNullOrWhiteSpace(task?.ActivityId) ? null : _sail.ProcessModelFactory
+                .CreateByProcess(kit, dto.ProcessInstance.ProcessId, dto.ProcessInstance.Version).GetActivity(task.ActivityId);
+            var history = new List<FissionDecisionEntity>();
+            if (_sail.Storages.TryGet<IFissionDecisionStorage>(out var decisionStore))
+                history = decisionStore.ListByProcessInstance(kit, piId, FissionRuntime.ResolveDecisionTable(_sail, kit, processId, piId))
+                    .OrderBy(d => d.CreatedDateTime).ToList();
 
             var cohorts = cohortStore.ListByProcessInstance(kit, piId) ?? new List<FissionCohortEntity>();
             string? currentCohortId = null;
@@ -2022,12 +2049,17 @@ public partial class Wf2XmlController
 
             var currentItems = string.IsNullOrWhiteSpace(currentCohortId)
                 ? items
-                : items.Where(x => string.Equals(x.FissionCohortId, currentCohortId, StringComparison.OrdinalIgnoreCase)).ToList();
+                : FissionRuntime.ListCohortItems(_sail, kit, cohorts.Single(c => string.Equals(c.FissionCohortId, currentCohortId, StringComparison.OrdinalIgnoreCase))).ToList();
 
             var progress = FissionRuntime.QueryPack(_sail, kit, piId);
             dto.Fission = new SailFissionWorkbenchDto
             {
-                Enabled = extraEnabled || items.Count > 0,
+                Enabled = true,
+                UnnamedDefault = def?.UnnamedDefault ?? "Hold",
+                MaxItems = progress.MaxItems,
+                FinishOutcome = progress.FinishOutcome,
+                ItemKeys = items.ToDictionary(i => i.FissionItemId, i => i.ItemBizPK),
+                Decisions = history,
                 CurrentCohortId = currentCohortId,
                 LiveCount = progress.LiveCount,
                 ArrivedCount = progress.ArrivedCount,
@@ -2052,7 +2084,7 @@ public partial class Wf2XmlController
                         Title = x.Title,
                         State = x.State,
                         Frozen = frozen,
-                        Readonly = frozen || terminal || string.IsNullOrWhiteSpace(currentCohortId),
+                        Readonly = def?.FissionEnabled == false || frozen || terminal || string.IsNullOrWhiteSpace(currentCohortId),
                         CohortId = x.FissionCohortId
                     };
                 }).ToList(),

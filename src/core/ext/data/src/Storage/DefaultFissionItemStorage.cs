@@ -44,6 +44,7 @@ public class DefaultFissionItemStorage : IFissionItemStorage
             kit.setTable(physicalTable.Trim());
         clip.setTable<FissionItemEntity>(out var row)
             .set(() => row.Frozen, frozen)
+            .set(() => row.Generation, entity.Generation ?? 0)
             .where(() => row.FissionItemId, entity.FissionItemId);
         clip.doUpdate();
     }

@@ -2,7 +2,7 @@
   <section v-if="visible" class="sf-fission-table sf-no-print">
     <header class="sf-fission-table__head">
       <strong>裂变明细</strong>
-      <span class="sf-fission-table__hint">未改动的行跟随本次办理动词；已通过行冻结</span>
+      <span class="sf-fission-table__hint">未选任何行时整群办理。选择行结论后，其余行{{ unnamed }}。已通过行只读。</span>
     </header>
     <p v-if="progressText" class="sf-fission-table__progress">{{ progressText }}</p>
     <el-table :data="rows" size="small" border max-height="360">
@@ -20,12 +20,24 @@
             v-if="!row.readonly"
             v-model="row.verb"
             clearable
-            placeholder="跟随办理"
+            placeholder="未选择"
             style="width: 130px"
           >
             <el-option v-for="opt in verbOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
           </el-select>
           <span v-else class="sf-fission-table__muted">只读</span>
+        </template>
+      </el-table-column>
+      <el-table-column v-if="editable && targets.length && rows.some(r => r.verb === 'SendBack')" label="退回到" min-width="150">
+        <template #default="{ row }">
+          <el-select v-if="row.verb === 'SendBack' && !row.readonly" v-model="row.target" clearable placeholder="默认上一岗">
+            <el-option v-for="n in targets" :key="n.id" :value="n.id" :label="n.name" />
+          </el-select>
+        </template>
+      </el-table-column>
+      <el-table-column v-if="editable" label="行意见" min-width="170">
+        <template #default="{ row }">
+          <el-input v-if="row.verb && !row.readonly" v-model="row.opinion" maxlength="500" clearable />
         </template>
       </el-table-column>
     </el-table>
@@ -46,6 +58,8 @@ export type SailFissionDecisionPayload = {
   ItemId: string;
   ItemBizPK: string;
   Verb: string;
+  Opinion?: string;
+  SendBackTargetActivityId?: string;
 };
 
 type Row = {
@@ -56,11 +70,14 @@ type Row = {
   frozen: boolean;
   readonly: boolean;
   verb: string;
+  opinion: string;
+  target: string;
 };
 
 const props = withDefaults(
   defineProps<{
     fission?: Record<string, unknown> | null;
+    previousNodes?: Record<string, unknown>[];
     canHandle?: boolean;
     hasBackSrc?: boolean;
   }>(),
@@ -71,6 +88,10 @@ const props = withDefaults(
   }
 );
 
+const targets = computed(() => (props.previousNodes || []).map(n => {
+  const id = String(pickField(n, 'ActivityId', 'activityId') || '');
+  return { id, name: String(pickField(n, 'ActivityName', 'activityName') || id) };
+}).filter(n => n.id));
 const rows = ref<Row[]>([]);
 const otherCohorts = ref<Array<{ cohortId: string; direction: string; itemCount: number; joinHold: boolean }>>([]);
 
@@ -79,6 +100,8 @@ const visible = computed(() => {
   const enabled = Boolean(pickField(f, 'Enabled', 'enabled'));
   return enabled && rows.value.length > 0;
 });
+
+const unnamed = computed(() => pickField(props.fission || {}, 'UnnamedDefault', 'unnamedDefault') === 'Approve' ? '自动通过' : '暂不处理');
 
 const progressText = computed(() => {
   const f = props.fission || {};
@@ -91,7 +114,9 @@ const progressText = computed(() => {
   const cohorts = Number(pickField(f, 'LiveCohortCount', 'liveCohortCount') || 0);
   const gen = Number(pickField(f, 'MaxGeneration', 'maxGeneration') || 0);
   const policy = String(pickField(f, 'JoinPolicy', 'joinPolicy') || '');
-  return `存活 ${live} · 待汇聚 ${arrived} · 回改 ${returned} · 已放行 ${released} · 驳回 ${rejected} · 活群 ${cohorts} · 世代 ${gen}${policy ? ' · ' + policy : ''}`;
+  const cohortLimit = Number(pickField(f, 'MaxLiveCohorts', 'maxLiveCohorts') || 32);
+  const genLimit = Number(pickField(f, 'MaxGenerationLimit', 'maxGenerationLimit') ?? 8);
+  return `存活 ${live} · 待汇聚 ${arrived} · 回改 ${returned} · 已放行 ${released} · 驳回 ${rejected} · 活群 ${cohorts}/${cohortLimit} · 世代 ${gen}/${genLimit}${policy ? ' · ' + policy : ''}`;
 });
 
 const editable = computed(() => Boolean(props.canHandle) && visible.value);
@@ -132,6 +157,8 @@ function applyFission(raw: Record<string, unknown> | null | undefined) {
     state: String(pickField(it, 'State', 'state') || ''),
     frozen: Boolean(pickField(it, 'Frozen', 'frozen')),
     readonly: Boolean(pickField(it, 'Readonly', 'readonly')),
+    target: '',
+    opinion: '',
     verb: ''
   }));
   const others = (pickField<Record<string, unknown>[]>(f, 'OtherCohorts', 'otherCohorts') || []) as Record<
@@ -152,17 +179,18 @@ watch(
   { immediate: true, deep: true }
 );
 
-function collect(toolbarVerb: string): SailFissionDecisionPayload[] {
+function collect(_toolbarVerb: string): SailFissionDecisionPayload[] {
   if (!visible.value) return [];
-  const follow = String(toolbarVerb || 'Approve');
   const editableRows = rows.value.filter(r => !r.readonly && !r.frozen);
   if (!editableRows.length) return [];
   const anyNamed = editableRows.some(r => Boolean(r.verb));
   if (!anyNamed) return [];
-  return editableRows.map(r => ({
+  return editableRows.filter(r => r.verb).map(r => ({
     ItemId: r.itemId,
     ItemBizPK: r.itemBizPK,
-    Verb: r.verb || follow
+    Opinion: r.opinion.trim() || undefined,
+    SendBackTargetActivityId: r.verb === 'SendBack' && r.target ? r.target : undefined,
+    Verb: r.verb
   }));
 }
 

@@ -62,6 +62,11 @@ export type ProcessEditFormModel = {
   /** 流程级退回覆盖；空=节点 NodePolicy 优先 */
   sendBackTarget: '' | 'Prev' | 'Starter' | 'History';
   resubmitMode: '' | 'ForwardNormal' | 'ReturnToSender' | 'UserChoose';
+  fissionMaxItems: number;
+  fissionMaxLiveCohorts: number;
+  fissionMaxGeneration: number;
+  fissionReturnFuse: 'Auto' | 'Never' | 'RejectIfGone';
+  fissionFuseSameActivity: boolean;
   fissionEnabled: boolean;
   fissionRequired: boolean;
   fissionJoinPolicy: 'WaitAll' | 'PartialRelease' | 'Threshold';
@@ -119,6 +124,11 @@ export function createEmptyProcessEditForm(): ProcessEditFormModel {
     printTemplateSetting: { enable: false, template: '' },
     sendBackTarget: '',
     resubmitMode: '',
+    fissionMaxItems: 200,
+    fissionMaxLiveCohorts: 32,
+    fissionMaxGeneration: 8,
+    fissionReturnFuse: 'Auto',
+    fissionFuseSameActivity: true,
     fissionEnabled: false,
     fissionRequired: false,
     fissionJoinPolicy: 'WaitAll',
@@ -156,7 +166,13 @@ export function packExtraJson(model: ProcessEditFormModel): string {
     printTemplateSetting: model.printTemplateSetting,
     ...(model.sendBackTarget ? { sendBackTarget: model.sendBackTarget } : {}),
     ...(model.resubmitMode ? { resubmitMode: model.resubmitMode } : {}),
-    ...(model.fissionEnabled ? { fissionEnabled: true } : {}),
+    ...(model.fissionEnabled ? { fissionEnabled: true,
+      fissionMaxItems: model.fissionMaxItems,
+      fissionMaxLiveCohorts: model.fissionMaxLiveCohorts,
+      fissionMaxGeneration: model.fissionMaxGeneration,
+      fissionReturnFuse: model.fissionReturnFuse,
+      fissionFuseSameActivity: model.fissionFuseSameActivity,
+    } : {}),
     ...(model.fissionEnabled && model.fissionRequired ? { fissionRequired: true } : {}),
     ...(model.fissionEnabled && model.fissionJoinPolicy && model.fissionJoinPolicy !== 'WaitAll'
       ? { fissionJoinPolicy: model.fissionJoinPolicy }
@@ -223,6 +239,12 @@ export function applyExtraJson(model: ProcessEditFormModel, extraJson: unknown) 
     rsm === 'ForwardNormal' || rsm === 'ReturnToSender' || rsm === 'UserChoose'
       ? rsm
       : '';
+  model.fissionMaxItems = Number(extra.fissionMaxItems ?? extra.FissionMaxItems ?? 200);
+  model.fissionMaxLiveCohorts = Number(extra.fissionMaxLiveCohorts ?? extra.FissionMaxLiveCohorts ?? 32);
+  model.fissionMaxGeneration = Number(extra.fissionMaxGeneration ?? extra.FissionMaxGeneration ?? 8);
+  const fuse = extra.fissionReturnFuse ?? extra.FissionReturnFuse;
+  model.fissionReturnFuse = fuse === 'Never' || fuse === 'RejectIfGone' ? fuse : 'Auto';
+  model.fissionFuseSameActivity = (extra.fissionFuseSameActivity ?? extra.FissionFuseSameActivity) !== false;
   model.fissionEnabled = extra.fissionEnabled === true || extra.FissionEnabled === true;
   model.fissionRequired =
     model.fissionEnabled && (extra.fissionRequired === true || extra.FissionRequired === true);

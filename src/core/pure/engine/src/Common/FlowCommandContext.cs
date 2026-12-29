@@ -232,7 +232,14 @@ namespace sailflow.utils
         /// <summary>发起纳入的明细列表。有列表即本实例进入裂变。</summary>
         public IList<FissionItemInput> FissionItems { get; set; }
 
-        /// <summary>fissionRequired：空明细列表则 Start 失败。</summary>
+        /// <summary>显式关闭时拒绝发起纳入明细，空值兼容直接传明细的宿主。</summary>
+        public bool? FissionEnabled { get; set; }
+        public int? FissionMaxItems { get; set; }
+        public int? FissionMaxLiveCohorts { get; set; }
+        public int? FissionMaxGeneration { get; set; }
+        internal bool FissionAwaitLeave { get; set; }
+        internal bool FissionNodeAllowed { get; set; }
+        internal bool FissionUnnamedApprove { get; set; }
         public bool FissionRequired { get; set; }
 
         /// <summary>当前办理群。</summary>

@@ -30,6 +30,10 @@ namespace sailflow.data
         [SooColumn(Name = "fc_act_instance_id", Length = 64, Tag = "sail.id", IsFK = true)]
         public string ActivityInstanceId { get; set; }
 
+        /// <summary>职能支路的根群。支内投影按原 ItemId 保存，避免复制业务行。</summary>
+        [SooColumn(Name = "fc_branch_id", Length = 64, Tag = "sail.id")]
+        public string BranchId { get; set; }
+
         /// <summary>方向 Forward / Backward / Hold（列 <c>fc_direction</c>）。</summary>
         [SooColumn(Name = "fc_direction", Length = 16)]
         public string Direction { get; set; }

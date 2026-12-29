@@ -13,6 +13,10 @@ public sealed class ApprovalBusinessOptions
     /// <summary>默认终态事件（Finish / Aborted / Reversed 映射源）。</summary>
     public static readonly EventFireTypeEnum[] DefaultLifecycleEvents =
     [
+        EventFireTypeEnum.OnItemConsent,
+        EventFireTypeEnum.OnItemBackToModify,
+        EventFireTypeEnum.OnItemRejected,
+        EventFireTypeEnum.OnItemReleased,
         EventFireTypeEnum.OnProcessCompleted,
         EventFireTypeEnum.OnProcessRejected,
         EventFireTypeEnum.OnProcessClosed,

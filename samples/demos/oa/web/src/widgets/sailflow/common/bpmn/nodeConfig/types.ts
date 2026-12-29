@@ -122,6 +122,9 @@ export type SailNodeConfigModel = {
   url: string;
   documentation: string;
   /** 节点业务阶段（sf:bizStage；引擎不解释） */
+  fissionEnabled?: string;
+  fissionJoin?: string;
+  unnamedDefault?: string;
   bizStage: string;
   /** 节点业务状态码（sf:bizState；引擎不解释）；空=未设 */
   bizState: number | null;

@@ -60,7 +60,9 @@ public sealed class SailOperationDispatcher
             return fail;
         }
         var result = await handler.ExecuteAsync(ctx, ct);
-        if (result.Status == WfExecutedStatus.Success && _formBiz != null)
+        // 裂变按同事务行事件回写，避免部分退回覆盖整单状态。
+        if (result.Status == WfExecutedStatus.Success && _formBiz != null
+            && (string.IsNullOrEmpty(ctx.Context?.CohortId) || ctx.ButtonId is "Terminate" or "Discard" or "Close"))
         {
             try
             {

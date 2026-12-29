@@ -112,6 +112,10 @@ namespace sailflow.data.Lifecycle
         {
             using (var kit = Cold.UseHotSQL())
             {
+                // Schema creation may use its own DDL connection. Prepare before the SQLite read transaction.
+                var initial = ProcessInstances.GetById(kit, processInstanceId);
+                if (initial == null || !IsArchivable(initial)) return false;
+                EnsureYearTables(kit, initial.EndedDateTime.Value.Year);
                 kit.beginTransaction();
                 var pi = ProcessInstances.GetById(kit, processInstanceId);
                 if (pi == null || string.IsNullOrWhiteSpace(pi.ProcessInstanceId) || !IsArchivable(pi))
@@ -136,6 +140,7 @@ namespace sailflow.data.Lifecycle
             List<TaskEntity> tasks;
             List<TrackEntity> transitions;
             List<ProcessVariableEntity> variables;
+            FissionRows batch;
 
             using (var hot = Cold.UseHotSQL())
             {
@@ -148,14 +153,15 @@ namespace sailflow.data.Lifecycle
                 tasks = Tasks.ListByProcessInstance(hot, id).ToList();
                 transitions = LoadTransitions(hot, id);
                 variables = LoadVariables(hot, id);
+                batch = LoadFission(hot, pi);
             }
 
             var year = pi.EndedDateTime.Value.Year;
             using (var cold = Cold.UseColdSQL())
             {
-                cold.beginTransaction();
                 EnsureYearTables(cold, year);
-                WriteClosure(cold, year, pi, activities, tasks, transitions, variables);
+                cold.beginTransaction();
+                WriteClosure(cold, year, pi, activities, tasks, transitions, variables, batch);
                 cold.commit();
             }
 
@@ -198,7 +204,30 @@ namespace sailflow.data.Lifecycle
                 Activities.ListByProcessInstance(hot, id).ToList(),
                 Tasks.ListByProcessInstance(hot, id).ToList(),
                 LoadTransitions(hot, id),
-                LoadVariables(hot, id));
+                LoadVariables(hot, id), LoadFission(hot, pi));
+        }
+
+        sealed class FissionRows
+        {
+            public IList<FissionCohortEntity> Cohorts = new List<FissionCohortEntity>();
+            public IList<FissionItemEntity> Items = new List<FissionItemEntity>();
+            public IList<FissionDecisionEntity> Decisions = new List<FissionDecisionEntity>();
+            public string ItemTable;
+            public string DecisionTable;
+        }
+
+        FissionRows LoadFission(SQLBuilder kit, ProcessInstanceEntity pi)
+        {
+            var rows = new FissionRows();
+            if (!Sail.Storages.TryGet<IFissionCohortStorage>(out var store)) return rows;
+            var id = pi.ProcessInstanceId;
+            rows.Cohorts = store.ListByProcessInstance(kit, id);
+            if (rows.Cohorts.Count == 0) return rows;
+            rows.ItemTable = sailflow.run.FissionRuntime.ResolveBatchTable(Sail, kit, pi.ProcessId, id);
+            rows.DecisionTable = sailflow.run.FissionRuntime.ResolveDecisionTable(Sail, kit, pi.ProcessId, id);
+            rows.Items = Sail.Storages.GetRequired<IFissionItemStorage>().ListByProcessInstance(kit, id, rows.ItemTable);
+            rows.Decisions = Sail.Storages.GetRequired<IFissionDecisionStorage>().ListByProcessInstance(kit, id, rows.DecisionTable);
+            return rows;
         }
 
         private void WriteClosure(
@@ -208,10 +237,17 @@ namespace sailflow.data.Lifecycle
             List<ActivityInstanceEntity> activities,
             List<TaskEntity> tasks,
             List<TrackEntity> transitions,
-            List<ProcessVariableEntity> variables)
+            List<ProcessVariableEntity> variables, FissionRows batch)
         {
             var opts = Options;
             Upsert(cold, HistTableCatalog.ResolveHistName(opts, HistTableCatalog.ProcessInstance, year), pi);
+            foreach (var row in batch.Cohorts)
+                Upsert(cold, HistTableCatalog.ResolveHistName(opts, HistTableCatalog.FissionCohort, year), row);
+            foreach (var row in batch.Items)
+                Upsert(cold, HistTableCatalog.ResolveHistName(opts, HistTableCatalog.FissionItem, year), row);
+            foreach (var row in batch.Decisions)
+                Upsert(cold, HistTableCatalog.ResolveHistName(opts, HistTableCatalog.FissionDecision, year), row);
+
             foreach (var row in activities)
                 Upsert(cold, HistTableCatalog.ResolveHistName(opts, HistTableCatalog.ActivityInstance, year), row);
             foreach (var row in tasks)
@@ -261,6 +297,13 @@ namespace sailflow.data.Lifecycle
         {
             var processId = ResolveProcessId(kit, processInstanceId);
 
+            var batch = LoadFission(kit, ProcessInstances.GetById(kit, processInstanceId));
+            foreach (var row in batch.Decisions)
+                ArchiveRowCopier.DeleteById<FissionDecisionEntity>(kit, batch.DecisionTable, row.FissionDecisionId);
+            foreach (var row in batch.Items)
+                ArchiveRowCopier.DeleteById<FissionItemEntity>(kit, batch.ItemTable, row.FissionItemId);
+            foreach (var row in batch.Cohorts.OrderByDescending(x => x.Generation))
+                ArchiveRowCopier.DeleteById<FissionCohortEntity>(kit, HistTableCatalog.FissionCohort.HotTableName, row.FissionCohortId);
             Tasks.DeleteByProcessInstance(kit, processInstanceId);
 
             Transitions.DeleteByProcessInstance(kit, Sail.HotShard.ResolveTransitionTable(processId), processInstanceId);

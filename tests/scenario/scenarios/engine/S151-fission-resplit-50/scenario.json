@@ -1,0 +1,589 @@
+{
+  "id": "S151-fission-resplit-50",
+  "suite": "engine",
+  "title": "裂变回归 resplit-50",
+  "mapsTo": "专题-裂变模式 §9.3",
+  "tags": [
+    "fission",
+    "resplit-50"
+  ],
+  "process": {
+    "processId": "b1e0e001-5eed-4000-8000-000000000139",
+    "version": "1",
+    "ref": "../S139-fission-resplit/process.bpmn.xml"
+  },
+  "seed": {
+    "actors": {
+      "applicant": {
+        "userId": "u-app",
+        "userName": "起草人"
+      },
+      "approver": {
+        "userId": "u-apr",
+        "userName": "审批人"
+      }
+    },
+    "businessKey": "S151"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": {
+        "assignee": "applicant",
+        "fissionItems": [
+          {
+            "itemBizPK": "L1"
+          },
+          {
+            "itemBizPK": "L2"
+          },
+          {
+            "itemBizPK": "L3"
+          },
+          {
+            "itemBizPK": "L4"
+          },
+          {
+            "itemBizPK": "L5"
+          },
+          {
+            "itemBizPK": "L6"
+          },
+          {
+            "itemBizPK": "L7"
+          },
+          {
+            "itemBizPK": "L8"
+          },
+          {
+            "itemBizPK": "L9"
+          },
+          {
+            "itemBizPK": "L10"
+          },
+          {
+            "itemBizPK": "L11"
+          },
+          {
+            "itemBizPK": "L12"
+          },
+          {
+            "itemBizPK": "L13"
+          },
+          {
+            "itemBizPK": "L14"
+          },
+          {
+            "itemBizPK": "L15"
+          },
+          {
+            "itemBizPK": "L16"
+          },
+          {
+            "itemBizPK": "L17"
+          },
+          {
+            "itemBizPK": "L18"
+          },
+          {
+            "itemBizPK": "L19"
+          },
+          {
+            "itemBizPK": "L20"
+          },
+          {
+            "itemBizPK": "L21"
+          },
+          {
+            "itemBizPK": "L22"
+          },
+          {
+            "itemBizPK": "L23"
+          },
+          {
+            "itemBizPK": "L24"
+          },
+          {
+            "itemBizPK": "L25"
+          },
+          {
+            "itemBizPK": "L26"
+          },
+          {
+            "itemBizPK": "L27"
+          },
+          {
+            "itemBizPK": "L28"
+          },
+          {
+            "itemBizPK": "L29"
+          },
+          {
+            "itemBizPK": "L30"
+          },
+          {
+            "itemBizPK": "L31"
+          },
+          {
+            "itemBizPK": "L32"
+          },
+          {
+            "itemBizPK": "L33"
+          },
+          {
+            "itemBizPK": "L34"
+          },
+          {
+            "itemBizPK": "L35"
+          },
+          {
+            "itemBizPK": "L36"
+          },
+          {
+            "itemBizPK": "L37"
+          },
+          {
+            "itemBizPK": "L38"
+          },
+          {
+            "itemBizPK": "L39"
+          },
+          {
+            "itemBizPK": "L40"
+          },
+          {
+            "itemBizPK": "L41"
+          },
+          {
+            "itemBizPK": "L42"
+          },
+          {
+            "itemBizPK": "L43"
+          },
+          {
+            "itemBizPK": "L44"
+          },
+          {
+            "itemBizPK": "L45"
+          },
+          {
+            "itemBizPK": "L46"
+          },
+          {
+            "itemBizPK": "L47"
+          },
+          {
+            "itemBizPK": "L48"
+          },
+          {
+            "itemBizPK": "L49"
+          },
+          {
+            "itemBizPK": "L50"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "applicant",
+      "args": {
+        "nextAssignee": "approver"
+      }
+    },
+    {
+      "id": "s3",
+      "verb": "approve",
+      "actor": "approver",
+      "args": {
+        "itemDecisions": [
+          {
+            "itemBizPK": "L1",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L2",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L3",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L4",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L5",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L6",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L7",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L8",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L9",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L10",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L11",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L12",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L13",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L14",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L15",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L16",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L17",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L18",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L19",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L20",
+            "verb": "Approve"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L21"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L22"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L23"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L24"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L25"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L26"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L27"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L28"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L29"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L30"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L31"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L32"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L33"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L34"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L35"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L36"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L37"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L38"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L39"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L40"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L41"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L42"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L43"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L44"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L45"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L46"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L47"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L48"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L49"
+          },
+          {
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1",
+            "itemBizPK": "L50"
+          }
+        ],
+        "toActivity": "UserTask_1",
+        "toActor": "applicant"
+      }
+    },
+    {
+      "id": "s4",
+      "verb": "reject",
+      "actor": "applicant",
+      "args": {
+        "rejectMode": "Terminate",
+        "itemDecisions": [
+          {
+            "itemBizPK": "L21",
+            "verb": "Reject"
+          },
+          {
+            "itemBizPK": "L22",
+            "verb": "Reject"
+          },
+          {
+            "itemBizPK": "L23",
+            "verb": "Reject"
+          },
+          {
+            "itemBizPK": "L24",
+            "verb": "Reject"
+          },
+          {
+            "itemBizPK": "L25",
+            "verb": "Reject"
+          },
+          {
+            "itemBizPK": "L26",
+            "verb": "Reject"
+          },
+          {
+            "itemBizPK": "L27",
+            "verb": "Reject"
+          },
+          {
+            "itemBizPK": "L28",
+            "verb": "Reject"
+          },
+          {
+            "itemBizPK": "L29",
+            "verb": "Reject"
+          },
+          {
+            "itemBizPK": "L30",
+            "verb": "Reject"
+          },
+          {
+            "itemBizPK": "L31",
+            "verb": "Resend"
+          },
+          {
+            "itemBizPK": "L32",
+            "verb": "Resend"
+          },
+          {
+            "itemBizPK": "L33",
+            "verb": "Resend"
+          },
+          {
+            "itemBizPK": "L34",
+            "verb": "Resend"
+          },
+          {
+            "itemBizPK": "L35",
+            "verb": "Resend"
+          },
+          {
+            "itemBizPK": "L36",
+            "verb": "Resend"
+          },
+          {
+            "itemBizPK": "L37",
+            "verb": "Resend"
+          },
+          {
+            "itemBizPK": "L38",
+            "verb": "Resend"
+          },
+          {
+            "itemBizPK": "L39",
+            "verb": "Resend"
+          },
+          {
+            "itemBizPK": "L40",
+            "verb": "Resend"
+          },
+          {
+            "itemBizPK": "L41",
+            "verb": "Resend"
+          },
+          {
+            "itemBizPK": "L42",
+            "verb": "Resend"
+          },
+          {
+            "itemBizPK": "L43",
+            "verb": "Resend"
+          },
+          {
+            "itemBizPK": "L44",
+            "verb": "Resend"
+          },
+          {
+            "itemBizPK": "L45",
+            "verb": "Resend"
+          },
+          {
+            "itemBizPK": "L46",
+            "verb": "Resend"
+          },
+          {
+            "itemBizPK": "L47",
+            "verb": "Resend"
+          },
+          {
+            "itemBizPK": "L48",
+            "verb": "Resend"
+          },
+          {
+            "itemBizPK": "L49",
+            "verb": "Resend"
+          },
+          {
+            "itemBizPK": "L50",
+            "verb": "Resend"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "verb": "approve",
+      "actor": "approver"
+    }
+  ],
+  "expect": {
+    "processInstance": {
+      "status": "completed"
+    },
+    "openTasks": {
+      "count": 0
+    },
+    "logContains": [
+      "fission:L21=Rejected",
+      "finish:Partial"
+    ]
+  },
+  "options": {
+    "keepOnFailure": true
+  }
+}

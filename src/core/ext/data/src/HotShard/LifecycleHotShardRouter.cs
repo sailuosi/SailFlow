@@ -71,11 +71,14 @@ namespace sailflow.data.HotShard
 
         public string DefaultFissionDecisionTable => "sf_fission_decision";
 
-        /// <summary>P0 仍写默认表，预留与轨迹同一白名单。</summary>
-        public string ResolveFissionItemTable(string processId) => DefaultFissionItemTable;
+        public string ResolveFissionItemTable(string processId) =>
+            IsSharded(processId) ? FormatTable("fission_item", processId) : DefaultFissionItemTable;
 
-        /// <summary>P0 仍写默认表。</summary>
-        public string ResolveFissionDecisionTable(string processId) => DefaultFissionDecisionTable;
+        public string ResolveFissionDecisionTable(string processId) =>
+            IsSharded(processId) ? FormatTable("fission_decision", processId) : DefaultFissionDecisionTable;
+
+        public IReadOnlyList<string> FissionItemLookupTables =>
+            new[] { DefaultFissionItemTable }.Concat(_whitelist.Select(ResolveFissionItemTable)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
         public string FormatTable(string logicalBase, string processId)
             => _options.FormatHotShardTableName(logicalBase, SanitizeSuffix(processId, _options.HotShardSuffixMaxLength));

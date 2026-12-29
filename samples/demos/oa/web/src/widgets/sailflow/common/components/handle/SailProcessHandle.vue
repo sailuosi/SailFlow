@@ -13,6 +13,7 @@ import SailFlowDebugDrawer from '@sail/components/shared/debug/SailFlowDebugDraw
 import type { SailFieldMode } from '@sail/utils/fieldModes';
 import { type SailButtonSetting, isCustomButton } from '@sail/bpmn/buttonsCatalog';
 import SailOperationBar from '@sail/components/handle/SailOperationBar.vue';
+import SailFissionHistory from './SailFissionHistory.vue';
 import SailFissionItemTable from '@sail/components/handle/SailFissionItemTable.vue';
 import SailOpinionWall from '@sail/components/handle/SailOpinionWall.vue';
 import SailFormRender from '@sail/components/handle/SailFormRender.vue';
@@ -643,6 +644,7 @@ defineExpose({ load, formHost });
 
               <SailFissionItemTable
                 ref="fissionTableRef"
+                :previous-nodes="previousNodes"
                 :fission="fissionWorkbench"
                 :can-handle="canHandle"
                 :has-back-src="hasBackSrc"
@@ -713,6 +715,7 @@ defineExpose({ load, formHost });
 
           <ElTabPane label="流程记录" name="record">
             <div class="sf-detail-page__pane">
+              <SailFissionHistory :fission="fissionWorkbench" />
               <SailProcessRecordPanel
                 :activity-instances="activityInstances"
                 :activity-opinions="activityOpinions"

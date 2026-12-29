@@ -11,6 +11,10 @@ public abstract class SailApprovalBusinessBase : ISailApprovalBusiness
     public virtual void OnQuery(SailApprovalBusinessContext ctx) { }
     public virtual void OnSubmit(SailApprovalBusinessContext ctx) { }
     public virtual void OnStarted(SailApprovalBusinessContext ctx) { }
+    public virtual void OnItemConsent(SailApprovalBusinessContext ctx) { }
+    public virtual void OnItemBackToModify(SailApprovalBusinessContext ctx) { }
+    public virtual void OnItemRejected(SailApprovalBusinessContext ctx) { }
+    public virtual void OnItemReleased(SailApprovalBusinessContext ctx) { }
     public virtual void OnConsent(SailApprovalBusinessContext ctx) { }
     public virtual void OnBackToModify(SailApprovalBusinessContext ctx) { }
     public virtual void OnCancel(SailApprovalBusinessContext ctx) { }

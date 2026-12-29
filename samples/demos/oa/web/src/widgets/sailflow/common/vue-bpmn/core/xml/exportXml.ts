@@ -239,6 +239,7 @@ function formatDefinitionsOpen(
   definitionsAttrs: Record<string, string> | undefined,
 ): string {
   const merged: Record<string, string> = {
+    'xmlns:sf': 'http://www.sailflow.com/schema/sf',
     ...DEFAULT_DEFINITIONS_ATTRS,
     ...(definitionsAttrs ?? {}),
   };

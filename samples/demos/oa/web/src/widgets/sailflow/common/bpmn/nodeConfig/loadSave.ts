@@ -154,6 +154,9 @@ export function loadNodeConfig(element: unknown): SailNodeConfigModel {
     name?: string;
     code?: string;
     url?: string;
+    fissionEnabled?: string;
+    fissionJoin?: string;
+    unnamedDefault?: string;
     bizStage?: string;
     bizState?: string | number;
     bizCode?: string;
@@ -222,6 +225,9 @@ export function loadNodeConfig(element: unknown): SailNodeConfigModel {
     code: str(bo.code),
     url: str(bo.url),
     documentation: readDoc(bo),
+    fissionEnabled: str(bo.fissionEnabled),
+    fissionJoin: str(bo.fissionJoin),
+    unnamedDefault: str(bo.unnamedDefault),
     bizStage: str(bo.bizStage),
     bizState,
     bizCode: str(bo.bizCode),
@@ -418,6 +424,9 @@ export function saveNodeConfig(
     code: model.code || undefined,
     url: model.url || undefined,
     documentation: model.documentation || undefined,
+    fissionEnabled: model.fissionEnabled || undefined,
+    fissionJoin: model.fissionJoin || undefined,
+    unnamedDefault: model.unnamedDefault || undefined,
     bizStage: model.bizStage?.trim() || undefined,
     bizState,
     bizCode: model.bizCode?.trim() || undefined,

@@ -43,6 +43,10 @@ public sealed class SailFlowCommandRequest
     public string? RowPara { get; set; }
 
     public IList<FissionItemInput>? FissionItems { get; set; }
+    public bool? FissionEnabled { get; set; }
+    public int? FissionMaxItems { get; set; }
+    public int? FissionMaxLiveCohorts { get; set; }
+    public int? FissionMaxGeneration { get; set; }
     public bool FissionRequired { get; set; }
     public string? CohortId { get; set; }
     public IList<FissionItemDecision>? ItemDecisions { get; set; }
@@ -91,6 +95,10 @@ public sealed class SailFlowCommandRequest
             Tips = Tips,
             RowPara = RowPara,
             FissionItems = FissionItems,
+            FissionEnabled = FissionEnabled,
+            FissionMaxItems = FissionMaxItems,
+            FissionMaxLiveCohorts = FissionMaxLiveCohorts,
+            FissionMaxGeneration = FissionMaxGeneration,
             FissionRequired = FissionRequired,
             CohortId = CohortId,
             ItemDecisions = ItemDecisions,

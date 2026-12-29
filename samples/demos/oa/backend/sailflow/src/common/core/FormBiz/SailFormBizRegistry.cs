@@ -38,6 +38,10 @@ public sealed class SailFormBizRegistry
         public void OnQuery(SailApprovalBusinessContext ctx) => inner.OnQuery(ctx);
         public void OnSubmit(SailApprovalBusinessContext ctx) => inner.OnSubmit(ctx);
         public void OnStarted(SailApprovalBusinessContext ctx) => inner.OnStarted(ctx);
+        public void OnItemConsent(SailApprovalBusinessContext ctx) => inner.OnItemConsent(ctx);
+        public void OnItemBackToModify(SailApprovalBusinessContext ctx) => inner.OnItemBackToModify(ctx);
+        public void OnItemRejected(SailApprovalBusinessContext ctx) => inner.OnItemRejected(ctx);
+        public void OnItemReleased(SailApprovalBusinessContext ctx) => inner.OnItemReleased(ctx);
         public void OnConsent(SailApprovalBusinessContext ctx) => inner.OnConsent(ctx);
         public void OnBackToModify(SailApprovalBusinessContext ctx) => inner.OnBackToModify(ctx);
         public void OnCancel(SailApprovalBusinessContext ctx) => inner.OnCancel(ctx);

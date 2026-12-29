@@ -60,6 +60,9 @@ public sealed class OaInboxTasksNotifier : ITasksNotifier
             if (string.IsNullOrWhiteSpace(item.SignId) || string.IsNullOrWhiteSpace(item.TaskId))
                 continue;
 
+            // 同一批通知中被熔合、拆群立即关闭的临时待办不再推送。
+            if (ctx.Items.Any(x => x != null && x.TaskId == item.TaskId
+                && x.Kind is TaskNotifyKind.Completed or TaskNotifyKind.Cancelled)) continue;
             var activityName = ResolveActivityName(sail, item);
             var isUrge = item.Kind == TaskNotifyKind.Urged;
             var title = isUrge ? $"催办 · {activityName}" : $"待办 · {activityName}";
@@ -122,7 +125,13 @@ public sealed class OaInboxTasksNotifier : ITasksNotifier
         {
             try
             {
-                var task = new TaskManager(sail).GetTask(item.TaskId);
+                using var kit = sail.UseRunSQL();
+                var task = sail.ManagerFactory.Tasks.GetTaskView(kit, item.TaskId);
+                if (!string.IsNullOrEmpty(task?.FissionCohortId))
+                {
+                    var group = sail.Storages.GetRequired<sailflow.storage.IFissionCohortStorage>().GetById(kit, task.FissionCohortId);
+                    if (group != null) return $"{task.ActivityName} · {group.ItemCount} 条";
+                }
                 if (!string.IsNullOrWhiteSpace(task?.ActivityName))
                     return task.ActivityName;
             }

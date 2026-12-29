@@ -30,6 +30,21 @@
             </el-form-item>
           </el-col>
         </el-row>
+        <el-form-item label="明细裂变">
+          <el-select v-model="model.fissionEnabled" clearable placeholder="继承流程">
+            <el-option label="允许按行办理" value="true" />
+            <el-option label="仅整群办理" value="false" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="未点名明细">
+          <el-select v-model="model.unnamedDefault" clearable placeholder="暂不处理">
+            <el-option label="暂不处理" value="Hold" />
+            <el-option label="通过" value="Approve" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="裂变汇聚">
+          <el-switch v-model="model.fissionJoin" active-value="true" inactive-value="" active-text="本岗通过后等齐再放行" />
+        </el-form-item>
         <el-form-item label="文档说明">
           <el-input v-model="model.documentation" type="textarea" :rows="2" clearable />
         </el-form-item>

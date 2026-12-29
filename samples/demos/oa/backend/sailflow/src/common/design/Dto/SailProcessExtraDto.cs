@@ -32,6 +32,9 @@ public sealed class SailProcessExtraDto
     public bool FissionEnabled { get; set; }
 
     /// <summary>发起必须带明细列表；仅 FissionEnabled 时有意义。</summary>
+    public int? FissionMaxItems { get; set; }
+    public int? FissionMaxLiveCohorts { get; set; }
+    public int? FissionMaxGeneration { get; set; }
     public bool FissionRequired { get; set; }
 
     /// <summary>汇聚策略：WaitAll / PartialRelease / Threshold。空则 WaitAll。</summary>

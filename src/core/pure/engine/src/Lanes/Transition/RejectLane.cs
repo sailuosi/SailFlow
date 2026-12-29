@@ -182,11 +182,19 @@ namespace sailflow.lanes
         /// </summary>
         protected override void ExecuteCore(TransitionLaneContext ctx, WfExecutedResult result)
         {
-            if (!FissionRuntime.TryGateHandle(Sail, Kit, Context, ctx.RunningActivityInstance, result))
+            // 逆向运行时可能已指向退回目标，办理群必须从原待办取。
+            var source = ctx.RunningActivityInstance;
+            if (!string.IsNullOrWhiteSpace(Context.TaskId))
+            {
+                var task = Sail.ManagerFactory.Tasks.GetTaskView(Kit, Context.TaskId);
+                if (!string.IsNullOrWhiteSpace(task?.FissionCohortId))
+                    source = Sail.ManagerFactory.Activities.GetById(Kit, task.ActivityInstanceId);
+            }
+            if (!FissionRuntime.TryGateHandle(Sail, Kit, Context, source, result))
                 return;
-            if (FissionRuntime.TrySplitAndHandle(Sail, Kit, Context, ctx.RunningActivityInstance, "Reject", result))
+            if (FissionRuntime.TrySplitAndHandle(Sail, Kit, Context, source, "Reject", result))
                 return;
-            if (FissionRuntime.TryPartialReject(Sail, Kit, Context, ctx.RunningActivityInstance, result))
+            if (FissionRuntime.TryPartialReject(Sail, Kit, Context, source, result))
                 return;
             ExecuteRuntimeAndCopyResult(ctx, result);
         }

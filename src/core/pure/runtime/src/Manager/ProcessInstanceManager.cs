@@ -855,6 +855,7 @@ namespace sailflow.data
         public bool Delete(SQLBuilder kit, string processInstanceId, bool isForced = false)
         {
             var entity = GetById(kit, processInstanceId);
+            if (entity == null) return false;
             if (entity.ProcessState == (int)ProcessStateEnum.Canceled || isForced)
             {
                 TaskStorage.DeleteByProcessInstance(kit, processInstanceId);

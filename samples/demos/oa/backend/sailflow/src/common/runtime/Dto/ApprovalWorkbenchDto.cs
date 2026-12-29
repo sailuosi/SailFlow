@@ -133,6 +133,11 @@ public sealed class SailProcessExtraRuntimeDto
 /// <summary>办理台裂变明细与活群摘要。</summary>
 public sealed class SailFissionWorkbenchDto
 {
+    public string? UnnamedDefault { get; set; }
+    public int MaxItems { get; set; }
+    public string? FinishOutcome { get; set; }
+    public Dictionary<string, string> ItemKeys { get; set; } = new();
+    public List<FissionDecisionEntity> Decisions { get; set; } = new();
     public bool Enabled { get; set; }
     public string? CurrentCohortId { get; set; }
     public List<SailFissionItemDto> Items { get; set; } = new();

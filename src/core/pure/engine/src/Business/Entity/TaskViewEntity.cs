@@ -69,6 +69,11 @@ namespace sailflow.data
         [SooColumn(Name = "tk_act_instance_id", Kind = FieldKind.Base, Length = 64, Tag = "sail.id", IsFK = true)]
         public string ActivityInstanceId { get; set; }
 
+        /// <summary>群待办只从所在活动读取群号，不探测明细分表。</summary>
+        [SooColumn(Kind = FieldKind.Join, SrcTable = "ai", SrcField = "ai_fission_cohort_id",
+            Name = "ai_fission_cohort_id", Alias = "ai_fission_cohort_id", Length = 64, Tag = "sail.id")]
+        public string FissionCohortId { get; set; }
+
         /// <summary>活动名称快照（ai_activity_name）。</summary>
         [SooColumn(Kind = FieldKind.Join, SrcTable = "ai", SrcField = "ai_activity_name",
             Name = "ai_activity_name", Alias = "ai_activity_name")]

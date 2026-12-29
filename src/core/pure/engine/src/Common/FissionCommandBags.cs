@@ -34,6 +34,17 @@ namespace sailflow.utils
         public string Opinion { get; set; }
     }
 
+    /// <summary>同事务行事件快照，群号为执行结论时的子群。</summary>
+    public sealed class FissionChange
+    {
+        public string ItemId { get; set; }
+        public string ItemBizPK { get; set; }
+        public string CohortId { get; set; }
+        public string Verb { get; set; }
+        public string Opinion { get; set; }
+        public string TargetActivityId { get; set; }
+    }
+
     /// <summary>裂变失败原因码。</summary>
     public static class FissionReasonCodes
     {
@@ -60,6 +71,7 @@ namespace sailflow.utils
     public sealed class FissionPackProgress
     {
         /// <summary>存活明细（非驳回 / 作废）。</summary>
+        public int MaxItems { get; set; }
         public int LiveCount { get; set; }
 
         /// <summary>已到汇聚等待的明细。</summary>
@@ -75,6 +87,8 @@ namespace sailflow.utils
         public int RejectedCount { get; set; }
 
         /// <summary>预留：走完 End 侧的明细。现行 End 收口不改明细态。</summary>
+        public string FinishOutcome { get; set; }
+
         public int FinishedCount { get; set; }
 
         /// <summary>当前存活群数。</summary>

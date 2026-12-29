@@ -54,8 +54,17 @@ public sealed class SailFormBizHost(
         if (req.FissionItems is { Count: > 0 })
             ctx.FissionItems = req.FissionItems;
         var extra = processExtra.Get(ctx.ProcessId, ctx.Version);
-        if (extra.FissionRequired)
-            ctx.FissionRequired = true;
+        ctx.FissionEnabled = extra.FissionEnabled;
+        ctx.FissionMaxItems = extra.FissionMaxItems;
+        ctx.FissionMaxLiveCohorts = extra.FissionMaxLiveCohorts;
+        ctx.FissionMaxGeneration = extra.FissionMaxGeneration;
+        ctx.FissionRequired = extra.FissionRequired;
+        ctx.FissionJoinPolicy = extra.FissionJoinPolicy;
+        ctx.FissionLateItemArrival = extra.FissionLateItemArrival;
+        ctx.FissionThreshold = extra.FissionThreshold;
+        ctx.FissionThresholdRemainder = extra.FissionThresholdRemainder;
+        ctx.FissionFuseSameActivity = extra.FissionFuseSameActivity;
+        ctx.FissionReturnFuse = extra.FissionReturnFuse;
 
         var exec = await wf.StartProcessAsync(ctx.ToRunner(), ct).ConfigureAwait(false);
         if (exec.Status == WfExecutedStatus.Success

@@ -433,6 +433,22 @@ namespace sailflow.biz.query
             // 库端分页（禁止全量 queryList 再内存切页）
             var page = clip.select(t).setPage(pageSize, pageIndex).queryPage();
             var items = (IList<TaskViewEntity>)(page.Items?.ToList() ?? new List<TaskViewEntity>());
+            if (activityState != (short)ActivityStateEnum.Completed)
+            {
+                var ids = items.Select(t => t.FissionCohortId).Where(id => !string.IsNullOrWhiteSpace(id))
+                    .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                if (ids.Length > 0)
+                {
+                    using var kit = Sail.UseRunSQL();
+                    var groups = kit.useClip();
+                    groups.from<FissionCohortEntity>(out var c).whereIn(() => c.FissionCohortId, ids);
+                    var counts = groups.select(c).queryList().ToDictionary(x => x.FissionCohortId,
+                        x => x.ItemCount ?? 0, StringComparer.OrdinalIgnoreCase);
+                    foreach (var task in items)
+                        if (!string.IsNullOrEmpty(task.FissionCohortId) && counts.TryGetValue(task.FissionCohortId, out var count))
+                            task.Title = (string.IsNullOrWhiteSpace(task.Title) ? task.ProcessName : task.Title) + $" · {count} 条";
+                }
+            }
             return (items, page.Total);
         }
 

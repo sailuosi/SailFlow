@@ -62,10 +62,16 @@ public static class DemoSchemaInitializer
             .createTable<HookOutboxEntity>()
             .createTable<FormEntity>()
             .createTable<FieldActivityEditEntity>()
-            .createTable<SailProcessCopytoEntity>()
-            .createTable<FissionItemEntity>()
-            .createTable<FissionCohortEntity>()
-            .createTable<FissionDecisionEntity>();
+            .createTable<SailProcessCopytoEntity>();
+
+        // 兼容尚未包含裂变实体的已发布 NuGet 版本。
+        foreach (var name in new[] { "Item", "Cohort", "Decision" })
+        {
+            var type = typeof(ProcessInstanceEntity).Assembly.GetType($"sailflow.data.Fission{name}Entity");
+            if (type == null) continue;
+            var entity = kit.DBLive.client.EntityCash.getEntityInfo(type);
+            wk.CreateTable(entity, "sf_fission_" + name.ToLowerInvariant(), wk.CreateMode ?? "createAuto");
+        }
 
         EnsureHotPathIndexes(kit);
         return wk.WorkingProgress?.ToString() ?? string.Empty;

@@ -33,6 +33,10 @@ namespace sailflow.data.HotShard
                         continue;
                     EnsureTransition(kit, router.ResolveTransitionTable(processId), router.DefaultTransitionTable);
                     EnsureVariable(kit, router.ResolveVariableTable(processId), router.DefaultVariableTable);
+                    TemplateTableEnsurer.Ensure(kit, router.ResolveFissionItemTable(processId), router.DefaultFissionItemTable,
+                        entityType: typeof(FissionItemEntity), configure: TemplateTableEnsurer.ApplySailColumnTags, rethrow: true);
+                    TemplateTableEnsurer.Ensure(kit, router.ResolveFissionDecisionTable(processId), router.DefaultFissionDecisionTable,
+                        entityType: typeof(FissionDecisionEntity), configure: TemplateTableEnsurer.ApplySailColumnTags, rethrow: true);
                 }
             }
         }

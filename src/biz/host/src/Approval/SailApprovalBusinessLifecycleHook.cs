@@ -46,8 +46,7 @@ public sealed class SailApprovalBusinessLifecycleHook : FlowHookBase
             return;
         var state = (ProcessStateEnum)s;
         var decision = SailApprovalLifecycleMapper.Map(ctx.EventType, state);
-        if (decision.Kind == SailApprovalLifecycleKind.None)
-            return;
+
 
         var bizCtx = new SailApprovalBusinessContext
         {
@@ -62,9 +61,27 @@ public sealed class SailApprovalBusinessLifecycleHook : FlowHookBase
             FinishEvent = ctx.EventType,
             Outcome = decision.Outcome,
             AbortKind = decision.AbortKind,
+            FissionLiveCount = ctx.FissionLiveCount,
+            FissionRejectedCount = ctx.FissionRejectedCount,
             Kit = ctx.Kit
         };
 
+        if (ctx.FissionChanges != null)
+        {
+            foreach (var item in ctx.FissionChanges)
+            {
+                bizCtx.Item = item;
+                switch (ctx.EventType)
+                {
+                    case sailflow.events.EventFireTypeEnum.OnItemConsent: handler.OnItemConsent(bizCtx); break;
+                    case sailflow.events.EventFireTypeEnum.OnItemBackToModify: handler.OnItemBackToModify(bizCtx); break;
+                    case sailflow.events.EventFireTypeEnum.OnItemRejected: handler.OnItemRejected(bizCtx); break;
+                    case sailflow.events.EventFireTypeEnum.OnItemReleased: handler.OnItemReleased(bizCtx); break;
+                }
+            }
+            return;
+        }
+        if (decision.Kind == SailApprovalLifecycleKind.None) return;
         if (decision.Kind == SailApprovalLifecycleKind.Finish)
             handler.OnFinish(bizCtx);
         else if (decision.Kind == SailApprovalLifecycleKind.Reverse)
