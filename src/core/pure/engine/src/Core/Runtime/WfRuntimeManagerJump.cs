@@ -53,6 +53,9 @@ namespace sailflow.run{
                 base.ActivityResource,
                 kit);
 
+            if (!string.IsNullOrEmpty(base.RunningActivityInstance.FissionCohortId))
+                FissionRuntime.BindNextParentTask(Sail, kit, new FlowCommandContext
+                    { CohortId = base.RunningActivityInstance.FissionCohortId });
             if (mediator is NodeMediatorEnd)
                 mediator.ExecuteWorkItem(null);
 

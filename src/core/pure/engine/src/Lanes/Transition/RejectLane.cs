@@ -192,6 +192,13 @@ namespace sailflow.lanes
             }
             if (!FissionRuntime.TryGateHandle(Sail, Kit, Context, source, result))
                 return;
+            if (Context.LeaveVetoNested && !string.IsNullOrEmpty(source?.FissionCohortId))
+            {
+                // Leave 已完成本席投票。沿用设计的逆向落点，不把否决退回改成整批终止。
+                ExecuteRuntimeAndCopyResult(ctx, result);
+                FissionRuntime.AfterSendBack(Sail, Kit, Context, source, result);
+                return;
+            }
             if (FissionRuntime.TrySplitAndHandle(Sail, Kit, Context, source, "Reject", result))
                 return;
             if (FissionRuntime.TryPartialReject(Sail, Kit, Context, source, result))

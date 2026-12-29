@@ -1,7 +1,6 @@
 {
   "id": "S223-fission-explicit-reject-live",
   "suite": "engine",
-  "experimental": true,
   "title": "指定 Terminate 驳回模式，未要求清兄弟时 B 仍应可办理",
   "mapsTo": "专题-裂变模式 §§7–12、D1–D8",
   "tags": [

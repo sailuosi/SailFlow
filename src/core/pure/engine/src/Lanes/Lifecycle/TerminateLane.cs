@@ -83,6 +83,7 @@ namespace sailflow.lanes
             // PIM 内级联 Cancelled Notifier；命令级 OnProcessTerminated 仍由族基类 Hook
             Sail.ManagerFactory.ProcessInstances.Terminate(Kit, ctx.ProcessInstance, Context);
             FissionRuntime.ClosePack(Sail, Kit, ctx.ProcessInstanceId);
+            FissionRuntime.PropagateRejectedChild(Sail, Kit, ctx.ProcessInstance, Context);
             result.Status = WfExecutedStatus.Success;
             result.Message = "Terminate succeeded.";
             result.ProcessInstanceIdStarted = ctx.ProcessInstanceId;

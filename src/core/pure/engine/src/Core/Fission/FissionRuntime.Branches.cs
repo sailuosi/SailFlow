@@ -114,7 +114,12 @@ public static partial class FissionRuntime
             origin.State = CohortJoined;
             origin.JoinHold = 0;
             store.Update(kit, origin);
-            if (!departed) return true;
+            // AndJoin 等待时也会返回 Successed，只有网关实际完成才允许回写父行。
+            // 显式清兄弟后没有剩余令牌可到达，全支驳回仍需收口。
+            var cleared = context?.ControlParameterSheet?.IsCancellingBrothersNode == 1
+                && LiveCountOf(ScopeItems(sail, kit, origin)) == 0;
+            if (!departed || (gateway?.ActivityState != (short)ActivityStateEnum.Completed && !cleared))
+                return false;
             var root = ReloadCohort(sail, kit, origin.BranchId);
             var parent = ReloadCohort(sail, kit, root.ParentId);
             var branches = store.ListByProcessInstance(kit, parent.ProcessInstanceId)

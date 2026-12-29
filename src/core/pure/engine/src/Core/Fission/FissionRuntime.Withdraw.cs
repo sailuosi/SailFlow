@@ -13,6 +13,42 @@ namespace sailflow.run;
 
 public static partial class FissionRuntime
 {
+    // 已办结批次中，WaitAll 的通过行保留 InPack，部分放行的通过行为 Released。
+    internal static bool CanReopenPassed(string state)
+        => Same(state, StateInPack) || Same(state, StateReleased);
+
+    // 返签是新的办理波次。保留原群和历史，全部已通过行交给同一个新群。
+    internal static void ReopenPassed(SailClient sail, SQLBuilder kit, ProcessInstanceEntity pi,
+        ActivityInstanceEntity target, FlowCommandContext ctx)
+    {
+        var id = pi.ProcessInstanceId;
+        if (!IsFissionInstance(sail, kit, id)) return;
+        var store = sail.Storages.GetRequired<IFissionCohortStorage>();
+        store.LockBatch(kit, id, sail.Clock.Now);
+        var groups = store.ListByProcessInstance(kit, id);
+        var root = groups.Single(g => string.IsNullOrEmpty(g.ParentId));
+        var table = ResolveBatchTable(sail, kit, pi.ProcessId, id);
+        var rows = sail.Storages.GetRequired<IFissionItemStorage>().ListByProcessInstance(kit, id, table)
+            .Where(row => CanReopenPassed(row.State)).ToList();
+        if (rows.Count == 0 || groups.Any(g => Same(g.State, CohortLive) || Same(g.State, "Parallel")))
+            throw new WorkflowException("返签需要已办结且有通过行的批次。");
+        var now = sail.Clock.Now;
+        var group = CreateChildCohort(sail, kit, root, new FissionGroup { Items = rows, Verb = "Approve" }, now);
+        group.Generation = rows.Max(i => i.Generation) ?? 0;
+        group.ActivityInstanceId = target.ActivityInstanceId;
+        store.Update(kit, group);
+        target.FissionCohortId = ctx.CohortId = group.FissionCohortId;
+        sail.Storages.GetRequired<IActivityInstanceStorage>().Update(kit, target);
+        foreach (var row in rows)
+        {
+            row.State = StateInPack;
+            row.Frozen = 0;
+        }
+        ReassignItems(sail, kit, group, rows, "Approve", now);
+        SaveVar(sail, kit, pi, VarJoinReleased, "0");
+        SaveVar(sail, kit, pi, VarJoinReleased + "." + target.ActivityId, "0");
+    }
+
     sealed class SplitSnapshot
     {
         public SplitSnapshot() { }

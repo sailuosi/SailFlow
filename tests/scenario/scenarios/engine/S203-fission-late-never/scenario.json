@@ -103,7 +103,6 @@
       "verb": "resend",
       "actor": "applicant",
       "args": {},
-      "allowFailure": true,
       "id": "s5"
     },
     {
@@ -126,7 +125,10 @@
       "status": "running"
     },
     "openTasks": {
-      "count": 1
+      "count": 1,
+      "containsActors": [
+        "dept"
+      ]
     },
     "queries": [
       {
@@ -135,10 +137,16 @@
         "count": 0,
         "empty": true
       }
+    ],
+    "stepOutcomes": [
+      {
+        "stepId": "s6",
+        "success": false,
+        "errorCode": "FissionLateItemRejected"
+      }
     ]
   },
   "options": {
     "keepOnFailure": true
-  },
-  "experimental": true
+  }
 }

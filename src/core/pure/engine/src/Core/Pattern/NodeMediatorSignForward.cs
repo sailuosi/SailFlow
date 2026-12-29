@@ -123,6 +123,7 @@ namespace sailflow.run{
             var node = current;
             var container = base.IActivityInstanceManager.CreateActivityInstanceObject(node);
             container.MainActInstanceId = node.ActivityInstanceId;
+            container.FissionCohortId = node.FissionCohortId;
             container.SignIds = context.UserId;
             container.SignNames = context.UserName;
             container.ComplexType = (short)ComplexTypeEnum.SignForward;
@@ -277,6 +278,7 @@ namespace sailflow.run{
                 child.UnitCode = plist[i].UnitCode;
                 child.UnitName = plist[i].UnitName;
                 child.MainActInstanceId = container.ActivityInstanceId;
+                child.FissionCohortId = container.FissionCohortId;
                 child.SignForwardType = (short)signForwardType;
 
                 if (signForwardType == SignForwardTypeEnum.SignForwardBefore)

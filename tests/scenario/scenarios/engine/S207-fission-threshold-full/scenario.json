@@ -109,6 +109,5 @@
   },
   "options": {
     "keepOnFailure": true
-  },
-  "experimental": true
+  }
 }

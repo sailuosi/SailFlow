@@ -60,6 +60,8 @@ namespace sailflow.run{
             base.ReturnDataContext.ActivityInstanceId = toActivityInstance.ActivityInstanceId;
             base.ReturnDataContext.ProcessInstanceId = toActivityInstance.ProcessInstanceId;
 
+            if (backwardType == BackwardTypeEnum.Reversed)
+                FissionRuntime.ReopenPassed(Sail, kit, processInstance, toActivityInstance, activityResource.Context);
             base.CreateNewTask(toActivityInstance, activityResource, kit);
 
             base.InsertTransitionInstance(processInstance,

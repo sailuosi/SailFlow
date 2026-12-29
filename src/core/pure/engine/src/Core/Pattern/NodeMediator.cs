@@ -1428,6 +1428,7 @@ namespace sailflow.run{
                     + AssigneeReasonCodes.AssigneeEmpty);
             }
 
+            toActivityInstance.FissionCohortId = fromActivityInstance?.FissionCohortId;
             toActivityInstance.ActivityState = (short)ActivityStateEnum.Suspended;
             toActivityInstance.ComplexType = (short)ComplexTypeEnum.SignTogether;
 
@@ -1437,6 +1438,7 @@ namespace sailflow.run{
             toActivityInstance.SignNames = PerformerBuilder.GenerateActivitySignNames(plist);
 
             IActivityInstanceManager.Insert(kit, toActivityInstance);
+            FissionRuntime.BindGatewayExit(Sail, kit, toActivityInstance);
             InsertTransitionInstance(processInstance,
                 transitionId,
                 fromActivityInstance,
@@ -1481,6 +1483,7 @@ namespace sailflow.run{
                 entity.Weight = root.Weight > 0 ? root.Weight : 1m;
                 entity.ProxySignId = null;
                 entity.MainActInstanceId = toActivityInstance.ActivityInstanceId;
+                entity.FissionCohortId = toActivityInstance.FissionCohortId;
 
                 if (toActivityInstance.MergeType == (short)MergeTypeEnum.Sequence)
                     entity.CompleteOrder = (short)(i + 1);

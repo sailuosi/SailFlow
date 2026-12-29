@@ -1,7 +1,7 @@
 {
   "id": "S218-fission-parallel-still-live",
   "suite": "engine",
-  "title": "职能汇合前父批次投影应保持原始行，另一支仍可办（口径待确认）",
+  "title": "职能汇合前父批次投影应保持原始行，另一支仍可办",
   "mapsTo": "专题-裂变模式 §§7–12、D1–D8",
   "tags": [
     "fission",
@@ -101,6 +101,5 @@
   },
   "options": {
     "keepOnFailure": true
-  },
-  "experimental": true
+  }
 }

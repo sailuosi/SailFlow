@@ -31,7 +31,10 @@ namespace sailflow.run{
 
                 OnAfterExecuteWorkItem();
 
-                if (canContinueForwardCurrentNode)
+                var command = ActivityForwardContext.ActivityResource.Context;
+                if (!canContinueForwardCurrentNode && command != null)
+                    command.FissionAwaitLeave = true;
+                if (canContinueForwardCurrentNode && command?.FissionHoldContinue != true)
                 {
                     ContinueForwardCurrentNode(ActivityForwardContext.IsNotParsedByTransition, this.Kit);
                 }

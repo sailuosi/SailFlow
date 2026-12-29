@@ -1,7 +1,7 @@
 {
   "id": "S178-fission-child-all-reject",
   "suite": "engine",
-  "title": "子流程全驳回后父批次同步驳回（终态映射待确认）",
+  "title": "子流程全驳回后父批次同步驳回",
   "mapsTo": "专题-裂变模式 §§7–12、D1–D8",
   "tags": [
     "fission",
@@ -78,6 +78,5 @@
   },
   "options": {
     "keepOnFailure": true
-  },
-  "experimental": true
+  }
 }

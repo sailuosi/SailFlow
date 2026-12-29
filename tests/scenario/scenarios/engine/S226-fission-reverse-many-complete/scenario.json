@@ -1,0 +1,163 @@
+{
+  "id": "S226-fission-reverse-many-complete",
+  "suite": "engine",
+  "title": "两波合群后同一待办可再次办结全部四行",
+  "mapsTo": "专题-裂变模式 §§7–12、D1–D8",
+  "tags": [
+    "fission",
+    "fission-audit",
+    "fission-decisions"
+  ],
+  "process": {
+    "processId": "b1e0e001-5eed-4000-8000-000000000143",
+    "version": "1",
+    "ref": "../S143-fission-partial-reenter/process.bpmn.xml"
+  },
+  "seed": {
+    "actors": {
+      "applicant": {
+        "userId": "u-app",
+        "userName": "起草人"
+      },
+      "dept": {
+        "userId": "u-dept",
+        "userName": "部门审"
+      },
+      "finance": {
+        "userId": "u-fin",
+        "userName": "财务审"
+      }
+    },
+    "businessKey": "S226"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": {
+        "assignee": "applicant",
+        "fissionJoinPolicy": "PartialRelease",
+        "fissionItems": [
+          {
+            "itemBizPK": "L1"
+          },
+          {
+            "itemBizPK": "L2"
+          },
+          {
+            "itemBizPK": "L3"
+          },
+          {
+            "itemBizPK": "L4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "applicant",
+      "args": {
+        "nextAssignee": "dept"
+      }
+    },
+    {
+      "id": "s3",
+      "verb": "approve",
+      "actor": "dept",
+      "args": {
+        "nextAssignee": "finance",
+        "itemDecisions": [
+          {
+            "itemBizPK": "L1",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L2",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L3",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L4",
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1"
+          }
+        ],
+        "toActivity": "UserTask_1",
+        "toActor": "applicant"
+      }
+    },
+    {
+      "id": "s4",
+      "verb": "approve",
+      "actor": "finance"
+    },
+    {
+      "id": "s5",
+      "verb": "resend",
+      "actor": "applicant"
+    },
+    {
+      "id": "s6",
+      "verb": "approve",
+      "actor": "dept",
+      "args": {
+        "nextAssignee": "finance"
+      }
+    },
+    {
+      "id": "s7",
+      "verb": "approve",
+      "actor": "finance"
+    },
+    {
+      "verb": "reverse",
+      "actor": "finance",
+      "args": {},
+      "id": "s8"
+    },
+    {
+      "verb": "approve",
+      "actor": "finance",
+      "args": {
+        "itemDecisions": [
+          {
+            "itemBizPK": "L1",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L2",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L3",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L4",
+            "verb": "Approve"
+          }
+        ]
+      },
+      "id": "s9"
+    }
+  ],
+  "expect": {
+    "processInstance": {
+      "status": "completed"
+    },
+    "openTasks": {
+      "count": 0
+    },
+    "logContains": [
+      "final:rows=4:liveGroups=0:"
+    ]
+  },
+  "options": {
+    "keepOnFailure": true
+  }
+}

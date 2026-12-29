@@ -45,7 +45,7 @@ namespace sailflow.run{
             //若当前为子流程，则完成子流程并推动主流程进入下一节点
             if (pim.IsSubProcess(processInstance) == true)
             {
-                ContinueMainProcessRunning(processInstance, kit);
+                ContinueMainProcessRunning(Sail, processInstance, kit);
             }
 
             OnAfterExecuteWorkItem();
@@ -56,39 +56,39 @@ namespace sailflow.run{
         /// </summary>
         /// <param name="processInstance"></param>
         /// <param name="kit"></param>
-        private void ContinueMainProcessRunning(ProcessInstanceEntity processInstance,
+        internal static void ContinueMainProcessRunning(SailClient sail, ProcessInstanceEntity processInstance,
             SQLBuilder kit)
         {
             var context = SubProcessMainContinueHelper.FillNextActivityPerformers(
-                Sail,
+                sail,
                 processInstance.InvokedActInstanceId,
                 processInstance.InvokedActivityId,
                 kit,
                 processInstance.ProcessInstanceId);
 
-            FissionRuntime.ReturnFromChild(Sail, kit, context, processInstance);
+            FissionRuntime.ReturnFromChild(sail, kit, context, processInstance);
             //继续下一步
             var runAppResult = WfExecutedResult.Default();
-            var runtimeInstance = Sail.RuntimeFactory.CreateRuntimeInstanceAppRunning(context, kit, ref runAppResult);
+            var runtimeInstance = sail.RuntimeFactory.CreateRuntimeInstanceAppRunning(context, kit, ref runAppResult);
             if (runAppResult.Status == WfExecutedStatus.Exception)
             {
-                throw new WfRuntimeException(Sail.Messages.GetEngineMessage("nodemediatorend.ContinueMainProcessRunning.warn", runAppResult.Message));
+                throw new WfRuntimeException(sail.Messages.GetEngineMessage("nodemediatorend.ContinueMainProcessRunning.warn", runAppResult.Message));
             }
 
             runtimeInstance.Execute(kit);
             runAppResult = runtimeInstance.WfExecutedResult;
             if (runAppResult.Status == WfExecutedStatus.Success)
             {
-                FissionRuntime.BindNextParentTask(Sail, kit, context);
+                FissionRuntime.BindNextParentTask(sail, kit, context);
                 var hookCtx = FlowCapabilityPipeline.BuildHookContext(
-                    Sail, kit, context,
+                    sail, kit, context,
                     runtimeInstance.ProcessInstanceId,
                     runtimeInstance.RunningActivityInstance,
                     runtimeInstance.TaskView?.TaskId,
                     EventFireTypeEnum.OnProcessContinued,
                     FlowOperation.Run);
                 FlowCapabilityPipeline.AfterSuccess(
-                    Sail, kit, hookCtx, EventFireTypeEnum.OnProcessContinued);
+                    sail, kit, hookCtx, EventFireTypeEnum.OnProcessContinued);
             }
         }
 

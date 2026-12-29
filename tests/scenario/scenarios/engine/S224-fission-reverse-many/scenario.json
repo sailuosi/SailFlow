@@ -1,0 +1,145 @@
+{
+  "id": "S224-fission-reverse-many",
+  "suite": "engine",
+  "title": "两波办结后返签，全部已通过行合并交给财务",
+  "mapsTo": "专题-裂变模式 §§7–12、D1–D8",
+  "tags": [
+    "fission",
+    "fission-audit",
+    "fission-decisions"
+  ],
+  "process": {
+    "processId": "b1e0e001-5eed-4000-8000-000000000143",
+    "version": "1",
+    "ref": "../S143-fission-partial-reenter/process.bpmn.xml"
+  },
+  "seed": {
+    "actors": {
+      "applicant": {
+        "userId": "u-app",
+        "userName": "起草人"
+      },
+      "dept": {
+        "userId": "u-dept",
+        "userName": "部门审"
+      },
+      "finance": {
+        "userId": "u-fin",
+        "userName": "财务审"
+      }
+    },
+    "businessKey": "S224"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": {
+        "assignee": "applicant",
+        "fissionJoinPolicy": "PartialRelease",
+        "fissionItems": [
+          {
+            "itemBizPK": "L1"
+          },
+          {
+            "itemBizPK": "L2"
+          },
+          {
+            "itemBizPK": "L3"
+          },
+          {
+            "itemBizPK": "L4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "applicant",
+      "args": {
+        "nextAssignee": "dept"
+      }
+    },
+    {
+      "id": "s3",
+      "verb": "approve",
+      "actor": "dept",
+      "args": {
+        "nextAssignee": "finance",
+        "itemDecisions": [
+          {
+            "itemBizPK": "L1",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L2",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L3",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L4",
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1"
+          }
+        ],
+        "toActivity": "UserTask_1",
+        "toActor": "applicant"
+      }
+    },
+    {
+      "id": "s4",
+      "verb": "approve",
+      "actor": "finance"
+    },
+    {
+      "id": "s5",
+      "verb": "resend",
+      "actor": "applicant"
+    },
+    {
+      "id": "s6",
+      "verb": "approve",
+      "actor": "dept",
+      "args": {
+        "nextAssignee": "finance"
+      }
+    },
+    {
+      "id": "s7",
+      "verb": "approve",
+      "actor": "finance"
+    },
+    {
+      "verb": "reverse",
+      "actor": "finance",
+      "args": {},
+      "id": "s8"
+    }
+  ],
+  "expect": {
+    "processInstance": {
+      "status": "running"
+    },
+    "openTasks": {
+      "count": 1,
+      "containsActors": [
+        "finance"
+      ]
+    },
+    "logContains": [
+      "final:rows=4:liveGroups=1:",
+      "final:L1=InPack:frozen=0",
+      "final:L2=InPack:frozen=0",
+      "final:L3=InPack:frozen=0",
+      "final:L4=InPack:frozen=0"
+    ]
+  },
+  "options": {
+    "keepOnFailure": true
+  }
+}

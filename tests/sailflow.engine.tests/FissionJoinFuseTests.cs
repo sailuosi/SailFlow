@@ -6,6 +6,16 @@ namespace sailflow.engine.tests;
 
 public sealed class FissionJoinFuseTests
 {
+    [Theory]
+    [InlineData(FissionRuntime.StateInPack, true)]
+    [InlineData(FissionRuntime.StateReleased, true)]
+    [InlineData(FissionRuntime.StateRejected, false)]
+    [InlineData(FissionRuntime.StateCancelled, false)]
+    [InlineData(FissionRuntime.StateReturned, false)]
+    [InlineData(FissionRuntime.StatePassedHold, false)]
+    public void Reverse_reopens_only_passed_rows_of_completed_pack(string state, bool expected)
+        => Assert.Equal(expected, FissionRuntime.CanReopenPassed(state));
+
     [Fact]
     public void Reject_shrinks_live_count()
     {

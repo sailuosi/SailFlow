@@ -216,6 +216,8 @@ namespace sailflow.run
             var itemTable = ResolveItemTable(sail, pi.ProcessId);
 
             var firstAi = FindFirstWorkItemAi(sail, kit, piId);
+            if (!string.IsNullOrEmpty(firstAi?.MainActInstanceId))
+                firstAi = sail.ManagerFactory.Activities.GetById(kit, firstAi.MainActInstanceId) ?? firstAi;
             var cohort = new FissionCohortEntity
             {
                 ProcessInstanceId = piId,
@@ -251,6 +253,12 @@ namespace sailflow.run
 
             if (firstAi != null)
             {
+                foreach (var seat in sail.ManagerFactory.Activities.GetActivityMulitipleInstanceWithState(
+                    kit, firstAi.ActivityInstanceId, piId, null))
+                {
+                    seat.FissionCohortId = cohort.FissionCohortId;
+                    sail.Storages.GetRequired<IActivityInstanceStorage>().Update(kit, seat);
+                }
                 firstAi.FissionCohortId = cohort.FissionCohortId;
                 sail.Storages.GetRequired<IActivityInstanceStorage>().Update(kit, firstAi);
             }
@@ -283,14 +291,14 @@ namespace sailflow.run
 
             sail.Storages.GetRequired<IFissionCohortStorage>().LockBatch(kit, piId, sail.Clock.Now);
             var cohort = ResolveCohort(sail, kit, ai, context);
-            if (!string.IsNullOrEmpty(context?.TaskId)
+            if (context?.LeaveVetoNested != true && !string.IsNullOrEmpty(context?.TaskId)
                 && !HandleCommandGuard.TryRequireOpenTask(sail, sail.ManagerFactory.Tasks.GetTaskView(kit, context.TaskId), result))
                 return false;
             if (cohort == null || !string.Equals(cohort.State, CohortLive, StringComparison.OrdinalIgnoreCase))
                 return Reject(result, FissionReasonCodes.FissionItemNotInCohort, "当前待办没有存活裂变群。");
 
             if (ai == null || !Same(cohort.ProcessInstanceId, ai.ProcessInstanceId)
-                || !Same(cohort.ActivityInstanceId, ai.ActivityInstanceId)
+                || !OwnsActivity(sail, kit, cohort, ai)
                 || (!string.IsNullOrWhiteSpace(ai.FissionCohortId) && !Same(ai.FissionCohortId, cohort.FissionCohortId))
                 || (!string.IsNullOrWhiteSpace(context?.ProcessInstanceId) && !Same(context.ProcessInstanceId, ai.ProcessInstanceId)))
                 return Reject(result, FissionReasonCodes.FissionItemNotInCohort, "群与当前实例或活动不一致。");
@@ -426,9 +434,15 @@ namespace sailflow.run
                 StampFinishOutcome(sail, kit, cohort.ProcessInstanceId, result);
                 return;
             }
+            if (!string.IsNullOrEmpty(ai?.MainActInstanceId))
+                ai = sail.ManagerFactory.Activities.GetById(kit, cohort.ActivityInstanceId) ?? ai;
             AttachOpenWorkItems(sail, kit, cohort);
             if (context?.FissionHoldContinue == true)
             {
+                var next = NextStepUtility.SerializeNextStepPerformers(context.NextActivityPerformers, sail.JsonSerializer);
+                if (!string.IsNullOrEmpty(next))
+                    sail.ManagerFactory.Activities.Update(kit, new ActivityInstanceEntity
+                        { ActivityInstanceId = ai.ActivityInstanceId, NextStepPerformers = next });
                 HoldCohort(sail, kit, cohort);
                 if (ShouldHoldAfterApprove(sail, kit, cohort)
                     && !HasOpenWorkItem(sail, kit, cohort.ProcessInstanceId, ai?.ActivityId))
@@ -572,7 +586,10 @@ namespace sailflow.run
                     CloseOpenTasks(sail, kit, ai, context);
                     sail.ManagerFactory.Activities.Complete(kit, ai.ActivityInstanceId, context);
                     ai.ActivityState = (short)ActivityStateEnum.Completed;
-                    ContinueHeldActivity(sail, kit, ai, context);
+                    var arrival = CloneCommand(context, ai, cohort.FissionCohortId);
+                    // Reject 的上一岗办理人不能用于选择汇合后的下一岗。
+                    arrival.NextActivityPerformers = null;
+                    ContinueHeldActivity(sail, kit, ai, arrival);
                     result.Status = WfExecutedStatus.Success;
                     return true;
                 }
@@ -597,6 +614,9 @@ namespace sailflow.run
             result.Status = WfExecutedStatus.Success;
             result.Message = "Fission partial reject.";
             TryReleaseJoin(sail, kit, context, cohort.ProcessInstanceId, result);
+            // 先放行群可能已经到 End，最后一个回改群被驳回时不会再触发 End。
+            if (string.IsNullOrEmpty(cohort.BranchId))
+                CompleteAfterLastReject(sail, kit, context, cohort.ProcessInstanceId, result);
             return true;
         }
 
@@ -812,7 +832,7 @@ namespace sailflow.run
                 sail.Storages.GetRequired<IFissionCohortStorage>().Update(kit, child);
 
                 var nested = CloneCommand(context, tokenAi, child.FissionCohortId);
-                nested.TaskId = FirstOpenTaskId(sail, kit, tokenAi);
+                nested.TaskId = FirstOpenTaskId(sail, kit, tokenAi, context.UserId);
                 if (!string.IsNullOrEmpty(nested.TaskId))
                     undo.InternalTasks.Add(nested.TaskId);
                 nested.FissionSplitNested = true;
@@ -880,12 +900,29 @@ namespace sailflow.run
             return next?.ActivityType == ActivityTypeEnum.GatewayNode && next.FissionJoin;
         }
 
+        static HashSet<string> PendingAt(SailClient sail, SQLBuilder kit, string id, string activityId)
+        {
+            var value = GetVar(sail, kit, id, VarJoinReleased + "." + activityId);
+            return string.IsNullOrEmpty(value) || value == "0"
+                ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                : value.Split(',').ToHashSet(StringComparer.OrdinalIgnoreCase);
+        }
+
+        static bool ThresholdReleased(SailClient sail, SQLBuilder kit, FissionCohortEntity cohort)
+        {
+            if (string.IsNullOrEmpty(cohort.ActivityInstanceId)) return false;
+            var ai = sail.ManagerFactory.Activities.GetById(kit, cohort.ActivityInstanceId);
+            return ai != null && PendingAt(sail, kit, cohort.ProcessInstanceId, ai.ActivityId).Count > 0;
+        }
+
         static bool ShouldHoldAfterApprove(SailClient sail, SQLBuilder kit, FissionCohortEntity cohort)
         {
             var policy = LoadPolicy(sail, kit, cohort.ProcessInstanceId);
             if (!string.IsNullOrEmpty(cohort.BranchId) || IsExplicitJoin(sail, kit, cohort)) return true;
             if (string.Equals(policy.JoinPolicy, PolicyPartialRelease, StringComparison.OrdinalIgnoreCase))
                 return false;
+            if (Same(policy.JoinPolicy, PolicyThreshold))
+                policy.JoinReleased = ThresholdReleased(sail, kit, cohort);
             if (policy.JoinReleased
                 && string.Equals(policy.JoinPolicy, PolicyThreshold, StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(policy.ThresholdRemainder, RemainderWait, StringComparison.OrdinalIgnoreCase))
@@ -920,8 +957,6 @@ namespace sailflow.run
             var arrived = ArrivedCountOf(scopedItems);
             if (!string.IsNullOrEmpty(scope.BranchId) && arrived < live) return;
             var policy = LoadPolicy(sail, kit, processInstanceId);
-            if (!IsJoinReleasable(policy.JoinPolicy, policy.Threshold, policy.ThresholdRemainder, policy.JoinReleased, arrived, live))
-                return;
 
             var holds = sail.Storages.GetRequired<IFissionCohortStorage>()
                 .ListByProcessInstance(kit, processInstanceId)
@@ -931,6 +966,20 @@ namespace sailflow.run
             if (holds.Count == 0)
                 return;
 
+            if (Same(policy.JoinPolicy, PolicyThreshold))
+            {
+                var holdAi = sail.ManagerFactory.Activities.GetById(kit, holds[0].ActivityInstanceId);
+                var pending = PendingAt(sail, kit, processInstanceId, holdAi.ActivityId);
+                policy.JoinReleased = pending.Count > 0;
+                if (policy.JoinReleased && Same(policy.ThresholdRemainder, RemainderWait))
+                {
+                    // 等余量时已离开该岗的行不再进入分母，即使仍在下游办理。
+                    live = LiveCountOf(scopedItems.Where(i => pending.Contains(i.FissionItemId)));
+                    arrived = ArrivedCountOf(scopedItems.Where(i => pending.Contains(i.FissionItemId)));
+                }
+            }
+            if (!IsJoinReleasable(policy.JoinPolicy, policy.Threshold, policy.ThresholdRemainder, policy.JoinReleased, arrived, live))
+                return;
             if (holds.Any(c => IsExplicitJoin(sail, kit, c)) && arrived < live) return;
             var lead = holds[0];
             var ai = string.IsNullOrWhiteSpace(lead.ActivityInstanceId)
@@ -965,7 +1014,18 @@ namespace sailflow.run
             lead.JoinHold = 0;
             lead.Direction = DirForward;
             RefreshCount(sail, kit, lead);
-            SaveVar(sail, kit, sail.ManagerFactory.ProcessInstances.GetById(kit, processInstanceId), VarJoinReleased, "1");
+            var pi = sail.ManagerFactory.ProcessInstances.GetById(kit, processInstanceId);
+            if (Same(policy.JoinPolicy, PolicyThreshold))
+            {
+                // 只有本岗实际放行部分明细时才有余量，上一岗整批通过不改变下一岗的门槛。
+                var left = arrived < live
+                    ? string.Join(",", scopedItems.Where(i => !IsTerminal(i.State) && !Same(i.FissionCohortId, lead.FissionCohortId))
+                        .Select(i => i.FissionItemId))
+                    : "0";
+                SaveVar(sail, kit, pi, VarJoinReleased + "." + ai.ActivityId, left);
+            }
+            else if (arrived < live)
+                SaveVar(sail, kit, pi, VarJoinReleased, "1");
 
             ai = sail.ManagerFactory.Activities.GetById(kit, ai.ActivityInstanceId) ?? ai;
             CloseOpenTasks(sail, kit, ai, context);
@@ -975,6 +1035,15 @@ namespace sailflow.run
             ai.ActivityState = (short)ActivityStateEnum.Completed;
 
             var releaseCtx = CloneCommand(context, ai, lead.FissionCohortId);
+            // 驳回/退回触发放行时，不能把逆向命令的办理人袋带到前进路径。
+            var saved = NextStepUtility.DeserializeNextStepPerformers(ai.NextStepPerformers, sail.JsonSerializer);
+            if (saved?.Count > 0 && (releaseCtx.NextActivityPerformers?.Count != 1 ||
+                !saved.Keys.Any(k => releaseCtx.NextActivityPerformers.ContainsKey(k))))
+                releaseCtx.NextActivityPerformers = saved;
+            var model = sail.ProcessModelFactory.CreateByProcessInstance(kit, sail.ProcessInstances.GetById(kit, processInstanceId));
+            var edges = model.GetForwardTransitionList(ai.ActivityId);
+            if (edges?.Count == 1 && model.GetActivity(edges[0].ToActivityId)?.ActivityType == ActivityTypeEnum.EndNode)
+                releaseCtx.NextActivityPerformers = NextStepUtility.CreateNextStepPerformerList(edges[0].ToActivityId, context.UserId, context.UserName);
             releaseCtx.FissionSplitNested = true;
             releaseCtx.FissionHoldContinue = false;
             using (FlowCommandAmbient.Push(releaseCtx))
@@ -994,7 +1063,11 @@ namespace sailflow.run
                 context?.Conditions);
             var forward = ActivityForwardContext.CreateRunningContextByActivity(
                 ai, processModel, resource, false, kit, sail);
-            var created = sail.MediatorFactory.CreateNodeMediator(forward, kit);
+            // 会签已在各席位完成 Leave。汇聚放行只续走主活动，不重复执行会签。
+            var created = forward.CurrentActivity?.MultiSignDetail?.ComplexType == sailflow.xml.ComplexTypeEnum.SignTogether
+                && string.IsNullOrEmpty(ai.MainActInstanceId)
+                ? new NodeMediatorTask(forward, kit, sail)
+                : sail.MediatorFactory.CreateNodeMediator(forward, kit);
             if (created is NodeMediator mediator)
             {
                 mediator.LinkContext.FromActivityInstance = ai;
@@ -1010,16 +1083,13 @@ namespace sailflow.run
             WfExecutedResult result, bool isReturn = false)
         {
             var policy = LoadPolicy(sail, kit, returning.ProcessInstanceId);
-            if (!policy.FuseSameActivity
-                || string.Equals(policy.ReturnFuse, ReturnFuseNever, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(policy.LateItemArrival, LateReenter, StringComparison.OrdinalIgnoreCase))
+            var canFuse = policy.FuseSameActivity && !Same(policy.ReturnFuse, ReturnFuseNever)
+                && !Same(policy.LateItemArrival, LateReenter);
+            if (canFuse && TryFuse(sail, kit, returning))
                 return true;
 
-            var fused = TryFuse(sail, kit, returning);
-            if (fused)
-                return true;
-
-            var late = policy.JoinReleased && !string.IsNullOrWhiteSpace(returning.BackSrcActInstanceId);
+            // 返送只到原复审岗。迟到策略在随后前进到下游时判断，独立于是否允许熔合。
+            var late = !isReturn && policy.JoinReleased && !string.IsNullOrWhiteSpace(returning.BackSrcActInstanceId);
             if (late && string.Equals(policy.LateItemArrival, LateReject, StringComparison.OrdinalIgnoreCase)
                 && !HasPeerOpenOrHold(sail, kit, returning))
             {
@@ -1247,6 +1317,8 @@ namespace sailflow.run
             var table = ResolveBatchTable(sail, kit, cohort.ProcessId, cohort.ProcessInstanceId);
             var store = sail.Storages.GetRequired<IFissionItemStorage>();
             var policy = LoadPolicy(sail, kit, cohort.ProcessInstanceId);
+            if (Same(policy.JoinPolicy, PolicyThreshold))
+                policy.JoinReleased = PendingAt(sail, kit, cohort.ProcessInstanceId, ai.ActivityId).Count > 0;
             var wave = new List<FissionItemEntity>();
             var released = string.Equals(policy.JoinPolicy, PolicyPartialRelease, StringComparison.OrdinalIgnoreCase)
                            || (policy.JoinReleased
@@ -1494,7 +1566,9 @@ namespace sailflow.run
             var performers = new PerformerList();
             foreach (var task in tasks)
             {
-                if (string.IsNullOrWhiteSpace(task.SignId))
+                if (string.IsNullOrWhiteSpace(task.SignId)
+                    || task.TaskState == (short)TaskStateEnum.Closed || task.TaskState == (short)TaskStateEnum.Canceled
+                    || performers.Any(p => Same(p.UserId, task.SignId)))
                     continue;
                 performers.Add(new Performer(task.SignId, task.SignName ?? task.SignId));
             }
@@ -1575,12 +1649,12 @@ namespace sailflow.run
             };
         }
 
-        static string FirstOpenTaskId(SailClient sail, SQLBuilder kit, ActivityInstanceEntity ai)
+        static string FirstOpenTaskId(SailClient sail, SQLBuilder kit, ActivityInstanceEntity ai, string userId)
         {
             var tasks = sail.ManagerFactory.Tasks.GetTaskListByActivity(kit, ai.ProcessInstanceId, ai.ActivityInstanceId);
-            return tasks.FirstOrDefault(t =>
-                    t.TaskState == (short)TaskStateEnum.Waiting
-                    || t.TaskState == (short)TaskStateEnum.Reading)
+            return tasks.FirstOrDefault(t => Same(t.SignId, userId) &&
+                    (t.TaskState == (short)TaskStateEnum.Waiting
+                    || t.TaskState == (short)TaskStateEnum.Reading))
                 ?.TaskId;
         }
 
@@ -1638,6 +1712,20 @@ namespace sailflow.run
                 }
             }
             return list;
+        }
+
+        static bool OwnsActivity(SailClient sail, SQLBuilder kit, FissionCohortEntity cohort, ActivityInstanceEntity ai)
+        {
+            // 群绑定会签主活动。子席位必须能够沿同实例同群的父链回到该活动。
+            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            while (ai != null && visited.Add(ai.ActivityInstanceId))
+            {
+                if (Same(cohort.ActivityInstanceId, ai.ActivityInstanceId)) return true;
+                if (string.IsNullOrEmpty(ai.MainActInstanceId) || !Same(ai.ProcessInstanceId, cohort.ProcessInstanceId)
+                    || !Same(ai.FissionCohortId, cohort.FissionCohortId)) return false;
+                ai = sail.ManagerFactory.Activities.GetById(kit, ai.MainActInstanceId);
+            }
+            return false;
         }
 
         static FissionCohortEntity ResolveCohort(
@@ -1749,6 +1837,7 @@ namespace sailflow.run
             return sail.Storages.GetRequired<IActivityInstanceStorage>()
                 .ListByProcessInstance(kit, cohort.ProcessInstanceId)
                 .Where(a => string.Equals(a.FissionCohortId, cohort.FissionCohortId, StringComparison.OrdinalIgnoreCase)
+                            && string.IsNullOrEmpty(a.MainActInstanceId)
                             && (a.ActivityState == (short)ActivityStateEnum.Ready
                                 || a.ActivityState == (short)ActivityStateEnum.Running))
                 .OrderByDescending(a => a.CreatedDateTime)
@@ -1917,7 +2006,9 @@ namespace sailflow.run
                 cohort = store.GetByActivityInstance(kit, fromAi.ActivityInstanceId);
             if (cohort == null || !string.Equals(cohort.State, CohortLive, StringComparison.OrdinalIgnoreCase))
                 return;
-            if (Same(LoadPolicy(sail, kit, cohort.ProcessInstanceId).JoinPolicy, PolicyPartialRelease))
+            var policy = LoadPolicy(sail, kit, cohort.ProcessInstanceId);
+            if (Same(policy.JoinPolicy, PolicyPartialRelease) || (Same(policy.JoinPolicy, PolicyThreshold)
+                && PendingAt(sail, kit, cohort.ProcessInstanceId, fromAi.ActivityId).Count > 0))
                 MoveCohortForward(sail, kit, cohort, context, fromAi);
             cohort.State = CohortJoined;
             cohort.JoinHold = 0;
