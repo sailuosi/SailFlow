@@ -1,0 +1,89 @@
+{
+  "id": "S180-fission-branch-cancel",
+  "suite": "engine",
+  "title": "职能支全驳回且显式清兄弟后不得等待已取消支",
+  "mapsTo": "专题-裂变模式 §§7–12、D1–D8",
+  "tags": [
+    "fission",
+    "fission-audit"
+  ],
+  "process": {
+    "processId": "b1e0e001-5eed-4000-8000-000000000034",
+    "version": "1",
+    "ref": "../S34-parallel-and/process.bpmn.xml"
+  },
+  "seed": {
+    "actors": {
+      "applicant": {
+        "userId": "u-app",
+        "userName": "甲"
+      },
+      "gate": {
+        "userId": "u-gate",
+        "userName": "分发人"
+      },
+      "branchA": {
+        "userId": "u-a",
+        "userName": "并行甲"
+      },
+      "branchB": {
+        "userId": "u-b",
+        "userName": "并行乙"
+      },
+      "closer": {
+        "userId": "u-close",
+        "userName": "汇合人"
+      }
+    },
+    "businessKey": "S180"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": {
+        "assignee": "gate",
+        "fissionItems": [
+          {
+            "itemBizPK": "L1"
+          },
+          {
+            "itemBizPK": "L2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "gate",
+      "args": {
+        "nextAssignees": {
+          "UserTask_A": "branchA",
+          "UserTask_B": "branchB"
+        }
+      }
+    },
+    {
+      "id": "s3",
+      "verb": "reject",
+      "actor": "branchA",
+      "args": {
+        "cancelBrothers": true,
+        "rejectMode": "Terminate"
+      }
+    }
+  ],
+  "expect": {
+    "processInstance": {
+      "status": "terminated"
+    },
+    "openTasks": {
+      "count": 0
+    }
+  },
+  "options": {
+    "keepOnFailure": true
+  }
+}

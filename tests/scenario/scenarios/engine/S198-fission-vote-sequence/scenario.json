@@ -1,0 +1,103 @@
+{
+  "id": "S198-fission-vote-sequence",
+  "suite": "engine",
+  "title": "裂变与串行加权票签组合（对照 S78）",
+  "mapsTo": "专题-裂变模式 §5、§12，既有命令与裂变组合",
+  "tags": [
+    "fission",
+    "fission-audit",
+    "fission-repro"
+  ],
+  "process": {
+    "processId": "b1e0e001-5eed-4000-8000-000000000078",
+    "version": "1",
+    "ref": "../S78-vote-rate-sequence/process.bpmn.xml"
+  },
+  "seed": {
+    "actors": {
+      "applicant": {
+        "userId": "u-app",
+        "userName": "发起人"
+      },
+      "memberA": {
+        "userId": "u-a",
+        "userName": "甲",
+        "weight": 0.4
+      },
+      "memberB": {
+        "userId": "u-b",
+        "userName": "乙",
+        "weight": 0.3
+      },
+      "memberC": {
+        "userId": "u-c",
+        "userName": "丙",
+        "weight": 0.3
+      },
+      "nextApprover": {
+        "userId": "u-next",
+        "userName": "下一岗"
+      }
+    },
+    "businessKey": "S198"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": {
+        "toActors": [
+          "memberA",
+          "memberB",
+          "memberC"
+        ],
+        "fissionItems": [
+          {
+            "itemBizPK": "L1"
+          },
+          {
+            "itemBizPK": "L2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "memberA",
+      "args": {
+        "opinionAttitude": "Yes"
+      }
+    },
+    {
+      "id": "s3",
+      "verb": "approve",
+      "actor": "memberB",
+      "args": {
+        "opinionAttitude": "Yes",
+        "nextAssignee": "nextApprover"
+      }
+    },
+    {
+      "id": "s4",
+      "verb": "approve",
+      "actor": "nextApprover"
+    }
+  ],
+  "expect": {
+    "processInstance": {
+      "status": "completed"
+    },
+    "openTasks": {
+      "count": 0
+    },
+    "logContains": [
+      "final:rows=2:liveGroups=0:"
+    ]
+  },
+  "options": {
+    "keepOnFailure": true
+  },
+  "experimental": true
+}

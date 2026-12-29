@@ -1,0 +1,87 @@
+{
+  "id": "S205-fission-first-threshold",
+  "suite": "engine",
+  "title": "首岗首次拆分时 2/4 未达 75% 必须等待",
+  "mapsTo": "专题-裂变模式 §§7–12、D1–D8",
+  "tags": [
+    "fission",
+    "fission-audit"
+  ],
+  "process": {
+    "processId": "b1e0e001-5eed-4000-8000-000000000144",
+    "version": "1",
+    "ref": "../S144-fission-threshold/process.bpmn.xml"
+  },
+  "seed": {
+    "actors": {
+      "applicant": {
+        "userId": "u-app",
+        "userName": "起草人"
+      },
+      "approver": {
+        "userId": "u-apr",
+        "userName": "审批人"
+      }
+    },
+    "businessKey": "S205"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": {
+        "assignee": "applicant",
+        "fissionJoinPolicy": "Threshold",
+        "fissionThreshold": "75%",
+        "fissionItems": [
+          {
+            "itemBizPK": "L1"
+          },
+          {
+            "itemBizPK": "L2"
+          },
+          {
+            "itemBizPK": "L3"
+          },
+          {
+            "itemBizPK": "L4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "applicant",
+      "args": {
+        "nextAssignee": "approver",
+        "itemDecisions": [
+          {
+            "itemBizPK": "L1",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L2",
+            "verb": "Approve"
+          }
+        ]
+      }
+    }
+  ],
+  "expect": {
+    "processInstance": {
+      "status": "running"
+    },
+    "openTasks": {
+      "count": 1
+    },
+    "logContains": [
+      "final:L1=PassedHold:frozen=1",
+      "final:L4=InPack"
+    ]
+  },
+  "options": {
+    "keepOnFailure": true
+  }
+}

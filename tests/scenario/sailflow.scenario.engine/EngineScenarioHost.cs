@@ -466,6 +466,8 @@ public partial class EngineScenarioHost : IScenarioHost
                 or (short)ActivityTypeEnum.StartNode
                 or (short)ActivityTypeEnum.EndNode))
             .ToList();
+        if (ctx.Package.Tags.Contains("fission-audit"))
+            logs = logs.Concat(FissionAuditSnapshot(ctx.ProcessInstanceId!, pi?.ProcessId)).ToList();
         var scene = BuildSceneView(ctx, pi, statusName, open, seedActors);
         return new ScenarioSnapshot
         {
@@ -979,8 +981,17 @@ public partial class EngineScenarioHost : IScenarioHost
         MergeConditions(command, step, ctx);
         command.NextActivityPerformers = ResolveNextPerformers(command, step, ctx);
         ApplyItemDecisions(command, step);
-        var exec = Client.CreateRunBuilder(command).Run();
-        EnsureSuccess(exec, "approve");
+        if (ctx.Package.Tags.Contains("fission-audit") && IsTruthyArg(step, "failSplitHook"))
+            Log.FailSplitInstance = ctx.ProcessInstanceId;
+        try
+        {
+            var exec = Client.CreateRunBuilder(command).Run();
+            EnsureSuccess(exec, "approve");
+        }
+        finally
+        {
+            Log.FailSplitInstance = null;
+        }
         DumpFission(ctx);
         if (IsTruthyArg(step, "fissionArchive"))
         {
@@ -2339,6 +2350,22 @@ public partial class EngineScenarioHost : IScenarioHost
             });
         }
         command.ItemDecisions = list;
+    }
+
+    // 独立读取最终落库状态，避免 logContains 误匹配已过去的中间状态。
+    IEnumerable<string> FissionAuditSnapshot(string id, string? processId)
+    {
+        using var kit = Client.UseRunSQL();
+        var table = sailflow.run.FissionRuntime.ResolveBatchTable(Client, kit, processId, id);
+        var rows = Client.Storages.GetRequired<sailflow.storage.IFissionItemStorage>()
+            .ListByProcessInstance(kit, id, table);
+        var groups = Client.Storages.GetRequired<sailflow.storage.IFissionCohortStorage>()
+            .ListByProcessInstance(kit, id);
+        var history = Client.Storages.GetRequired<sailflow.storage.IFissionDecisionStorage>()
+            .ListByProcessInstance(kit, id, sailflow.run.FissionRuntime.ResolveDecisionTable(Client, kit, processId, id));
+        yield return $"final:rows={rows.Count}:liveGroups={groups.Count(g => g.State == "Live")}:decisions={history.Count}:";
+        foreach (var row in rows.OrderBy(i => i.ItemBizPK, StringComparer.OrdinalIgnoreCase))
+            yield return $"final:{row.ItemBizPK}={row.State}:frozen={row.Frozen ?? 0}:";
     }
 
     void DumpFission(RunContext ctx)

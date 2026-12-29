@@ -1,0 +1,83 @@
+{
+  "id": "S188-fission-reject-hold",
+  "suite": "engine",
+  "title": "部分驳回其余暂缓，再办理剩余行可部分办结",
+  "mapsTo": "专题-裂变模式 §§7–12、D1–D8",
+  "tags": [
+    "fission",
+    "fission-audit"
+  ],
+  "process": {
+    "processId": "b1e0e001-5eed-4000-8000-000000000140",
+    "version": "1",
+    "ref": "../S140-fission-hold/process.bpmn.xml"
+  },
+  "seed": {
+    "actors": {
+      "applicant": {
+        "userId": "u-app",
+        "userName": "甲"
+      },
+      "approver": {
+        "userId": "u-apr",
+        "userName": "乙"
+      }
+    },
+    "businessKey": "S188"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": {
+        "assignee": "approver",
+        "fissionItems": [
+          {
+            "itemBizPK": "L1"
+          },
+          {
+            "itemBizPK": "L2"
+          },
+          {
+            "itemBizPK": "L3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "approver",
+      "args": {
+        "itemDecisions": [
+          {
+            "itemBizPK": "L1",
+            "verb": "Reject"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "verb": "approve",
+      "actor": "approver"
+    }
+  ],
+  "expect": {
+    "processInstance": {
+      "status": "completed"
+    },
+    "openTasks": {
+      "count": 0
+    },
+    "logContains": [
+      "finish:Partial",
+      "final:L1=Rejected",
+      "final:L2=InPack"
+    ]
+  },
+  "options": {
+    "keepOnFailure": true
+  }
+}

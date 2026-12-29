@@ -26,6 +26,14 @@ public sealed class ScenarioDebugCaptureHook : FlowHookBase
         if (ctx.FissionChanges != null)
             actual += $" fissionHook:{ctx.EventType}:items={ctx.FissionChanges.Count}:kit={ctx.Kit != null}";
         _log.AddTrace(path, expected, actual);
+        if (ctx.EventType == EventFireTypeEnum.OnFissionSplit
+            && !string.IsNullOrEmpty(_log.FailSplitInstance)
+            && string.Equals(ctx.ProcessInstanceId, _log.FailSplitInstance, StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.RequireKit(Name);
+            _log.Append("audit:abort-sync-split");
+            throw new InvalidOperationException("Injected failure after fission split");
+        }
     }
 
     static string NullDash(string? s) => string.IsNullOrWhiteSpace(s) ? "—" : s.Trim();

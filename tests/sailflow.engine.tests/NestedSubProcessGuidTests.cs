@@ -173,6 +173,8 @@ public sealed class NestedSubProcessGuidTests
     static ProcessInstanceManager CreateManager()
     {
         var sail = new SailClient();
+        sail.Dialect = new SailDialect(sail);
+        sail.useClock(sailflow.runtime.UtcSailClock.Instance);
         sail.Config = new SailConfig(sail);
         return new ProcessInstanceManager(sail);
     }

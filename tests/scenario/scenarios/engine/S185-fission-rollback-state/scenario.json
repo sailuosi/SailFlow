@@ -1,0 +1,114 @@
+{
+  "id": "S185-fission-rollback-state",
+  "suite": "engine",
+  "title": "无效退回目标回滚群、决策和明细",
+  "mapsTo": "专题-裂变模式 §§7–12、D1–D8",
+  "tags": [
+    "fission",
+    "fission-audit"
+  ],
+  "process": {
+    "processId": "b1e0e001-5eed-4000-8000-000000000142",
+    "version": "1",
+    "ref": "../S142-fission-partial-catchup/process.bpmn.xml"
+  },
+  "seed": {
+    "actors": {
+      "applicant": {
+        "userId": "u-app",
+        "userName": "起草人"
+      },
+      "dept": {
+        "userId": "u-dept",
+        "userName": "部门审"
+      },
+      "finance": {
+        "userId": "u-fin",
+        "userName": "财务审"
+      }
+    },
+    "businessKey": "S185"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": {
+        "assignee": "applicant",
+        "fissionJoinPolicy": "PartialRelease",
+        "fissionItems": [
+          {
+            "itemBizPK": "L1"
+          },
+          {
+            "itemBizPK": "L2"
+          },
+          {
+            "itemBizPK": "L3"
+          },
+          {
+            "itemBizPK": "L4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "applicant",
+      "args": {
+        "nextAssignee": "dept"
+      }
+    },
+    {
+      "id": "s3",
+      "verb": "approve",
+      "actor": "dept",
+      "args": {
+        "nextAssignee": "finance",
+        "itemDecisions": [
+          {
+            "itemBizPK": "L1",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L2",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L3",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L4",
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "Missing"
+          }
+        ],
+        "toActivity": "UserTask_1",
+        "toActor": "applicant"
+      },
+      "allowFailure": true
+    }
+  ],
+  "expect": {
+    "processInstance": {
+      "status": "running"
+    },
+    "openTasks": {
+      "count": 1,
+      "containsActors": [
+        "dept"
+      ]
+    },
+    "logContains": [
+      "final:rows=4:liveGroups=1:decisions=4:",
+      "final:L1=Released:frozen=0",
+      "final:L4=Released:frozen=0"
+    ]
+  },
+  "options": {
+    "keepOnFailure": true
+  }
+}

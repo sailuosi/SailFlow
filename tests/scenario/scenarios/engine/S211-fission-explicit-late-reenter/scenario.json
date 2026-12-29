@@ -1,0 +1,125 @@
+{
+  "id": "S211-fission-explicit-late-reenter",
+  "suite": "engine",
+  "title": "Reenter 即使下游仍在也形成两个待办",
+  "mapsTo": "专题-裂变模式 §§7–12、D1–D8",
+  "tags": [
+    "fission",
+    "fission-audit"
+  ],
+  "process": {
+    "processId": "b1e0e001-5eed-4000-8000-000000000142",
+    "version": "1",
+    "ref": "../S142-fission-partial-catchup/process.bpmn.xml"
+  },
+  "seed": {
+    "actors": {
+      "applicant": {
+        "userId": "u-app",
+        "userName": "起草人"
+      },
+      "dept": {
+        "userId": "u-dept",
+        "userName": "部门审"
+      },
+      "finance": {
+        "userId": "u-fin",
+        "userName": "财务审"
+      }
+    },
+    "businessKey": "S211"
+  },
+  "steps": [
+    {
+      "id": "s1",
+      "verb": "start",
+      "actor": "applicant",
+      "args": {
+        "assignee": "applicant",
+        "fissionJoinPolicy": "PartialRelease",
+        "fissionItems": [
+          {
+            "itemBizPK": "L1"
+          },
+          {
+            "itemBizPK": "L2"
+          },
+          {
+            "itemBizPK": "L3"
+          },
+          {
+            "itemBizPK": "L4"
+          }
+        ],
+        "fissionLateItemArrival": "Reenter"
+      }
+    },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "applicant",
+      "args": {
+        "nextAssignee": "dept"
+      }
+    },
+    {
+      "id": "s3",
+      "verb": "approve",
+      "actor": "dept",
+      "args": {
+        "nextAssignee": "finance",
+        "itemDecisions": [
+          {
+            "itemBizPK": "L1",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L2",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L3",
+            "verb": "Approve"
+          },
+          {
+            "itemBizPK": "L4",
+            "verb": "SendBack",
+            "sendBackTargetActivityId": "UserTask_1"
+          }
+        ],
+        "toActivity": "UserTask_1",
+        "toActor": "applicant"
+      }
+    },
+    {
+      "id": "s4",
+      "verb": "resend",
+      "actor": "applicant"
+    },
+    {
+      "id": "s5",
+      "verb": "approve",
+      "actor": "dept",
+      "args": {
+        "nextAssignee": "finance"
+      }
+    }
+  ],
+  "expect": {
+    "processInstance": {
+      "status": "running"
+    },
+    "openTasks": {
+      "count": 2,
+      "containsActors": [
+        "finance"
+      ]
+    },
+    "logContains": [
+      "final:rows=4:liveGroups=2:"
+    ]
+  },
+  "options": {
+    "keepOnFailure": true
+  }
+}
