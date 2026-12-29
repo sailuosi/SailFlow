@@ -545,17 +545,15 @@ namespace sailflow.service
         #endregion
 
         #region Process Run Auto
-        /// <summary>在已有事务 kit 上自动推进（带锁，无 Gate）。Transition 族 <see cref="RunAutoLane"/>。</summary>
+        /// <summary>宿主在已有事务 kit 上自动推进（带锁，无办理 Gate）。Transition 族 <see cref="RunAutoLane"/>。</summary>
         public WfExecutedResult RunAuto(SQLBuilder kit, FlowCommandContext context)
             => FailOrAcquireHandle(kit, context, () => new RunAutoLane(Sail, kit, context).Execute());
 
-        /// <summary>
-        /// RunProcessAuto。
-        /// </summary>
+        /// <inheritdoc />
         public WfExecutedResult RunProcessAuto(FlowCommandContext context)
             => RunAction(context, (kit, r) => new RunAutoLane(Sail, kit, r).Execute());
 
-        /// <summary>RunAuto async：Factory 预载后走 <see cref="TransitionLaneBase.ExecuteWithRuntime"/>（仍 SkipGate）。</summary>
+        /// <inheritdoc />
         public async Task<WfExecutedResult> RunProcessAutoAsync(FlowCommandContext context, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();

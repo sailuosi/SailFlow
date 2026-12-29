@@ -36,7 +36,7 @@ namespace sailflow.lanes
         /// </summary>
         protected virtual string ErrorLogName => "WF_TRANSITION_ACTION_ERROR";
 
-        /// <summary>RunAuto 等内部推进可跳过 Gate；默认 false。</summary>
+        /// <summary>RunAuto 等自动推进可跳过 Gate；默认 false。</summary>
         protected virtual bool SkipGate => false;
 
         /// <summary>办理须实例 Running 且信封 PI 与 Task.PI 一致。Start/Reverse 跳过。</summary>

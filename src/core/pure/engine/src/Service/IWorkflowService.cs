@@ -119,9 +119,10 @@ namespace sailflow.service
         /// <summary>人工办理推进的异步版本。</summary>
         Task<WfExecutedResult> RunProcessAsync(FlowCommandContext context, CancellationToken cancellationToken = default);
 
-        /// <summary>自动节点连续跑。</summary>
+        /// <summary>对宿主开放的自动节点续跑入口。宿主负责验证触发来源和目标活动。</summary>
+        /// <remarks>跳过办理 Gate，不要求打开的本人待办。人工办理请使用 RunProcess。</remarks>
         WfExecutedResult RunProcessAuto(FlowCommandContext context);
-        /// <summary>自动节点连续跑的异步版本。</summary>
+        /// <summary>宿主自动续跑的异步入口，调用边界与 RunProcessAuto 相同。</summary>
         Task<WfExecutedResult> RunProcessAutoAsync(FlowCommandContext context, CancellationToken cancellationToken = default);
 
         /// <summary>撤回。</summary>

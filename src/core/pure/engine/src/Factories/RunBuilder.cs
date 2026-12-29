@@ -195,9 +195,7 @@ public sealed class RunBuilder
     public Task<WfExecutedResult> RunAsync(CancellationToken cancellationToken = default)
         => Service().RunProcessAsync(Build(), cancellationToken);
 
-    /// <summary>
-    /// RunAuto。
-    /// </summary>
+    /// <summary>宿主触发自动节点续跑。跳过办理 Gate，宿主负责验证触发来源和目标活动。</summary>
     public WfExecutedResult RunAuto() => Service().RunProcessAuto(Build());
 
     /// <summary>

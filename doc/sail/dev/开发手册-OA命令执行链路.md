@@ -182,7 +182,13 @@ Transition 族 `RunAction`（A3 续）。
 | Runtime | `WfRuntimeManagerRun.ExecuteInstanceImp` → §4 深链；含代码说明见 **§6** |
 | Hook | `OnProcessContinued`；若实例 Completed 另 `OnProcessCompleted` |
 
-`RunProcessAuto`：Transition 族 `RunAutoLane`（`SkipGate=true`；仍 `FlowOperation.Run` + `OnProcessContinued`）；Async 走 Factory 预载 + `ExecuteWithRuntime`。
+#### 自动节点续跑（P2-R4-19）
+
+**对宿主开放。** 宿主可调用 `IWorkflowService.RunProcessAuto`、`RunProcessAutoAsync` 或 `RunBuilder.RunAuto()` 续跑消息、信号、定时器和条件等等待节点。已有事务可调用 `WorkflowService.RunAuto(kit, context)`，由调用方管理提交与回滚。
+
+宿主负责验证触发来源和续跑条件，从可信业务记录确认目标流程实例与活动实例，再构造上下文。不要把客户端提交的活动实例 ID 直接作为续跑授权。人工待办仍走 `RunProcess`，包括按待办执行的自动审批。
+
+`RunAutoLane` 仍按 `FlowOperation.Run` 处理，成功触发 `OnProcessContinued`。保留实例校验和锁，跳过办理 Gate，不要求打开的本人待办。异步入口经 Factory 预载后调用 `ExecuteWithRuntime`。
 
 ### 5.3 SendBackProcess（退回）
 
