@@ -13,7 +13,7 @@ miniapi/
 
 ## 演示点
 
-1. `SailClient` 挂载：NuGet `sailflow.biz` + `UseDatabase` / `UseBizAssignees` / `UseForm` + demo `IResourceService` + 自有 `UseDemoSchema`（不引用本仓 src / `sailflow.external`）
+1. `SailClient` 挂载：本地包 `sailflow.biz` **1.0.7**（仓库根 `release/`）+ `UseDatabase` / `UseBizAssignees` / `UseForm` + demo `IResourceService` + 自有 `UseDemoSchema`（不引用本仓 src / `sailflow.external`）
 2. 定义：保存 / 查询 BPMN；从 `samples/shared/fixtures` 切换导入宿主样例（含 `backend/sailflow/samples` 的 logic / business / seed）
 3. 运行：发起 → **我的待办 / 已办** 列表 → **办理页**（工具栏 + 表单区 + 流程记录轨迹）
 4. 设计器：共用 [`samples/shared/designer-core`](../../shared/designer-core/README.md)；页面壳与 API 为本 demo 独占

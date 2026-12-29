@@ -1,7 +1,7 @@
 # 专题 · IStorage（数据库连接器）
 
 > 状态：**已完工**（2026-11-27）  
-> 引擎侧：运行时六件套 + 定义四件 + Log/Archive；`UseDefaultStorages` 十二件套；pure 业务路径已净；XPDL 独立。  
+> 引擎侧：运行时六件套 + 定义四件 + Log/Archive；1.0.7 另挂信号消费账本与裂变明细 / 群 / 决策。`UseDefaultStorages` 默认套件；pure 业务路径已净；XPDL 独立。  
 > 办理人项集：`IPreselectAssigneeStorage` / `IPickedAssigneeStorage` 接口在引擎；**默认实现由宿主注册**（本设计如此）。  
 > 用途：流程套表**纯库契约**——无状态、`kit` 首参、热点 API、唯一槽可覆盖；**宿主用自定义 Storage / UseXxx 替换默认实现**，产品域 SQL **不在**本专题战役内。  
 > 讨论溯源：[讨论-办理人操作模式与人员范围正交-分析归档.md](../done/讨论-办理人操作模式与人员范围正交-分析归档.md)（§6、§8 已定寿命）  
@@ -104,7 +104,7 @@ public interface IProcessInstanceStorage // 可继承或独立于 IStorage<>
 | PI / Task / AI / Transition / HookOutbox / ProcessVariable Manager | 仅 `Storages.GetRequired`；无 `useRepo` |
 | `ProcessManager` / `VariableManager` / `RuleSetManager` / `JobInfoManager` | → 对应 Definition / RuleSet / Job Storage |
 | `IPreselectAssigneeStorage` / `IPickedAssigneeStorage` | 引擎接口；**实现由宿主注册**（示例：sleveen `UseSleveen*Assignees`） |
-| `DefaultManagerFactory` 懒持 Manager（A） | Storage 同为 A；`UseDefaultStorages` 十二件套 |
+| `DefaultManagerFactory` 懒持 Manager（A） | Storage 同为 A；`UseDefaultStorages` 默认套件（含信号账本与裂变三件） |
 
 ---
 
@@ -236,7 +236,7 @@ S5  ✅ Definition/XPDL 评估：维持 `IXPDLStorage` 独立（文件/XML，非
 | 寿命 A/B | [专题-对象生命周期与复用边界.md](./专题-对象生命周期与复用边界.md) |
 | UseXxx / ISailCollection | [业务管道特性设计.md](../业务管道特性设计.md) |
 | Preselect / Picked（宿主示例） | `Sleveen*AssigneeStorage|Store` + `UseSleveen*Assignees` |
-| 默认十二件套 | 接口 `engine/Storage`；实现 `ext/data/Storage`（`sailflow.data`） |
+| 默认套件 | 接口 `engine/Storage`；实现 `ext/data/Storage`（`sailflow.data`）。1.0.7 含 `ISignalConsumeStorage` 与三类 `IFission*Storage` |
 | pure | §8.3 |
 | 宿主边界 | §8.2（自定义点，非欠债） |
 
@@ -254,3 +254,4 @@ S5  ✅ Definition/XPDL 评估：维持 `IXPDLStorage` 独立（文件/XML，非
 | 2026-11-27 | **pure 旁路净**：PreviousStepChecker / AutoApproveAnchorWorker → Storage |
 | 2026-11-27 | **口径定稿**：状态改为已完工；§8.2 改「宿主边界 / 可自定义」；去掉「宿主欠债 / C 档不做」表述 |
 | 2026-12-23 | `UpdateState` 增可选 `clearEnded`（Reverse 清空结束三列）；`ITaskStorage.ReopenParkedState` 为加签尽席 / 委派交回 CAS 重开。自定义存储须跟上 |
+| 2026-12-29 | 1.0.7：`UseDefaultStorages` 另挂 `ISignalConsumeStorage` 与 `IFissionItemStorage` / `IFissionCohortStorage` / `IFissionDecisionStorage`。自定义存储须跟上 |

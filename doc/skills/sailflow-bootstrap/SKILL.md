@@ -20,7 +20,7 @@ description: >-
 | sailflow.pure | 只要骨架、无重依赖时 |
 
 ```bash
-dotnet add package sailflow.biz --version 1.0.6
+dotnet add package sailflow.biz --version 1.0.7 --source ./release
 ```
 
 叶子工程（`sailflow.engine` 等）**不单独发包**。说明见 `packfile/readme.md`。
@@ -85,6 +85,7 @@ services.AddSingleton<IWorkflowService>(sp =>
 ## 5. Schema 与库
 
 - 引擎表经宿主 `UseSchema` / 迁移维护；勿假定「引用包即建表」
+- 从 1.0.6 升到 1.0.7：SQL Server 执行 `doc/sail/sql/2026-12-29-1.0.6-to-1.0.7.sql`；OA 样例也可 `/dev/dbinit.html` 对 sail 域增量补表补列。勿在请求路径自动 DDL。
 - 业务库与引擎库可同可分；Sync Hook 强一致回写须**同事务 Kit**，禁止 Hook 内另开同库连接（尤其 SQLite）
 - 连接与方言走 mooSQL / 宿主 `DBInstance` 工厂
 

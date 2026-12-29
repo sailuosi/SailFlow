@@ -1,6 +1,6 @@
 ﻿# sailflow · doc/sail
 
-引擎侧设计与能力说明索引。**版本口径：1.0.6**（2026-12-23；NuGet `sailflow.pure` / `ext` / `biz`。办理动词面按稳定契约；本版钩子契约有改，加签尽席重开原号）。
+引擎侧设计与能力说明索引。**版本口径：1.0.7**（2026-12-29 本地包；`sailflow.pure` / `ext` / `biz`。1.0.6 办理动词稳定面仍有效；本版加入裂变模式。存量库升级见 [sql/2026-12-29-1.0.6-to-1.0.7.sql](./sql/2026-12-29-1.0.6-to-1.0.7.sql)）。
 
 入口：[特性说明-引擎能力基线.md](./特性说明-引擎能力基线.md) · [目录-全功能地图.md](./目录-全功能地图.md) · [目录-能力成熟度.md](./目录-能力成熟度.md)。安装与打包见 [../../packfile/readme.md](../../packfile/readme.md)。
 
@@ -81,7 +81,7 @@ dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
 | [专题-节点实例与任务.md](./theme/专题-节点实例与任务.md) | ActInstance ↔ Task 职责、基数、主/子与 OA 原语落库 |
 | [专题-轨迹.md](./theme/专题-轨迹.md) | **已落地**：时光机以 `sf_track` 为权威；Kind 与 Lane 同口径 |
 | [专题-并行汇聚.md](./theme/专题-并行汇聚.md) | **P2 已接线**：指定支 branches；设计器双相位 UI；JoinPolicy / cancelRemaining / EOr |
-| [专题-裂变模式.md](./theme/专题-裂变模式.md) | **P1 已接线**：批次打包审批；明细按结论动态裂变 / 再裂变；WaitAll / PartialRelease / Threshold。P2 设计器图元未做 |
+| [专题-裂变模式.md](./theme/专题-裂变模式.md) | **P0–P2 已实施，待宿主联调**：批次打包审批；明细按结论动态裂变 / 再裂变；WaitAll / PartialRelease / Threshold |
 | [专题-汇聚离开后迟到令牌.md](./theme/专题-汇聚离开后迟到令牌.md) | **已落地**：三策略 + ContinueForward 静默；DB/真人 E2E 属测试 backlog |
 | [专题-Task办理主体.md](./theme/专题-Task办理主体.md) | Task 多维办理主体：SignKind+SignId；精确人 vs 模糊部门/角色/池 |
 | [专题-办理任务对象属性含义界定.md](./theme/专题-办理任务对象属性含义界定.md) | **全局认定**：Task 分袋；SignKind 表关联/Fake；TaskType=预期执行者（⊥ SignKind） |
@@ -95,7 +95,7 @@ dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
 | [专题-对象解析器.md](./theme/专题-对象解析器.md) | **本切片已完成**（A0–A6 / B0–B3）；附录[范围注册清单](./theme/专题-对象解析器-范围注册清单.md) |
 | [专题-办理工具栏与按钮呈现.md](./theme/专题-办理工具栏与按钮呈现.md) | **已接线**：页头工具栏分层；Custom；Scope→选人；`TryLoadScopeCandidates` |
 | [专题-办理缓急与提醒HurryTips.md](./theme/专题-办理缓急与提醒HurryTips.md) | **已接线**：`Hurry`/`Tips`/`RowPara.remindWay`；与 `Idx` 队列序号划界 |
-| [专题-IStorage.md](./theme/专题-IStorage.md) | **已完工**：十二件套 + pure 净；宿主经槽位自定义（非欠债） |
+| [专题-IStorage.md](./theme/专题-IStorage.md) | **已完工**：默认套件含信号账本与裂变三件；pure 净；宿主经槽位自定义（非欠债） |
 
 ## 目录
 

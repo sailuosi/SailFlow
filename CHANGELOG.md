@@ -13,6 +13,12 @@
 
 ## [Unreleased]
 
+### samples/demos/miniapi · oa
+
+- miniapi 与 OA 开发/发布宿主改接本地包 `sailflow.biz` 1.0.7。OA 后端从仓库根 `release/` 还原；开发期 mooSQL / Hangfire 仍用仓外源码。
+
+## [1.0.7] - 2026-12-29
+
 ### samples/demos/hooks · miniapi
 
 - miniapi 与 OA 打包宿主的 `mooSQL.Ext` 升到 8.2.1.18。
@@ -20,9 +26,9 @@
 
 ### samples/demos/oa
 
-- Schema 建 `sf_signal_consume` 及投递+作业唯一索引。存量库也可执行 `doc/sail/sql/2026-12-29-sf_signal_consume.sql`。
+- Schema 建 `sf_signal_consume` 及投递+作业唯一索引。存量库也可执行 `doc/sail/sql/2026-12-29-sf_signal_consume.sql`，或走 `doc/sail/sql/2026-12-29-1.0.6-to-1.0.7.sql`。
 - 更多设置可选裂变汇聚策略、达阈门槛与剩余、迟到再入。办理台进度行展示存活 / 待汇聚 / 回改 / 已放行 / 驳回 / 活群 / 世代与当前策略。
-- 更多设置可开关裂变与「发起必须带明细」。发起页纳入明细列表；办理壳展示本群明细、冻结行只读、其它活群摘要。行级结论随既有通过 / 退回 / 驳回 / 返送提交，不新造动词。FormBiz 发起可携带 `FissionItems`。存量库需 `/dev/dbinit.html` 对 sail 域增量补表。
+- 更多设置可开关裂变与「发起必须带明细」。发起页纳入明细列表；办理壳展示本群明细、冻结行只读、其它活群摘要。行级结论随既有通过 / 退回 / 驳回 / 返送提交，不新造动词。FormBiz 发起可携带 `FissionItems`。存量库需 `/dev/dbinit.html` 对 sail 域增量补表，或执行 `doc/sail/sql/2026-12-29-1.0.6-to-1.0.7.sql`。
 - 办理页「流程记录」对 `RecordStatusInvalid=1` 标已撤回，时光机仍列出该行。
 - 办理页「流程记录」改读工作台下发的 Track 全表，按 Kind / VerbId 回放转办、加签、中间票、终止与抄送；批示墙仍按 GroupKey，流程图仍只高亮连线。抄送接口与痕迹同一事务提交。超时 / 策略代办写 `sail.trackSource` 前 ElevateAdminOps。
 
@@ -44,13 +50,19 @@
 - 单测覆盖撤回作废命中发送轨 / 墙上行 / 无边 Run、改席与加签保留，以及中继跳清 `TaskId`、无边 Revise 不当边。
 - 单测覆盖 `IsGraphTrack`、Opinion / 无边行不进图跳，以及 `ApplyTraceFromContext` 宿主 `sail.verbId` 优先于 `FlowOperation`。
 
+### pack / 文档
+
+- 三聚合包 VersionPrefix 升到 **1.0.7** 并打本地包。入口文档与安装示例对齐本地 `release/`；未推 nuget.org。
+- 新增 [`doc/sail/sql/2026-12-29-1.0.6-to-1.0.7.sql`](./doc/sail/sql/2026-12-29-1.0.6-to-1.0.7.sql)：存量 SQL Server 可重复补 `tk_aprv_state`、`ti_targets`、`sf_signal_consume`、裂变三表及活动群令牌列。OA 仍可走 `/dev/dbinit.html`。
+- 能力基线、成熟度、全功能地图、theme / skills 入口口径升到 1.0.7。裂变改为 P0–P2 已实施、待宿主联调。场景覆盖面默认套件计数对齐 engine 239。
+
 ### doc
 
 - 裂变模式审计关闭并归档：P0-01–P1-07 已修，原 17 个反例随默认套件复测通过。第 4 节独立验证与宿主联调另开一轮。该稿已迁入 `doc/audit/done/`。
 - 开放余量审计关闭 P2-R1-3 / R4-22 / 27 / 35 / 36：Outbox 至少一次靠消费端幂等；热分表碰撞拒启；脚本保存归宿主授权；信号 Start 用消费账本；收回沟通要求源座仍打开。该稿已迁入 `doc/audit/done/`。
 - 钩子契约写明 Outbox 回放的 SignId / Operation 是事件快照，不是当前授权人；Kit 由入队 sanitizer 剥离。开放余量审计关闭 P1-N15、P2-R1-8。
 - 拍板关闭 P1-N14：提交后批档入池失败不回压办理结果；可靠性专题、事务一致性引擎篇与回调设计同步口径。
-- 裂变模式 P1 已接线：PartialRelease / Threshold、CatchUpThenReenter、OnFissionSplit 与进度查询。专题状态改为 P1 已接线；P2 设计器图元仍未做。
+- 裂变模式 P1 已接线：PartialRelease / Threshold、CatchUpThenReenter、OnFissionSplit 与进度查询。专题状态改为 P1 已接线；P2 设计器图元仍未做。现行以专题 **P0–P2 已实施，待宿主联调** 为准。
 - 裂变模式 P0 已接线：引擎群令牌、WaitAll、回归熔合与 OA 办理台明细表落地。专题状态改为 P0 已接线；P1 / P2 仍未做。
 - 修订裂变模式：子群退回再回来时，目标岗仍有同批活群则自动熔合；主群已离开该岗则不召回，子群单独成波。先放行后再入缺省为能追上则熔、追不上则新开一波。
 - 修订裂变模式落库：明细表按流程定义 `ProcessId` 预留热分表，默认关、白名单与轨迹 / 变量同一套路由；群表首版仍单表。引擎尚未接线。

@@ -1,6 +1,6 @@
 # theme · 内部专题
 
-非对外特性的内部功能设计 / 契约专题。**1.0.6** 引擎内部契约以本稿为准；产品能力以根目录「特性说明」为准。
+非对外特性的内部功能设计 / 契约专题。**1.0.7** 引擎内部契约以本稿为准；产品能力以根目录「特性说明」为准。
 
 | 文档 | 用途 |
 |------|------|
@@ -14,7 +14,7 @@
 | [专题-节点实例与任务.md](./专题-节点实例与任务.md) | ActInstance ↔ Task 职责、基数、主/子与 OA 原语落库 |
 | [专题-轨迹.md](./专题-轨迹.md) | **已落地**：时光机以 `sf_track` 为权威；Kind 与 Lane 同口径（`Transition` / `Assignee` / `Lifecycle` / `Copyto` / `Opinion`）；图读取只认连线语义 |
 | [专题-并行汇聚.md](./专题-并行汇聚.md) | **P2 已接线**：指定支 branches；设计器双相位 UI；JoinPolicy / cancelRemaining / EOr |
-| [专题-裂变模式.md](./专题-裂变模式.md) | **P1 已接线**：批次打包审批；明细按结论动态裂变 / 再裂变；WaitAll / PartialRelease / Threshold。P2 设计器图元未做 |
+| [专题-裂变模式.md](./专题-裂变模式.md) | **P0–P2 已实施，待宿主联调**：批次打包审批；明细按结论动态裂变 / 再裂变；WaitAll / PartialRelease / Threshold |
 | [专题-汇聚离开后迟到令牌.md](./专题-汇聚离开后迟到令牌.md) | **已落地**：三策略 + ContinueForward 静默；DB/真人 E2E 属测试 backlog |
 | [专题-Task办理主体.md](./专题-Task办理主体.md) | Task 多维办理主体：SignKind+SignId；精确人 vs 模糊部门/角色/池 |
 | [专题-办理任务对象属性含义界定.md](./专题-办理任务对象属性含义界定.md) | **全局认定**：Task 分袋；SignKind 表关联/Fake；TaskType=预期执行者（⊥ SignKind） |

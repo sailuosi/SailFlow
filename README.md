@@ -13,7 +13,7 @@
 
 sailflow 为业务流程自动化提供底层支撑。引擎按 **pure / ext / biz** 分层，宿主用 `UseXxx` 按需挂载算人、表单、规则、消息、归档等能力；办理命令覆盖中国式 OA 常见动词，多人离开、下一跳路由、Gate / Hook / Notifier 与存储插槽可单独扩展。样例宿主 `samples/demos/oa` 把设计、发起、待办与监控接到同一套引擎契约上，场景套件用 SQLite 直调引擎核对运转终态。
 
-**NuGet 正式版 1.0.6**（2026-12-23）。能力基准见 [doc/sail](./doc/sail/README.md)；宿主 Agent 接入见 [doc/skills](./doc/skills/README.md)。
+**引擎包 1.0.7**（2026-12-29 本地包）。能力基准见 [doc/sail](./doc/sail/README.md)；宿主 Agent 接入见 [doc/skills](./doc/skills/README.md)。
 
 （一）流程引擎
 
@@ -32,10 +32,10 @@ sailflow 为业务流程自动化提供底层支撑。引擎按 **pure / ext / b
 推荐宿主入口：
 
 ```bash
-dotnet add package sailflow.biz --version 1.0.6
+dotnet add package sailflow.biz --version 1.0.7 --source ./release
 ```
 
-只要引擎骨架用 `sailflow.pure`；可选实现层用 `sailflow.ext`。包说明与打包步骤见 [packfile/readme.md](./packfile/readme.md)。
+只要引擎骨架用 `sailflow.pure`；可选实现层用 `sailflow.ext`。包说明与打包步骤见 [packfile/readme.md](./packfile/readme.md)。未推送到 nuget.org 前，从仓库根 `release/` 取包。从 1.0.6 升级见 [`doc/sail/sql/2026-12-29-1.0.6-to-1.0.7.sql`](./doc/sail/sql/2026-12-29-1.0.6-to-1.0.7.sql)。
 
 更新日志分两份：纳入 NuGet 打包的引擎改动记入 [doc/CHANGELOG.md](./doc/CHANGELOG.md)；场景、Demo 等其余主要功能点记入 [CHANGELOG.md](./CHANGELOG.md)。
 

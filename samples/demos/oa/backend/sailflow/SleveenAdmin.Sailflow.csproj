@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
     <RootNamespace>SleveenAdmin.Sailflow</RootNamespace>
     <AssemblyName>SleveenAdmin.Sailflow</AssemblyName>
-    <Description>Sailflow host thin layer for SleveenAdmin (controllers + DI); engine via local ProjectReference sailflow.biz</Description>
+    <Description>Sailflow host thin layer for SleveenAdmin (controllers + DI); engine via local sailflow.biz 1.0.7 pack</Description>
   </PropertyGroup>
 
   <ItemGroup>
@@ -27,12 +27,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- 开发期：对接本地 sailflow 源；发布 twin 仍用 NuGet（见 *.publish.csproj）。切引用只改本 csproj，勿整份改 sln。 -->
-    <!-- demos/oa 位于 sailflow 仓内：直接引用本仓 biz -->
+    <!-- 本地包验证：引擎走仓库根 release/ 的 sailflow.biz 1.0.7。发布 twin 同样用 NuGet。 -->
     <ProjectReference Include="..\core\SleveenAdmin.Foundation\SleveenAdmin.Foundation.csproj" />
     <ProjectReference Include="..\core\SleveenAdmin.Business\SleveenAdmin.Business.csproj" />
     <ProjectReference Include="..\generators\SleveenAdmin.Generators\SleveenAdmin.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-    <ProjectReference Include="..\..\..\..\..\src\biz\host\sailflow.biz.csproj" />
+    <PackageReference Include="sailflow.biz" Version="$(SailflowBizPackageVersion)" />
   </ItemGroup>
 
   <ItemGroup>

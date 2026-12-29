@@ -22,20 +22,29 @@
 
 ### sailflow.pure
 
+### sailflow.ext
+
+### sailflow.biz
+
+## [1.0.7] - 2026-12-29
+
+### sailflow.pure
+
+- **版本**：`VersionPrefix` 升到 1.0.7。三聚合包按此版本打本地包。
 - **裂变组合收口**：会签/票签未离开时拒绝混合明细拆群；AndSplitMI 只按人复制实例并共用原群，不再走职能 StartBranch。冻结群克隆不再重建打开待办。Jump 先过裂变 Gate，拒绝明细结论，跳转后重绑活群并在到 End 时写 Partial。
 - **mooSQL.Ext**：打包依赖升到 8.2.1.18。
-- **信号 Start 消费账本**：`ConsumeSignal` 按投递身份 + 作业占用 `sf_signal_consume`，重投不再二次 `StartProcess`。作业保持 `Subscribed`。存量库需执行 `doc/sail/sql/2026-12-29-sf_signal_consume.sql`。
+- **信号 Start 消费账本**：`ConsumeSignal` 按投递身份 + 作业占用 `sf_signal_consume`，重投不再二次 `StartProcess`。作业保持 `Subscribed`。存量库可执行 `doc/sail/sql/2026-12-29-sf_signal_consume.sql`，或走 `doc/sail/sql/2026-12-29-1.0.6-to-1.0.7.sql`。
 - **收回沟通**：`RecallConsult` 要求源座仍为 Waiting / Reading，与发起沟通一致。源座已办结则拒绝。
 - **提交后批档入池**：`AcceptToPool` 失败只打日志，办理仍返回 Success。入池与 `OnTransactionCommitted` 分开收口，入池失败不再跳过生命周期钩子。
 - **Outbox 序列化**：JSON 挂到 `SailDialect.Json`，宿主可换 `IJsonSerializer`。Async Hook 入队写 sanitizer 快照，Kit 与事务失败字段不进载荷；回放后再清这些字段。`SignId` / `Operation` 仍按入队事件原样回放。
 - **裂变模式 P1**：发起快照 `PartialRelease` / `Threshold` 与迟到再入、达阈剩余、回归熔合策略。先放行或达阈后已通过明细进入下游；退回群返送时下一岗主群仍在则熔入，已离则再入成波。混合拆群先落退回/驳回再通过，避免通过子群先到 End 把整包办结。到 End 只收本波群，仍有存活群则推迟实例办结。拆群成功点火 `OnFissionSplit`；`QueryPack` 给出存活/放行/回改/驳回与活群、世代上限。
 - **裂变模式 P0**：发起可带 `FissionItems` 绑定根群与明细；办理 `ItemDecisions` 混合结论时同事务拆群。缺省 WaitAll，通过群停在汇聚，存活明细到齐才建下一岗。退回群返送后若原岗主群仍在则自动熔合。驳回重算存活分母；部分驳回后其余到 End 写 `FinishOutcome=Partial`。未点名明细 Hold。已通过冻结行再审时不参与拆群。通过办理里夹带行级退回时，退回落点走默认上一岗，不把前进下一岗当成退回目标。未启用实例路径与原先一致；未启用却提交混合结论 Gate 失败。
 - **轨迹缺口**：撤回作废覆盖普通岗与会签 MIP / MIS 路径，命中落点席发出的 Forward / Loop、带 GroupKey 的 Transition / Opinion、无边 Run，不作废改席 / 加签 / 生命周期 / 抄送 / 修订。`Revise` 成功且未写出连线时补无边 `Transition`。网关 / 自动节点中继跳同时清掉 `TaskId`，办理人保留。串行会签席间撤回按 CompleteOrder 找下一打开席；同一主令牌下多条已办结同序子实例取最近一条，避免退回后再办后撤不回。
-- **轨迹时光机**：图读取统一 `IsGraphTrack`（Kind 空或 `Transition` 且 `TransitionType` 有值）。Assignee / Lifecycle 成功后写无边行；加签与未离岗 Run 在未写出新边时写无边 `Transition`。`VerbId` 空则取宿主 `sail.verbId`，再空则落 `CommandOperation`。串行会签内部退回补连线，会签撤回写 `Withdrawed`。返签写 `Reversed`；跳到历史已办岗或开始事件写 `BackwardFlying`。网关 / 自动节点连线不再复制本次办理的 Msg / Attitude / GroupKey / VerbId。`sf_track` 增加 `ti_targets` 接收人快照；存量库需执行 `doc/sail/sql/2026-12-27-sf_track-ti_targets.sql`。
+- **轨迹时光机**：图读取统一 `IsGraphTrack`（Kind 空或 `Transition` 且 `TransitionType` 有值）。Assignee / Lifecycle 成功后写无边行；加签与未离岗 Run 在未写出新边时写无边 `Transition`。`VerbId` 空则取宿主 `sail.verbId`，再空则落 `CommandOperation`。串行会签内部退回补连线，会签撤回写 `Withdrawed`。返签写 `Reversed`；跳到历史已办岗或开始事件写 `BackwardFlying`。网关 / 自动节点连线不再复制本次办理的 Msg / Attitude / GroupKey / VerbId。`sf_track` 增加 `ti_targets` 接收人快照；存量库可执行 `doc/sail/sql/2026-12-27-sf_track-ti_targets.sql`，或走 `doc/sail/sql/2026-12-29-1.0.6-to-1.0.7.sql`。
 - **方言时钟**：`SailDialect` 增加 `Clock` 插槽，默认 `DateTime.UtcNow`；宿主可挂 `LocalSailClock` 或自定义 `ISailClock`。运转写入、定时到期、Outbox 与任务办结时间改走该时钟，场景与默认宿主仍按 UTC。
 - **时钟实现**：`UtcSailClock` / `LocalSailClock` 与 `UseLocalClock` 放到 `sailflow.runtime`。引擎骨架仍保证缺省 UTC；`UseSailRuntimeDefaults` 未另挂时钟时使用 runtime 的 UTC 实现。
 - **AutoApprove 代办前进**：消费 `AssigneeAutoApprove` 锚点时 `RunProcess` 带上 `ProcessInstanceId`，并写入设计期下一跳活动键（空名单交给 Resolve）。系统代办才能按引擎 `ContainsKey` 过滤走出本岗，不再因缺实例键或下一跳键停在 ContinueForward。
-- **任务席位**：`sf_task` 增加 `tk_aprv_state`。办结前把本席 Agreed / Refused / Abstain 写到当前待办；活动 `ai_aprv_state` 仍作节点摘要。Leave 按任务计票，后办人席位与先办人分立。旧数据缺列时，单席可回落活动态。存量库需补该列。
+- **任务席位**：`sf_task` 增加 `tk_aprv_state`。办结前把本席 Agreed / Refused / Abstain 写到当前待办；活动 `ai_aprv_state` 仍作节点摘要。Leave 按任务计票，后办人席位与先办人分立。旧数据缺列时，单席可回落活动态。存量库执行 `doc/sail/sql/2026-12-29-1.0.6-to-1.0.7.sql`。
 - **Leave 否决嵌套驳回**：会签 `NotPassed` 同事务走 `RejectLane` 时，允许当前投票待办已办结且活动仍打开。显式驳回仍要求打开待办。
 - **驳回离开收口**：驳回回跳后离开活动记 `Completed`，同活动其余打开主办待办关闭。Specified / Starter 再驳回到该岗能找到办结实例。
 - **Previous 驳回落点**：沿轨迹跳过网关与非工作项，落到上一办理节点。首岗只剩开始事件时失败。
@@ -45,7 +54,7 @@
 
 ### sailflow.ext
 
-- **裂变落库**：默认 Storage 读写 `sf_fission_item` / `sf_fission_cohort` / `sf_fission_decision`；明细 Insert/List 预留 `physicalTable`，P0 仍走默认表。`sf_activity_instance` 增加可空 `ai_fission_cohort_id`。存量库需 `/dev/dbinit.html` 增量补表补列。
+- **裂变落库**：默认 Storage 读写 `sf_fission_item` / `sf_fission_cohort` / `sf_fission_decision`；明细 Insert/List 预留 `physicalTable`，P0 仍走默认表。`sf_act_instance` 增加可空 `ai_fission_cohort_id`。存量库可 `/dev/dbinit.html` 增量补表补列，或执行 `doc/sail/sql/2026-12-29-1.0.6-to-1.0.7.sql`。
 - **撤回作废**：`InvalidateOpinionTracksByFromActivityInstance` 按被收回办理命中发送连线、墙上行与无边 Run，不再只改带 GroupKey 的行。
 - **会签上一席**：`GetCompletedMiChildByMainAndOrder` 在同序多条已办结子实例时取最近一条。
 - **网关轨迹计数**：`CountFromSplit` 与 `ListValidActivitiesAfterGateway` 只统计连线语义行，无边办理痕迹不再算作网关出边。
