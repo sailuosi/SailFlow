@@ -20,10 +20,10 @@ public abstract class ErpDocApprovalHandler : SailFormBizHandlerBase
         _docs = docs;
         _posting = posting;
         _meta = meta;
-        FormCode = meta.FormCode;
+        BizChannel = meta.FormCode;
     }
 
-    public override string FormCode { get; }
+    public override string BizChannel { get; }
 
     public override void OnQuery(SailApprovalBusinessContext ctx)
     {

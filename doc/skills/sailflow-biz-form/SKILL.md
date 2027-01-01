@@ -2,7 +2,7 @@
 name: sailflow-biz-form
 description: >-
   Integrates host business documents with sailflow approval facade: ISailApprovalBusiness,
-  ISailFormBizHandler, FormCode/BizChannel, OnSubmit/OnFinish/OnAborted, status writeback.
+  ISailFormBizHandler, BizChannel, OnSubmit/OnFinish/OnAborted, OnNextStepPrepare, status writeback.
   Use when hanging a business form on a process, writing approval status back, or adding
   WfBizForm-style submit/start APIs.
 ---
@@ -24,7 +24,7 @@ builder.UseApprovalBusinessForHostFormBiz();
 // （Sync Lifecycle Hook + Completing Gate）
 ```
 
-`FormCode` ≡ Runner **`BizChannel`**；同码重复登记 → 构建失败。
+Handler 声明 **`BizChannel`**（与 Runner 对齐）；同通道重复登记 → 构建失败。旧名 `FormCode` 已废弃，HTTP 仍可把 FormCode 当作 BizChannel 别名。可选 `GroupCodes` / `AppTypes` / `ProcessIds` 进一步收窄生效范围。条件袋在 `OnNextStepPrepare(NextStepRouteBuilder route)` 里用 `route.IfCondition<TPrepare>(order)` 登记。
 
 ## 生命周期
 
@@ -70,7 +70,8 @@ OnSubmit（落业务单）
 
 ## DIY 检查单
 
-- [ ] 新业务实现一类 Handler，`FormCode` 稳定
+- [ ] 新业务实现一类 Handler，`BizChannel` 稳定
+- [ ] 需要补条件袋时 override `OnNextStepPrepare`
 - [ ] Submit 写出 BizPK；Start 带同一 BizChannel
 - [ ] Finish / Aborted 幂等
 - [ ] Completing 只做闸门，不做重 IO

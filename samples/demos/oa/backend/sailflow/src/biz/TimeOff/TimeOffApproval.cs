@@ -10,7 +10,7 @@ public sealed class TimeOffApproval(TimeOffService timeOff) : SailFormBizHandler
 {
     static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
 
-    public override string FormCode => TimeOffStatus.FormCode;
+    public override string BizChannel => TimeOffStatus.FormCode;
 
     public override void OnInit(SailApprovalBusinessContext ctx)
     {

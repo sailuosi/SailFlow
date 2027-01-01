@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace sailflow.biz.Approval;
 
-/// <summary>按 FormCode 路由；同码重复登记失败。</summary>
+/// <summary>按 BizChannel 路由；同通道重复登记失败。</summary>
 public sealed class SailApprovalBusinessRegistry
 {
     readonly Dictionary<string, ISailApprovalBusiness> _map;
@@ -13,31 +14,31 @@ public sealed class SailApprovalBusinessRegistry
         _map = new Dictionary<string, ISailApprovalBusiness>(StringComparer.OrdinalIgnoreCase);
         foreach (var h in handlers)
         {
-            if (h == null || string.IsNullOrWhiteSpace(h.FormCode))
+            var code = SailApprovalBusinessScope.ResolveBizChannel(h);
+            if (h == null || string.IsNullOrWhiteSpace(code))
                 continue;
-            var code = h.FormCode.Trim();
             if (_map.ContainsKey(code))
             {
                 throw new InvalidOperationException(
-                    $"Duplicate approval business FormCode '{code}'. Each FormCode may register only once.");
+                    $"Duplicate approval business BizChannel '{code}'. Each BizChannel may register only once.");
             }
             _map[code] = h;
         }
     }
 
-    public ISailApprovalBusiness? TryGet(string? formCode)
+    public ISailApprovalBusiness? TryGet(string? bizChannel)
     {
-        if (string.IsNullOrWhiteSpace(formCode)) return null;
-        return _map.TryGetValue(formCode.Trim(), out var h) ? h : null;
+        if (string.IsNullOrWhiteSpace(bizChannel)) return null;
+        return _map.TryGetValue(bizChannel.Trim(), out var h) ? h : null;
     }
 
-    public ISailApprovalBusiness GetRequired(string formCode)
+    public ISailApprovalBusiness GetRequired(string bizChannel)
     {
-        var h = TryGet(formCode);
+        var h = TryGet(bizChannel);
         if (h == null)
         {
             throw new InvalidOperationException(
-                $"No approval business registered for FormCode '{formCode}'.");
+                $"No approval business registered for BizChannel '{bizChannel}'.");
         }
         return h;
     }

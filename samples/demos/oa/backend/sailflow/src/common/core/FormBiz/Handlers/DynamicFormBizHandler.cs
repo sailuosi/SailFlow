@@ -9,7 +9,7 @@ public sealed class DynamicFormBizHandler : SailFormBizHandlerBase
 {
     public const string Code = "Dynamic";
 
-    public override string FormCode => Code;
+    public override string BizChannel => Code;
 
     public override void OnInit(SailApprovalBusinessContext ctx)
     {

@@ -1,9 +1,10 @@
 using sailflow.biz.Approval;
+using sailflow.hosting;
 using sailflow.hooks;
 
 namespace SleveenAdmin.Sailflow.FormBiz;
 
-/// <summary>§H：按 FormCode 路由；同码重复登记失败。</summary>
+/// <summary>§H：按 BizChannel 路由；同通道重复登记失败。HTTP 仍可用 FormCode 作为别名查找。</summary>
 public sealed class SailFormBizRegistry
 {
     readonly SailApprovalBusinessRegistry _inner;
@@ -13,19 +14,19 @@ public sealed class SailFormBizRegistry
         _inner = new SailApprovalBusinessRegistry(handlers);
     }
 
-    public ISailFormBizHandler? TryGet(string? formCode)
+    public ISailFormBizHandler? TryGet(string? bizChannel)
     {
-        var h = _inner.TryGet(formCode);
+        var h = _inner.TryGet(bizChannel);
         if (h == null) return null;
         return h as ISailFormBizHandler ?? new Wrapper(h);
     }
 
-    public ISailFormBizHandler GetRequired(string formCode)
+    public ISailFormBizHandler GetRequired(string bizChannel)
     {
-        var h = TryGet(formCode);
+        var h = TryGet(bizChannel);
         if (h == null)
             throw new InvalidOperationException(
-                $"No form biz handler registered for FormCode '{formCode}'.");
+                $"No form biz handler registered for BizChannel '{bizChannel}'.");
         return h;
     }
 
@@ -33,7 +34,11 @@ public sealed class SailFormBizRegistry
 
     sealed class Wrapper(ISailApprovalBusiness inner) : ISailFormBizHandler
     {
-        public string FormCode => inner.FormCode;
+        public string BizChannel => inner.BizChannel;
+        public string[]? GroupCodes => inner.GroupCodes;
+        public string[]? AppTypes => inner.AppTypes;
+        public string[]? ProcessIds => inner.ProcessIds;
+        public void OnNextStepPrepare(NextStepRouteBuilder route) => inner.OnNextStepPrepare(route);
         public void OnInit(SailApprovalBusinessContext ctx) => inner.OnInit(ctx);
         public void OnQuery(SailApprovalBusinessContext ctx) => inner.OnQuery(ctx);
         public void OnSubmit(SailApprovalBusinessContext ctx) => inner.OnSubmit(ctx);

@@ -10,7 +10,7 @@ public sealed class CrmReceiptApproval(CrmSaDocStore docs) : SailFormBizHandlerB
 {
     static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
 
-    public override string FormCode => CrmReceiptCodes.FormCode;
+    public override string BizChannel => CrmReceiptCodes.FormCode;
 
     public override void OnQuery(SailApprovalBusinessContext ctx)
     {

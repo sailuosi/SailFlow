@@ -35,6 +35,7 @@ public sealed class SailApprovalBusinessLifecycleHook : FlowHookBase
         if (string.IsNullOrWhiteSpace(ctx.BizChannel)) return;
         var handler = _registry.TryGet(ctx.BizChannel);
         if (handler == null) return;
+        if (!SailApprovalBusinessScope.Matches(handler, ctx)) return;
         if (string.IsNullOrWhiteSpace(ctx.BizPK)) return;
 
         var row = TryReadProcessInstance(ctx);
@@ -50,7 +51,6 @@ public sealed class SailApprovalBusinessLifecycleHook : FlowHookBase
 
         var bizCtx = new SailApprovalBusinessContext
         {
-            FormCode = handler.FormCode,
             BizChannel = ctx.BizChannel,
             BizPK = ctx.BizPK,
             ProcessId = ctx.ProcessId ?? "",

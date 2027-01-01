@@ -73,10 +73,11 @@ public sealed class SailApprovalCompletingGate : IFlowGate
         var handler = _registry.TryGet(ctx.BizChannel);
         if (handler == null)
             return HookResult.Ok();
+        if (!SailApprovalBusinessScope.Matches(handler, ctx))
+            return HookResult.Ok();
 
         var bizCtx = new SailApprovalBusinessContext
         {
-            FormCode = handler.FormCode,
             BizChannel = ctx.BizChannel,
             BizPK = ctx.BizPK ?? "",
             ProcessId = ctx.ProcessId ?? "",

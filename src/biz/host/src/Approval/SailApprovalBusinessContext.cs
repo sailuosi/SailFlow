@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using mooSQL.data;
 using sailflow.utils;
@@ -9,6 +10,8 @@ namespace sailflow.biz.Approval;
 /// <summary>审批业务门面上下文（宿主发起模板可 <see cref="ToRunner"/>）。</summary>
 public class SailApprovalBusinessContext
 {
+    /// <summary>已废弃，改用 <see cref="BizChannel"/>。读写仍保留，供 HTTP FormCode 别名。</summary>
+    [Obsolete("Use BizChannel")]
     public string FormCode { get; set; } = "";
     public string UserId { get; set; } = "";
     public string UserName { get; set; } = "";
@@ -112,9 +115,18 @@ public class SailApprovalBusinessContext
             BizPK = BizPK,
             BizType = BizType,
             BizCode = BizCode,
-            BizChannel = string.IsNullOrWhiteSpace(BizChannel) ? FormCode : BizChannel,
+            BizChannel = ResolveBizChannel(),
             BizName = BizName
         });
         return context;
+    }
+
+    string ResolveBizChannel()
+    {
+        if (!string.IsNullOrWhiteSpace(BizChannel))
+            return BizChannel;
+#pragma warning disable CS0618
+        return FormCode ?? "";
+#pragma warning restore CS0618
     }
 }

@@ -1,3 +1,5 @@
+using System;
+using sailflow.hosting;
 using sailflow.hooks;
 
 namespace sailflow.biz.Approval;
@@ -5,7 +7,17 @@ namespace sailflow.biz.Approval;
 /// <summary>可选空实现，业务 Handler 按需 override。</summary>
 public abstract class SailApprovalBusinessBase : ISailApprovalBusiness
 {
-    public abstract string FormCode { get; }
+    public abstract string BizChannel { get; }
+
+    /// <inheritdoc />
+    [Obsolete("Use BizChannel")]
+    public virtual string FormCode => BizChannel;
+
+    public virtual string[]? GroupCodes => null;
+    public virtual string[]? AppTypes => null;
+    public virtual string[]? ProcessIds => null;
+
+    public virtual void OnNextStepPrepare(NextStepRouteBuilder route) { }
 
     public virtual void OnInit(SailApprovalBusinessContext ctx) { }
     public virtual void OnQuery(SailApprovalBusinessContext ctx) { }

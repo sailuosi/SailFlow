@@ -15,6 +15,7 @@
 
 ### docs · tests · pack
 
+- 审批门面：Registry / Completing / OnNextStepPrepare 单测改为 BizChannel；覆盖 GroupCodes 未命中放行、业务 Prepare 按通道写袋、`IfCondition<T>(order)`。OA 请假 Prepare 改由 Leave Handler 的 `OnNextStepPrepare` 登记。业务回写专题与 sailflow-biz-form 说明同步。
 - 办结钩子顺序：H01 钉最后一岗 `OnProcessContinued` 先于 Completed / OnFinish；H11 / H12 改为先 Closed / Jumped 再 OnFinish。生命周期、钩子契约与办理动词说明改为动词成功后再发 `OnProcessCompleted`。
 - 引擎单测改走 `LinqExpressionEngine` / `IExpressionEngine`：引号注入、`level=="3"`、无引号数值、标识符边界、`Interpolate`；覆盖后注册覆盖、连线求值走覆盖实现、未挂引擎抛错、`bindingsJson` 灌引擎。
 - NextStep / 分支条件 / 分层文档：默认 LINQ 实现下沉 ext；连线、规则 `when`、表达式取人共用 `SailClient.Expressions`。

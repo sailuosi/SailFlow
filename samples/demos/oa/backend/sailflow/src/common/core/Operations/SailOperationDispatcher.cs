@@ -71,7 +71,6 @@ public sealed class SailOperationDispatcher
                     ctx.ButtonId,
                     new SailFormBizContext
                     {
-                        FormCode = ctx.Context?.BizChannel ?? "",
                         BizChannel = ctx.Context?.BizChannel ?? "",
                         BizPK = ctx.Context?.BizPK ?? "",
                         UserId = ctx.Context?.UserId ?? "",

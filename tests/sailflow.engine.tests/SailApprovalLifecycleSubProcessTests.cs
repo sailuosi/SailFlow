@@ -25,7 +25,7 @@ public sealed class SailApprovalLifecycleSubProcessTests
         hook.Handle(new FlowHookContext
         {
             Kit = env.Kit,
-            BizChannel = handler.FormCode,
+            BizChannel = handler.BizChannel,
             BizPK = "pk-sub",
             ProcessInstanceId = childId,
             EventType = EventFireTypeEnum.OnProcessCompleted
@@ -45,7 +45,7 @@ public sealed class SailApprovalLifecycleSubProcessTests
         hook.Handle(new FlowHookContext
         {
             Kit = env.Kit,
-            BizChannel = handler.FormCode,
+            BizChannel = handler.BizChannel,
             BizPK = "pk-main",
             ProcessInstanceId = mainId,
             EventType = EventFireTypeEnum.OnProcessCompleted
@@ -56,7 +56,7 @@ public sealed class SailApprovalLifecycleSubProcessTests
 
     sealed class RecordingBusiness : SailApprovalBusinessBase
     {
-        public override string FormCode => "scenario";
+        public override string BizChannel => "scenario";
         public bool FinishCalled { get; private set; }
 
         public override void OnFinish(SailApprovalBusinessContext ctx) => FinishCalled = true;

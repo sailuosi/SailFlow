@@ -36,12 +36,11 @@ public sealed class SailFormBizHost(
         var handler = registry.GetRequired(req.FormCode);
         var ctx = new SailFormBizContext
         {
-            FormCode = req.FormCode.Trim(),
+            BizChannel = req.FormCode.Trim(),
             UserId = req.UserId ?? "",
             UserName = req.UserName ?? "",
             ProcessId = req.ProcessId!,
             Version = string.IsNullOrWhiteSpace(req.Version) ? "1" : req.Version!,
-            BizChannel = req.FormCode.Trim(),
             PayloadJson = req.PayloadJson
         };
 
@@ -121,8 +120,7 @@ public sealed class SailFormBizHost(
 
         var ctx = seed ?? new SailFormBizContext
         {
-            FormCode = handler.FormCode,
-            BizChannel = BizChannel ?? handler.FormCode,
+            BizChannel = BizChannel ?? handler.BizChannel,
             ButtonId = buttonId
         };
         ctx.ButtonId = buttonId;

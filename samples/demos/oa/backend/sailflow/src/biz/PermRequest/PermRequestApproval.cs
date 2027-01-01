@@ -10,7 +10,7 @@ public sealed class PermRequestApproval(PermRequestService store) : SailFormBizH
 {
     static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
 
-    public override string FormCode => PermRequestStatus.FormCode;
+    public override string BizChannel => PermRequestStatus.FormCode;
 
     public override void OnInit(SailApprovalBusinessContext ctx)
     {

@@ -35,7 +35,6 @@ public sealed class SailLeaveStatusHook : FlowHookBase
 
         var bizCtx = new SailApprovalBusinessContext
         {
-            FormCode = SailLeaveStatus.BizChannel,
             BizChannel = ctx.BizChannel,
             BizPK = ctx.BizPK,
             FinishEvent = ctx.EventType,

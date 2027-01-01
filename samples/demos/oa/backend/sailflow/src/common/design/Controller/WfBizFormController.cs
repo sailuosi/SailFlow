@@ -68,7 +68,7 @@ public class WfBizFormController(SailFormBizHost bizHost) : ControllerBase
             {
                 ctx.BizPK,
                 ctx.ProcessInstanceId,
-                ctx.FormCode
+                FormCode = ctx.BizChannel
             }, "submitted");
             if (!string.IsNullOrWhiteSpace(exec.ProcessInstanceIdStarted))
                 ok.NewId = exec.ProcessInstanceIdStarted;
@@ -93,7 +93,7 @@ public class WfBizFormController(SailFormBizHost bizHost) : ControllerBase
             if (body == null || string.IsNullOrWhiteSpace(body.FormCode))
                 return ResponseResult<object>.Error("FormCode required");
             var handler = bizHost.Registry.GetRequired(body.FormCode);
-            var ctx = new SailFormBizContext { FormCode = body.FormCode };
+            var ctx = new SailFormBizContext { BizChannel = body.FormCode };
             handler.OnInit(ctx);
             return ResponseResult<object>.Success(ctx.Data ?? new { });
         }
@@ -118,7 +118,7 @@ public class WfBizFormController(SailFormBizHost bizHost) : ControllerBase
             var handler = bizHost.Registry.GetRequired(body.FormCode);
             var ctx = new SailFormBizContext
             {
-                FormCode = body.FormCode,
+                BizChannel = body.FormCode,
                 BizPK = body.BizPK ?? ""
             };
             handler.OnQuery(ctx);

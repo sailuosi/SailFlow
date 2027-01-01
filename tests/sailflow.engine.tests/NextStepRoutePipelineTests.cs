@@ -9,6 +9,20 @@ namespace sailflow.engine.tests;
 public sealed class NextStepRoutePipelineTests
 {
     [Fact]
+    public void IfCondition_generic_order_sugar_registers_prepare()
+    {
+        var client = new SailClient();
+        client.UseNextStepRoute(r => r.IfCondition<OrderSugarPrepare>(41));
+
+        var bag = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        client.NextStepRoute.Prepare(new NextStepRouteContext
+        {
+            Conditions = bag
+        });
+        Assert.Equal("41", bag["orderSugar"]);
+    }
+
+    [Fact]
     public void Prepare_later_overwrite_same_key()
     {
         var pipeline = new NextStepRoutePipeline();
@@ -201,6 +215,12 @@ public sealed class NextStepRoutePipelineTests
             foreach (var (k, v) in pairs)
                 IfCondition(k, v);
         }
+    }
+
+    sealed class OrderSugarPrepare : NextStepPrepare
+    {
+        protected override void Contribute(NextStepRouteContext ctx)
+            => Set(ctx, "orderSugar", "41");
     }
 
     sealed class SetIfAbsentProbePrepare : NextStepPrepare

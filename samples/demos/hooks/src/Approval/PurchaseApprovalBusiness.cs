@@ -31,7 +31,7 @@ public sealed class PurchaseApprovalBusiness : SailApprovalBusinessBase
     public PurchaseApprovalBusiness(PurchaseStore store)
         => _store = store ?? throw new ArgumentNullException(nameof(store));
 
-    public override string FormCode => PurchaseStatusCodes.FormCode;
+    public override string BizChannel => PurchaseStatusCodes.FormCode;
 
     public override void OnInit(SailApprovalBusinessContext ctx)
     {

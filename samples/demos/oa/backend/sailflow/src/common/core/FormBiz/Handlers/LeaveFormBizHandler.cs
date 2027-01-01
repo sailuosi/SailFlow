@@ -12,7 +12,10 @@ public sealed class LeaveFormBizHandler(SailLeaveService leave) : SailFormBizHan
 {
     static readonly JsonSerializerOptions JsonOpts = new() { PropertyNameCaseInsensitive = true };
 
-    public override string FormCode => SailLeaveStatus.BizChannel;
+    public override string BizChannel => SailLeaveStatus.BizChannel;
+
+    public override void OnNextStepPrepare(sailflow.hosting.NextStepRouteBuilder route)
+        => route.IfCondition<SleveenAdmin.Sailflow.ConditionVars.LeaveConditionPrepare>(40);
 
     public override void OnInit(SailApprovalBusinessContext ctx)
     {

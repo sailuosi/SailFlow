@@ -15,7 +15,7 @@ public static class ApprovalBusinessSailExtensions
     const string UsedKey = "sail.approval.lifecycle.used";
     const string OptionsKey = "sail.approval.lifecycle.options";
 
-    /// <summary>登记无参构造 Handler（Build 时实例化；同 FormCode 重复失败）。</summary>
+    /// <summary>登记无参构造 Handler（Build 时实例化；同 BizChannel 重复失败）。</summary>
     public static SailClientBuilder AddApprovalBusiness<T>(this SailClientBuilder builder)
         where T : class, ISailApprovalBusiness, new()
     {
@@ -138,6 +138,8 @@ public static class ApprovalBusinessSailExtensions
             o.Events = events;
         });
 
+        AttachNextStepPrepares(client, registry);
+
         if (!options.RegisterCompletingGate)
             return;
 
@@ -154,6 +156,24 @@ public static class ApprovalBusinessSailExtensions
                 o.ProcessIds = options.ProcessIds;
                 o.ActivityCodes = options.ActivityCodes;
             });
+    }
+
+    static void AttachNextStepPrepares(SailClient client, SailApprovalBusinessRegistry registry)
+    {
+        client.UseNextStepRoute(route =>
+        {
+            foreach (var handler in registry.Handlers)
+            {
+                var channel = SailApprovalBusinessScope.ResolveBizChannel(handler);
+                route.SetScopeDefaults(
+                    bizChannels: string.IsNullOrWhiteSpace(channel) ? null : [channel],
+                    groupCodes: handler.GroupCodes,
+                    appTypes: handler.AppTypes,
+                    processIds: handler.ProcessIds);
+                handler.OnNextStepPrepare(route);
+                route.ClearScopeDefaults();
+            }
+        });
     }
 
     static void ValidateMatch(ApprovalBusinessOptions options)

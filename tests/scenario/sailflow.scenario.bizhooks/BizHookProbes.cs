@@ -224,7 +224,7 @@ public static class BizHookProbes
 
         public ScenarioApprovalProbe(HookLedger ledger) => _ledger = ledger;
 
-        public override string FormCode => "scenario";
+        public override string BizChannel => "scenario";
 
         public override void OnFinish(SailApprovalBusinessContext ctx)
             => _ledger.Append("BizFinish", "OnFinish", ctx.ProcessInstanceId);

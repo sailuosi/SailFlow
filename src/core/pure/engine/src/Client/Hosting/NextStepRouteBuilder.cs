@@ -12,6 +12,10 @@ public sealed class NextStepRouteBuilder
     readonly List<Action<NextStepRoutePipeline>> _actions = new();
     int _registerSeq;
     bool _skipDefaultLinq;
+    string[]? _defaultBizChannels;
+    string[]? _defaultGroupCodes;
+    string[]? _defaultAppTypes;
+    string[]? _defaultProcessIds;
 
     /// <summary>
     /// 保留 API。默认 LINQ 由 <c>UseSailRuntimeDefaults</c> 挂载；本方法仅跳过已废弃的 engine 内 Ensure。
@@ -22,7 +26,38 @@ public sealed class NextStepRouteBuilder
         return this;
     }
 
+    /// <summary>
+    /// 随后登记若未写对应名单，填入这些默认范围。空参数表示该维不设默认。
+    /// </summary>
+    public NextStepRouteBuilder SetScopeDefaults(
+        string[]? bizChannels = null,
+        string[]? groupCodes = null,
+        string[]? appTypes = null,
+        string[]? processIds = null)
+    {
+        _defaultBizChannels = bizChannels;
+        _defaultGroupCodes = groupCodes;
+        _defaultAppTypes = appTypes;
+        _defaultProcessIds = processIds;
+        return this;
+    }
+
+    /// <summary>清除 <see cref="SetScopeDefaults"/> 写入的默认范围。</summary>
+    public NextStepRouteBuilder ClearScopeDefaults()
+        => SetScopeDefaults();
+
     #region IfCondition (Prepare)
+
+    /// <summary>
+    /// IfCondition&lt;TPrepare&gt;，只指定 Order。
+    /// </summary>
+    public NextStepRouteBuilder IfCondition<TPrepare>(int order)
+        where TPrepare : class, INextStepPrepare, new()
+        => IfCondition<TPrepare>(o =>
+        {
+            o.Order = order;
+            o.Match = NextStepMatch.All;
+        });
 
     /// <summary>
     /// IfCondition&lt;TPrepare&gt;。
@@ -174,6 +209,7 @@ public sealed class NextStepRouteBuilder
     {
         var opts = new NextStepRouteOptions();
         configure?.Invoke(opts);
+        ApplyScopeDefaults(opts);
         if (opts.Order == null)
             opts.Order = _registerSeq;
         _registerSeq++;
@@ -192,6 +228,24 @@ public sealed class NextStepRouteBuilder
             opts.Match = NextStepMatch.All;
         }
         return opts;
+    }
+
+    void ApplyScopeDefaults(NextStepRouteOptions opts)
+    {
+        if (opts == null)
+            return;
+        if ((opts.BizChannels == null || opts.BizChannels.Length == 0)
+            && _defaultBizChannels is { Length: > 0 })
+            opts.BizChannels = _defaultBizChannels;
+        if ((opts.GroupCodes == null || opts.GroupCodes.Length == 0)
+            && _defaultGroupCodes is { Length: > 0 })
+            opts.GroupCodes = _defaultGroupCodes;
+        if ((opts.AppTypes == null || opts.AppTypes.Length == 0)
+            && _defaultAppTypes is { Length: > 0 })
+            opts.AppTypes = _defaultAppTypes;
+        if ((opts.ProcessIds == null || opts.ProcessIds.Length == 0)
+            && _defaultProcessIds is { Length: > 0 })
+            opts.ProcessIds = _defaultProcessIds;
     }
 
     internal NextStepRouteOptions NewOptionsForChain(Action<NextStepRouteOptions> configure)
