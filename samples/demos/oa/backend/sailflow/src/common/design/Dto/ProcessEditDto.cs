@@ -23,6 +23,10 @@ public class ProcessEditSaveRequest
 {
     public string? ProcessId { get; set; }
     public string? Version { get; set; }
+    /// <summary>列表复制：源流程 Id。仅首次新建（无 ProcessId）时使用。</summary>
+    public string? SourceProcessId { get; set; }
+    /// <summary>列表复制：源流程版本；空则按 1。</summary>
+    public string? SourceVersion { get; set; }
     public string? ProcessName { get; set; }
     public string? ProcessCode { get; set; }
     public string? Description { get; set; }

@@ -3,6 +3,8 @@ import request from '@/utils/requestAPI6.js';
 export type ProcessEditSavePayload = {
   ProcessId?: string;
   Version?: string;
+  SourceProcessId?: string;
+  SourceVersion?: string;
   ProcessName: string;
   ProcessCode: string;
   Description?: string;

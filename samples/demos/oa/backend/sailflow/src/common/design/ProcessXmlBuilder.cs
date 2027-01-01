@@ -106,6 +106,51 @@ public static class ProcessXmlBuilder
         return xmlDoc.OuterXml;
     }
 
+    /// <summary>
+    /// 复制源 BPMN：改写 process@id / name / sf:code / sf:version 与 BPMNPlane@bpmnElement。
+    /// 源 XML 为空时退回仅含开始节点的模板。
+    /// </summary>
+    public static string CloneXmlForNewProcess(
+        string? sourceXml,
+        string processId,
+        string processName,
+        string processCode,
+        string version)
+    {
+        if (string.IsNullOrWhiteSpace(sourceXml))
+            return GenerateXmlContentWithStartNode(processId, processName, processCode, version);
+
+        var xmlDoc = new XmlDocument();
+        xmlDoc.LoadXml(sourceXml);
+        var processNode = xmlDoc.SelectSingleNode("//*[local-name()='process']") as XmlElement;
+        if (processNode == null)
+            return GenerateXmlContentWithStartNode(processId, processName, processCode, version);
+
+        var oldId = processNode.GetAttribute("id");
+        var newBpmnId = ToBpmnElementId(processId);
+        processNode.SetAttribute("id", newBpmnId);
+        processNode.SetAttribute("name", processName ?? "");
+        var sf = ProcessNamespaceDefine.m_namespace_uri_sf;
+        processNode.SetAttribute("code", sf, processCode ?? "");
+        processNode.SetAttribute("version", sf, string.IsNullOrWhiteSpace(version) ? "1" : version);
+
+        if (!string.IsNullOrEmpty(oldId) && !string.Equals(oldId, newBpmnId, StringComparison.Ordinal))
+        {
+            var planes = xmlDoc.SelectNodes("//*[local-name()='BPMNPlane']");
+            if (planes != null)
+            {
+                foreach (XmlNode plane in planes)
+                {
+                    var be = plane.Attributes?["bpmnElement"];
+                    if (be != null && string.Equals(be.Value, oldId, StringComparison.Ordinal))
+                        be.Value = newBpmnId;
+                }
+            }
+        }
+
+        return xmlDoc.OuterXml;
+    }
+
     private static XmlDocument CreateDocumentRoot()
     {
         var xmlDoc = new XmlDocument();

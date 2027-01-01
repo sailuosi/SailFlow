@@ -369,6 +369,8 @@ const saving = ref(false);
 const deleting = ref(false);
 const currentStep = ref(0);
 const actionType = ref<'create' | 'update' | 'copy'>('create');
+const copySourceProcessId = ref('');
+const copySourceVersion = ref('1');
 const pageTitle = ref('创建流程');
 const formData = ref<ProcessEditFormModel>(createEmptyProcessEditForm());
 const categoryList = ref<Array<{ Code: string; Name: string }>>([]);
@@ -480,6 +482,8 @@ async function init() {
     await loadLookups();
     const { type, processId, version, category } = resolveEditArgs();
     actionType.value = type;
+    copySourceProcessId.value = '';
+    copySourceVersion.value = '1';
 
     if (type === 'create' || !processId) {
       if (props.embedded && type !== 'create') {
@@ -501,10 +505,12 @@ async function init() {
       }
       applyBundle(r.entity);
       if (type === 'copy') {
+        copySourceProcessId.value = processId;
+        copySourceVersion.value = version || '1';
         formData.value.processId = undefined;
+        formData.value.version = '1';
         formData.value.processName = `${formData.value.processName}副本`;
         formData.value.processCode = `${formData.value.processCode}_copy`;
-        formData.value.hasBpmn = false;
         formData.value.debugMode = false;
         actionType.value = 'copy';
       } else {
@@ -522,9 +528,12 @@ async function init() {
 
 function buildSavePayload() {
   const m = formData.value;
+  const copySource = !m.processId && copySourceProcessId.value ? copySourceProcessId.value : undefined;
   return {
     ProcessId: m.processId,
     Version: m.version || '1',
+    SourceProcessId: copySource,
+    SourceVersion: copySource ? copySourceVersion.value || '1' : undefined,
     ProcessName: m.processName,
     ProcessCode: m.processCode,
     Description: m.description,
@@ -599,6 +608,8 @@ async function handleSave() {
       return;
     }
     if (r.entity) applyBundle(r.entity);
+    copySourceProcessId.value = '';
+    copySourceVersion.value = '1';
     actionType.value = 'update';
     pageTitle.value = '修改流程';
     ElMessage.success('保存成功');

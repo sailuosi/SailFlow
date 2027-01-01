@@ -66,9 +66,7 @@ public class SailCopyToUnitService
             ? $"{source.ProcessCode}_u_{unitKey[..Math.Min(8, unitKey.Length)]}"
             : req.ProcessCode!.Trim();
 
-        var xml = source.XmlContent ?? "";
-        if (string.IsNullOrWhiteSpace(xml))
-            xml = ProcessXmlBuilder.GenerateXmlContentWithStartNode(processId, name, code, "1");
+        var xml = ProcessXmlBuilder.CloneXmlForNewProcess(source.XmlContent, processId, name, code, "1");
 
         var entity = new ProcessEntity
         {

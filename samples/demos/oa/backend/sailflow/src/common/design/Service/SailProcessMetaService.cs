@@ -88,8 +88,8 @@ public class SailProcessMetaService
                 Status = req.Status ?? 0,
                 Description = req.Description ?? ""
             };
-            fileEntity.XmlContent = ProcessXmlBuilder.GenerateXmlContentWithStartNode(
-                processId, fileEntity.ProcessName, fileEntity.ProcessCode, ver);
+            fileEntity.XmlContent = ResolveCreateXml(
+                req, processId, fileEntity.ProcessName, fileEntity.ProcessCode, ver, user);
 
             var entity = new ProcessEntity
             {
@@ -150,6 +150,26 @@ public class SailProcessMetaService
             AuthId = auth.AuthId,
             AuthLevel = auth.AuthLevel
         };
+    }
+
+    string ResolveCreateXml(
+        ProcessEditSaveRequest req,
+        string processId,
+        string processName,
+        string processCode,
+        string version,
+        ClaimsPrincipal? user)
+    {
+        if (string.IsNullOrWhiteSpace(req.SourceProcessId))
+            return ProcessXmlBuilder.GenerateXmlContentWithStartNode(processId, processName, processCode, version);
+
+        var srcVer = string.IsNullOrWhiteSpace(req.SourceVersion) ? "1" : req.SourceVersion.Trim();
+        var source = _wf.GetProcessByVersion(req.SourceProcessId.Trim(), srcVer)
+                     ?? throw new InvalidOperationException("source process not found");
+        if (user != null)
+            _access.RequireProcessAccess(user, source, write: false);
+        return ProcessXmlBuilder.CloneXmlForNewProcess(
+            source.XmlContent, processId, processName, processCode, version);
     }
 
     void WriteAuth(string processId, string version, ProcessEditSaveRequest req, SailProcessAuthBag? existing)

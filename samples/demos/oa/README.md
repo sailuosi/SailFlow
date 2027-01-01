@@ -66,5 +66,5 @@ cd samples/demos/oa/web && npm install && npm run dev
 
 ## 依赖
 
-- `sailflow.biz` → 本地包 **1.0.7**（仓库根 `release/`；`backend/nuget.config`）  
+- `sailflow.biz` → 本地包 **1.0.7-bizfacade.1**（仓库根 `release/`；`backend/nuget.config`）  
 - 开发期 `mooSQL.Ext` / `Hangfire.MooSql` → 仓外 sibling；发布 twin 仍走对应 NuGet  

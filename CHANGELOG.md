@@ -15,6 +15,7 @@
 
 ### docs · tests · pack
 
+- 临时本地包 `1.0.7-bizfacade.1`（`release/`）。OA / miniapi 与 zhxtapi 已改引用；门面按 `BizChannel` 路由，Handler 可声明 GroupCodes / AppTypes / ProcessIds，并由 `OnNextStepPrepare` 收口条件袋。
 - 新增 [专题-biz参数](./doc/sail/biz/专题-biz参数.md)：§0 按组列出每个参数的功能界面、用途设定、存储与引擎态度；后文补实例 `biz*`、流程分类 `AppType`、定义分组 `GroupCode`、节点业务属性的匹配与宿主界面差异。
 - 审批门面能力钉死：bizhooks 改走官方 `useApprovalBusiness`；新增 H32 Completing 拒绝、H33 门面 Prepare 注入 days、H34 未登记通道不回写、H35/H36 GroupCodes 未命中/命中。单测补 TryGet/GetRequired、Completing 拒绝与范围、Lifecycle 终态与分组、Prepare 范围继承。场景 Host 可读 `seed.bizChannel`。
 - 审批门面：Registry / Completing / OnNextStepPrepare 单测改为 BizChannel；覆盖 GroupCodes 未命中放行、业务 Prepare 按通道写袋、`IfCondition<T>(order)`。OA 请假 Prepare 改由 Leave Handler 的 `OnNextStepPrepare` 登记。业务回写专题与 sailflow-biz-form 说明同步。
@@ -34,7 +35,8 @@
 
 ### samples/demos/miniapi · oa
 
-- miniapi 与 OA 开发/发布宿主改接本地包 `sailflow.biz` 1.0.7。OA 后端从仓库根 `release/` 还原；开发期 mooSQL / Hangfire 仍用仓外源码。
+- miniapi 与 OA 开发/发布宿主改接本地包 `sailflow.biz` `1.0.7-bizfacade.1`。OA 后端从仓库根 `release/` 还原；开发期 mooSQL / Hangfire 仍用仓外源码。
+- 列表复制保存带上源流程 Id/版本；新建定义克隆源 BPMN，并把 process@id、名称、编码、版本和 BPMNPlane 改写到新流程。模板「复制到单位」同样改写 XML 流程根身份。
 
 ## [1.0.7] - 2026-12-29
 
