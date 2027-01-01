@@ -1,0 +1,31 @@
+{
+  "id": "H36-approval-group-hit",
+  "suite": "bizhooks",
+  "title": "GroupCodes 命中：办结回写业务",
+  "tags": ["hooks", "approval", "group"],
+  "process": {
+    "file": "process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000c6",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver": { "userId": "u-apr", "userName": "乙" }
+    },
+    "businessKey": "H36",
+    "bizChannel": "scenario-group"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver" } },
+    { "id": "s2", "verb": "approve", "actor": "approver" }
+  ],
+  "expect": {
+    "processInstance": { "status": "completed" },
+    "openTasks": { "count": 0 },
+    "hooks": {
+      "counts": { "OnFinish": 1, "BizFinish": 1 }
+    }
+  },
+  "options": { "keepOnFailure": true }
+}

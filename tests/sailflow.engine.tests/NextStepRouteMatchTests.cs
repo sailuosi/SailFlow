@@ -14,6 +14,19 @@ public sealed class NextStepRouteMatchTests
     }
 
     [Fact]
+    public void Match_All_ProcessIds_still_filters()
+    {
+        var opts = new NextStepRouteOptions
+        {
+            Match = NextStepMatch.All,
+            ProcessIds = new[] { "p-risk" }
+        };
+        Assert.True(NextStepRouteMatch.Matches(opts, "ANY", "p-risk", null));
+        Assert.False(NextStepRouteMatch.Matches(opts, "ANY", "p-other", null));
+        Assert.False(NextStepRouteMatch.Matches(opts, "ANY", null, null));
+    }
+
+    [Fact]
     public void Match_Whitelist_empty_process_dims_is_miss()
     {
         var opts = new NextStepRouteOptions { Match = NextStepMatch.Whitelist };

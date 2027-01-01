@@ -2,6 +2,7 @@ using sailflow.biz.Approval;
 using sailflow.events;
 using sailflow.hosting;
 using sailflow.hooks;
+using sailflow.nextStep;
 using sailflow.scenario.core.Hooks;
 
 namespace sailflow.scenario.bizhooks;
@@ -12,6 +13,10 @@ public static class BizHookProbes
     public const string H05ProcessId = "b1e0e001-5eed-4000-8000-0000000000a5";
     public const string H18ProcessId = "b1e0e001-5eed-4000-8000-000000000020";
     public const string H25ProcessId = "b1e0e001-5eed-4000-8000-0000000000e5";
+    public const string H32ProcessId = "b1e0e001-5eed-4000-8000-0000000000c2";
+    public const string H33ProcessCode = "H33_PREPARE";
+    public const string ScenarioGroupChannel = "scenario-group";
+    public const string ApprovalFacadeGroup = "approval-facade";
 
     /// <summary>
     /// 注册 Sync 探针：Started / Completed(OnFinish) / Rejected；
@@ -172,15 +177,6 @@ public static class BizHookProbes
                 o.Events = [EventFireTypeEnum.OnProcessConsulted];
             });
 
-        services.AddHook(
-            new SailApprovalBusinessLifecycleHook(new[] { new ScenarioApprovalProbe(ledger) }),
-            o =>
-            {
-                o.Match = HookMatch.All;
-                o.Mode = HookMode.Sync;
-                o.Events = ApprovalBusinessOptions.DefaultLifecycleEvents;
-            });
-
         services.AddNotifier(
             new ProbeTaskNotifier("TaskNotifier", ledger),
             o =>
@@ -196,6 +192,17 @@ public static class BizHookProbes
                     TaskNotifyKind.Reopened
                 ];
             });
+    }
+
+    /// <summary>官方门面挂载：Lifecycle + Completing + OnNextStepPrepare。</summary>
+    public static IReadOnlyList<ISailApprovalBusiness> ApprovalHandlers(HookLedger ledger)
+    {
+        ArgumentNullException.ThrowIfNull(ledger);
+        return
+        [
+            new ScenarioApprovalProbe(ledger),
+            new ScenarioGroupApprovalProbe(ledger)
+        ];
     }
 
     static IReadOnlyDictionary<string, string> StatusPayload(FlowHookContext ctx)
@@ -217,7 +224,7 @@ public static class BizHookProbes
         };
     }
 
-    /// <summary>审批门面探针：FormCode=scenario，只记主实例业务回写，不记引擎 OnProcessCompleted。</summary>
+    /// <summary>审批门面探针：BizChannel=scenario，只记主实例业务回写，不记引擎 OnProcessCompleted。</summary>
     sealed class ScenarioApprovalProbe : SailApprovalBusinessBase
     {
         readonly HookLedger _ledger;
@@ -225,6 +232,24 @@ public static class BizHookProbes
         public ScenarioApprovalProbe(HookLedger ledger) => _ledger = ledger;
 
         public override string BizChannel => "scenario";
+
+        public override void OnNextStepPrepare(NextStepRouteBuilder route)
+            => route.IfCondition<ScenarioApprovalDaysPrepare>(o =>
+            {
+                o.Order = 40;
+                o.ProcessCodes = [H33ProcessCode];
+            });
+
+        public override HookResult? OnCompleting(FlowOperation operation, SailApprovalBusinessContext ctx)
+        {
+            if (operation == FlowOperation.Run
+                && string.Equals(ctx.ProcessId, H32ProcessId, StringComparison.OrdinalIgnoreCase))
+            {
+                return HookResult.Reject("approval completing blocked", "APPROVAL_BLOCK");
+            }
+
+            return null;
+        }
 
         public override void OnFinish(SailApprovalBusinessContext ctx)
             => _ledger.Append("BizFinish", "OnFinish", ctx.ProcessInstanceId);
@@ -234,5 +259,31 @@ public static class BizHookProbes
 
         public override void OnReversed(SailApprovalBusinessContext ctx)
             => _ledger.Append("BizReversed", "OnReversed", ctx.ProcessInstanceId);
+    }
+
+    /// <summary>分组范围探针：仅 <c>sf:groupCode=approval-facade</c> 时回写。</summary>
+    sealed class ScenarioGroupApprovalProbe : SailApprovalBusinessBase
+    {
+        readonly HookLedger _ledger;
+
+        public ScenarioGroupApprovalProbe(HookLedger ledger) => _ledger = ledger;
+
+        public override string BizChannel => ScenarioGroupChannel;
+        public override string[]? GroupCodes => [ApprovalFacadeGroup];
+
+        public override void OnFinish(SailApprovalBusinessContext ctx)
+            => _ledger.Append("BizFinish", "OnFinish", ctx.ProcessInstanceId);
+
+        public override void OnAborted(SailApprovalBusinessContext ctx)
+            => _ledger.Append("BizAborted", "OnAborted", ctx.ProcessInstanceId);
+
+        public override void OnReversed(SailApprovalBusinessContext ctx)
+            => _ledger.Append("BizReversed", "OnReversed", ctx.ProcessInstanceId);
+    }
+
+    sealed class ScenarioApprovalDaysPrepare : NextStepPrepare
+    {
+        protected override void Contribute(NextStepRouteContext ctx)
+            => SetIfAbsent(ctx, "days", "1");
     }
 }

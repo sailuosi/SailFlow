@@ -22,6 +22,11 @@ internal static class NextStepRouteMatch
         if (!MatchesProcess(options, processCode, processId))
             return false;
 
+        // Match=All 不走流程白名单；非空 ProcessIds 仍按名单收窄，便于门面 SetScopeDefaults 继承。
+        if (options.Match == NextStepMatch.All
+            && !FlowCapabilityMatch.MatchesOptionalList(options.ProcessIds, processId))
+            return false;
+
         if (!MatchesActivity(options.ActivityCodes, activityCode))
             return false;
 

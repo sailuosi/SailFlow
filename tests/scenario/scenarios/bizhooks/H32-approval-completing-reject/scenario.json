@@ -1,0 +1,41 @@
+{
+  "id": "H32-approval-completing-reject",
+  "suite": "bizhooks",
+  "title": "审批门面 Completing：Start 放行，approve 拒绝",
+  "tags": ["hooks", "approval", "completing", "negative"],
+  "process": {
+    "ref": "../../engine/S01-linear-approve/process.bpmn.xml",
+    "processId": "b1e0e001-5eed-4000-8000-0000000000c2",
+    "version": "1"
+  },
+  "seed": {
+    "actors": {
+      "applicant": { "userId": "u-app", "userName": "甲" },
+      "approver": { "userId": "u-apr", "userName": "乙" }
+    },
+    "businessKey": "H32"
+  },
+  "steps": [
+    { "id": "s1", "verb": "start", "actor": "applicant", "args": { "assignee": "approver" } },
+    {
+      "id": "s2",
+      "verb": "approve",
+      "actor": "approver",
+      "allowFailure": true,
+      "note": "Completing 默认操作含 Run；Start 不进闸门"
+    }
+  ],
+  "expect": {
+    "processInstance": { "status": "running" },
+    "openTasks": { "count": 1, "containsActors": ["approver"] },
+    "stepOutcomes": [
+      { "stepId": "s1", "success": true },
+      { "stepId": "s2", "success": false, "errorCode": "APPROVAL_BLOCK" }
+    ],
+    "hooks": {
+      "never": ["OnFinish", "BizFinish"],
+      "counts": { "OnFinish": 0, "BizFinish": 0 }
+    }
+  },
+  "options": { "keepOnFailure": true }
+}

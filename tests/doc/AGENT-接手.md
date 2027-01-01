@@ -24,7 +24,7 @@
 
 - **规格已写**（含主骨架专章）。  
 - **引擎套件可跑**（`--all` 239 场景）：含 S13 Prepare、S19 综合复杂路由、S31–S137、裂变 **S138–S227 / S233–S237**、管理动作 S228–S232 等（另 S01b experimental）。  
-- **bizhooks**（H01–H31）；**oahost**（O01–O07，net10）；engine+bizhooks xUnit 场景包装 **270**；oahost 另跑 `sailflow.scenario.oahost.tests`。  
+- **bizhooks**（H01–H36）；**oahost**（O01–O07，net10）；engine+bizhooks xUnit 场景包装 **275**；oahost 另跑 `sailflow.scenario.oahost.tests`。  
 - 引擎缺陷登记：[doc/sail/bugs](../../doc/sail/bugs/README.md)。B-2026-1224-A 至 G 已关闭。  
 - 条件/办理人钩子：Host 挂 Prepare、`S120_FILTER` NextStep Filter、`ScenarioDuty` 回调、S128 办理人 Filter。未点名下一岗时仍写入 `NextActivityPerformers` 键（空名单），供 Fixed 等设计期 Resolve；引擎用 `ContainsKey` 决定是否走该出口。
 - **阶段 4**：`--tag` / `--parallel` / `validate` / 快照 / WPF / `workbenchHint`。  

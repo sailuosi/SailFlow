@@ -52,6 +52,8 @@ public sealed class ScenarioSeed
     public Dictionary<string, ScenarioActor> Actors { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, JsonElement>? Variables { get; init; }
     public string? BusinessKey { get; init; }
+    /// <summary>发起写入实例的 BizChannel；空则宿主默认 <c>scenario</c>。</summary>
+    public string? BizChannel { get; init; }
 }
 
 public sealed class ScenarioActor

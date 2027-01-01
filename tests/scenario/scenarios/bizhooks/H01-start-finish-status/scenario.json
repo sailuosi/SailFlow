@@ -30,7 +30,7 @@
         { "hook": "ProcessStatus", "payload": { "status": "completed" } },
         { "hook": "OnFinish" }
       ],
-      "counts": { "OnFinish": 1 }
+      "counts": { "OnFinish": 1, "BizFinish": 1 }
     }
   },
   "options": { "keepOnFailure": true }

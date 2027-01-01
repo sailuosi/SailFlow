@@ -47,6 +47,7 @@
 | `org` | object | 可选假组织树摘要 |
 | `variables` | map\<string, any\> | 条件袋 / 流程变量初始值 |
 | `businessKey` | string | 可选业务键 |
+| `bizChannel` | string | 发起写入实例的 BizChannel；空则 Host 默认 `scenario` |
 | `biz` | object | 业务套件可选假数据；形式不定死 |
 
 ### 3.1 `Actor`

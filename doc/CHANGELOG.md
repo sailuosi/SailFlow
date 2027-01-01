@@ -22,6 +22,7 @@
 
 ### sailflow.pure
 
+- **NextStep Match=All 仍认 ProcessIds**：`Match=All` 放过流程白名单后，非空 `ProcessIds` 仍须命中。审批门面 `IfCondition<T>(order)` 继承 Handler.`ProcessIds` 时，条件袋不再落到其它流程。
 - **NextStep IfCondition 糖**：`NextStepRouteBuilder` 增加 `IfCondition<TPrepare>(int order)`；`SetScopeDefaults` 可在未写名单时填入 BizChannel / GroupCodes / AppTypes / ProcessIds。宿主与审批门面可用更短的登记写法。
 - **办结事件顺序**：`ProcessInstanceManager.Complete` 只改实例状态。Lane 先发该动词成功 Hook，再发 `OnProcessCompleted`。子流程续推、子流程启动、裂变补办结同样在对应动词成功之后补发。同一命令内同一实例只发一次。公开无 kit `Complete` 仍在状态改完后立即发。
 - **表达式能力体**：engine 增加 `IExpressionEngine`（`EvaluateBoolean` / `Evaluate` / `Evaluate<T>` / `Interpolate`）与 `SailClient.Expressions` 单插槽；`UseExpressionEngine` 后写覆盖。未挂载时求值快速失败。`LinqDynamicConditionEvaluator` 只做连线适配，转调该插槽。`ExpressionParser` 标为 Obsolete，不再求值。表达式取人上下文补 `Sail`，走 `Interpolate`。

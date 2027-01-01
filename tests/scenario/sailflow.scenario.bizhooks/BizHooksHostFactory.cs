@@ -1,3 +1,4 @@
+using sailflow.biz.Hosting;
 using sailflow.scenario.core.Abstractions;
 using sailflow.scenario.core.Hooks;
 using sailflow.scenario.engine;
@@ -12,6 +13,7 @@ public static class BizHooksHostFactory
         var host = new EngineScenarioHost
         {
             ConfigureServicesExtra = s => BizHookProbes.Register(s, ledger),
+            OnClientReady = client => client.useApprovalBusiness(BizHookProbes.ApprovalHandlers(ledger)),
             OnScenarioBegin = () => ledger.Clear(),
             OnPackageReady = pkg => ledger.SuppressNotifier = pkg.Options.SuppressNotifier
         };

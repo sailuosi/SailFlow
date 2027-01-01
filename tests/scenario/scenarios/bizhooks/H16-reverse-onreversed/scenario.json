@@ -29,7 +29,7 @@
         { "hook": "OnFinish" },
         { "hook": "OnReversed", "payload": { "event": "OnProcessReversed" } }
       ],
-      "counts": { "OnFinish": 1, "OnReversed": 1 }
+      "counts": { "OnFinish": 1, "OnReversed": 1, "BizFinish": 1, "BizReversed": 1 }
     }
   },
   "options": { "keepOnFailure": true }

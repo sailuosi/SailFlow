@@ -827,7 +827,7 @@ public partial class EngineScenarioHost : IScenarioHost
 
         var builder = Client.CreateRunBuilder(actor.UserId, actor.UserName ?? actor.UserId)
             .UseProcess(processId, version)
-            .UseBiz(bizPk, "scenario", bizName: "scenario")
+            .UseBiz(bizPk, ResolveSeedBizChannel(ctx), bizName: "scenario")
             .NextStep(performers);
         ApplyConditions(builder, step, ctx);
         if (IsTruthyArg(step, "fissionHotShard"))
@@ -867,7 +867,7 @@ public partial class EngineScenarioHost : IScenarioHost
 
         var builder = Client.CreateRunBuilder(actor.UserId, actor.UserName ?? actor.UserId)
             .UseMessageTopic(topic!)
-            .UseBiz(bizPk, "scenario", bizName: "scenario")
+            .UseBiz(bizPk, ResolveSeedBizChannel(ctx), bizName: "scenario")
             .NextStep(performers);
         ApplyConditions(builder, step, ctx);
 
@@ -1238,7 +1238,7 @@ public partial class EngineScenarioHost : IScenarioHost
                 ProcessInstanceId = ctx.ProcessInstanceId,
                 ProcessId = ctx.ProcessId,
                 Version = ctx.Version,
-                BizChannel = "scenario",
+                BizChannel = ResolveSeedBizChannel(ctx),
                 BizPK = ctx.BizPK ?? ctx.ProcessInstanceId
             };
         }
@@ -1269,7 +1269,7 @@ public partial class EngineScenarioHost : IScenarioHost
             ProcessInstanceId = ctx.ProcessInstanceId,
             ProcessId = ctx.ProcessId,
             Version = ctx.Version,
-            BizChannel = "scenario",
+            BizChannel = ResolveSeedBizChannel(ctx),
             BizPK = ctx.BizPK ?? ctx.ProcessInstanceId
         };
         var exec = Client.CreateRunBuilder(command).Reverse();
@@ -1293,7 +1293,7 @@ public partial class EngineScenarioHost : IScenarioHost
             ProcessId = ctx.ProcessId,
             Version = ctx.Version,
             ActivityInstanceId = waiting.ActivityInstanceId,
-            BizChannel = "scenario",
+            BizChannel = ResolveSeedBizChannel(ctx),
             BizPK = ctx.BizPK ?? ctx.ProcessInstanceId
         };
         MergeConditions(command, step, ctx);
@@ -1352,7 +1352,7 @@ public partial class EngineScenarioHost : IScenarioHost
             MessageTopic = topic,
             UserId = actor.UserId,
             UserName = actor.UserName ?? actor.UserId,
-            BizChannel = waiting.BizChannel ?? "scenario",
+            BizChannel = waiting.BizChannel ?? ResolveSeedBizChannel(ctx),
             BizPK = waiting.BizPK ?? ctx.BizPK ?? ctx.ProcessInstanceId,
             BizCode = waiting.BizCode ?? "scenario"
         };
@@ -1406,7 +1406,7 @@ public partial class EngineScenarioHost : IScenarioHost
             MessageTopic = topic,
             UserId = actor.UserId,
             UserName = actor.UserName ?? actor.UserId,
-            BizChannel = "scenario",
+            BizChannel = ResolveSeedBizChannel(ctx),
             BizPK = bizPk,
             BizCode = "scenario",
             NextActivityPerformers = performers
@@ -1527,7 +1527,7 @@ public partial class EngineScenarioHost : IScenarioHost
             ProcessInstanceId = ctx.ProcessInstanceId,
             ProcessId = ctx.ProcessId,
             Version = ctx.Version,
-            BizChannel = "scenario",
+            BizChannel = ResolveSeedBizChannel(ctx),
             BizPK = ctx.BizPK ?? ctx.ProcessInstanceId
         };
 
@@ -1653,7 +1653,7 @@ public partial class EngineScenarioHost : IScenarioHost
             Version = string.IsNullOrWhiteSpace(view.Version) ? ctx.Version : view.Version,
             ProcessInstanceId = view.ProcessInstanceId,
             ActivityInstanceId = view.ActivityInstanceId,
-            BizChannel = string.IsNullOrWhiteSpace(view.BizChannel) ? "scenario" : view.BizChannel,
+            BizChannel = string.IsNullOrWhiteSpace(view.BizChannel) ? ResolveSeedBizChannel(ctx) : view.BizChannel,
             BizPK = string.IsNullOrWhiteSpace(view.BizPK)
                 ? (ctx.BizPK ?? view.ProcessInstanceId)
                 : view.BizPK
@@ -2486,6 +2486,12 @@ public partial class EngineScenarioHost : IScenarioHost
         // 逻辑 ProcessId：优先从 bpmn id 中嵌的 Guid；否则稳定派生（场景 JSON 的 process.processId 可覆盖）
         var processId = DeriveProcessId(bpmnId);
         return (processId, name, code, version, bpmnId);
+    }
+
+    static string ResolveSeedBizChannel(RunContext ctx)
+    {
+        var raw = ctx.Package.Seed.BizChannel;
+        return string.IsNullOrWhiteSpace(raw) ? "scenario" : raw.Trim();
     }
 
     static string DeriveProcessId(string bpmnProcessId)
