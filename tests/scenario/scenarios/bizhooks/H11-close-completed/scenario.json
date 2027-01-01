@@ -25,9 +25,9 @@
     "hooks": {
       "match": "orderedSubtree",
       "calls": [
+        { "hook": "Scene", "payload": { "event": "OnProcessClosed" } },
         { "hook": "ProcessStatus", "payload": { "status": "completed" } },
-        { "hook": "OnFinish" },
-        { "hook": "Scene", "payload": { "event": "OnProcessClosed" } }
+        { "hook": "OnFinish" }
       ],
       "counts": { "OnFinish": 1 }
     }

@@ -22,6 +22,7 @@
 
 ### sailflow.pure
 
+- **办结事件顺序**：`ProcessInstanceManager.Complete` 只改实例状态。Lane 先发该动词成功 Hook，再发 `OnProcessCompleted`。子流程续推、子流程启动、裂变补办结同样在对应动词成功之后补发。同一命令内同一实例只发一次。公开无 kit `Complete` 仍在状态改完后立即发。
 - **表达式能力体**：engine 增加 `IExpressionEngine`（`EvaluateBoolean` / `Evaluate` / `Evaluate<T>` / `Interpolate`）与 `SailClient.Expressions` 单插槽；`UseExpressionEngine` 后写覆盖。未挂载时求值快速失败。`LinqDynamicConditionEvaluator` 只做连线适配，转调该插槽。`ExpressionParser` 标为 Obsolete，不再求值。表达式取人上下文补 `Sail`，走 `Interpolate`。
 - **条件求值**：变量与带引号字面量比较，或作字符串成员调用时，数字形值也按字符串代入。`level=="3"` 在 `level` 为 `"1"` 时可判为否，不再因 `Int32` 与 `String` 的 `==` 抛 `ConditionEvalFailed`。无引号的数值比较（如 `level==3`、`days>1`）仍按数字代入。
 - **NextStep Match**：`NextStepRouteOptions` 增 `BizChannels` / `BizTypes`（FormCode≡BizChannel；空=不限，与流程维 AND）。上下文补 `BizChannel`/`BizType`；链式糖 `ForBizChannel` / `ForBizType`。仅挂 Biz*、无流程维时流程维放行。预览未带通道则不命中 BizChannels。
@@ -35,6 +36,7 @@
 
 ### sailflow.biz
 
+- **终态映射**：实例已 `Completed` 时只认随后的 `OnProcessCompleted` 做 `OnFinish`。动词成功事件（含 `OnProcessRejected`）不再 Finish。驳回结局看命令 `Operation=Reject`。
 - **默认挂载**：`UseBizRuntimeDefaults` / `CreateBuilder` 在 runtime 默认之后挂表达式引擎，开箱可求值连线条件。宿主再调 `UseExpressionEngine` 则覆盖。
 
 ## [1.0.7] - 2026-12-29

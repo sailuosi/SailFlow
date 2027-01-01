@@ -1,6 +1,7 @@
 using sailflow.biz.Approval;
 using sailflow.utils;
 using sailflow.events;
+using sailflow.hooks;
 using Xunit;
 
 namespace sailflow.engine.tests;
@@ -30,8 +31,9 @@ public sealed class SailApprovalLifecycleMapperTests
 
     [Theory]
     [InlineData(EventFireTypeEnum.OnProcessCompleted, ProcessStateEnum.Completed, SailApprovalLifecycleKind.Finish, ApprovalOutcomeCodes.Approved)]
-    [InlineData(EventFireTypeEnum.OnProcessRejected, ProcessStateEnum.Completed, SailApprovalLifecycleKind.Finish, ApprovalOutcomeCodes.Rejected)]
+    [InlineData(EventFireTypeEnum.OnProcessRejected, ProcessStateEnum.Completed, SailApprovalLifecycleKind.None, null)]
     [InlineData(EventFireTypeEnum.OnProcessClosed, ProcessStateEnum.Completed, SailApprovalLifecycleKind.None, null)]
+    [InlineData(EventFireTypeEnum.OnProcessContinued, ProcessStateEnum.Completed, SailApprovalLifecycleKind.None, null)]
     public void Dual_read_Completed_finish_or_dedupe(
         EventFireTypeEnum evt,
         ProcessStateEnum state,
@@ -41,6 +43,17 @@ public sealed class SailApprovalLifecycleMapperTests
         var d = SailApprovalLifecycleMapper.Map(evt, state);
         Assert.Equal(kind, d.Kind);
         Assert.Equal(outcome, d.Outcome);
+    }
+
+    [Fact]
+    public void Completed_reject_operation_maps_rejected()
+    {
+        var d = SailApprovalLifecycleMapper.Map(
+            EventFireTypeEnum.OnProcessCompleted,
+            ProcessStateEnum.Completed,
+            FlowOperation.Reject);
+        Assert.Equal(SailApprovalLifecycleKind.Finish, d.Kind);
+        Assert.Equal(ApprovalOutcomeCodes.Rejected, d.Outcome);
     }
 
     [Theory]

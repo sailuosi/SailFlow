@@ -141,7 +141,7 @@ WfRuntimeManagerRun.ExecuteInstanceImp
 4. `InsertTransitionInstance` → `TransitionInstanceManager` 写转移
 5. `FlowCapabilityPipeline.AfterSuccess(OnActivityCreated)`（可选）
 
-实例办结时：`ProcessInstanceManager.Complete` 发 `OnProcessCompleted`。凡走到 End 的路径（含 Close / Jump / Resend）都走这一处，不再只挂 Run Runtime。
+实例办结时：`ProcessInstanceManager.Complete` 只改状态。凡走到 End 的路径（含 Close / Jump / Resend）都在该动词成功 Hook 之后补发 `OnProcessCompleted`。
 
 ---
 
@@ -629,7 +629,7 @@ InsertTransitionInstance(/* … */);  // TransitionInstanceManager
 FlowCapabilityPipeline.AfterSuccess(/* OnActivityCreated */);
 ```
 
-若整单到达 End 并 Completed：`ProcessInstanceManager.Complete` 发 `OnProcessCompleted`，随后 Lane 再发该动词成功 Hook。
+若整单到达 End 并 Completed：`ProcessInstanceManager.Complete` 只改状态，Lane 先发该动词成功 Hook，再发 `OnProcessCompleted`。
 
 ### 6.7 读 / 写对照（本链）
 

@@ -70,5 +70,13 @@ namespace sailflow.lanes
             FlowHookContext hookCtx,
             EventFireTypeEnum successEvent) =>
             FlowCapabilityPipeline.AfterSuccess(Sail, Kit, hookCtx, successEvent);
+
+        /// <summary>动词成功 Hook 之后补发流程办结事件。</summary>
+        protected void FlushCompletedAfterVerb(
+            string processInstanceId,
+            ActivityInstanceEntity activityInstance,
+            string taskId) =>
+            FlowCapabilityPipeline.FlushCompletedAfterVerb(
+                Sail, Kit, Context, processInstanceId, activityInstance, taskId);
     }
 }

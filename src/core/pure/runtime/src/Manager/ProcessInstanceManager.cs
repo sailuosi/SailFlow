@@ -444,7 +444,10 @@ namespace sailflow.data
         public ProcessInstanceEntity Complete(string processInstanceId, FlowCommandContext context)
         {
             var kit = Sail.UseRunSQL();
-            return Complete(kit, processInstanceId, context);
+            var processInstance = Complete(kit, processInstanceId, context);
+            FlowCapabilityPipeline.FireProcessCompletedIfNeeded(
+                Sail, kit, context, processInstanceId, activityInstance: null, taskId: context?.TaskId);
+            return processInstance;
         }
 
         public ProcessInstanceEntity Complete(SQLBuilder kit, string processInstanceId, FlowCommandContext context)
@@ -475,8 +478,7 @@ namespace sailflow.data
                 processInstance.UpdatedUserId = context.UserId;
                 processInstance.UpdatedUserName = context.UserName;
                 CascadeCloseOpenWork(kit, processInstanceId, context, endedAt);
-                FlowCapabilityPipeline.FireProcessCompletedIfNeeded(
-                    Sail, kit, context, processInstanceId, activityInstance: null, taskId: context?.TaskId);
+                FlowCapabilityPipeline.NoteProcessInstanceCompleted(processInstanceId);
             }
             else
             {

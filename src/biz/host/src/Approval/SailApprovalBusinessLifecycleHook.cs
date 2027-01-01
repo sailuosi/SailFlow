@@ -45,7 +45,7 @@ public sealed class SailApprovalBusinessLifecycleHook : FlowHookBase
         if (row.ProcessState is not short s)
             return;
         var state = (ProcessStateEnum)s;
-        var decision = SailApprovalLifecycleMapper.Map(ctx.EventType, state);
+        var decision = SailApprovalLifecycleMapper.Map(ctx.EventType, state, ctx.Operation);
 
 
         var bizCtx = new SailApprovalBusinessContext

@@ -61,6 +61,7 @@ namespace sailflow.service
             }
 
             using var batchStage = NotifyBatchStageScope.Begin();
+            using var completedHooks = FlowCapabilityPipeline.BeginCompletedHookScope();
             // 锁只包住办理+提交/回滚；提交后副作用在锁外，避免钩子回调用办理 API 死锁
             IDisposable lease = null;
             SQLBuilder kit = null;
@@ -143,6 +144,7 @@ namespace sailflow.service
             }
 
             using var batchStage = NotifyBatchStageScope.Begin();
+            using var completedHooks = FlowCapabilityPipeline.BeginCompletedHookScope();
             IDisposable lease = null;
             SQLBuilder kit = null;
             WfExecutedResult result = null;
@@ -385,6 +387,7 @@ namespace sailflow.service
             if (notTx != null)
                 return notTx;
             using (InstanceExecutionLock.Acquire(ResolveInstanceLockKey(context, allowBizFallback: false)))
+            using (FlowCapabilityPipeline.BeginCompletedHookScope())
                 return execute();
         }
 
@@ -466,6 +469,7 @@ namespace sailflow.service
             if (notTx != null)
                 return notTx;
             using (InstanceExecutionLock.Acquire(ResolveInstanceLockKey(context, allowBizFallback: true)))
+            using (FlowCapabilityPipeline.BeginCompletedHookScope())
                 return new StartLane(Sail, kit, context).Execute();
         }
 

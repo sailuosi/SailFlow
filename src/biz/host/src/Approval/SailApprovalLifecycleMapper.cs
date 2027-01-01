@@ -1,12 +1,13 @@
 using sailflow.utils;
 using sailflow.events;
+using sailflow.hooks;
 
 namespace sailflow.biz.Approval;
 
 /// <summary>
 /// Q8：引擎终态信号 → OnFinish / OnAborted / OnReversed。
 /// 有 <see cref="ProcessStateEnum"/> 时以状态为「是否到 End」校正；事件补 Outcome / AbortKind。
-/// 到 End 的办结只认 <see cref="EventFireTypeEnum.OnProcessCompleted"/>（驳回到 End 另认 Rejected），避免 Close / Jump / Resend 成功事件再 Finish 一次。
+/// 到 End 的办结只认 <see cref="EventFireTypeEnum.OnProcessCompleted"/>。动词成功事件先于 Completed，本身不再 Finish。
 /// </summary>
 public static class SailApprovalLifecycleMapper
 {
@@ -15,20 +16,19 @@ public static class SailApprovalLifecycleMapper
     /// </summary>
     public static SailApprovalLifecycleDecision Map(
         EventFireTypeEnum? eventType,
-        ProcessStateEnum? processState = null)
+        ProcessStateEnum? processState = null,
+        FlowOperation? operation = null)
     {
         if (processState.HasValue)
         {
             switch (processState.Value)
             {
                 case ProcessStateEnum.Completed:
-                    // Close / Jump / Resend 到 End 会再发 OnProcessCompleted；成功事件本身不再 Finish。
-                    if (eventType is EventFireTypeEnum.OnProcessClosed
-                        or EventFireTypeEnum.OnProcessJumped
-                        or EventFireTypeEnum.OnProcessResent)
+                    // 动词成功事件先发；Finish 只跟 OnProcessCompleted。
+                    if (eventType != EventFireTypeEnum.OnProcessCompleted)
                         return SailApprovalLifecycleDecision.Ignore;
                     return SailApprovalLifecycleDecision.Finish(
-                        eventType == EventFireTypeEnum.OnProcessRejected
+                        operation == FlowOperation.Reject
                             ? ApprovalOutcomeCodes.Rejected
                             : ApprovalOutcomeCodes.Approved);
 

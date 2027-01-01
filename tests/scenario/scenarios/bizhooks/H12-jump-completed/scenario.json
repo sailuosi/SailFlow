@@ -26,9 +26,9 @@
       "match": "orderedSubtree",
       "calls": [
         { "hook": "Scene", "payload": { "event": "OnActivityCompleted", "operation": "Jump" } },
+        { "hook": "Scene", "payload": { "event": "OnProcessJumped" } },
         { "hook": "ProcessStatus", "payload": { "status": "completed" } },
-        { "hook": "OnFinish" },
-        { "hook": "Scene", "payload": { "event": "OnProcessJumped" } }
+        { "hook": "OnFinish" }
       ],
       "counts": { "OnFinish": 1 }
     }

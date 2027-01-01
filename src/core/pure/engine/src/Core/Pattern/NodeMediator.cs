@@ -267,6 +267,8 @@ namespace sailflow.run{
                 Sail, kit, subContext, pi, runtime.RunningActivityInstance, null,
                 EventFireTypeEnum.OnProcessStarted, FlowOperation.Start);
             FlowCapabilityPipeline.AfterSuccess(Sail, kit, hookCtx, EventFireTypeEnum.OnProcessStarted);
+            FlowCapabilityPipeline.FlushCompletedAfterVerb(
+                Sail, kit, subContext, pi, runtime.RunningActivityInstance, null);
             }
         }
 

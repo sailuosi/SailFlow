@@ -183,6 +183,10 @@ namespace sailflow.lanes
                 ctx.TaskId,
                 SuccessEvent);
             OnFireFlowHook(hookCtx, SuccessEvent);
+            FlushCompletedAfterVerb(
+                ResolveHookProcessInstanceId(ctx, result),
+                ctx.RunningActivityInstance,
+                ctx.TaskId);
             return result;
         }
 

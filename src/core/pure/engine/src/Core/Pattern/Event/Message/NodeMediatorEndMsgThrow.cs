@@ -94,6 +94,11 @@ namespace sailflow.run{
                     FlowOperation.Run);
                 FlowCapabilityPipeline.AfterSuccess(
                     Sail, kit, hookCtx, EventFireTypeEnum.OnProcessContinued);
+                FlowCapabilityPipeline.FlushCompletedAfterVerb(
+                    Sail, kit, context,
+                    runtimeInstance.ProcessInstanceId,
+                    runtimeInstance.RunningActivityInstance,
+                    runtimeInstance.TaskView?.TaskId);
             }
         }
 

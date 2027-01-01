@@ -95,6 +95,7 @@ namespace sailflow.lanes
                     ctx.TaskId,
                     SuccessEvent);
                 OnFireFlowHook(hookCtx, SuccessEvent);
+                FlushCompletedAfterVerb(ctx.ProcessInstanceId, ctx.ActivityInstance, ctx.TaskId);
 
                 var verbId = Operation.ToString();
                 if (Context?.Conditions != null
