@@ -1,4 +1,5 @@
 using sailflow.assignee;
+using sailflow.hosting;
 using sailflow.utils;
 
 namespace sailflow.assignee;
@@ -12,6 +13,8 @@ public class AssigneeResolveContext
     public AssigneeInvokeRequest Request { get; set; } = null!;
     /// <summary>当前生效的配置对（Type/Params）。</summary>
     public ConfigPair Config { get; set; } = null!;
+    /// <summary>当前 <see cref="SailClient"/>；表达式取人走 <c>Expressions</c>。</summary>
+    public SailClient? Sail { get; set; }
 
     /// <summary>目标活动 Id。</summary>
     public string ActivityId => Request.ActivityId;

@@ -9,6 +9,7 @@ using sailflow.hosting;
 using sailflow.hooks;
 using sailflow.ids;
 using sailflow.log;
+using sailflow.expr;
 using sailflow.nextStep;
 using sailflow.rules;
 using sailflow.signal;
@@ -363,6 +364,12 @@ public partial class SailClient
     /// </summary>
     public INextStepRoutePipeline NextStepRoute { get; private set; }
 
+    /// <summary>
+    /// 表达式能力体。由 <c>UseExpressionEngine</c> / <c>UseBizExpressions</c> 挂载；后写覆盖。
+    /// 未挂载时为 null；求值经 <see cref="GetExpressionsRequired"/> 快速失败。
+    /// </summary>
+    public IExpressionEngine Expressions { get; private set; }
+
     /// <summary>注册消息队列实现（覆盖已有）。</summary>
     public SailClient useMessageQueue(IMessageQueueService messageQueue)
     {
@@ -400,6 +407,30 @@ public partial class SailClient
         NextStepRoute = pipeline ?? throw new ArgumentNullException(nameof(pipeline));
         return this;
     }
+
+    /// <summary>注册表达式能力体（覆盖已有），并灌入已登记的规则引擎。</summary>
+    public SailClient useExpressionEngine(IExpressionEngine engine)
+    {
+        Expressions = engine ?? throw new ArgumentNullException(nameof(engine));
+        AttachExpressionsToRuleEngines();
+        return this;
+    }
+
+    /// <summary>把当前表达式引擎灌进已登记且实现 <see cref="IExpressionEngineAware"/> 的规则引擎。</summary>
+    void AttachExpressionsToRuleEngines()
+    {
+        if (Expressions == null || _ruleEngines == null)
+            return;
+        foreach (var rule in _ruleEngines.Engines)
+        {
+            if (rule is IExpressionEngineAware aware)
+                aware.UseExpressions(Expressions);
+        }
+    }
+
+    /// <summary>取得已挂载的表达式引擎；未注册时抛明确异常。</summary>
+    public IExpressionEngine GetExpressionsRequired()
+        => ExpressionEngineRequire.GetRequired(this);
 
     /// <summary>取得已挂载的消息队列；未注册时抛明确异常。</summary>
     public IMessageQueueService GetMessageQueueRequired()
@@ -476,6 +507,8 @@ public partial class SailClient
     public SailClient addRuleEngine(IRuleEngine engine)
     {
         RuleEngines.Register(engine);
+        if (engine is IExpressionEngineAware aware && Expressions != null)
+            aware.UseExpressions(Expressions);
         return this;
     }
 

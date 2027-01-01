@@ -22,6 +22,8 @@
 
 ### sailflow.pure
 
+- **表达式能力体**：engine 增加 `IExpressionEngine`（`EvaluateBoolean` / `Evaluate` / `Evaluate<T>` / `Interpolate`）与 `SailClient.Expressions` 单插槽；`UseExpressionEngine` 后写覆盖。未挂载时求值快速失败。`LinqDynamicConditionEvaluator` 只做连线适配，转调该插槽。`ExpressionParser` 标为 Obsolete，不再求值。表达式取人上下文补 `Sail`，走 `Interpolate`。
+- **条件求值**：变量与带引号字面量比较，或作字符串成员调用时，数字形值也按字符串代入。`level=="3"` 在 `level` 为 `"1"` 时可判为否，不再因 `Int32` 与 `String` 的 `==` 抛 `ConditionEvalFailed`。无引号的数值比较（如 `level==3`、`days>1`）仍按数字代入。
 - **NextStep Match**：`NextStepRouteOptions` 增 `BizChannels` / `BizTypes`（FormCode≡BizChannel；空=不限，与流程维 AND）。上下文补 `BizChannel`/`BizType`；链式糖 `ForBizChannel` / `ForBizType`。仅挂 Biz*、无流程维时流程维放行。预览未带通道则不命中 BizChannels。
 - **Gate/Hook/Notifier**：注册拷贝并匹配 `BizChannels`/`BizTypes`（对齐 CreateHook）；`NotifyBatchOptions` 同步；上下文补 `BizType`。此前 Options 有字段无匹配的半残行为已消除。
 - **定义级 GroupCode / AppType Match**：Options 增 `GroupCodes`（BPMN `sf:groupCode`）与 `AppTypes`（`ProcessEntity.AppType`）；空=不限，与流程维 AND，**不落实例表**。Match 前经 `SailClient.Cache`（`wf:defFacet:{id}:{ver}`）Ensure；`ProcessModelFactory.Invalidate` 同步清 facet 与 `wf:processCode`。仅挂 Biz*/Group/App、无 ProcessCodes/Ids 时 Gate/Hook/Notifier/CreateHook/NextStep 流程维均放行。链式糖 `ForGroupCode` / `ForAppType`。
@@ -29,7 +31,11 @@
 
 ### sailflow.ext
 
+- **默认表达式引擎**：`sailflow.bizRule` 提供 `LinqExpressionEngine`，用 Dynamic LINQ externals 绑定条件袋，变量值不再拼进表达式源码。`UseBizExpressions` / `UseBizRuleEngines` 挂默认实例，Build 后灌进 `bindingsJson` 的 `when`。类型错误不再被吞成 false。
+
 ### sailflow.biz
+
+- **默认挂载**：`UseBizRuntimeDefaults` / `CreateBuilder` 在 runtime 默认之后挂表达式引擎，开箱可求值连线条件。宿主再调 `UseExpressionEngine` 则覆盖。
 
 ## [1.0.7] - 2026-12-29
 

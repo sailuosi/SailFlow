@@ -4,18 +4,26 @@ using System.Globalization;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using sailflow.data;
-using sailflow.utils;
+using sailflow.expr;
 using sailflow.rules;
-using sailflow.xml;
+using sailflow.utils;
 
 namespace sailflow.hub.BusinessRule
 {
     /// <summary>
     /// 内置规则引擎：JSON DSL（<c>rules</c> / when / set），mode = <c>bindingsJson</c>。
     /// </summary>
-    public sealed class BindingsJsonRuleEngine : IRuleEngine
+    public sealed class BindingsJsonRuleEngine : IRuleEngine, IExpressionEngineAware
     {
+        IExpressionEngine _expressions;
+
         public string Mode => RuleSetModeHelper.PersistedBindingsJson;
+
+        /// <inheritdoc />
+        public void UseExpressions(IExpressionEngine expressions)
+        {
+            _expressions = expressions;
+        }
 
         public RuleExecutionResultEntity Execute(RuleSetEntity ruleSet, IDictionary<string, object> variables)
         {
@@ -48,8 +56,15 @@ namespace sailflow.hub.BusinessRule
                 var when = rule["when"]?.ToString();
                 if (!string.IsNullOrWhiteSpace(when))
                 {
-                    if (!EvaluateWhenExpression(when, stringDict))
-                        continue;
+                    try
+                    {
+                        if (!EvaluateWhenExpression(when, stringDict))
+                            continue;
+                    }
+                    catch (Exception ex)
+                    {
+                        return Fail("when evaluation failed: " + ex.Message, outputs);
+                    }
                 }
 
                 MergeRuleOutputs(rule, outputs);
@@ -127,17 +142,11 @@ namespace sailflow.hub.BusinessRule
             }
         }
 
-        private static bool EvaluateWhenExpression(string when, IDictionary<string, string> stringDict)
+        private bool EvaluateWhenExpression(string when, IDictionary<string, string> stringDict)
         {
-            try
-            {
-                var replaced = ExpressionParser.ReplaceParameterToValue(when, stringDict);
-                return ExpressionParser.Parse(replaced);
-            }
-            catch
-            {
-                return false;
-            }
+            if (_expressions == null)
+                throw new InvalidOperationException(ExpressionEngineRequire.ConfigureHint);
+            return _expressions.EvaluateBoolean(when, stringDict);
         }
 
         private static IDictionary<string, string> ToStringDictionary(IDictionary<string, object> variables)

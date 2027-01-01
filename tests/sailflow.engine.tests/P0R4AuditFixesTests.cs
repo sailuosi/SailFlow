@@ -1,8 +1,8 @@
 using System.IO;
 using sailflow.data;
+using sailflow.hub.Expr;
 using sailflow.result;
 using sailflow.utils;
-using sailflow.xml;
 using Xunit;
 
 namespace sailflow.engine.tests;
@@ -179,19 +179,16 @@ public sealed class P0R4AuditFixesTests
     }
 
     [Fact]
-    public void ExpressionParser_replace_respects_identifier_boundary()
+    public void LinqExpressionEngine_bind_respects_identifier_boundary()
     {
-        var replaced = ExpressionParser.ReplaceParameterToValue(
-            "days > 1 && daysMax > 2",
-            new Dictionary<string, string>
-            {
-                ["days"] = "3",
-                ["daysMax"] = "9"
-            });
-        Assert.Contains("3", replaced);
-        Assert.Contains("9", replaced);
-        Assert.DoesNotContain("days", replaced);
-        Assert.DoesNotContain("3Max", replaced);
+        var engine = new LinqExpressionEngine();
+        var vars = new Dictionary<string, string>
+        {
+            ["days"] = "3",
+            ["daysMax"] = "9"
+        };
+        Assert.True(engine.EvaluateBoolean("days > 1 && daysMax > 2", vars));
+        Assert.False(engine.EvaluateBoolean("days > 1 && daysMax > 10", vars));
     }
 
     [Fact]

@@ -126,7 +126,8 @@ public sealed class SameAsStarterFilter : IAssigneeResolveFilter
         var list = resolver.Resolve(new AssigneeResolveContext
         {
             Request = ctx.Request,
-            Config = config
+            Config = config,
+            Sail = _sail
         }) ?? new PerformerList();
 
         if (list.Count == 0)

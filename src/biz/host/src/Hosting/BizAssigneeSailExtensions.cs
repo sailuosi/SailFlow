@@ -61,7 +61,8 @@ public static class BizAssigneeSailExtensions
             return new ClassStudentsAssigneeResolver().Resolve(new AssigneeResolveContext
             {
                 Request = ctx.Request,
-                Config = nested
+                Config = nested,
+                Sail = ctx.Sail
             });
         });
         return client;

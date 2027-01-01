@@ -126,7 +126,8 @@ public class AssigneePipeline : IAssigneePipeline
         var resolveCtx = new AssigneeResolveContext
         {
             Request = request,
-            Config = config
+            Config = config,
+            Sail = Sail
         };
 
         PerformerList resolved;
@@ -326,7 +327,8 @@ public class AssigneePipeline : IAssigneePipeline
         var resolveCtx = new AssigneeResolveContext
         {
             Request = invoke,
-            Config = fixedConfig
+            Config = fixedConfig,
+            Sail = Sail
         };
 
         if (Registry.IsResolverOverridden(type))
@@ -546,7 +548,8 @@ public class AssigneePipeline : IAssigneePipeline
             performers = resolver.Resolve(new AssigneeResolveContext
             {
                 Request = ctx.Request,
-                Config = config
+                Config = config,
+                Sail = Sail
             }) ?? new PerformerList();
             return true;
         }

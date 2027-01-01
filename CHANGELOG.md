@@ -15,6 +15,11 @@
 
 ### docs · tests · pack
 
+- 引擎单测改走 `LinqExpressionEngine` / `IExpressionEngine`：引号注入、`level=="3"`、无引号数值、标识符边界、`Interpolate`；覆盖后注册覆盖、连线求值走覆盖实现、未挂引擎抛错、`bindingsJson` 灌引擎。
+- NextStep / 分支条件 / 分层文档：默认 LINQ 实现下沉 ext；连线、规则 `when`、表达式取人共用 `SailClient.Expressions`。
+- 临时本地包 `1.0.7-exprbind.1`（`release/`）；zhxtapi 已改引用。
+- 引擎单测：`level=="3"` 在数字形 `level` 上按字符串比较；无引号 `level==3` / `days>1` 仍按数值。
+- 临时本地包 `1.0.7-levelstr.1`（`release/`）；zhxtapi 已改引用。
 - NextStep / 业务回写文档：`BizChannels`/`BizTypes` 覆盖 Prepare 与 Gate/Hook/Notifier（不再写「仅 CreateHook」）。
 - `NextStepRouteMatchTests`：覆盖 BizChannels AND、仅 Biz* 白名单、与 BizTypes 组合。
 - 场景 `--all-suites` 通过后打临时本地包 `1.0.7-bizch.1`（`release/`）；zhxtapi 已改引用。

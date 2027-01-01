@@ -55,6 +55,8 @@ public static class SailBuilderKeys
     public static readonly object AssigneePipeline = new();
     /// <summary>下一跳节点计算管道 <c>INextStepRoutePipeline</c>（UseNextStepRoute）。</summary>
     public static readonly object NextStepRoute = new();
+    /// <summary>表达式能力体 <c>IExpressionEngine</c>（UseExpressionEngine；后写覆盖）。</summary>
+    public static readonly object ExpressionEngine = new();
     /// <summary>
     /// JsonSerializer。
     /// </summary>

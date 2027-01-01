@@ -8,7 +8,7 @@
     <AssemblyName>sailflow.runtime</AssemblyName>
     <Description>
       Engine default pluggable implementations (no heavy NuGet): DefaultManagerFactory / Managers / Parsers,
-      LINQ condition evaluator, GuidString Id source / BPMN codec, builtin Action/Script/Service handlers.
+      condition evaluator adapter, GuidString Id source / BPMN codec, builtin Action/Script/Service handlers.
       Depends on sailflow.engine only. Assignee remains sailflow.assignee until migrated here.
     </Description>
     <ImplicitUsings>enable</ImplicitUsings>

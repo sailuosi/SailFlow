@@ -5,6 +5,7 @@ using System.Linq;
 using mooSQL.data;
 using sailflow.lanes;
 using sailflow.assignee;
+using sailflow.expr;
 using sailflow.nextStep;
 using sailflow.rules;
 using sailflow.signal;
@@ -130,6 +131,14 @@ public sealed class SailClientBuilder
     {
         ArgumentNullException.ThrowIfNull(messageQueue);
         Services.UseMessageQueue(messageQueue);
+        return this;
+    }
+
+    /// <summary>注册表达式能力体（覆盖已有）。</summary>
+    public SailClientBuilder UseExpressionEngine(IExpressionEngine engine)
+    {
+        ArgumentNullException.ThrowIfNull(engine);
+        Services.UseExpressionEngine(engine);
         return this;
     }
 
@@ -293,6 +302,12 @@ public sealed class SailClientBuilder
             && nextStepBox is INextStepRoutePipeline nextStepRoute)
         {
             client.useNextStepRoute(nextStepRoute);
+        }
+
+        if (Services.Properties.TryGetValue(SailBuilderKeys.ExpressionEngine, out var exprBox)
+            && exprBox is IExpressionEngine expressionEngine)
+        {
+            client.useExpressionEngine(expressionEngine);
         }
 
         SailFlowCapabilityExtensions.ApplyPendingRegistrations(client, Services);

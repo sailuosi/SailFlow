@@ -10,7 +10,7 @@ namespace sailflow.runtime.Hosting;
 
 /// <summary>
 /// 引擎默认扩展能力总包（pure、无重 NuGet）。
-/// 当前：DefaultManagerFactory；NextStep LINQ Evaluator；Guid 发号；内置 Action/Script/Service。
+/// 当前：DefaultManagerFactory；NextStep Evaluator 适配器；Guid 发号；内置 Action/Script/Service。表达式能力体由 ext UseBizExpressions 挂载。
 /// 默认 IStorage 在 <c>sailflow.data</c>（<c>UseSailData</c> / <c>UseDefaultStorages</c>），本包不引用 data。
 /// Assignee 仍见 <c>UseAssign</c> / <c>sailflow.assignee</c>（后续迁入本包）。
 /// </summary>
@@ -19,7 +19,7 @@ public static class SailRuntimeExtensions
     public const string FeatureName = SailFeatureNames.SailRuntimeDefaults;
 
     /// <summary>
-    /// 挂载 pure 默认实现：Manager 工厂 + NextStep LINQ Evaluator + GuidString Id 发号 + 内置 Action 方法。
+    /// 挂载 pure 默认实现：Manager 工厂 + NextStep Evaluator 适配器 + GuidString Id 发号 + 内置 Action 方法。不挂 LINQ 表达式能力体。
     /// 可与宿主自己的 <c>UseManagerFactory</c> / <c>UseNextStepRoute</c> / <c>UseSailIds</c> / <c>AddActionMethod</c> 并存（后注册覆盖）。
     /// </summary>
     public static SailClientBuilder UseSailRuntimeDefaults(this SailClientBuilder builder)

@@ -16,6 +16,7 @@ namespace sailflow.hub.Hosting
         public static SailClientBuilder UseBizRuleEngines(this SailClientBuilder builder)
         {
             ArgumentNullException.ThrowIfNull(builder);
+            builder.UseBizExpressions();
             builder.AddRuleEngine(new NRulesRuleTypesEngine());
             builder.AddRuleEngine(new BindingsJsonRuleEngine());
             return builder;
@@ -25,6 +26,7 @@ namespace sailflow.hub.Hosting
         public static ISailCollection UseBizRuleEngines(this ISailCollection services)
         {
             ArgumentNullException.ThrowIfNull(services);
+            services.UseBizExpressions();
             services.AddRuleEngine(new NRulesRuleTypesEngine());
             services.AddRuleEngine(new BindingsJsonRuleEngine());
             return services;
@@ -34,6 +36,7 @@ namespace sailflow.hub.Hosting
         public static SailClient UseBizRuleEngines(this SailClient client)
         {
             ArgumentNullException.ThrowIfNull(client);
+            client.UseBizExpressions();
             client.addRuleEngine(new NRulesRuleTypesEngine());
             client.addRuleEngine(new BindingsJsonRuleEngine());
             return client;

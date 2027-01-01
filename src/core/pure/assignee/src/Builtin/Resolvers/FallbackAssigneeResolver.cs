@@ -51,7 +51,8 @@ public class FallbackAssigneeResolver : IAssigneeResolver, IAssigneeResolverWire
         return resolver.Resolve(new AssigneeResolveContext
         {
             Request = ctx.Request,
-            Config = nested
+            Config = nested,
+            Sail = ctx.Sail
         }) ?? new PerformerList();
     }
 

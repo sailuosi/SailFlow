@@ -50,7 +50,7 @@ public static class SailConfigBizExtensions
 
     /// <summary>
     /// 带 IConfiguration 的 CreateBuilder 便捷入口。
-    /// 默认挂 <see cref="BizRuntimeSailExtensions.UseBizRuntimeDefaults"/>（Guid / LINQ / Action）
+    /// 默认挂 <see cref="BizRuntimeSailExtensions.UseBizRuntimeDefaults"/>（Guid / Evaluator / 表达式引擎 / Action）
     /// 与 <see cref="BizDataSailExtensions.UseBizData"/>（默认 IStorage / 日志 Sink）。
     /// </summary>
     public static SailClientBuilder CreateBuilder(IConfiguration configuration)

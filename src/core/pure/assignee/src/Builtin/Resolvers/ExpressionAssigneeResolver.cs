@@ -1,12 +1,12 @@
+using sailflow.expr;
 using sailflow.utils;
-using sailflow.xml;
 
 namespace sailflow.assignee.Builtin;
 
 /// <summary>
 /// 表达式取人。Params：
 /// - userIdsField：直接从 Conditions 取逗号分隔 userId；
-/// - expression：经 <see cref="ExpressionParser.ReplaceParameterToValue"/> 替换后解析为 userId 列表。
+/// - expression：经 <c>IExpressionEngine.Interpolate</c> 求值为 userId 列表。
 /// 禁止 sealed。
 /// </summary>
 public class ExpressionAssigneeResolver : IAssigneeResolver
@@ -31,10 +31,10 @@ public class ExpressionAssigneeResolver : IAssigneeResolver
 
         var dict = ctx.Context?.Conditions
                    ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var replaced = ExpressionParser.ReplaceParameterToValue(expression, dict);
+        var engine = ExpressionEngineRequire.GetRequired(ctx.Sail);
+        var replaced = engine.Interpolate(expression, dict);
 
-        // 表达式结果约定：逗号分隔 userId；Replace 可能包上引号
-        replaced = replaced.Trim().Trim('"').Trim('\'');
+        replaced = (replaced ?? string.Empty).Trim().Trim('"').Trim('\'');
         return ConditionBag.ToPerformers(ConditionBag.SplitIds(replaced), groupId, groupRole);
     }
 }

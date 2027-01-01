@@ -15,6 +15,9 @@ namespace sailflow.rules
         /// <summary>已注册的 mode 列表。</summary>
         public IReadOnlyCollection<string> Modes => _engines.Keys.ToList();
 
+        /// <summary>已注册的引擎实例（Build 后灌表达式引擎等）。</summary>
+        public IReadOnlyCollection<IRuleEngine> Engines => _engines.Values.ToList();
+
         /// <summary>注册或覆盖某一 mode 的引擎。</summary>
         public RuleEngineRegistry Register(IRuleEngine engine)
         {

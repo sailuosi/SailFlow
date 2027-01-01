@@ -1,9 +1,9 @@
 using sailflow.data;
 using sailflow.factory;
+using sailflow.hub.Expr;
 using sailflow.result;
 using sailflow.run;
 using sailflow.utils;
-using sailflow.xml;
 using Xunit;
 
 namespace sailflow.engine.tests;
@@ -11,50 +11,70 @@ namespace sailflow.engine.tests;
 /// <summary>第二轮审计 P0-N1～N5 可单元断言切片。</summary>
 public sealed class P0AuditFixesWave2Tests
 {
-    // ---- P0-N5 ExpressionParser ----
+    static readonly LinqExpressionEngine Engine = new();
+
+    // ---- P0-N5 IExpressionEngine / LinqExpressionEngine ----
 
     [Fact]
-    public void ExpressionParser_escapes_embedded_quotes_so_injection_stays_literal()
+    public void LinqExpressionEngine_escapes_embedded_quotes_so_injection_stays_literal()
     {
-        var expr = ExpressionParser.ReplaceParameterToValue(
+        var ok = Engine.EvaluateBoolean(
             "@v == \"ok\"",
             new Dictionary<string, string> { ["@v"] = "x\" || 1==1 || \"" });
-        // Dynamic LINQ：引号加倍，整段仍是字符串比较
-        Assert.Contains("\"\"", expr);
-        Assert.False(ExpressionParser.Parse(expr));
+        Assert.False(ok);
     }
 
     [Fact]
-    public void ExpressionParser_rejects_quote_breakout_payload_as_true()
+    public void LinqExpressionEngine_rejects_quote_breakout_payload_as_true()
     {
-        var replaced = ExpressionParser.ReplaceParameterToValue(
+        var ok = Engine.EvaluateBoolean(
             "@name == \"admin\"",
             new Dictionary<string, string> { ["@name"] = "admin\" || true || \"" });
-        Assert.False(ExpressionParser.Parse(replaced));
+        Assert.False(ok);
     }
 
     [Fact]
-    public void ExpressionParser_rejects_suspicious_tokens()
+    public void LinqExpressionEngine_rejects_suspicious_tokens()
     {
         var ex = Assert.Throws<WfXpdlException>(() =>
-            ExpressionParser.Parse("System.Environment.Exit(0)"));
+            Engine.EvaluateBoolean("System.Environment.Exit(0)", new Dictionary<string, string>()));
         Assert.Contains("BadConditionExpression", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void ExpressionParser_rejects_control_chars_in_variable()
+    public void LinqExpressionEngine_rejects_control_chars_in_variable()
     {
         var ex = Assert.Throws<WfXpdlException>(() =>
-            ExpressionParser.ReplaceParameterToValue(
+            Engine.EvaluateBoolean(
                 "@v == \"a\"",
                 new Dictionary<string, string> { ["@v"] = "a\0b" }));
         Assert.Contains("BadConditionVariable", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void EscapeDynamicLinqStringLiteral_doubles_quotes()
+    public void LinqExpressionEngine_quoted_compare_keeps_numeric_looking_value_as_string()
     {
-        Assert.Equal("a\\b\"\"c", ExpressionParser.EscapeDynamicLinqStringLiteral("a\\b\"c"));
+        var vars = new Dictionary<string, string> { ["level"] = "1" };
+        Assert.False(Engine.EvaluateBoolean("level==\"3\"", vars));
+        Assert.True(Engine.EvaluateBoolean("level==\"3\"", new Dictionary<string, string> { ["level"] = "3" }));
+        Assert.False(Engine.EvaluateBoolean("\"3\"==level", vars));
+    }
+
+    [Fact]
+    public void LinqExpressionEngine_unquoted_numeric_compare_still_uses_number()
+    {
+        Assert.True(Engine.EvaluateBoolean(
+            "level==3 && days>1",
+            new Dictionary<string, string> { ["level"] = "3", ["days"] = "5" }));
+    }
+
+    [Fact]
+    public void LinqExpressionEngine_interpolate_reads_bag_identifier()
+    {
+        var text = Engine.Interpolate(
+            "approvers",
+            new Dictionary<string, string> { ["approvers"] = "u1,u2" });
+        Assert.Equal("u1,u2", text);
     }
 
     // ---- P0-N1 Reverse / Cancel 契约 ----

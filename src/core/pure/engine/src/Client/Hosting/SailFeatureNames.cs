@@ -29,6 +29,8 @@ public static class SailFeatureNames
     /// NextStepRoute。
     /// </summary>
     public const string NextStepRoute = "next-step-route";
+    /// <summary>表达式能力体（UseExpressionEngine / UseBizExpressions）。</summary>
+    public const string ExpressionEngine = "expression-engine";
     /// <summary>pure 默认扩展总包（sailflow.runtime · UseSailRuntimeDefaults）。</summary>
     public const string SailRuntimeDefaults = "sail.runtime.defaults";
     /// <summary>

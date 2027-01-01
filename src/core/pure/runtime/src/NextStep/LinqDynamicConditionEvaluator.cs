@@ -1,17 +1,21 @@
 using System;
+using System.Collections.Generic;
+using sailflow.expr;
 using sailflow.nextStep;
 using sailflow.utils;
-using sailflow.xml;
 
 namespace sailflow.runtime.NextStep;
 
 /// <summary>
-/// 默认条件求值：对齐 <see cref="ExpressionParser"/>（LINQ Dynamic）。
-/// 经 <c>UseSailRuntimeDefaults</c> 挂入 <c>UseNextStepRoute</c>；不随 engine 自动注册。
-/// 未配置 Evaluator 时引擎条件求值直接抛异常（无 ExpressionParser 静默回落）。
+/// 默认条件求值适配器：把连线表达式交给 <c>SailClient.Expressions</c>。
+/// 经 <c>UseSailRuntimeDefaults</c> 挂入 <c>UseNextStepRoute</c>；LINQ 能力体由 ext <c>UseBizExpressions</c> 挂载。
+/// 未配置 Evaluator 或未挂表达式引擎时，有条件表达式会快速失败。
 /// </summary>
 public sealed class LinqDynamicConditionEvaluator : IConditionEvaluator
 {
+    static readonly IDictionary<string, string> Empty =
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
     public bool IsMatch(ConditionEvaluateContext ctx) => true;
 
     public bool? TryEvaluate(ConditionEvaluateContext ctx)
@@ -21,20 +25,19 @@ public sealed class LinqDynamicConditionEvaluator : IConditionEvaluator
 
         try
         {
-            var vars = ctx.Variables;
-            var expression = ctx.Expression;
-            if (vars != null && vars.Count > 0)
-                expression = ExpressionParser.ReplaceParameterToValue(expression, vars);
-            return ExpressionParser.Parse(expression);
+            var engine = ExpressionEngineRequire.GetRequired(ctx.Sail);
+            return engine.EvaluateBoolean(ctx.Expression, ctx.Variables ?? Empty);
         }
         catch (WfXpdlException)
         {
-            // 变量逃逸 / 危险表达式：显式失败，勿静默当 false
+            throw;
+        }
+        catch (InvalidOperationException)
+        {
             throw;
         }
         catch (Exception ex)
         {
-            // P2-N4：配置笔误/类型错误等不得静默当 false
             throw new WfXpdlException(
                 $"Condition evaluation failed: {ex.Message}. ReasonCode=ConditionEvalFailed",
                 ex);
