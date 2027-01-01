@@ -64,6 +64,7 @@ dotnet run --project tests/scenario/sailflow.scenario.cli -- run --all-suites
 | 文档 | 用途 |
 |------|------|
 | [专题-业务回写.md](./biz/专题-业务回写.md) | **howto**：FormBiz 套件与钩子；场景例含注册/生效/参数/事务要点 |
+| [专题-biz参数.md](./biz/专题-biz参数.md) | **参数字典**：实例 `biz*`、分类 `AppType`、分组 `GroupCode`、节点业务属性 |
 
 ## 内部专题 · [theme/](./theme/)
 

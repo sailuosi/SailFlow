@@ -15,6 +15,7 @@
 
 ### docs · tests · pack
 
+- 新增 [专题-biz参数](./doc/sail/biz/专题-biz参数.md)：§0 按组列出每个参数的功能界面、用途设定、存储与引擎态度；后文补实例 `biz*`、流程分类 `AppType`、定义分组 `GroupCode`、节点业务属性的匹配与宿主界面差异。
 - 审批门面能力钉死：bizhooks 改走官方 `useApprovalBusiness`；新增 H32 Completing 拒绝、H33 门面 Prepare 注入 days、H34 未登记通道不回写、H35/H36 GroupCodes 未命中/命中。单测补 TryGet/GetRequired、Completing 拒绝与范围、Lifecycle 终态与分组、Prepare 范围继承。场景 Host 可读 `seed.bizChannel`。
 - 审批门面：Registry / Completing / OnNextStepPrepare 单测改为 BizChannel；覆盖 GroupCodes 未命中放行、业务 Prepare 按通道写袋、`IfCondition<T>(order)`。OA 请假 Prepare 改由 Leave Handler 的 `OnNextStepPrepare` 登记。业务回写专题与 sailflow-biz-form 说明同步。
 - 办结钩子顺序：H01 钉最后一岗 `OnProcessContinued` 先于 Completed / OnFinish；H11 / H12 改为先 Closed / Jumped 再 OnFinish。生命周期、钩子契约与办理动词说明改为动词成功后再发 `OnProcessCompleted`。
