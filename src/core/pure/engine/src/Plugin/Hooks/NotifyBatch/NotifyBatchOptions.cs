@@ -36,6 +36,18 @@ namespace sailflow.hooks
         /// <summary>按活动编码过滤。</summary>
         public string[] ActivityCodes { get; set; }
 
+        /// <summary>按 BizChannel（FormCode）过滤；空=不限。</summary>
+        public string[] BizChannels { get; set; }
+
+        /// <summary>按 BizType 过滤；空=不限。</summary>
+        public string[] BizTypes { get; set; }
+
+        /// <summary>按定义 <c>sf:groupCode</c> 过滤；空=不限。</summary>
+        public string[] GroupCodes { get; set; }
+
+        /// <summary>按定义 AppType 过滤；空=不限。</summary>
+        public string[] AppTypes { get; set; }
+
         /// <summary>须声明 TaskKinds；未配则不推送。</summary>
         public TaskNotifyKind[] TaskKinds { get; set; }
 

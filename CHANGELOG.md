@@ -13,6 +13,16 @@
 
 ## [Unreleased]
 
+### docs · tests · pack
+
+- NextStep / 业务回写文档：`BizChannels`/`BizTypes` 覆盖 Prepare 与 Gate/Hook/Notifier（不再写「仅 CreateHook」）。
+- `NextStepRouteMatchTests`：覆盖 BizChannels AND、仅 Biz* 白名单、与 BizTypes 组合。
+- 场景 `--all-suites` 通过后打临时本地包 `1.0.7-bizch.1`（`release/`）；zhxtapi 已改引用。
+- 定义级 `GroupCodes`/`AppTypes` Match：特性说明 + 引擎单测（仅挂族码/分类可命中；空定义面不命中）。
+- 临时本地包 `1.0.7-group.1`（`release/`）；zhxtapi 已改引用。
+- 流程级裂变改由 BPMN 根属性（`sf:fission*`）配置；设计器「流程设置 → 裂变明细」读写 XML，ExtraJson 仅作无声明时回退。
+- 临时本地包 `1.0.7-fissionxml.1`（`release/`）；zhxtapi 已改引用。
+
 ### samples/demos/miniapi · oa
 
 - miniapi 与 OA 开发/发布宿主改接本地包 `sailflow.biz` 1.0.7。OA 后端从仓库根 `release/` 还原；开发期 mooSQL / Hangfire 仍用仓外源码。

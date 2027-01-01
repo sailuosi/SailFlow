@@ -17,8 +17,6 @@ namespace sailflow.hooks
     /// <summary>Gate / Hook / Notifier 分发与 Outbox 写入。</summary>
     public sealed class FlowCapabilityDispatcher
     {
-        private const string ProcessCodeCachePrefix = "wf:processCode:";
-
         /// <summary>
         /// 初始化 FlowCapabilityDispatcher 的新实例。
         /// </summary>
@@ -37,25 +35,13 @@ namespace sailflow.hooks
         /// </summary>
         public FlowCapabilityRegistry Registry { get; }
 
-        /// <summary>由流程定义 Id+Version 解析 <see cref="ProcessEntity.ProcessCode"/> 并缓存。</summary>
-        public string ResolveProcessCode(SQLBuilder kit, string processId, string version)
-        {
-            if (string.IsNullOrEmpty(processId))
-                return null;
+        /// <summary>由流程定义 Id+Version 解析 <see cref="ProcessEntity.ProcessCode"/> 并缓存（经定义面）。</summary>
+        public string ResolveProcessCode(SQLBuilder kit, string processId, string version) =>
+            DefinitionMatchFacetCache.Resolve(Sail, kit, processId, version)?.ProcessCode;
 
-            version ??= string.Empty;
-            var cacheKey = ProcessCodeCachePrefix + processId + ":" + version;
-            var cached = Sail.Cache.Get<string>(cacheKey);
-            if (!string.IsNullOrEmpty(cached))
-                return cached;
-
-            var pm = Sail.ManagerFactory.Processes;
-            var entity = pm.GetByVersion(kit, processId, version, throwException: false);
-            var code = entity?.ProcessCode;
-            if (!string.IsNullOrEmpty(code))
-                Sail.Cache.Add(cacheKey, code, (int)TimeSpan.FromHours(1).TotalSeconds);
-            return code;
-        }
+        /// <summary>解析定义面（ProcessCode / AppType / GroupCode）。</summary>
+        public DefinitionMatchFacet ResolveDefinitionFacet(SQLBuilder kit, string processId, string version) =>
+            DefinitionMatchFacetCache.Resolve(Sail, kit, processId, version);
 
         /// <summary>Run 前 Gate；首个 Reject 即返回。</summary>
         public HookResult RunGates(SQLBuilder kit, FlowHookContext ctx)
@@ -339,6 +325,7 @@ namespace sailflow.hooks
             return new FlowHookContext
             {
                 BizChannel = context?.BizChannel,
+                BizType = context?.BizType,
                 BizPK = context?.BizPK,
                 ProcessId = context?.ProcessId,
                 ProcessCode = context?.ProcessCode,
@@ -626,6 +613,7 @@ namespace sailflow.hooks
             var hookCtx = new FlowHookContext
             {
                 BizChannel = ctx.BizChannel,
+                BizType = ctx.BizType,
                 BizPK = ctx.BizPK,
                 ProcessId = ctx.ProcessId,
                 ProcessCode = ctx.ProcessCode,
@@ -891,6 +879,7 @@ namespace sailflow.hooks
             return new FlowHookContext
             {
                 BizChannel = context?.BizChannel,
+                BizType = context?.BizType,
                 BizPK = context?.BizPK,
                 ProcessId = context?.ProcessId ?? activityInstance?.ProcessId,
                 Version = context?.Version,
@@ -1135,6 +1124,7 @@ namespace sailflow.hooks
             var ctx = new TaskNotifyContext
             {
                 BizChannel = task.BizChannel,
+                BizType = context?.BizType,
                 BizPK = task.BizPK,
                 ProcessId = task.ProcessId,
                 Version = version,
@@ -1299,74 +1289,116 @@ namespace sailflow.hooks
             ctx.CounterpartName = userName;
         }
 
-        private void EnsureProcessCode(SQLBuilder kit, FlowHookContext ctx)
-        {
-            if (ctx == null || !string.IsNullOrEmpty(ctx.ProcessCode))
-                return;
-            if (kit != null)
-            {
-                ctx.ProcessCode = ResolveProcessCode(kit, ctx.ProcessId, ctx.Version);
-                return;
-            }
+        private void EnsureProcessCode(SQLBuilder kit, FlowHookContext ctx) =>
+            EnsureDefinitionFacets(kit, ctx);
 
-            using var own = Sail.UseRunSQL();
-            ctx.ProcessCode = ResolveProcessCode(own, ctx.ProcessId, ctx.Version);
+        private void EnsureProcessCode(SQLBuilder kit, TaskNotifyContext ctx) =>
+            EnsureDefinitionFacets(kit, ctx);
+
+        private void EnsureProcessCode(SQLBuilder kit, CopytoNotifyContext ctx) =>
+            EnsureDefinitionFacets(kit, ctx);
+
+        void EnsureDefinitionFacets(SQLBuilder kit, FlowHookContext ctx)
+        {
+            if (ctx == null || string.IsNullOrEmpty(ctx.ProcessId))
+                return;
+            // null=未 Ensure；""=已解析但定义无值
+            if (ctx.AppType != null && ctx.GroupCode != null && !string.IsNullOrEmpty(ctx.ProcessCode))
+                return;
+
+            var facet = ResolveDefinitionFacet(kit, ctx.ProcessId, ctx.Version);
+            if (string.IsNullOrEmpty(ctx.ProcessCode))
+                ctx.ProcessCode = facet.ProcessCode;
+            if (ctx.AppType == null)
+                ctx.AppType = facet.AppType ?? string.Empty;
+            if (ctx.GroupCode == null)
+                ctx.GroupCode = facet.GroupCode ?? string.Empty;
         }
 
-        private void EnsureProcessCode(SQLBuilder kit, TaskNotifyContext ctx)
+        void EnsureDefinitionFacets(SQLBuilder kit, TaskNotifyContext ctx)
         {
-            if (ctx == null || !string.IsNullOrEmpty(ctx.ProcessCode))
+            if (ctx == null || string.IsNullOrEmpty(ctx.ProcessId))
                 return;
-            if (kit != null)
-            {
-                ctx.ProcessCode = ResolveProcessCode(kit, ctx.ProcessId, ctx.Version);
+            if (ctx.AppType != null && ctx.GroupCode != null && !string.IsNullOrEmpty(ctx.ProcessCode))
                 return;
-            }
 
-            using var own = Sail.UseRunSQL();
-            ctx.ProcessCode = ResolveProcessCode(own, ctx.ProcessId, ctx.Version);
+            var facet = ResolveDefinitionFacet(kit, ctx.ProcessId, ctx.Version);
+            if (string.IsNullOrEmpty(ctx.ProcessCode))
+                ctx.ProcessCode = facet.ProcessCode;
+            if (ctx.AppType == null)
+                ctx.AppType = facet.AppType ?? string.Empty;
+            if (ctx.GroupCode == null)
+                ctx.GroupCode = facet.GroupCode ?? string.Empty;
         }
 
-        private void EnsureProcessCode(SQLBuilder kit, CopytoNotifyContext ctx)
+        void EnsureDefinitionFacets(SQLBuilder kit, CopytoNotifyContext ctx)
         {
-            if (ctx == null || !string.IsNullOrEmpty(ctx.ProcessCode))
+            if (ctx == null || string.IsNullOrEmpty(ctx.ProcessId))
                 return;
-            if (kit != null)
-            {
-                ctx.ProcessCode = ResolveProcessCode(kit, ctx.ProcessId, ctx.Version);
+            if (ctx.AppType != null && ctx.GroupCode != null && !string.IsNullOrEmpty(ctx.ProcessCode))
                 return;
-            }
 
-            using var own = Sail.UseRunSQL();
-            ctx.ProcessCode = ResolveProcessCode(own, ctx.ProcessId, ctx.Version);
+            var facet = ResolveDefinitionFacet(kit, ctx.ProcessId, ctx.Version);
+            if (string.IsNullOrEmpty(ctx.ProcessCode))
+                ctx.ProcessCode = facet.ProcessCode;
+            if (ctx.AppType == null)
+                ctx.AppType = facet.AppType ?? string.Empty;
+            if (ctx.GroupCode == null)
+                ctx.GroupCode = facet.GroupCode ?? string.Empty;
         }
 
         private static bool MatchesGate(GateRegistration gate, FlowHookContext ctx) =>
-            FlowCapabilityMatch.MatchesProcess(gate.Match, gate.ProcessCodes, gate.ProcessIds, ctx.ProcessCode, ctx.ProcessId)
-            && FlowCapabilityMatch.MatchesActivity(gate.ActivityCodes, ctx.ActivityCode);
+            FlowCapabilityMatch.MatchesProcess(
+                gate.Match, gate.ProcessCodes, gate.ProcessIds, ctx.ProcessCode, ctx.ProcessId,
+                FlowCapabilityMatch.HasBizOrDefinitionFilter(gate.BizChannels, gate.BizTypes, gate.GroupCodes, gate.AppTypes))
+            && FlowCapabilityMatch.MatchesActivity(gate.ActivityCodes, ctx.ActivityCode)
+            && FlowCapabilityMatch.MatchesOptionalList(gate.BizChannels, ctx.BizChannel)
+            && FlowCapabilityMatch.MatchesOptionalList(gate.BizTypes, ctx.BizType)
+            && FlowCapabilityMatch.MatchesOptionalList(gate.GroupCodes, ctx.GroupCode)
+            && FlowCapabilityMatch.MatchesOptionalList(gate.AppTypes, ctx.AppType);
 
         private static bool MatchesHook(HookRegistration hook, FlowHookContext ctx, EventFireTypeEnum eventType)
         {
             if (hook.Events == null || hook.Events.Length == 0 || !hook.Events.Contains(eventType))
                 return false;
-            return FlowCapabilityMatch.MatchesProcess(hook.Match, hook.ProcessCodes, hook.ProcessIds, ctx.ProcessCode, ctx.ProcessId)
-                   && FlowCapabilityMatch.MatchesActivity(hook.ActivityCodes, ctx.ActivityCode);
+            return FlowCapabilityMatch.MatchesProcess(
+                       hook.Match, hook.ProcessCodes, hook.ProcessIds, ctx.ProcessCode, ctx.ProcessId,
+                       FlowCapabilityMatch.HasBizOrDefinitionFilter(hook.BizChannels, hook.BizTypes, hook.GroupCodes, hook.AppTypes))
+                   && FlowCapabilityMatch.MatchesActivity(hook.ActivityCodes, ctx.ActivityCode)
+                   && FlowCapabilityMatch.MatchesOptionalList(hook.BizChannels, ctx.BizChannel)
+                   && FlowCapabilityMatch.MatchesOptionalList(hook.BizTypes, ctx.BizType)
+                   && FlowCapabilityMatch.MatchesOptionalList(hook.GroupCodes, ctx.GroupCode)
+                   && FlowCapabilityMatch.MatchesOptionalList(hook.AppTypes, ctx.AppType);
         }
 
         private static bool MatchesNotifier(NotifierRegistration notifier, TaskNotifyContext ctx)
         {
             if (notifier.TaskKinds == null || notifier.TaskKinds.Length == 0 || !notifier.TaskKinds.Contains(ctx.Kind))
                 return false;
-            return FlowCapabilityMatch.MatchesProcess(notifier.Match, notifier.ProcessCodes, notifier.ProcessIds, ctx.ProcessCode, ctx.ProcessId)
-                   && FlowCapabilityMatch.MatchesActivity(notifier.ActivityCodes, ctx.ActivityCode);
+            return FlowCapabilityMatch.MatchesProcess(
+                       notifier.Match, notifier.ProcessCodes, notifier.ProcessIds, ctx.ProcessCode, ctx.ProcessId,
+                       FlowCapabilityMatch.HasBizOrDefinitionFilter(
+                           notifier.BizChannels, notifier.BizTypes, notifier.GroupCodes, notifier.AppTypes))
+                   && FlowCapabilityMatch.MatchesActivity(notifier.ActivityCodes, ctx.ActivityCode)
+                   && FlowCapabilityMatch.MatchesOptionalList(notifier.BizChannels, ctx.BizChannel)
+                   && FlowCapabilityMatch.MatchesOptionalList(notifier.BizTypes, ctx.BizType)
+                   && FlowCapabilityMatch.MatchesOptionalList(notifier.GroupCodes, ctx.GroupCode)
+                   && FlowCapabilityMatch.MatchesOptionalList(notifier.AppTypes, ctx.AppType);
         }
 
         private static bool MatchesTasksNotifier(TasksNotifierRegistration notifier, TaskNotifyContext ctx)
         {
             if (notifier.TaskKinds == null || notifier.TaskKinds.Length == 0 || !notifier.TaskKinds.Contains(ctx.Kind))
                 return false;
-            return FlowCapabilityMatch.MatchesProcess(notifier.Match, notifier.ProcessCodes, notifier.ProcessIds, ctx.ProcessCode, ctx.ProcessId)
-                   && FlowCapabilityMatch.MatchesActivity(notifier.ActivityCodes, ctx.ActivityCode);
+            return FlowCapabilityMatch.MatchesProcess(
+                       notifier.Match, notifier.ProcessCodes, notifier.ProcessIds, ctx.ProcessCode, ctx.ProcessId,
+                       FlowCapabilityMatch.HasBizOrDefinitionFilter(
+                           notifier.BizChannels, notifier.BizTypes, notifier.GroupCodes, notifier.AppTypes))
+                   && FlowCapabilityMatch.MatchesActivity(notifier.ActivityCodes, ctx.ActivityCode)
+                   && FlowCapabilityMatch.MatchesOptionalList(notifier.BizChannels, ctx.BizChannel)
+                   && FlowCapabilityMatch.MatchesOptionalList(notifier.BizTypes, ctx.BizType)
+                   && FlowCapabilityMatch.MatchesOptionalList(notifier.GroupCodes, ctx.GroupCode)
+                   && FlowCapabilityMatch.MatchesOptionalList(notifier.AppTypes, ctx.AppType);
         }
 
         private static bool MatchesBatchNotifier(BatchNotifierRegistration notifier, TaskNotifyContext ctx)
@@ -1374,8 +1406,14 @@ namespace sailflow.hooks
             if (notifier.TaskKinds == null || notifier.TaskKinds.Length == 0 || !notifier.TaskKinds.Contains(ctx.Kind))
                 return false;
             return FlowCapabilityMatch.MatchesProcess(
-                       notifier.Match, notifier.ProcessCodes, notifier.ProcessIds, ctx.ProcessCode, ctx.ProcessId)
-                   && FlowCapabilityMatch.MatchesActivity(notifier.ActivityCodes, ctx.ActivityCode);
+                       notifier.Match, notifier.ProcessCodes, notifier.ProcessIds, ctx.ProcessCode, ctx.ProcessId,
+                       FlowCapabilityMatch.HasBizOrDefinitionFilter(
+                           notifier.BizChannels, notifier.BizTypes, notifier.GroupCodes, notifier.AppTypes))
+                   && FlowCapabilityMatch.MatchesActivity(notifier.ActivityCodes, ctx.ActivityCode)
+                   && FlowCapabilityMatch.MatchesOptionalList(notifier.BizChannels, ctx.BizChannel)
+                   && FlowCapabilityMatch.MatchesOptionalList(notifier.BizTypes, ctx.BizType)
+                   && FlowCapabilityMatch.MatchesOptionalList(notifier.GroupCodes, ctx.GroupCode)
+                   && FlowCapabilityMatch.MatchesOptionalList(notifier.AppTypes, ctx.AppType);
         }
 
         private static bool MatchesCopytoNotifier(CopytoNotifierRegistration notifier, CopytoNotifyContext ctx)
@@ -1384,7 +1422,13 @@ namespace sailflow.hooks
                 || !notifier.CopytoKinds.Contains(ctx.Kind))
                 return false;
             return FlowCapabilityMatch.MatchesProcess(
-                notifier.Match, notifier.ProcessCodes, notifier.ProcessIds, ctx.ProcessCode, ctx.ProcessId);
+                       notifier.Match, notifier.ProcessCodes, notifier.ProcessIds, ctx.ProcessCode, ctx.ProcessId,
+                       FlowCapabilityMatch.HasBizOrDefinitionFilter(
+                           notifier.BizChannels, notifier.BizTypes, notifier.GroupCodes, notifier.AppTypes))
+                   && FlowCapabilityMatch.MatchesOptionalList(notifier.BizChannels, ctx.BizChannel)
+                   && FlowCapabilityMatch.MatchesOptionalList(notifier.BizTypes, ctx.BizType)
+                   && FlowCapabilityMatch.MatchesOptionalList(notifier.GroupCodes, ctx.GroupCode)
+                   && FlowCapabilityMatch.MatchesOptionalList(notifier.AppTypes, ctx.AppType);
         }
     }
 }

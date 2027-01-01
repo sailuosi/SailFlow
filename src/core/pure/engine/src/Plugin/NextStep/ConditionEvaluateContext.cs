@@ -24,6 +24,22 @@ public sealed class ConditionEvaluateContext
     /// 获取或设置 ProcessCode。
     /// </summary>
     public string ProcessCode { get; set; }
+
+    /// <summary>流程定义版本；定义面 Match 缓存键用。</summary>
+    public string Version { get; set; }
+
+    /// <summary>业务通道（FormCode ≡ BizChannel）；供 Options.BizChannels 匹配。</summary>
+    public string BizChannel { get; set; }
+
+    /// <summary>业务类型；供 Options.BizTypes 匹配。</summary>
+    public string BizType { get; set; }
+
+    /// <summary>定义级分组（BPMN sf:groupCode）；Match 前 Ensure 填充。</summary>
+    public string GroupCode { get; set; }
+
+    /// <summary>定义级分类（ProcessEntity.AppType）；Match 前 Ensure 填充。</summary>
+    public string AppType { get; set; }
+
     /// <summary>
     /// 获取或设置 CurrentActivityId。
     /// </summary>

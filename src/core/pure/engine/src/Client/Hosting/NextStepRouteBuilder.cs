@@ -178,10 +178,15 @@ public sealed class NextStepRouteBuilder
             opts.Order = _registerSeq;
         _registerSeq++;
         // 未配任何流程维且未显式 Match → 默认 All，便于字面量糖全局生效
+        // 仅配 Biz*/GroupCodes/AppTypes 时保持 Whitelist：MatchesProcess 视同放行，再 AND
         if (opts.Match == NextStepMatch.Whitelist
             && (opts.ProcessCodes == null || opts.ProcessCodes.Length == 0)
             && (opts.ProcessIds == null || opts.ProcessIds.Length == 0)
             && (opts.ProcessCodePatterns == null || opts.ProcessCodePatterns.Length == 0)
+            && (opts.BizChannels == null || opts.BizChannels.Length == 0)
+            && (opts.BizTypes == null || opts.BizTypes.Length == 0)
+            && (opts.GroupCodes == null || opts.GroupCodes.Length == 0)
+            && (opts.AppTypes == null || opts.AppTypes.Length == 0)
             && configure == null)
         {
             opts.Match = NextStepMatch.All;
@@ -205,6 +210,10 @@ public sealed class NextStepConditionChain
     readonly List<string> _codes = new();
     readonly List<string> _patterns = new();
     readonly List<string> _activities = new();
+    readonly List<string> _bizChannels = new();
+    readonly List<string> _bizTypes = new();
+    readonly List<string> _groupCodes = new();
+    readonly List<string> _appTypes = new();
     bool _committed;
 
     internal NextStepConditionChain(NextStepRouteBuilder owner) => _owner = owner;
@@ -216,6 +225,38 @@ public sealed class NextStepConditionChain
     {
         if (processCodes != null)
             _codes.AddRange(processCodes);
+        return this;
+    }
+
+    /// <summary>按业务通道（FormCode ≡ BizChannel）过滤。</summary>
+    public NextStepConditionChain ForBizChannel(params string[] bizChannels)
+    {
+        if (bizChannels != null)
+            _bizChannels.AddRange(bizChannels);
+        return this;
+    }
+
+    /// <summary>按业务类型过滤。</summary>
+    public NextStepConditionChain ForBizType(params string[] bizTypes)
+    {
+        if (bizTypes != null)
+            _bizTypes.AddRange(bizTypes);
+        return this;
+    }
+
+    /// <summary>按定义级分组（BPMN sf:groupCode）过滤。</summary>
+    public NextStepConditionChain ForGroupCode(params string[] groupCodes)
+    {
+        if (groupCodes != null)
+            _groupCodes.AddRange(groupCodes);
+        return this;
+    }
+
+    /// <summary>按定义级分类（ProcessEntity.AppType）过滤。</summary>
+    public NextStepConditionChain ForAppType(params string[] appTypes)
+    {
+        if (appTypes != null)
+            _appTypes.AddRange(appTypes);
         return this;
     }
 
@@ -278,10 +319,22 @@ public sealed class NextStepConditionChain
             _opts.ProcessCodePatterns = _patterns.ToArray();
         if (_activities.Count > 0)
             _opts.ActivityCodes = _activities.ToArray();
+        if (_bizChannels.Count > 0)
+            _opts.BizChannels = _bizChannels.ToArray();
+        if (_bizTypes.Count > 0)
+            _opts.BizTypes = _bizTypes.ToArray();
+        if (_groupCodes.Count > 0)
+            _opts.GroupCodes = _groupCodes.ToArray();
+        if (_appTypes.Count > 0)
+            _opts.AppTypes = _appTypes.ToArray();
         if (_opts.Match == NextStepMatch.Whitelist
             && (_opts.ProcessCodes == null || _opts.ProcessCodes.Length == 0)
             && (_opts.ProcessIds == null || _opts.ProcessIds.Length == 0)
-            && (_opts.ProcessCodePatterns == null || _opts.ProcessCodePatterns.Length == 0))
+            && (_opts.ProcessCodePatterns == null || _opts.ProcessCodePatterns.Length == 0)
+            && (_opts.BizChannels == null || _opts.BizChannels.Length == 0)
+            && (_opts.BizTypes == null || _opts.BizTypes.Length == 0)
+            && (_opts.GroupCodes == null || _opts.GroupCodes.Length == 0)
+            && (_opts.AppTypes == null || _opts.AppTypes.Length == 0))
         {
             _opts.Match = NextStepMatch.All;
         }
@@ -295,6 +348,10 @@ public sealed class NextStepConditionChain
             o.ProcessIds = _opts.ProcessIds;
             o.ProcessCodePatterns = _opts.ProcessCodePatterns;
             o.ActivityCodes = _opts.ActivityCodes;
+            o.BizChannels = _opts.BizChannels;
+            o.BizTypes = _opts.BizTypes;
+            o.GroupCodes = _opts.GroupCodes;
+            o.AppTypes = _opts.AppTypes;
             if (_opts.Order != null)
                 o.Order = _opts.Order;
         });

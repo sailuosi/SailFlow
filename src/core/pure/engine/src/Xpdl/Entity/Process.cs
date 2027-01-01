@@ -28,6 +28,42 @@ namespace sailflow.xml
         /// 获取或设置 Code。
         /// </summary>
         public string Code { get; set; }
+
+        /// <summary>BPMN 流程根 <c>sf:groupCode</c>（定义级分组；不下沉实例表）。</summary>
+        public string GroupCode { get; set; }
+
+        /// <summary>
+        /// 流程根是否声明了 <c>sf:fissionEnabled</c>（含 false）。有值时宿主优先于 ExtraJson。
+        /// </summary>
+        public bool? FissionEnabled { get; set; }
+
+        /// <summary>发起必须带明细；仅 <see cref="FissionEnabled"/> 为 true 时有意义。</summary>
+        public bool FissionRequired { get; set; }
+
+        public int? FissionMaxItems { get; set; }
+        public int? FissionMaxLiveCohorts { get; set; }
+        public int? FissionMaxGeneration { get; set; }
+
+        /// <summary>WaitAll / PartialRelease / Threshold。</summary>
+        public string FissionJoinPolicy { get; set; }
+
+        public string FissionThreshold { get; set; }
+
+        /// <summary>CatchUpThenReenter / Reenter / Reject。</summary>
+        public string FissionLateItemArrival { get; set; }
+
+        /// <summary>Wait / PartialRelease。</summary>
+        public string FissionThresholdRemainder { get; set; }
+
+        /// <summary>Auto / Never / RejectIfGone。</summary>
+        public string FissionReturnFuse { get; set; }
+
+        /// <summary>同岗自动熔合；缺省 true。</summary>
+        public bool? FissionFuseSameActivity { get; set; }
+
+        /// <summary>未点名明细：Hold / Approve。</summary>
+        public string UnnamedDefault { get; set; }
+
         /// <summary>
         /// 获取或设置 XmlContent。
         /// </summary>

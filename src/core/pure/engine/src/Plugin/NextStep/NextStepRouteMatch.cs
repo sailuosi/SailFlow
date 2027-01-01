@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Text.RegularExpressions;
+using sailflow.hooks;
 
 namespace sailflow.nextStep;
 internal static class NextStepRouteMatch
@@ -9,7 +10,11 @@ internal static class NextStepRouteMatch
         NextStepRouteOptions options,
         string processCode,
         string processId,
-        string activityCode)
+        string activityCode,
+        string bizChannel = null,
+        string bizType = null,
+        string groupCode = null,
+        string appType = null)
     {
         if (options == null)
             return true;
@@ -17,7 +22,22 @@ internal static class NextStepRouteMatch
         if (!MatchesProcess(options, processCode, processId))
             return false;
 
-        return MatchesActivity(options.ActivityCodes, activityCode);
+        if (!MatchesActivity(options.ActivityCodes, activityCode))
+            return false;
+
+        if (!FlowCapabilityMatch.MatchesOptionalList(options.BizChannels, bizChannel))
+            return false;
+
+        if (!FlowCapabilityMatch.MatchesOptionalList(options.BizTypes, bizType))
+            return false;
+
+        if (!FlowCapabilityMatch.MatchesOptionalList(options.GroupCodes, groupCode))
+            return false;
+
+        if (!FlowCapabilityMatch.MatchesOptionalList(options.AppTypes, appType))
+            return false;
+
+        return true;
     }
 
     static bool MatchesProcess(NextStepRouteOptions options, string processCode, string processId)
@@ -28,8 +48,11 @@ internal static class NextStepRouteMatch
         var hasCodes = options.ProcessCodes?.Length > 0;
         var hasIds = options.ProcessIds?.Length > 0;
         var hasPatterns = options.ProcessCodePatterns?.Length > 0;
+        // 仅挂 Biz*/GroupCodes/AppTypes、无流程维时视同流程维放行
+        var hasBizOrDef = FlowCapabilityMatch.HasBizOrDefinitionFilter(
+            options.BizChannels, options.BizTypes, options.GroupCodes, options.AppTypes);
         if (!hasCodes && !hasIds && !hasPatterns)
-            return false;
+            return hasBizOrDef;
 
         if (hasCodes
             && !string.IsNullOrEmpty(processCode)

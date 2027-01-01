@@ -38,6 +38,7 @@ namespace sailflow.run{
 
                 var pipeline = sailflow.nextStep.NextStepConditionRequire.GetPipelineRequired(Sail);
                 var pe = ActivityForwardContext.ProcessModel?.ProcessEntity;
+                var cmd = ActivityForwardContext.ActivityResource?.Context;
                 var result = pipeline.Evaluate(new sailflow.nextStep.ConditionEvaluateContext
                 {
                     Sail = Sail,
@@ -45,6 +46,8 @@ namespace sailflow.run{
                     Variables = dvKeyValuePair,
                     ProcessId = pe?.ProcessId,
                     ProcessCode = pe?.ProcessCode,
+                    BizChannel = cmd?.BizChannel,
+                    BizType = cmd?.BizType,
                     CurrentActivityId = ActivityForwardContext.CurrentActivity?.ActivityId,
                     CurrentActivityCode = ActivityForwardContext.CurrentActivity?.ActivityCode,
                     Phase = sailflow.nextStep.NextStepRoutePhase.Send

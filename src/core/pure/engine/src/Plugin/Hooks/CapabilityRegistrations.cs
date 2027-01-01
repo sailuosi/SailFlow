@@ -35,6 +35,14 @@ namespace sailflow.hooks
         /// 获取或设置 ActivityCodes。
         /// </summary>
         public string[] ActivityCodes { get; init; }
+        /// <summary>按 BizChannel（FormCode）过滤；空=不限。</summary>
+        public string[] BizChannels { get; init; }
+        /// <summary>按 BizType 过滤；空=不限。</summary>
+        public string[] BizTypes { get; init; }
+        /// <summary>按定义 <c>sf:groupCode</c> 过滤；空=不限。</summary>
+        public string[] GroupCodes { get; init; }
+        /// <summary>按定义 AppType 过滤；空=不限。</summary>
+        public string[] AppTypes { get; init; }
         /// <summary>
         /// 获取或设置 Handler。
         /// </summary>
@@ -70,6 +78,14 @@ namespace sailflow.hooks
         /// 获取或设置 ActivityCodes。
         /// </summary>
         public string[] ActivityCodes { get; init; }
+        /// <summary>按 BizChannel（FormCode）过滤；空=不限。</summary>
+        public string[] BizChannels { get; init; }
+        /// <summary>按 BizType 过滤；空=不限。</summary>
+        public string[] BizTypes { get; init; }
+        /// <summary>按定义 <c>sf:groupCode</c> 过滤；空=不限。</summary>
+        public string[] GroupCodes { get; init; }
+        /// <summary>按定义 AppType 过滤；空=不限。</summary>
+        public string[] AppTypes { get; init; }
         /// <summary>
         /// 获取或设置 Events。
         /// </summary>
@@ -116,6 +132,14 @@ namespace sailflow.hooks
         /// 获取或设置 ActivityCodes。
         /// </summary>
         public string[] ActivityCodes { get; init; }
+        /// <summary>按 BizChannel（FormCode）过滤；空=不限。</summary>
+        public string[] BizChannels { get; init; }
+        /// <summary>按 BizType 过滤；空=不限。</summary>
+        public string[] BizTypes { get; init; }
+        /// <summary>按定义 <c>sf:groupCode</c> 过滤；空=不限。</summary>
+        public string[] GroupCodes { get; init; }
+        /// <summary>按定义 AppType 过滤；空=不限。</summary>
+        public string[] AppTypes { get; init; }
         /// <summary>
         /// 获取或设置 TaskKinds。
         /// </summary>
@@ -150,6 +174,14 @@ namespace sailflow.hooks
         public string[] ProcessIds { get; init; }
         /// <summary>按活动编码过滤。</summary>
         public string[] ActivityCodes { get; init; }
+        /// <summary>按 BizChannel（FormCode）过滤；空=不限。</summary>
+        public string[] BizChannels { get; init; }
+        /// <summary>按 BizType 过滤；空=不限。</summary>
+        public string[] BizTypes { get; init; }
+        /// <summary>按定义 <c>sf:groupCode</c> 过滤；空=不限。</summary>
+        public string[] GroupCodes { get; init; }
+        /// <summary>按定义 AppType 过滤；空=不限。</summary>
+        public string[] AppTypes { get; init; }
         /// <summary>须声明 TaskKinds；未配则不推送。</summary>
         public TaskNotifyKind[] TaskKinds { get; init; }
         /// <summary>执行模式；强制 AsyncOutbox。</summary>
@@ -186,6 +218,18 @@ namespace sailflow.hooks
         /// <summary>按活动编码过滤。</summary>
         public string[] ActivityCodes { get; init; }
 
+        /// <summary>按 BizChannel（FormCode）过滤；空=不限。</summary>
+        public string[] BizChannels { get; init; }
+
+        /// <summary>按 BizType 过滤；空=不限。</summary>
+        public string[] BizTypes { get; init; }
+
+        /// <summary>按定义 <c>sf:groupCode</c> 过滤；空=不限。</summary>
+        public string[] GroupCodes { get; init; }
+
+        /// <summary>按定义 AppType 过滤；空=不限。</summary>
+        public string[] AppTypes { get; init; }
+
         /// <summary>任务种类；未配则不推送。</summary>
         public TaskNotifyKind[] TaskKinds { get; init; }
 
@@ -221,6 +265,14 @@ namespace sailflow.hooks
         /// 获取或设置 ProcessIds。
         /// </summary>
         public string[] ProcessIds { get; init; }
+        /// <summary>按 BizChannel（FormCode）过滤；空=不限。</summary>
+        public string[] BizChannels { get; init; }
+        /// <summary>按 BizType 过滤；空=不限。</summary>
+        public string[] BizTypes { get; init; }
+        /// <summary>按定义 <c>sf:groupCode</c> 过滤；空=不限。</summary>
+        public string[] GroupCodes { get; init; }
+        /// <summary>按定义 AppType 过滤；空=不限。</summary>
+        public string[] AppTypes { get; init; }
         /// <summary>
         /// 获取或设置 CopytoKinds。
         /// </summary>
@@ -268,6 +320,10 @@ namespace sailflow.hooks
         /// 获取或设置 BizTypes。
         /// </summary>
         public string[] BizTypes { get; init; }
+        /// <summary>按定义 <c>sf:groupCode</c> 过滤；空=不限。</summary>
+        public string[] GroupCodes { get; init; }
+        /// <summary>按定义 AppType 过滤；空=不限。</summary>
+        public string[] AppTypes { get; init; }
         /// <summary>
         /// 获取或设置 Handler。
         /// </summary>

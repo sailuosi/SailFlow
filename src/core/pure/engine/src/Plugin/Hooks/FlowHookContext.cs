@@ -14,6 +14,12 @@ namespace sailflow.hooks
         /// 获取或设置 BizChannel。
         /// </summary>
         public string BizChannel { get; set; }
+        /// <summary>业务类型；供 Options.BizTypes 匹配。</summary>
+        public string BizType { get; set; }
+        /// <summary>定义级分组（BPMN sf:groupCode）；Match 前 Ensure 填充。</summary>
+        public string GroupCode { get; set; }
+        /// <summary>定义级分类（ProcessEntity.AppType）；Match 前 Ensure 填充。</summary>
+        public string AppType { get; set; }
         /// <summary>
         /// 获取或设置 BizPK。
         /// </summary>
@@ -166,6 +172,12 @@ namespace sailflow.hooks
         /// 获取或设置 BizChannel。
         /// </summary>
         public string BizChannel { get; set; }
+        /// <summary>业务类型；供 Options.BizTypes 匹配。</summary>
+        public string BizType { get; set; }
+        /// <summary>定义级分组（BPMN sf:groupCode）；Match 前 Ensure 填充。</summary>
+        public string GroupCode { get; set; }
+        /// <summary>定义级分类（ProcessEntity.AppType）；Match 前 Ensure 填充。</summary>
+        public string AppType { get; set; }
         /// <summary>
         /// 获取或设置 BizPK。
         /// </summary>
@@ -236,6 +248,9 @@ namespace sailflow.hooks
             new()
             {
                 BizChannel = BizChannel,
+                BizType = BizType,
+                GroupCode = GroupCode,
+                AppType = AppType,
                 BizPK = BizPK,
                 ProcessId = ProcessId,
                 ProcessCode = ProcessCode,
@@ -361,6 +376,12 @@ namespace sailflow.hooks
         /// 获取或设置 BizChannel。
         /// </summary>
         public string BizChannel { get; set; }
+        /// <summary>业务类型；供 Options.BizTypes 匹配。</summary>
+        public string BizType { get; set; }
+        /// <summary>定义级分组（BPMN sf:groupCode）；Match 前 Ensure 填充。</summary>
+        public string GroupCode { get; set; }
+        /// <summary>定义级分类（ProcessEntity.AppType）；Match 前 Ensure 填充。</summary>
+        public string AppType { get; set; }
         /// <summary>
         /// 获取或设置 BizPK。
         /// </summary>

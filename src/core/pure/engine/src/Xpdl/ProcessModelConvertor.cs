@@ -57,7 +57,49 @@ namespace sailflow.xml
             process.ProcessId = XMLHelper.GetXmlAttribute(xmlNode, "id");
             process.Name = XMLHelper.GetXmlAttribute(xmlNode, "name");
             process.Code = XMLHelper.GetXmlAttribute(xmlNode, "sf:code");
+            process.GroupCode = XMLHelper.GetXmlAttribute(xmlNode, "sf:groupCode");
+            ApplyProcessFissionAttributes(process, xmlNode);
             return process;
+        }
+
+        static void ApplyProcessFissionAttributes(Process process, XmlNode xmlNode)
+        {
+            if (process == null || xmlNode == null)
+                return;
+
+            var enabledRaw = XMLHelper.GetXmlAttribute(xmlNode, "sf:fissionEnabled");
+            if (enabledRaw != null)
+            {
+                if (bool.TryParse(enabledRaw, out var enabled))
+                    process.FissionEnabled = enabled;
+                else if (string.Equals(enabledRaw, "1", StringComparison.OrdinalIgnoreCase))
+                    process.FissionEnabled = true;
+                else if (string.Equals(enabledRaw, "0", StringComparison.OrdinalIgnoreCase))
+                    process.FissionEnabled = false;
+                else
+                    process.FissionEnabled = false;
+            }
+
+            if (bool.TryParse(XMLHelper.GetXmlAttribute(xmlNode, "sf:fissionRequired"), out var required))
+                process.FissionRequired = required && process.FissionEnabled == true;
+
+            if (int.TryParse(XMLHelper.GetXmlAttribute(xmlNode, "sf:fissionMaxItems"), out var maxItems) && maxItems > 0)
+                process.FissionMaxItems = maxItems;
+            if (int.TryParse(XMLHelper.GetXmlAttribute(xmlNode, "sf:fissionMaxLiveCohorts"), out var maxCohorts) && maxCohorts > 0)
+                process.FissionMaxLiveCohorts = maxCohorts;
+            if (int.TryParse(XMLHelper.GetXmlAttribute(xmlNode, "sf:fissionMaxGeneration"), out var maxGen) && maxGen >= 0)
+                process.FissionMaxGeneration = maxGen;
+
+            process.FissionJoinPolicy = XMLHelper.GetXmlAttribute(xmlNode, "sf:fissionJoinPolicy");
+            process.FissionThreshold = XMLHelper.GetXmlAttribute(xmlNode, "sf:fissionThreshold");
+            process.FissionLateItemArrival = XMLHelper.GetXmlAttribute(xmlNode, "sf:fissionLateItemArrival");
+            process.FissionThresholdRemainder = XMLHelper.GetXmlAttribute(xmlNode, "sf:fissionThresholdRemainder");
+            process.FissionReturnFuse = XMLHelper.GetXmlAttribute(xmlNode, "sf:fissionReturnFuse");
+            process.UnnamedDefault = XMLHelper.GetXmlAttribute(xmlNode, "sf:unnamedDefault");
+
+            var fuseSameRaw = XMLHelper.GetXmlAttribute(xmlNode, "sf:fissionFuseSameActivity");
+            if (fuseSameRaw != null && bool.TryParse(fuseSameRaw, out var fuseSame))
+                process.FissionFuseSameActivity = fuseSame;
         }
 
         /// <summary>

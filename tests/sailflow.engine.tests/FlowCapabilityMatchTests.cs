@@ -40,4 +40,34 @@ public sealed class FlowCapabilityMatchTests
         Assert.False(FlowCapabilityMatch.MatchesActivity(new[] { "approve" }, null));
         Assert.False(FlowCapabilityMatch.MatchesActivity(new[] { "approve" }, "submit"));
     }
+
+    [Fact]
+    public void MatchesProcess_Whitelist_allows_pass_when_biz_or_definition_filter()
+    {
+        Assert.False(FlowCapabilityMatch.MatchesProcess(
+            HookMatch.Whitelist, null, null, "EXPENSE", "p1"));
+
+        Assert.True(FlowCapabilityMatch.MatchesProcess(
+            HookMatch.Whitelist, null, null, "EXPENSE", "p1",
+            allowProcessPassWhenNoProcessFilter: true));
+    }
+
+    [Fact]
+    public void MatchesOptionalList_GroupCodes_semantics()
+    {
+        Assert.True(FlowCapabilityMatch.MatchesOptionalList(null, null));
+        Assert.True(FlowCapabilityMatch.MatchesOptionalList(Array.Empty<string>(), "x"));
+        Assert.True(FlowCapabilityMatch.MatchesOptionalList(new[] { "riskFamily" }, "riskFamily"));
+        Assert.False(FlowCapabilityMatch.MatchesOptionalList(new[] { "riskFamily" }, null));
+        Assert.False(FlowCapabilityMatch.MatchesOptionalList(new[] { "riskFamily" }, "other"));
+    }
+
+    [Fact]
+    public void HasBizOrDefinitionFilter_detects_group_and_app()
+    {
+        Assert.False(FlowCapabilityMatch.HasBizOrDefinitionFilter(null, null, null, null));
+        Assert.True(FlowCapabilityMatch.HasBizOrDefinitionFilter(null, null, new[] { "g" }, null));
+        Assert.True(FlowCapabilityMatch.HasBizOrDefinitionFilter(null, null, null, new[] { "a" }));
+        Assert.True(FlowCapabilityMatch.HasBizOrDefinitionFilter(new[] { "ch" }, null, null, null));
+    }
 }

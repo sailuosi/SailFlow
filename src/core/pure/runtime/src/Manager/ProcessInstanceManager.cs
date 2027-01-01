@@ -402,7 +402,7 @@ namespace sailflow.data
             return Sail.CapabilityOptions?.SyncHookTimeoutMs ?? 0;
         }
 
-        private static bool MatchesCreateHook(
+        private bool MatchesCreateHook(
             ProcessInstanceCreateHookRegistration reg,
             ProcessEntity processEntity,
             ProcessInstanceEntity entity)
@@ -412,13 +412,22 @@ namespace sailflow.data
                     reg.ProcessCodes,
                     reg.ProcessIds,
                     processEntity?.ProcessCode,
-                    processEntity?.ProcessId))
+                    processEntity?.ProcessId,
+                    FlowCapabilityMatch.HasBizOrDefinitionFilter(
+                        reg.BizChannels, reg.BizTypes, reg.GroupCodes, reg.AppTypes)))
                 return false;
 
             if (!FlowCapabilityMatch.MatchesOptionalList(reg.BizChannels, entity?.BizChannel))
                 return false;
 
             if (!FlowCapabilityMatch.MatchesOptionalList(reg.BizTypes, entity?.BizType))
+                return false;
+
+            var facet = DefinitionMatchFacetCache.ResolveFromEntity(Sail, processEntity);
+            if (!FlowCapabilityMatch.MatchesOptionalList(reg.GroupCodes, facet?.GroupCode))
+                return false;
+
+            if (!FlowCapabilityMatch.MatchesOptionalList(reg.AppTypes, facet?.AppType ?? processEntity?.AppType))
                 return false;
 
             return true;

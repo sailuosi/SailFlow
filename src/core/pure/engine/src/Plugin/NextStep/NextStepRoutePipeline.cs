@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using sailflow.hooks;
 
 namespace sailflow.nextStep;
 /// <summary>下一跳节点计算管道实现。</summary>
@@ -54,11 +55,13 @@ public sealed class NextStepRoutePipeline : INextStepRoutePipeline
     {
         if (ctx == null)
             return;
+        EnsureDefinitionFacets(ctx);
         foreach (var item in OrderedPrepares())
         {
             var impl = item.Prep.GetType().Name;
             if (!NextStepRouteMatch.Matches(
-                    item.Opts, ctx.ProcessCode, ctx.ProcessId, ctx.CurrentActivityCode))
+                    item.Opts, ctx.ProcessCode, ctx.ProcessId, ctx.CurrentActivityCode,
+                    ctx.BizChannel, ctx.BizType, ctx.GroupCode, ctx.AppType))
             {
                 NextStepRouteDiagnostics.OptionsSkip("Prepare", impl, ctx.ProcessCode, ctx.CurrentActivityCode);
                 continue;
@@ -85,6 +88,8 @@ public sealed class NextStepRoutePipeline : INextStepRoutePipeline
         if (string.IsNullOrWhiteSpace(ctx.Expression))
             return true;
 
+        EnsureDefinitionFacets(ctx);
+
         var chain = OrderedEvaluators().ToList();
         if (chain.Count == 0)
             throw new InvalidOperationException(NextStepConditionRequire.ConfigureHint);
@@ -94,7 +99,8 @@ public sealed class NextStepRoutePipeline : INextStepRoutePipeline
         {
             var impl = item.Evaluator.GetType().Name;
             if (!NextStepRouteMatch.Matches(
-                    item.Opts, ctx.ProcessCode, ctx.ProcessId, ctx.CurrentActivityCode))
+                    item.Opts, ctx.ProcessCode, ctx.ProcessId, ctx.CurrentActivityCode,
+                    ctx.BizChannel, ctx.BizType, ctx.GroupCode, ctx.AppType))
             {
                 NextStepRouteDiagnostics.OptionsSkip("Evaluator", impl, ctx.ProcessCode, ctx.CurrentActivityCode);
                 continue;
@@ -125,11 +131,13 @@ public sealed class NextStepRoutePipeline : INextStepRoutePipeline
     {
         if (ctx == null || candidates == null)
             return;
+        EnsureDefinitionFacets(ctx);
         foreach (var item in OrderedFilters())
         {
             var impl = item.Filter.GetType().Name;
             if (!NextStepRouteMatch.Matches(
-                    item.Opts, ctx.ProcessCode, ctx.ProcessId, ctx.CurrentActivityCode))
+                    item.Opts, ctx.ProcessCode, ctx.ProcessId, ctx.CurrentActivityCode,
+                    ctx.BizChannel, ctx.BizType, ctx.GroupCode, ctx.AppType))
             {
                 NextStepRouteDiagnostics.OptionsSkip("Filter", impl, ctx.ProcessCode, ctx.CurrentActivityCode);
                 continue;
@@ -192,7 +200,43 @@ public sealed class NextStepRoutePipeline : INextStepRoutePipeline
             ProcessIds = source.ProcessIds,
             ProcessCodePatterns = source.ProcessCodePatterns,
             ActivityCodes = source.ActivityCodes,
+            BizChannels = source.BizChannels,
+            BizTypes = source.BizTypes,
+            GroupCodes = source.GroupCodes,
+            AppTypes = source.AppTypes,
             Order = source.Order
         };
+    }
+
+    static void EnsureDefinitionFacets(NextStepRouteContext ctx)
+    {
+        if (ctx?.Sail == null || string.IsNullOrEmpty(ctx.ProcessId))
+            return;
+        if (ctx.AppType != null && ctx.GroupCode != null && !string.IsNullOrEmpty(ctx.ProcessCode))
+            return;
+
+        var facet = DefinitionMatchFacetCache.Resolve(ctx.Sail, null, ctx.ProcessId, ctx.Version);
+        if (string.IsNullOrEmpty(ctx.ProcessCode))
+            ctx.ProcessCode = facet.ProcessCode;
+        if (ctx.AppType == null)
+            ctx.AppType = facet.AppType ?? string.Empty;
+        if (ctx.GroupCode == null)
+            ctx.GroupCode = facet.GroupCode ?? string.Empty;
+    }
+
+    static void EnsureDefinitionFacets(ConditionEvaluateContext ctx)
+    {
+        if (ctx?.Sail == null || string.IsNullOrEmpty(ctx.ProcessId))
+            return;
+        if (ctx.AppType != null && ctx.GroupCode != null && !string.IsNullOrEmpty(ctx.ProcessCode))
+            return;
+
+        var facet = DefinitionMatchFacetCache.Resolve(ctx.Sail, null, ctx.ProcessId, ctx.Version);
+        if (string.IsNullOrEmpty(ctx.ProcessCode))
+            ctx.ProcessCode = facet.ProcessCode;
+        if (ctx.AppType == null)
+            ctx.AppType = facet.AppType ?? string.Empty;
+        if (ctx.GroupCode == null)
+            ctx.GroupCode = facet.GroupCode ?? string.Empty;
     }
 }

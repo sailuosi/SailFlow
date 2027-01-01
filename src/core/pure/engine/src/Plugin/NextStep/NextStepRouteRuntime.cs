@@ -244,6 +244,8 @@ public static class NextStepRouteRuntime
         if (context != null)
         {
             ctx.BizPK = context.BizPK;
+            ctx.BizChannel = context.BizChannel;
+            ctx.BizType = context.BizType;
             ctx.UserId = context.UserId;
             if (string.IsNullOrEmpty(ctx.ProcessId))
                 ctx.ProcessId = context.ProcessId;
@@ -261,7 +263,9 @@ public static class NextStepRouteRuntime
         FlowCommandContext context,
         string activityInstanceId)
     {
-        if (!string.IsNullOrWhiteSpace(routeCtx.BizPK))
+        var needPk = string.IsNullOrWhiteSpace(routeCtx.BizPK);
+        var needChannel = string.IsNullOrWhiteSpace(routeCtx.BizChannel);
+        if (!needPk && !needChannel)
             return;
         if (string.IsNullOrWhiteSpace(activityInstanceId) || sail == null)
             return;
@@ -270,16 +274,18 @@ public static class NextStepRouteRuntime
             var ai = sail.ManagerFactory.Activities.GetById(activityInstanceId);
             if (ai == null)
                 return;
-            if (string.IsNullOrWhiteSpace(routeCtx.BizPK) && !string.IsNullOrWhiteSpace(ai.BizPK))
+            if (needPk && !string.IsNullOrWhiteSpace(ai.BizPK))
             {
                 routeCtx.BizPK = ai.BizPK;
                 if (context != null && string.IsNullOrWhiteSpace(context.BizPK))
                     context.BizPK = ai.BizPK;
             }
-            if (context != null
-                && string.IsNullOrWhiteSpace(context.BizChannel)
-                && !string.IsNullOrWhiteSpace(ai.BizChannel))
-                context.BizChannel = ai.BizChannel;
+            if (needChannel && !string.IsNullOrWhiteSpace(ai.BizChannel))
+            {
+                routeCtx.BizChannel = ai.BizChannel;
+                if (context != null && string.IsNullOrWhiteSpace(context.BizChannel))
+                    context.BizChannel = ai.BizChannel;
+            }
             if (string.IsNullOrWhiteSpace(routeCtx.ProcessId) && !string.IsNullOrWhiteSpace(ai.ProcessId))
                 routeCtx.ProcessId = ai.ProcessId;
             if (string.IsNullOrWhiteSpace(routeCtx.ProcessInstanceId)

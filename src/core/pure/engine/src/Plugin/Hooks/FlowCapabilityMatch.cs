@@ -10,14 +10,15 @@ namespace sailflow.hooks
             string[] processCodes,
             string[] processIds,
             string processCode,
-            string processId)
+            string processId,
+            bool allowProcessPassWhenNoProcessFilter = false)
         {
             if (match == HookMatch.All)
                 return true;
 
             var hasFilter = (processCodes?.Length ?? 0) > 0 || (processIds?.Length ?? 0) > 0;
             if (!hasFilter)
-                return false;
+                return allowProcessPassWhenNoProcessFilter;
 
             if (processCodes?.Length > 0
                 && !string.IsNullOrEmpty(processCode)
@@ -31,6 +32,17 @@ namespace sailflow.hooks
 
             return false;
         }
+
+        /// <summary>仅挂 Biz*/GroupCodes/AppTypes、无流程维时流程维放行。</summary>
+        internal static bool HasBizOrDefinitionFilter(
+            string[] bizChannels,
+            string[] bizTypes,
+            string[] groupCodes = null,
+            string[] appTypes = null) =>
+            (bizChannels?.Length > 0)
+            || (bizTypes?.Length > 0)
+            || (groupCodes?.Length > 0)
+            || (appTypes?.Length > 0);
 
         internal static bool MatchesActivity(string[] activityCodes, string activityCode)
         {

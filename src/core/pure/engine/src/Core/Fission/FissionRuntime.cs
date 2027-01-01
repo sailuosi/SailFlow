@@ -304,9 +304,13 @@ namespace sailflow.run
                 return Reject(result, FissionReasonCodes.FissionItemNotInCohort, "群与当前实例或活动不一致。");
             context!.CohortId = cohort.FissionCohortId;
             var pi = sail.ManagerFactory.ProcessInstances.GetById(kit, piId);
-            var node = sail.ProcessModelFactory.CreateByProcessInstance(kit, pi)?.GetActivity(ai.ActivityId);
+            var processModel = sail.ProcessModelFactory.CreateByProcessInstance(kit, pi);
+            var node = processModel?.GetActivity(ai.ActivityId);
             context.FissionNodeAllowed = node?.FissionEnabled != false;
-            context.FissionUnnamedApprove = Same(node?.UnnamedDefault, "Approve");
+            var unnamed = !string.IsNullOrWhiteSpace(node?.UnnamedDefault)
+                ? node.UnnamedDefault
+                : processModel?.Process?.UnnamedDefault;
+            context.FissionUnnamedApprove = Same(unnamed, "Approve");
             if (!hasDecisions)
                 return true;
 

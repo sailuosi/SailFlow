@@ -55,4 +55,72 @@ public sealed class NextStepRouteMatchTests
         Assert.True(NextStepRouteMatch.Matches(opts, "X", null, "dept_approve"));
         Assert.False(NextStepRouteMatch.Matches(opts, "X", null, "other"));
     }
+
+    [Fact]
+    public void Match_BizChannels_and_filter_even_when_Match_All()
+    {
+        var opts = new NextStepRouteOptions
+        {
+            Match = NextStepMatch.All,
+            BizChannels = new[] { "ZhxtDangRisk" }
+        };
+        Assert.True(NextStepRouteMatch.Matches(opts, "ANY", null, null, "ZhxtDangRisk"));
+        Assert.False(NextStepRouteMatch.Matches(opts, "ANY", null, null, "SailLeave"));
+        Assert.False(NextStepRouteMatch.Matches(opts, "ANY", null, null, null));
+    }
+
+    [Fact]
+    public void Match_Whitelist_BizChannels_only_without_process_dims()
+    {
+        var opts = new NextStepRouteOptions
+        {
+            Match = NextStepMatch.Whitelist,
+            BizChannels = new[] { "ZhxtDangRisk" }
+        };
+        Assert.True(NextStepRouteMatch.Matches(opts, "ANY", "p1", null, "ZhxtDangRisk"));
+        Assert.False(NextStepRouteMatch.Matches(opts, "ANY", "p1", null, "other"));
+    }
+
+    [Fact]
+    public void Match_BizTypes_and_with_BizChannels()
+    {
+        var opts = new NextStepRouteOptions
+        {
+            Match = NextStepMatch.All,
+            BizChannels = new[] { "ZhxtDangRisk" },
+            BizTypes = new[] { "dangRisk" }
+        };
+        Assert.True(NextStepRouteMatch.Matches(opts, null, null, null, "ZhxtDangRisk", "dangRisk"));
+        Assert.False(NextStepRouteMatch.Matches(opts, null, null, null, "ZhxtDangRisk", "leave"));
+    }
+
+    [Fact]
+    public void Match_Whitelist_GroupCodes_only_without_process_dims()
+    {
+        var opts = new NextStepRouteOptions
+        {
+            Match = NextStepMatch.Whitelist,
+            GroupCodes = new[] { "riskFamily" }
+        };
+        Assert.True(NextStepRouteMatch.Matches(
+            opts, "ANY", "p1", null, bizChannel: null, bizType: null, groupCode: "riskFamily", appType: null));
+        Assert.False(NextStepRouteMatch.Matches(
+            opts, "ANY", "p1", null, null, null, "other", null));
+        Assert.False(NextStepRouteMatch.Matches(
+            opts, "ANY", "p1", null, null, null, null, null));
+    }
+
+    [Fact]
+    public void Match_Whitelist_AppTypes_only_without_process_dims()
+    {
+        var opts = new NextStepRouteOptions
+        {
+            Match = NextStepMatch.Whitelist,
+            AppTypes = new[] { "demo1" }
+        };
+        Assert.True(NextStepRouteMatch.Matches(
+            opts, "ANY", "p1", null, null, null, null, "demo1"));
+        Assert.False(NextStepRouteMatch.Matches(
+            opts, "ANY", "p1", null, null, null, null, "other"));
+    }
 }

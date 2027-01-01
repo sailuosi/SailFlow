@@ -168,7 +168,11 @@ public sealed class DefaultProcessModelFactory : IProcessModelFactory
     /// ClearCache。
     /// </summary>
     public void ClearCache(string processId, string version)
-        => _modelCache.TryRemove($"{processId}:{version}", out _);
+    {
+        _modelCache.TryRemove($"{processId}:{version}", out _);
+        if (_sail.Cache != null && !string.IsNullOrEmpty(processId) && !string.IsNullOrEmpty(version))
+            sailflow.hooks.DefinitionMatchFacetCache.Invalidate(_sail.Cache, processId, version);
+    }
 
     /// <summary>
     /// ClearAllCache。
@@ -184,7 +188,10 @@ public sealed class DefaultProcessModelFactory : IProcessModelFactory
             ClearCache(processId, version);
 
         if (_sail.Cache != null && !string.IsNullOrEmpty(processId) && !string.IsNullOrEmpty(version))
+        {
             XPDLMemoryCachedHelper.RemoveXpdlCache(_sail.Cache, processId, version);
+            sailflow.hooks.DefinitionMatchFacetCache.Invalidate(_sail.Cache, processId, version);
+        }
     }
 
     static ProcessEntity BuildProcessEntityFromXpdl(Process subProcess)

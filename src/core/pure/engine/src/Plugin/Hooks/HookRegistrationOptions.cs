@@ -42,11 +42,20 @@ namespace sailflow.hooks
         /// </summary>
         public int Order { get; set; }
 
-        /// <summary>创建 Hook 扩展：按实例 BizChannel 过滤；空=不限。</summary>
+        /// <summary>
+        /// 按实例 BizChannel（FormCode）过滤；空=不限。
+        /// Gate / Hook / Notifier / CreateHook 同源语义。
+        /// </summary>
         public string[] BizChannels { get; set; }
 
-        /// <summary>创建 Hook 扩展：按实例 BizType 过滤；空=不限。</summary>
+        /// <summary>按实例 BizType 过滤；空=不限。与 <see cref="BizChannels"/> 同为 AND。</summary>
         public string[] BizTypes { get; set; }
+
+        /// <summary>按定义 BPMN <c>sf:groupCode</c> 过滤；空=不限。不落实例表。</summary>
+        public string[] GroupCodes { get; set; }
+
+        /// <summary>按定义 <c>ProcessEntity.AppType</c> 过滤；空=不限。不落实例表。</summary>
+        public string[] AppTypes { get; set; }
 
         /// <summary>
         /// Notifier 专用：Outbox Drain 认领后的进程内限流。null 表示直调 <c>NotifyAsync</c>。

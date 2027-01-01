@@ -22,6 +22,11 @@
 
 ### sailflow.pure
 
+- **NextStep Match**：`NextStepRouteOptions` 增 `BizChannels` / `BizTypes`（FormCode≡BizChannel；空=不限，与流程维 AND）。上下文补 `BizChannel`/`BizType`；链式糖 `ForBizChannel` / `ForBizType`。仅挂 Biz*、无流程维时流程维放行。预览未带通道则不命中 BizChannels。
+- **Gate/Hook/Notifier**：注册拷贝并匹配 `BizChannels`/`BizTypes`（对齐 CreateHook）；`NotifyBatchOptions` 同步；上下文补 `BizType`。此前 Options 有字段无匹配的半残行为已消除。
+- **定义级 GroupCode / AppType Match**：Options 增 `GroupCodes`（BPMN `sf:groupCode`）与 `AppTypes`（`ProcessEntity.AppType`）；空=不限，与流程维 AND，**不落实例表**。Match 前经 `SailClient.Cache`（`wf:defFacet:{id}:{ver}`）Ensure；`ProcessModelFactory.Invalidate` 同步清 facet 与 `wf:processCode`。仅挂 Biz*/Group/App、无 ProcessCodes/Ids 时 Gate/Hook/Notifier/CreateHook/NextStep 流程维均放行。链式糖 `ForGroupCode` / `ForAppType`。
+- **流程根裂变属性**：`Process` 解析 `sf:fissionEnabled` 等定义级裂变字段（含上限/汇聚/熔合/`unnamedDefault`）；节点未标 `unnamedDefault` 时回退流程根。宿主可优先于 ExtraJson 覆盖运行时裂变策略。
+
 ### sailflow.ext
 
 ### sailflow.biz
